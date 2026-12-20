@@ -76,7 +76,13 @@ _PYTEST_INI = (
     # surfaces as a confusing PermissionError during collection rather than as
     # a test result.
     "testpaths = .\n"
-    "addopts = -p no:cacheprovider\n"
+    # --capture=sys (D22 follow-up): pytest's default fd-level capture opens
+    # os.devnull ('nul' on Windows) for stdin, and the contained child can be
+    # denied that device -- measured on a clean Windows CI runner:
+    # "PermissionError: [Errno 13] Permission denied: 'nul'" before any test
+    # ran. sys-level capture never opens it. The boundary is unchanged; only
+    # how the child's own pytest captures its output.
+    "addopts = -p no:cacheprovider --capture=sys\n"
 )
 
 
