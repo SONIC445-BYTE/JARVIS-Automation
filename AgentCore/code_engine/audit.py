@@ -11,6 +11,11 @@ from typing import Dict, Any
 class AuditLogger:
     def __init__(self, log_dir: str = None):
         if log_dir is None:
+            # JARVIS_CODE_ENGINE_LOG_DIR redirects the log (tests set it to a
+            # temp dir so a test run never writes into the repo -- D20; same
+            # mechanism as JARVIS_UI_ACTIONS_LOG_DIR, commit 61b06c66).
+            log_dir = os.environ.get("JARVIS_CODE_ENGINE_LOG_DIR") or None
+        if log_dir is None:
             # Default to data/logs/code_engine.jsonl
             base_path = os.path.dirname(os.path.dirname(os.path.dirname(__file__)))
             log_dir = os.path.join(base_path, "data", "logs")

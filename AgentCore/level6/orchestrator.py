@@ -52,7 +52,7 @@ class Level6Coordinator:
         self.llm = llm
         self.code_engine = code_engine
 
-        self.metrics = Level6Metrics(self.config.get("log_path", "data/level6/metrics.jsonl"))
+        self.metrics = Level6Metrics(self.config.get("log_path"))
         self.rollback = RollbackManager(self.config.get("sandbox_base_path", "projects/sandbox_level6"))
         self.planner = Planner(llm)
         self.ast_fixer = ASTFixer()

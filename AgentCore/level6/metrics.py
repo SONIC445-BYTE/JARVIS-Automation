@@ -5,7 +5,14 @@ from pathlib import Path
 from typing import Dict, Any
 
 class Level6Metrics:
-    def __init__(self, log_path: str = "data/level6/metrics.jsonl"):
+    DEFAULT_LOG_PATH = "data/level6/metrics.jsonl"
+
+    def __init__(self, log_path: str = None):
+        # Explicit path wins; else JARVIS_LEVEL6_METRICS_PATH (tests set it to
+        # a temp file so a test run never writes into the repo -- D20); else
+        # the original default.
+        if log_path is None:
+            log_path = os.environ.get("JARVIS_LEVEL6_METRICS_PATH") or self.DEFAULT_LOG_PATH
         self.log_path = log_path
         self._ensure_dir()
 
