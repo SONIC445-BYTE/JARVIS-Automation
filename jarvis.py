@@ -642,6 +642,8 @@ class PersistentWakeService:
         self._pending_resume = None  # Phase 2g: PendingResume (CAPTCHA/login-wall)
         self._pending_level6_apply = None  # Phase D: AgentCore.level6.orchestrator.PendingLevel6Apply
         self._availability_rescanner = None  # periodic AvailabilityChecker refresh, see onboarding.py
+        self._reminder_scheduler = None  # speaks due reminders/alarms, see AgentCore/skills/reminders.py
+        self._speak_lock = threading.Lock()  # reminders speak from their own thread; never talk over a reply
 
         # Learning System (Sprint 8)
         self._learning = None
@@ -678,6 +680,14 @@ class PersistentWakeService:
         from onboarding import PeriodicAvailabilityRescanner
         self._availability_rescanner = PeriodicAvailabilityRescanner()
         self._availability_rescanner.start()
+
+        # v3.24: reminders and alarms set by voice are spoken when due.
+        try:
+            from AgentCore.skills.reminders import ReminderScheduler
+            self._reminder_scheduler = ReminderScheduler(speak_fn=self._speak)
+            self._reminder_scheduler.start()
+        except Exception as e:
+            print(f"[Service] Reminder scheduler failed to start: {e}")
 
         # Terminal identity -- orb + status box, every launch (§3.8).
         # Static frame only (~13ms): with import time already ~16s against
@@ -992,7 +1002,15 @@ class PersistentWakeService:
         print("[Service] Listening for 'Jarvis'...")
     
     def _speak(self, text: str):
-        """Speak using TTS."""
+        """Speak using TTS. Serialised: the reminder scheduler speaks from
+        its own thread and must not talk over a reply (or vice versa)."""
+        lock = getattr(self, "_speak_lock", None)
+        if lock is None:
+            return self._speak_unlocked(text)
+        with lock:
+            return self._speak_unlocked(text)
+
+    def _speak_unlocked(self, text: str):
         try:
             # Use Sprint 6 TTS if available
             if self._tts:
@@ -1320,7 +1338,15 @@ class PersistentWakeService:
             # --- END LEVEL-6 ADDITION ---
 
             # Code Engine Hook
-            if intent.handler == "code_engine" and CODE_ENGINE:
+            if intent.handler == "skill" and self._router.skills is not None:
+                # v3.24: reminders, volume, brightness, mic/speaker check,
+                # weather, camera, image generation (AgentCore/skills).
+                self._set_state(JarvisState.EXECUTION)
+                result = self._router.skills.run(text)
+                print(f"[Skill] {intent.extracted_entities.get('skill')}: ok={result.ok}")
+                response = result.spoken()
+
+            elif intent.handler == "code_engine" and CODE_ENGINE:
                 self._set_state(JarvisState.EXECUTION)
                 print(f"[CodeEngine] Handling: {text}")
                 result = CODE_ENGINE.handle_command(text, context={"user": "owner", "cwd": os.getcwd()})
@@ -1502,6 +1528,9 @@ class PersistentWakeService:
 
         if self._availability_rescanner:
             self._availability_rescanner.stop()
+
+        if self._reminder_scheduler:
+            self._reminder_scheduler.stop()
 
         print("[Service] Stopped")
 

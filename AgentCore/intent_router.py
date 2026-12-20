@@ -291,10 +291,27 @@ class IntentRouter:
         r"^resolve\s+(?:prediction\s+)?(?P<notion_id>\S+)\s+as\s+(?P<outcome>correct|partial|incorrect)$",
     ]
 
-    def __init__(self, use_llm_classifier: bool = False, resolution_gate=None):
+    def __init__(self, use_llm_classifier: bool = False, resolution_gate=None, skills=None):
         self.use_llm_classifier = use_llm_classifier
         self._compile_patterns()
         self._resolution_gate = resolution_gate or self._init_resolution_gate()
+        # v3.24: built-in skills ported from the old brain (reminders,
+        # volume, weather, camera...). Checked first: their patterns are
+        # anchored to their own opening words, and "remind me to open X"
+        # or "cancel all reminders" must not reach the app gate or abort.
+        self.skills = skills if skills is not None else self._init_skills()
+
+    @staticmethod
+    def _init_skills():
+        try:
+            from .skills import NormalizingRegistry, build_default_registry
+            reg = NormalizingRegistry()
+            for s in build_default_registry().skills:
+                reg.add(s)
+            return reg
+        except Exception as e:  # never stop the router from starting
+            print(f"[IntentRouter] Skills unavailable: {e}")
+            return None
 
     @staticmethod
     def _init_resolution_gate():
@@ -366,7 +383,19 @@ class IntentRouter:
         text = text.strip()
         text_lower = text.lower()
         context = context or {}
-        
+
+        if self.skills is not None:
+            found = self.skills.find(text)
+            if found:
+                return RoutedIntent(
+                    intent_type=IntentType.ACTION,
+                    confidence=0.95,
+                    original_text=text,
+                    processed_text=text_lower,
+                    handler="skill",
+                    extracted_entities={"skill": found[0].name},
+                )
+
         # Check confirmation/abort first (high priority)
         if self._matches_any(text_lower, self._confirm_re):
             return RoutedIntent(
