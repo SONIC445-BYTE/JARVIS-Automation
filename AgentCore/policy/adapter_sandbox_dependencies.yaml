@@ -144,6 +144,10 @@ layers:
 # Pillow==12.1.1 while the developer machine has 11.3.0 installed. The host
 # environment does not match the host's own declared requirements, today,
 # before any sandbox exists. See design note 8.3.
+# Resolved v3.22 (D22): constraints.txt pins the whole locked closure; Pillow
+# is 13.0.0 everywhere (11.3.0 and 12.x carry known memory-safety CVEs), and
+# its lock entry was rebuilt from the official PyPI wheel
+# (tools/lock_entry_from_wheel.py).
 # ---------------------------------------------------------------------------
 
 packages:
@@ -206,7 +210,7 @@ packages:
   - name: Pillow
     layer: image
     import_names: ["PIL"]
-    version: "11.3.0"
+    version: "13.0.0"
     hash: null
     approval: baseline
     justified_by: resolver_tier_2_ocr

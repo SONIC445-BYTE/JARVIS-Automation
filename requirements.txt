@@ -29,10 +29,12 @@ numpy
 SpeechRecognition
 mss
 pytesseract
-Pillow==11.3.0
+Pillow==13.0.0
 pyyaml
 sumy
 libcst
 cryptography
 keyring
 pywin32
+# The Level6 sandbox copies pytest from this machine; pinned via constraints.txt.
+pytest==9.0.2
