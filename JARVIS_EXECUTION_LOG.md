@@ -30,6 +30,30 @@ An item is only ✅ when confirmed from the **actual source of truth**, not from
 
 ## Closed items — with evidence
 
+### Phase 2 (defects) — D20, D21, D23, D24 fixed and verified on Windows CI; D25 found *(v3.21)*
+**Status: ✅ CLOSED for D20, D21 (as scoped), D23, D24. D22 open, owner decision. D25 new, open.** Branch `fix/phase-2-defects`, rebased onto `fix/phase-1-baseline` at `f572a9a2` (the Phase 1 review fixes). Builder: Claude (cloud Linux). Every fix verified on `windows-latest` through the regression gate, not only on Linux.
+
+**D21** (`8929035d`). `Alert.py` imports `winotify` inside `Alert()`; off Windows the text is printed. Verified: on Linux the `winotify` collection errors are gone. **Not claimed:** headless Linux import of `jarvis.py` — the next blocker is `co_brain → Automation/Automation_Brain.py → Automation/open_App.py`, which imports `pyautogui` (needs a display). Logged under D8.
+
+**D20** (`077a912b`). `AuditLogger` → `JARVIS_CODE_ENGINE_LOG_DIR`; `Level6Metrics` → `JARVIS_LEVEL6_METRICS_PATH` (explicit args still win, defaults unchanged); `orchestrator.py` no longer hardcodes the metrics default, which would have bypassed the env var. Repo-root `conftest.py` redirects both per test. 6 tests (`tests/test_d20_log_isolation.py`); the two default-path tests are built to create nothing in the repo themselves (stubbed `makedirs`; `chdir` to `tmp_path`). Verified: full Linux run leaves no `data/`.
+
+**D23** (`5042e501`). Root cause read from `WakeService/local_stt.py:_initialize()`: a missing model triggers a synchronous ~1.8 GB `urlretrieve`. The test stubbed `vosk` but not the download, so it passed only where the model was already on disk. Now stubs `_download_model`. Verified: passed on Windows CI run `50585484926`. Product finding left open: first run on a new PC blocks on that download, with only a print line as feedback.
+
+**D24** (`2b67379a` diagnostic → `20078974` wrong fix → `7216bbf0` real fix). Recorded in full because the first fix was wrong:
+1. Diagnostic run `50585484926`: registry scan 0 entries, AppX 46.
+2. I guessed that a malformed registry value made `Get-ItemProperty` abort, rewrote the scan to read `DisplayName` per key (`20078974`), and added a raw run of the old script to the report.
+3. Run `50585990538` disproved the guess: the **old script printed 414 entries and exited 1, empty stderr**; my rewrite also exited 1. The real defect was `_run_powershell()` discarding stdout on any non-zero exit.
+4. `7216bbf0`: original script restored byte-for-byte (checked by diffing the constant against `f572a9a2`); output kept on non-zero exit; exit code recorded in `availability.last_failures` (cleared per `refresh()`); `refresh()` dedupes across hives. 6 tests (`tests/test_availability_enumeration.py`).
+5. Run `50586447567`: registry 414 entries, Chrome/Edge/Firefox present, `BrowserAdapter ['browser','chrome'] -> installed: True`; the D24 test passes and is removed from the baseline.
+
+**D25 (found, not fixed).** Same run: alias `"browser"` substring-matches `Microsoft.NETCore.App.Runtime.browser-wasm (x64)`. Matching is plain substring (`AvailabilityChecker.is_installed`). Belongs to the universal-launcher phase.
+
+**CI after this phase** (run `50586447567`, `7216bbf0`): **9 failed, 705 passed, 27 errors, 3 skipped**; gate: 0 new failures. All 36 remaining non-passes are D22. Baseline file now holds exactly those 36.
+
+**Linux after this phase** (supplementary): 62 failed, 559 passed, 30 skipped, 15 errors; remaining non-passes are display/keyring/Windows-library/D19, as classified in Phase 1.
+
+---
+
 ### Phase 1 (resumption) — Windows CI + measured test baseline *(v3.20)*
 **Status: ✅ CLOSED as scoped (setup and baseline only — no product code changed, no defect fixed).** Builder: Claude, cloud Linux workspace. Reviewer: separate Claude, read-only, standing script + handoff note. Branch `fix/phase-1-baseline`, branched from `phase-2-adapter-wiring` at `894ac946`.
 
@@ -779,11 +803,12 @@ Recorded so future agents weight the corpus correctly rather than treating all o
 | Item | Status | Blocker / next action |
 |---|---|---|
 | **Live voice + app launch on a real Windows PC** | 🔴 UNVERIFIABLE right now (v3.20) | Owner has no Windows PC. CI covers everything except microphone, speaker and human observation. Blocks any "works live" claim until a PC is available. |
-| **D20** — tests write into repo `data/` | 🟡 OPEN (v3.20) | Redirect the code-engine log and Level6 metrics writers to `tmp_path` in tests, like `61b06c66`. |
-| **D21** — `jarvis.py` unimportable off Windows | 🟡 OPEN (v3.20) | Import `winotify` lazily inside `Alert`, not at module top. |
+| **D20** — tests write into repo `data/` | ✅ CLOSED v3.21 (`077a912b`) | See Phase 2 entry. |
+| **D21** — `jarvis.py` unimportable off Windows | ✅ CLOSED as scoped v3.21 (`8929035d`) | `winotify` lazy. Remaining `pyautogui`-needs-display import is D8. |
 | **D22** — D19 lock vs. unpinned package versions | 🟠 OPEN (v3.20), needs owner decision | Options: pin the locked closure (constraints file); a reviewed per-machine re-baseline command; or a test-built lock fixture. Resolve the pillow 11.3.0 (lock) vs 12.1.1 (requirements) mismatch either way. Must not weaken the lock's refusal behaviour. |
-| **D23** — STT subprocess test times out on cold Windows | 🟡 OPEN (v3.20) | Isolate which import is slow before touching the timeout. |
-| **D24** — "open browser" → not installed on a Windows runner | 🟠 OPEN (v3.20) | Lead: `_run_powershell()` swallows failures/timeouts as an empty list. Add a CI diagnostic before changing code. Prerequisite for the universal launcher. |
+| **D23** — STT subprocess test times out on cold Windows | ✅ CLOSED v3.21 (`5042e501`) | Hidden 1.8 GB download in the test. First-run download UX stays a product item. |
+| **D24** — "open browser" → not installed on a Windows runner | ✅ CLOSED v3.21 (`7216bbf0`) | Output discarded on non-zero exit. First fix was wrong and reverted; see Phase 2 entry. |
+| **D25** — substring alias matching false positives | 🟠 OPEN (v3.21) | `"browser"` matches `browser-wasm`. Replace in the universal launcher, tested against real display names. |
 | **S0-E3** — knowledge-retrieval fix | ✅ CLOSED (`20ce0a88`) | See the closed-item entry above. Serper tier unverified (no key) — re-verify if/when a `SERPER_KEY` becomes available. |
 | **S0-E9** — Tier-1 inference wins | ✅ CLOSED (`bc83d7ec`) | See the closed-item entry above. 9.87s to first spoken word is the new baseline for the §3.7b re-measure-before-routing decision -- decision itself not made here. |
 | **D11** — 4 dead tests | ✅ CLOSED (`21c37832`) | See the batched D5/D6/D11/D12/D13 closed-item entry above. |
