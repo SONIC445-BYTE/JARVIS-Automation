@@ -55,6 +55,12 @@ jobs:
           pip freeze > pip-freeze.txt
           python -c "import keyring; print('keyring backend:', keyring.get_keyring())"
 
+      - name: Installed-app detection report
+        # Evidence for D24: what AvailabilityChecker's two PowerShell
+        # enumerations actually return on this machine, and what the
+        # browser adapter's aliases match.
+        run: python tools/availability_report.py
+
       - name: Run test suite
         # pytest's own exit code is deliberately not the gate (known failures
         # would keep it red forever); the next step is. A missing or broken
