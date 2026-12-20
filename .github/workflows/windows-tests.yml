@@ -1,0 +1,63 @@
+# Windows test suite -- runs the full pytest suite on a real Windows machine
+# (GitHub-hosted windows-latest) on every push and pull request.
+#
+# Why this exists: JARVIS is Windows-targeted (pywin32, pywinauto, winotify,
+# Windows Credential Manager via keyring, AppContainer sandbox), and the
+# project owner currently has no Windows PC. This runner is the stand-in for
+# that machine -- it is the blueprint's "CI-enforced verification" item made
+# real. It is NOT a substitute for a live voice test: the runner has no
+# microphone and no speaker, so anything that needs real audio input or a
+# human-observed app launch stays UNVERIFIED until run on a real PC.
+#
+# Results are uploaded as a JUnit XML artifact so the reviewer can check exact
+# pass/fail/skip counts per test, not a summary.
+
+name: windows-tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  pytest-windows:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    env:
+      PYTHONUTF8: "1"
+      PYTHONIOENCODING: "utf-8"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install pytest pytest-timeout
+
+      - name: Environment report
+        run: |
+          python --version
+          pip freeze > pip-freeze.txt
+          python -c "import keyring; print('keyring backend:', keyring.get_keyring())"
+
+      - name: Run test suite
+        run: python -m pytest -p no:cacheprovider --continue-on-collection-errors --timeout=300 -rfEs --junitxml=junit-windows.xml
+
+      - name: Summarise results
+        if: always()
+        run: python tools/junit_summary.py junit-windows.xml >> $env:GITHUB_STEP_SUMMARY
+
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-test-results
+          path: |
+            junit-windows.xml
+            pip-freeze.txt
