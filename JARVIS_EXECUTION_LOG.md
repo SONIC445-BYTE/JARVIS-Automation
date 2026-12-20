@@ -30,6 +30,9 @@ An item is only ✅ when confirmed from the **actual source of truth**, not from
 
 ## Closed items — with evidence
 
+### Phase 4a review — PASS WITH NOTES; N1 fixed *(v3.23 follow-up)*
+Independent re-review of `fix/phase-4-matching` at `b8959283`: Pillow wheel hashes, the 13.0.0 lock entry (rebuilt with the reviewer's own hasher), lock diff limited to `pillow`, pytest/`requires-python` pins, CI runs `50614006242` (738/0/3) and `50614508019` (748/0/3) all reproduced. **N1 (Medium), fixed:** desktop connectors could be "available" but unable to launch — Telegram Store-only installs (launch only tried `%APPDATA%\Telegram Desktop\Telegram.exe`) and WhatsApp classic installs (launch only via a Store package). New `platform_adapters/start_apps.py` launches any Start-menu app by AppID; both connectors use it; WhatsApp's package lookup now uses the exact name (`-eq '5319275A.WhatsAppDesktop'`, so Beta isn't picked); web-app shortcuts (`_crx_` AppIDs) are skipped (D12 class). 7 tests in `tests/test_start_apps_launch.py`, one of them Windows-only against real `Get-StartApps`. Not verified with a real WhatsApp/Telegram install. **N2 → D32** (Low, open). **N3** (info): a PC with only Edge shows the six Chrome connectors unavailable — correct today; letting them use the default browser belongs to the universal-launcher phase. **N4** (info): lock `manifest_digest` is stale after the manifest edit; written, never checked.
+
 ### Phase 4a — D25: connector availability from declared requirements *(v3.23)*
 **Status: ✅ CLOSED.** Branch `fix/phase-4-matching` on top of the reviewed Phase 3 branch. Commit `35936f2f`.
 

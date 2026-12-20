@@ -122,7 +122,8 @@ def test_telegram_open_app_launches_when_no_window_found():
     backend = FakeBackend(window_found=False, open_command_result=True)
     adapter = TelegramDesktopAdapter(logger=MagicMock(), dry_run=False, backend=backend)
 
-    ok = adapter.open_app()
+    with patch("platform_adapters.telegram_desktop_adapter.os.path.isfile", return_value=True):
+        ok = adapter.open_app()
 
     assert ok is True
     launch_calls = [c for c in backend.calls if c[0] == "open_command"]
@@ -142,7 +143,8 @@ def test_whatsapp_open_app_launches_via_discovered_package_family_name():
     backend = FakeBackend(window_found=False, open_command_result=True)
     adapter = WhatsappDesktopAdapter(logger=MagicMock(), dry_run=False, backend=backend)
 
-    with patch.object(adapter, "_find_whatsapp_package_family_name", return_value="Fake.WhatsApp_abc123"):
+    with patch("platform_adapters.start_apps.find_app_id", return_value=None), \
+            patch.object(adapter, "_find_whatsapp_package_family_name", return_value="Fake.WhatsApp_abc123"):
         ok = adapter.open_app()
 
     assert ok is True
@@ -161,7 +163,8 @@ def test_whatsapp_open_app_fails_honestly_when_not_actually_installed():
     backend = FakeBackend(window_found=False)
     adapter = WhatsappDesktopAdapter(logger=MagicMock(), dry_run=False, backend=backend)
 
-    with patch.object(adapter, "_find_whatsapp_package_family_name", return_value=None):
+    with patch("platform_adapters.start_apps.find_app_id", return_value=None), \
+            patch.object(adapter, "_find_whatsapp_package_family_name", return_value=None):
         ok = adapter.open_app()
 
     assert ok is False

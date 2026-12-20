@@ -3,6 +3,7 @@ import time
 from typing import Any, Dict, List, Optional
 
 from .adapter_base import ActionSpec, AdapterBase, BrowserEquivalent, requires_app
+from . import start_apps
 from .gui_backend import GUIBackend
 
 
@@ -60,9 +61,18 @@ class WhatsappDesktopAdapter(AdapterBase):
         # AvailabilityChecker false-positive finding this round; the
         # earlier "already installed" result was matching a WhatsApp Web
         # Chrome PWA shortcut, not this app).
-        pfn = self._find_whatsapp_package_family_name()
-        success = bool(pfn) and self.backend.open_command(f"explorer.exe shell:AppsFolder\\{pfn}!App")
-        self.log_action("open_app", {"target": "whatsapp", "success": success, "package_family_name": pfn})
+        # v3.24 (review N1): INSTALL_REQUIREMENT accepts the Store package
+        # and the old classic installer ("WhatsApp"), so launch through
+        # the Start-menu entry, which works for both. The Store-package
+        # lookup stays as a fallback (exact package name, so WhatsApp
+        # Beta isn't picked).
+        app_id = start_apps.find_app_id([r"^WhatsApp$", r"\.WhatsAppDesktop_"])
+        if app_id:
+            success = self.backend.open_command(start_apps.launch_command(app_id))
+        else:
+            pfn = self._find_whatsapp_package_family_name()
+            success = bool(pfn) and self.backend.open_command(f"explorer.exe shell:AppsFolder\\{pfn}!App")
+        self.log_action("open_app", {"target": "whatsapp", "success": success, "app_id": app_id})
         return success
 
     @staticmethod
@@ -71,7 +81,7 @@ class WhatsappDesktopAdapter(AdapterBase):
             result = subprocess.run(
                 [
                     "powershell", "-NoProfile", "-Command",
-                    "(Get-AppxPackage | Where-Object { $_.Name -like '*WhatsApp*' } | "
+                    "(Get-AppxPackage | Where-Object { $_.Name -eq '5319275A.WhatsAppDesktop' } | "
                     "Select-Object -First 1).PackageFamilyName",
                 ],
                 capture_output=True,

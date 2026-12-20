@@ -1,7 +1,9 @@
+import os
 import time
 from typing import Any, Dict, List
 
 from .adapter_base import ActionSpec, AdapterBase, BrowserEquivalent, requires_app
+from . import start_apps
 from .gui_backend import GUIBackend
 
 
@@ -47,7 +49,18 @@ class TelegramDesktopAdapter(AdapterBase):
         # %APPDATA%\Telegram Desktop\Telegram.exe.
         if self.backend.activate_window(self.WINDOW_TITLE, exclude_process_names=self._BROWSER_PROCESS_NAMES):
             return True
-        return self.backend.open_command('start "" "%APPDATA%\\Telegram Desktop\\Telegram.exe"')
+        # v3.24 (review N1): INSTALL_REQUIREMENT accepts both the website
+        # installer and the Store package, so launching must cover both.
+        # The website installer's exe is used when present; otherwise the
+        # Start-menu entry (works for either install type).
+        exe = os.path.expandvars(r"%APPDATA%\Telegram Desktop\Telegram.exe")
+        if os.path.isfile(exe):
+            return self.backend.open_command(f'start "" "{exe}"')
+        app_id = start_apps.find_app_id([r"^Telegram\b", r"\.TelegramDesktop"])
+        if not app_id:
+            self.log_action("open_app_failed", {"target": "telegram", "reason": "no Telegram.exe and no Start-menu entry"})
+            return False
+        return self.backend.open_command(start_apps.launch_command(app_id))
 
     def close_app(self) -> bool:
         self.log_action("close_app", {"target": "telegram", "dry_run": self.dry_run})
