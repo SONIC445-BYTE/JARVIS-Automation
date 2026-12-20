@@ -30,6 +30,17 @@ An item is only ✅ when confirmed from the **actual source of truth**, not from
 
 ## Closed items — with evidence
 
+### Phase 4a — D25: connector availability from declared requirements *(v3.23)*
+**Status: ✅ CLOSED.** Branch `fix/phase-4-matching` on top of the reviewed Phase 3 branch. Commit `35936f2f`.
+
+**What changed.** `platform_adapters/adapter_base.py` defines `REQUIRES_BUILTIN`, `REQUIRES_CHROME`, `REQUIRES_ANY_BROWSER`, `REQUIRES_PLAYWRIGHT` and `requires_app(*patterns)`; all 14 live connectors declare one (a test enforces it). The mapping follows how each connector actually launches: six run `start chrome` → Chrome; Gmail runs `start <url>` → any browser; WhatsApp/Telegram Web use Playwright's bundled Chromium → its browser folder; Notepad/Calculator/Explorer → builtin; WhatsApp/Telegram desktop → anchored patterns that match the uninstall name or the Store package name (`5319275A.WhatsAppDesktop`, `TelegramMessengerLLP.TelegramDesktop`). `AvailabilityChecker.is_available(cls, key)` applies it; a connector that declares nothing keeps the old alias check (none today). `ResolutionGate._check_installed` and onboarding's three scan sites use `is_available`.
+
+**Bug found while fixing it.** The old check also produced false *negatives*: YouTube, Google, Amazon, Twitter and Spotify matched no installed-app name unless one happened to contain the alias, so on a normal PC with Chrome "search YouTube" would read as "not installed".
+
+**Evidence.** 10 tests in `tests/test_install_requirements.py` use names copied from the Windows CI report (`browser-wasm` no longer counts; Chrome-only vs Edge-only; Store package names; Playwright folder present/absent). Onboarding tests now mock `is_available`; the 5 Linux failures in that file are the same pre-existing `DISPLAY` errors before and after. Windows CI run `50613283563` (pre-rebase `89c02e07`): 748 passed, 0 failed; the per-connector report showed the Chrome/browser connectors and builtins available and WhatsApp/Telegram desktop plus the Playwright web connectors unavailable on that runner (no such apps, no Playwright browser download) — the expected answer.
+
+---
+
 ### Phase 3 — D22 closed (sandbox works on any Windows PC) + repo cleanup *(v3.22)*
 **Status: ✅ CLOSED for D22 and the cleanup. D27/D28/D29 found, open.** Branch `fix/phase-3-lock-and-cleanup` from `main` at `2c951fda`.
 
@@ -832,7 +843,7 @@ Recorded so future agents weight the corpus correctly rather than treating all o
 | **D21** — `jarvis.py` unimportable off Windows | ✅ CLOSED as scoped v3.21 (`8929035d`) | `winotify` lazy. Remaining `pyautogui`-needs-display import is D8. |
 | **D23** — STT subprocess test times out on cold Windows | ✅ CLOSED v3.21 (`5042e501`) | Hidden 1.8 GB download in the test. First-run download UX stays a product item. |
 | **D24** — "open browser" → not installed on a Windows runner | ✅ CLOSED v3.21 (`7216bbf0`) | Output discarded on non-zero exit. First fix was wrong and reverted; see Phase 2 entry. |
-| **D25** — substring alias matching false positives | 🟠 OPEN (v3.21) | `"browser"` matches `browser-wasm`. Replace in the universal launcher, tested against real display names. |
+| **D25** — substring alias matching | ✅ CLOSED v3.23 (`35936f2f`) | Declared install requirements; see Phase 4a. |
 | **D26** — tests still create empty `data/logs`, `data/action_templates` | 🟡 LOW, OPEN (v3.21) | No files written; same redirect pattern as D20 when touched. |
 | **D22** — sandbox lock vs. package versions | ✅ CLOSED v3.22 | Pins + install-marker exclusion + sandbox pytest flags. Windows CI run `50591079432`: 738 passed, 0 failed. |
 | **D27** — default mode sends voice to an external website | 🔴 OPEN (v3.22) | Retire or replace `NetHyTechSTT/listen.py`; make every mode use `LocalSTT`. |
