@@ -80,9 +80,11 @@ _PYTEST_INI = (
     # os.devnull ('nul' on Windows) for stdin, and the contained child can be
     # denied that device -- measured on a clean Windows CI runner:
     # "PermissionError: [Errno 13] Permission denied: 'nul'" before any test
-    # ran. sys-level capture never opens it. The boundary is unchanged; only
-    # how the child's own pytest captures its output.
-    "addopts = -p no:cacheprovider --capture=sys\n"
+    # ran. sys-level capture never opens it. pytest's logging plugin opens
+    # the same device for its log-file handler, so it is disabled too (next
+    # CI run: "Permission denied: '\\\\.\\nul'" from _pytest/logging.py). The
+    # boundary is unchanged; only how the child's own pytest handles output.
+    "addopts = -p no:cacheprovider -p no:logging --capture=sys\n"
 )
 
 
