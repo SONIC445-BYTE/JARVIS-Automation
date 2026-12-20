@@ -30,6 +30,36 @@ An item is only ✅ when confirmed from the **actual source of truth**, not from
 
 ## Closed items — with evidence
 
+### Phase 1 (resumption) — Windows CI + measured test baseline *(v3.20)*
+**Status: ✅ CLOSED as scoped (setup and baseline only — no product code changed, no defect fixed).** Builder: Claude, cloud Linux workspace. Reviewer: separate Claude, read-only, standing script + handoff note. Branch `fix/phase-1-baseline`, branched from `phase-2-adapter-wiring` at `894ac946`.
+
+**Why the setup changed.** Work stopped 2026-08-13. The owner has no Windows PC now, so nothing here can be run on the target machine. Building moves to a cloud Linux workspace; Windows verification moves into CI. Same verification standard as every entry above: nothing is ✅ until it is on `origin` and independently re-run.
+
+**What was built.**
+- `.github/workflows/windows-tests.yml` (commit `e813ecb8`) — full suite on GitHub's `windows-latest`, Python 3.12, on every push/PR/manual dispatch. 60-min job cap, 300s per-test timeout, `--continue-on-collection-errors` so one broken module can't hide the rest. Uploads `junit-windows.xml` + `pip-freeze.txt`.
+- `tools/junit_summary.py` — writes exact counts and every failing/erroring test, by name, to the run's summary page. Checked locally against the Linux JUnit file before use.
+
+**What CI cannot verify, stated once so it is never claimed later:** no microphone, no speaker, no human watching the screen. Live wake-word → speech → app launch stays UNVERIFIED until run on a real Windows PC.
+
+**Baseline — Windows CI (authoritative).** Run `50583516368` on `e813ecb8`, `windows-latest`, Python 3.12.10, keyring backend `WinVaultKeyring`: **684 passed, 11 failed, 27 errors, 3 skipped** (120s). Every non-pass, individually:
+- **27 errors** — every test in `AgentCore/level6/tests/test_sandbox_isolation.py`: `SupplyChainIntegrityError` in setup. → **D22**.
+- **3 failed, cause named** — `test_sandbox.py::test_ast_edit_plan_step_actually_applies_transform`, `::test_run_plan_treats_passing_bare_assert_test_as_passed`, `::test_run_plan_with_a_real_passing_test`: "Sandbox environment could not be provisioned: SupplyChainIntegrityError". → **D22**.
+- **3 failed, cause named** — `test_supply_chain_lock.py` (all 3): host closure differs from the lock (`playwright-1.58.0.dist-info/...`), and the tamper test's target file is absent on this host. → **D22**.
+- **3 failed, no cause printed** — `test_sandbox.py::test_run_plan` (bare `False is not true`), `::test_run_plan_with_a_real_failing_test` (`'1 failed' not found in ''`), `test_core.py::test_orchestrator_planning` (`'sandbox_failed' != 'verified'`). Read each one's own log section: no message beyond the assertion. Consistent with D22, **not proven**.
+- **1 failed** — `tests/test_local_stt_no_cloud_path.py::test_vosk_error_path_does_not_import_speech_recognition`: `subprocess.TimeoutExpired`. → **D23**.
+- **1 failed** — `tests/test_phase2a_end_to_end.py::test_open_browser_resolves_to_action_with_intent`: `'action_not_installed' != 'action'` on a runner that ships Chrome and Edge. → **D24**.
+- **3 skipped** — 2× Ollama absent (`test_generator_helper_real_llm.py`), 1× `SERPAPI_KEY` unset (`test_provider_chain.py`). Correct skips.
+
+**Not seen on CI:** the two `pyautogui.FailSafeException` flakes logged in v3.15 (`TestExtractQueryGuard`) — both passed. One run is not evidence they're fixed; noted only.
+
+**Comparison with the last recorded baseline.** v3.15 recorded 698 passed / 1 skipped / 2 failed on the owner's machine; v3.16–v3.19 added tests (orb 9, wake-thread 8, PLATFORM_UNKNOWN 7) without a recorded full-suite count. CI collects 725 outcomes. Not directly comparable — different machine, and the main difference (D22) is host-pinning, not a code regression. No regression claim is made either way.
+
+**Baseline — Linux workspace (supplementary only, not the target platform).** Python 3.13, `requirements.txt` minus the six Windows-only packages: **540 passed, 62 failed, 15 collection errors, 30 skipped**. All 77 non-passes classified from JUnit messages: 28 `winotify`/`winreg` (→ **D21**), 19 no display for `pyautogui`, 10 no OS keyring backend, 6 D19 lock, 4 `pywin32`, 4 `pywinauto.Desktop`, 2 Windows-only sandbox, 1 `xdotool`, 1 PortAudio, 1 app not installed, 1 sandbox `test_run_plan` (same unproven case as above). None points at a logic bug. 27 skips are the sandbox's own "Windows-specific" skip, correctly applied. The same run wrote `data/logs/code_engine.jsonl` and `data/level6/metrics.jsonl` into the working tree (→ **D20**); deleted, not committed.
+
+**Workspace constraint that affects Phase 2.** `alphacephei.com` (Vosk model downloads) is blocked by this workspace's network policy. Measuring Vosk accuracy on synthesized speech must run in CI (the runner has open internet) unless the owner allows that host.
+
+---
+
 ### PLATFORM_UNKNOWN honest-failure fix *(v3.19)*
 **Status: ✅ CLOSED.** Risk tier: low (adds one new narrow branch ahead of an existing fallthrough; no clinical data, no immutable-tier code). Model: Sonnet 5. Commit `0e12da82`.
 
@@ -744,6 +774,12 @@ Recorded so future agents weight the corpus correctly rather than treating all o
 
 | Item | Status | Blocker / next action |
 |---|---|---|
+| **Live voice + app launch on a real Windows PC** | 🔴 UNVERIFIABLE right now (v3.20) | Owner has no Windows PC. CI covers everything except microphone, speaker and human observation. Blocks any "works live" claim until a PC is available. |
+| **D20** — tests write into repo `data/` | 🟡 OPEN (v3.20) | Redirect the code-engine log and Level6 metrics writers to `tmp_path` in tests, like `61b06c66`. |
+| **D21** — `jarvis.py` unimportable off Windows | 🟡 OPEN (v3.20) | Import `winotify` lazily inside `Alert`, not at module top. |
+| **D22** — D19 lock pinned to one machine | 🟠 OPEN (v3.20), needs owner decision | Options: a reviewed per-machine re-baseline command, or tests that build their own lock fixture. Must not weaken the lock's refusal behaviour. |
+| **D23** — STT subprocess test times out on cold Windows | 🟡 OPEN (v3.20) | Isolate which import is slow before touching the timeout. |
+| **D24** — Windows runner with Chrome/Edge seen as "no browser" | 🟠 OPEN (v3.20) | Find whether the test or `AvailabilityChecker` is wrong. Prerequisite for the universal launcher. |
 | **S0-E3** — knowledge-retrieval fix | ✅ CLOSED (`20ce0a88`) | See the closed-item entry above. Serper tier unverified (no key) — re-verify if/when a `SERPER_KEY` becomes available. |
 | **S0-E9** — Tier-1 inference wins | ✅ CLOSED (`bc83d7ec`) | See the closed-item entry above. 9.87s to first spoken word is the new baseline for the §3.7b re-measure-before-routing decision -- decision itself not made here. |
 | **D11** — 4 dead tests | ✅ CLOSED (`21c37832`) | See the batched D5/D6/D11/D12/D13 closed-item entry above. |
