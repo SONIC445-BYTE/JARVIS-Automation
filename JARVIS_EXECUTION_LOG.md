@@ -30,6 +30,25 @@ An item is only ✅ when confirmed from the **actual source of truth**, not from
 
 ## Closed items — with evidence
 
+### Phase 3 — D22 closed (sandbox works on any Windows PC) + repo cleanup *(v3.22)*
+**Status: ✅ CLOSED for D22 and the cleanup. D27/D28/D29 found, open.** Branch `fix/phase-3-lock-and-cleanup` from `main` at `2c951fda`.
+
+**Owner decisions, given in chat:** run on any PC (Windows now, others later); pin the lock's versions including Pillow → 11.3.0; remove unused files.
+
+**D22, step by step, each verified on Windows CI:**
+1. `d8119dca` — `constraints.txt` pins the 21 locked packages; `requirements.txt` applies it with `-c`; Pillow 12.1.1 → 11.3.0. Resolution checked first with `pip install --dry-run`. `sandbox_env._is_install_marker()` excludes `*.dist-info/{INSTALLER,REQUESTED,RECORD,direct_url.json}` from copy and hash — why: the baseline machine installed pillow/numpy as dependencies while a requirements install names them directly, so `REQUESTED`/`RECORD` differ for byte-identical package code. Lock edited by **deletion only**: 45 entries removed (21 INSTALLER, 21 RECORD, 3 REQUESTED), every remaining hash compared byte-for-byte against the previous lock, top-level fields unchanged. Tamper test now mutates `packaging/version.py` (real code), not `INSTALLER`; no hard-coded `packaging-25.0`. 2 new tests for the marker rule. **Run `50590180199`: 30 of the 36 D22 tests pass, 0 errors** — the lock now matches a fresh Windows install. Pip installed exactly the pinned versions (Pillow 11.3.0, greenlet 3.3.1, numpy 2.2.6, packaging 25.0).
+2. `6e5069a0` — the 6 remaining failures happened inside the contained child before any test ran: `PermissionError: [Errno 13] Permission denied: 'nul'` from pytest's fd capture. Sandboxed pytest now uses `--capture=sys`.
+3. `69ca64c9` — next run (`50590627551`) failed one step later on `'\\.\nul'` from pytest's logging plugin; disabled inside the sandbox (`-p no:logging`). **Run `50591079432`: 738 passed, 0 failed, 3 skipped.** The isolation layers (AppContainer, restricted token, job object) were not touched; only how the child's own pytest handles output.
+The known-failures baseline is now empty (gate still fails on any new failure, floor 700). Not claimed: whether `nul` is also denied on the owner's machine (the D18 closure ran there); the fix is correct either way.
+
+**Cleanup (commits `b23b896f`, `2c07176b`, `51adc7e8`, `e1c6ce9e`, `b09223b4`): 1,269 → 454 tracked files.** Method for every removal: tracked, imported by no Python file (static import graph from `jarvis.py`, `onboarding.py`, `jarvis_launcher.py`, plus `co_brain.py` separately), and named by no code or config file (whole-repo scan; docs mentions updated). Batch A: 57 dead root files (debug/validation/pylint logs, old AI-session reports, ad-hoc `test_*`/`verify_*`/`debug_*` scripts, `chromedriver.exe` 18 MB unused, `start_jarvis.bat` with a path on the old PC, `run_jarvis_upgraded.bat` with a hard-coded insecure HMAC key, runtime outputs) + 60 tracked `__pycache__` files. Batch B: platform generator + `platform_summary/` (160) + `feature_flags/platform_*.yaml` (160) — read by nothing. Batch C: the 160 generated folders in `AgentCore/platform_adapters/` (fake-URL adapters; the 11 real ones were ported in Phase 2d); `base_adapter.py` kept + README. Batch D: empty `demo.py`, unused `New/datafeatch.py` (needs nltk, not in requirements), 10 do-nothing stubs in `platform_adapters/generated/` (logged then returned True — fake success). Batch E: `AgentCore/advanced/` (37 files of Level 4/5/6 stubs, no importer; its level4 tests were already excluded as broken) and its 3 flags. Kept on purpose: `Start-Jarvis.bat` (works), runtime data files the code reads (`input.txt`, `schedule.txt`, `Alam_data.txt`, `history.txt`, `chat_hystory.txt`, `log.txt`, `knowledge_cache.json`), all not-connected but real modules (D29).
+
+**Findings while mapping every file (not fixed):** D27 (default mode's STT goes through an external website; cloud chat fallback), D28 (two brains; `--service` feeds the old brain through a busy-looped `input.txt`), D29 (99 not-connected files). The file-by-file map is on the project whiteboard, built from the same import graph.
+
+**Platform statement:** README now says Windows 10/11, 64-bit Python 3.12. Mac/Linux will each need a reviewed lock (compiled packages ship different files per platform) and replacements for pywin32/pywinauto/winotify/AppContainer.
+
+---
+
 ### Phase 2 (defects) — D20, D21, D23, D24 fixed and verified on Windows CI; D25 found *(v3.21)*
 **Status: ✅ CLOSED for D20, D21 (as scoped), D23, D24. D22 open, owner decision. D25 new, open.** Branch `fix/phase-2-defects`, rebased onto `fix/phase-1-baseline` at `f572a9a2` (the Phase 1 review fixes). Builder: Claude (cloud Linux). Every fix verified on `windows-latest` through the regression gate, not only on Linux.
 
@@ -807,11 +826,14 @@ Recorded so future agents weight the corpus correctly rather than treating all o
 | **Live voice + app launch on a real Windows PC** | 🔴 UNVERIFIABLE right now (v3.20) | Owner has no Windows PC. CI covers everything except microphone, speaker and human observation. Blocks any "works live" claim until a PC is available. |
 | **D20** — tests write into repo `data/` | ✅ CLOSED v3.21 (`077a912b`) | See Phase 2 entry. |
 | **D21** — `jarvis.py` unimportable off Windows | ✅ CLOSED as scoped v3.21 (`8929035d`) | `winotify` lazy. Remaining `pyautogui`-needs-display import is D8. |
-| **D22** — D19 lock vs. unpinned package versions | 🟠 OPEN (v3.20), needs owner decision | Options: pin the locked closure (constraints file); a reviewed per-machine re-baseline command; or a test-built lock fixture. Resolve the pillow 11.3.0 (lock) vs 12.1.1 (requirements) mismatch either way. Must not weaken the lock's refusal behaviour. |
 | **D23** — STT subprocess test times out on cold Windows | ✅ CLOSED v3.21 (`5042e501`) | Hidden 1.8 GB download in the test. First-run download UX stays a product item. |
 | **D24** — "open browser" → not installed on a Windows runner | ✅ CLOSED v3.21 (`7216bbf0`) | Output discarded on non-zero exit. First fix was wrong and reverted; see Phase 2 entry. |
 | **D25** — substring alias matching false positives | 🟠 OPEN (v3.21) | `"browser"` matches `browser-wasm`. Replace in the universal launcher, tested against real display names. |
 | **D26** — tests still create empty `data/logs`, `data/action_templates` | 🟡 LOW, OPEN (v3.21) | No files written; same redirect pattern as D20 when touched. |
+| **D22** — sandbox lock vs. package versions | ✅ CLOSED v3.22 | Pins + install-marker exclusion + sandbox pytest flags. Windows CI run `50591079432`: 738 passed, 0 failed. |
+| **D27** — default mode sends voice to an external website | 🔴 OPEN (v3.22) | Retire or replace `NetHyTechSTT/listen.py`; make every mode use `LocalSTT`. |
+| **D28** — two brains; `--service` uses the old one via `input.txt` | 🟠 OPEN (v3.22) | Route `--service` through the modern path; retire `co_brain.py` (D8). |
+| **D29** — 99 built-but-not-connected files | 🟡 OPEN (v3.22) | Keep-and-wire or delete, file by file (list on the whiteboard). |
 | **S0-E3** — knowledge-retrieval fix | ✅ CLOSED (`20ce0a88`) | See the closed-item entry above. Serper tier unverified (no key) — re-verify if/when a `SERPER_KEY` becomes available. |
 | **S0-E9** — Tier-1 inference wins | ✅ CLOSED (`bc83d7ec`) | See the closed-item entry above. 9.87s to first spoken word is the new baseline for the §3.7b re-measure-before-routing decision -- decision itself not made here. |
 | **D11** — 4 dead tests | ✅ CLOSED (`21c37832`) | See the batched D5/D6/D11/D12/D13 closed-item entry above. |

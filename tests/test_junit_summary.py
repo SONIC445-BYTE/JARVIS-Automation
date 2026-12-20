@@ -71,7 +71,7 @@ def test_without_baseline_it_only_summarises(tmp_path):
 def test_committed_baseline_has_only_well_formed_ids():
     path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "known_failures_windows.txt")
     ids = junit_summary.load_baseline(path)
-    assert ids, "baseline file is empty"
+    # Empty is allowed (v3.22: no known failures); any entry must be an ID.
     assert all("::" in i for i in ids)
 
 

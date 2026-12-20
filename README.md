@@ -2,7 +2,7 @@
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
 [![Local First](https://img.shields.io/badge/Local--First-Privacy-green.svg)](#-why-jarvis)
-[![Python 3.8+](https://img.shields.io/badge/python-3.8+-blue.svg)](https://www.python.org/downloads/)
+[![Python 3.12](https://img.shields.io/badge/python-3.12%20(64--bit)-blue.svg)](https://www.python.org/downloads/)
 
 **J.A.R.V.I.S** is a cutting-edge, local-first autonomous assistant designed to bring the power of an Iron Man-like AI to your desktop. Unlike cloud-dependent assistants, J.A.R.V.I.S runs entirely on your hardware, prioritizing privacy, speed, and deep system integration.
 
@@ -43,7 +43,7 @@ The pinnacle of autonomous engineering:
 ## 🛠️ Installation & Setup
 
 ### Prerequisites
-- Python 3.8+
+- Windows 10/11 with **64-bit Python 3.12** (the version the Level6 sandbox's package lock was built for; see `constraints.txt`). Mac/Linux support is planned, not available yet.
 
 ### Quick Start
 1. **Clone and Install:**
