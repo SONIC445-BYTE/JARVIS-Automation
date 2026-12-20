@@ -29,10 +29,7 @@ py-modules = ["jarvis_launcher"]
 # swept in by name and one fired real WhatsApp automation at import time;
 # those scripts were deleted in the v3.22 cleanup, and the scoping stays.
 testpaths = ["tests", "AgentCore", "platform_adapters"]
-# AgentCore/advanced/level4/tests imports
-# AgentCore.feature_gate._policy_manager, which no longer exists in
-# feature_gate.py at all -- excluded precisely rather than guessing at intent
-# for dead code. (AgentCore/platform_adapters/*/tests, the other excluded
-# tree, was deleted with the 160 generated adapter folders in v3.22; the
-# --ignore stays harmless.)
-addopts = "--ignore=AgentCore/platform_adapters --ignore=AgentCore/advanced/level4/tests"
+# AgentCore/platform_adapters/*/tests and AgentCore/advanced/ were deleted in
+# the v3.22 cleanup; the remaining --ignore is harmless and guards the folder
+# adapter_generator.py writes generated adapters into.
+addopts = "--ignore=AgentCore/platform_adapters"
