@@ -1,8 +1,20 @@
 import os
-from winotify import Notification, audio
 from os import getcwd
 
+
 def Alert(Text):
+    # winotify is imported here, not at module top (D21). It pulls in
+    # winreg, which exists only on Windows, and jarvis.py imports this
+    # module at startup -- a top-level import made jarvis.py impossible to
+    # import (or test) on any other OS. On Windows nothing changes: the
+    # toast is shown exactly as before. Elsewhere there is no toast system
+    # to call, so the alert text is printed instead of being dropped.
+    try:
+        from winotify import Notification, audio
+    except ImportError:
+        print(f"[ALERT] {Text}")
+        return
+
     icon_path = f"{getcwd()}\\logo.png"
     if not os.path.exists(icon_path):
         icon_path = ""
@@ -22,4 +34,3 @@ def Alert(Text):
 
 
     toast.show()
-
