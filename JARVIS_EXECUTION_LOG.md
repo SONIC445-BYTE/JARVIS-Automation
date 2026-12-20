@@ -35,7 +35,7 @@ An item is only ✅ when confirmed from the **actual source of truth**, not from
 
 **D21** (`8929035d`). `Alert.py` imports `winotify` inside `Alert()`; off Windows the text is printed. Verified: on Linux the `winotify` collection errors are gone. **Not claimed:** headless Linux import of `jarvis.py` — the next blocker is `co_brain → Automation/Automation_Brain.py → Automation/open_App.py`, which imports `pyautogui` (needs a display). Logged under D8.
 
-**D20** (`077a912b`). `AuditLogger` → `JARVIS_CODE_ENGINE_LOG_DIR`; `Level6Metrics` → `JARVIS_LEVEL6_METRICS_PATH` (explicit args still win, defaults unchanged); `orchestrator.py` no longer hardcodes the metrics default, which would have bypassed the env var. Repo-root `conftest.py` redirects both per test. 6 tests (`tests/test_d20_log_isolation.py`); the two default-path tests are built to create nothing in the repo themselves (stubbed `makedirs`; `chdir` to `tmp_path`). Verified: full Linux run leaves no `data/`.
+**D20** (`077a912b`). `AuditLogger` → `JARVIS_CODE_ENGINE_LOG_DIR`; `Level6Metrics` → `JARVIS_LEVEL6_METRICS_PATH` (explicit args still win, defaults unchanged); `orchestrator.py` no longer hardcodes the metrics default, which would have bypassed the env var. Repo-root `conftest.py` redirects both per test. 6 tests (`tests/test_d20_log_isolation.py`); the two default-path tests are built to create nothing in the repo themselves (stubbed `makedirs`; `chdir` to `tmp_path`). Verified: a full Linux run no longer writes those two files. *(Corrected after review: the first version said "leaves no `data/`". Two **empty** folders are still created — `data/logs` by `AgentCore/mode_manager/tests` and `data/action_templates` via `learning_system/action_discovery.py:71` — and `test_core.py`/`test_apply.py` write then delete `feature_flags/test_level6.yaml`. No files are left behind; logged as D26, low.)*
 
 **D23** (`5042e501`). Root cause read from `WakeService/local_stt.py:_initialize()`: a missing model triggers a synchronous ~1.8 GB `urlretrieve`. The test stubbed `vosk` but not the download, so it passed only where the model was already on disk. Now stubs `_download_model`. Verified: passed on Windows CI run `50585484926`. Product finding left open: first run on a new PC blocks on that download, with only a print line as feedback.
 
@@ -48,9 +48,11 @@ An item is only ✅ when confirmed from the **actual source of truth**, not from
 
 **D25 (found, not fixed).** Same run: alias `"browser"` substring-matches `Microsoft.NETCore.App.Runtime.browser-wasm (x64)`. Matching is plain substring (`AvailabilityChecker.is_installed`). Belongs to the universal-launcher phase.
 
-**CI after this phase** (run `50586447567`, `7216bbf0`): **9 failed, 705 passed, 27 errors, 3 skipped**; gate: 0 new failures. All 36 remaining non-passes are D22. Baseline file now holds exactly those 36.
+**CI after this phase:** run `50586921861` on `f85bfd46` — **9 failed, 705 passed, 27 errors, 3 skipped**; gate 0 new failures against the 36-entry baseline; the failing set equals the baseline exactly, all D22. *(Corrected after review: this line first cited run `50586447567`, whose gate still used the 37-entry baseline.)*
 
-**Linux after this phase** (supplementary): 62 failed, 559 passed, 30 skipped, 15 errors; remaining non-passes are display/keyring/Windows-library/D19, as classified in Phase 1.
+**Review of Phase 1 fixes + Phase 2 (same independent reviewer): PASS WITH NOTES.** All 6 Phase 1 must-change items confirmed done; all 7 Phase 2 claims reproduced except the "no `data/`" wording (corrected above). Acted on: (1) **negative control** — a deliberately failing test on throwaway branch `ci/negative-control` (`c4002459`) turned CI red, run `50587899458`: "1 new failure(s)"; branch deleted afterwards; (2) **minimum-test floor** — `junit_summary.py --min-tests`, CI floor 700 (an empty report used to pass), commit `8c2f5430`, green run `50587897693` (9/707/27/3); (3) doc corrections in this entry; (4) report tool runs the product's own script constant. Recorded, not yet acted on: the 27 `test_sandbox_isolation` security tests are hidden in the D22 baseline, so the D18 sandbox boundary has **no CI coverage** until D22 is decided; D24's fix feeds 414 names into the loose matcher, raising D25's priority — D25 goes first in the launcher phase; low items (structured PowerShell output, global monkeypatch in the D20 test, `last_failures` race with the background rescanner, `Alert()` silent print fallback on Windows).
+
+**Linux after this phase** (supplementary): 62 failed, 559 passed, 30 skipped, 15 errors. Still 77 non-passes: D21 removed the 28 `winotify` errors, but the same 28 tests now stop at `KeyError: 'DISPLAY'` (legacy `pyautogui` import, D8) — so D21 gained nothing on headless Linux. *(Corrected after review.)*
 
 ---
 
@@ -809,6 +811,7 @@ Recorded so future agents weight the corpus correctly rather than treating all o
 | **D23** — STT subprocess test times out on cold Windows | ✅ CLOSED v3.21 (`5042e501`) | Hidden 1.8 GB download in the test. First-run download UX stays a product item. |
 | **D24** — "open browser" → not installed on a Windows runner | ✅ CLOSED v3.21 (`7216bbf0`) | Output discarded on non-zero exit. First fix was wrong and reverted; see Phase 2 entry. |
 | **D25** — substring alias matching false positives | 🟠 OPEN (v3.21) | `"browser"` matches `browser-wasm`. Replace in the universal launcher, tested against real display names. |
+| **D26** — tests still create empty `data/logs`, `data/action_templates` | 🟡 LOW, OPEN (v3.21) | No files written; same redirect pattern as D20 when touched. |
 | **S0-E3** — knowledge-retrieval fix | ✅ CLOSED (`20ce0a88`) | See the closed-item entry above. Serper tier unverified (no key) — re-verify if/when a `SERPER_KEY` becomes available. |
 | **S0-E9** — Tier-1 inference wins | ✅ CLOSED (`bc83d7ec`) | See the closed-item entry above. 9.87s to first spoken word is the new baseline for the §3.7b re-measure-before-routing decision -- decision itself not made here. |
 | **D11** — 4 dead tests | ✅ CLOSED (`21c37832`) | See the batched D5/D6/D11/D12/D13 closed-item entry above. |
