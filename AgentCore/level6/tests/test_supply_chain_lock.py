@@ -88,14 +88,18 @@ class TestProvisionRefusesOnRealHostTamper(unittest.TestCase):
     confirm the restoration is exact.
     """
 
-    def test_tampering_a_real_installed_dist_info_file_is_detected(self):
+    def test_tampering_a_real_installed_package_file_is_detected(self):
+        # Targets real package CODE (packaging/version.py), not dist-info
+        # bookkeeping: since D22, INSTALLER/REQUESTED/RECORD/direct_url.json
+        # are deliberately outside the lock, so tampering one of them must
+        # NOT be what this control-arm test relies on.
         dist = md.distribution("packaging")
         base = Path(dist.locate_file(""))
-        target = base / "packaging-25.0.dist-info" / "INSTALLER"
+        target = base / "packaging" / "version.py"
         self.assertTrue(target.exists(),
                         "test targets a file that must exist on this host; "
-                        "if packaging's dist-info layout changed, point this "
-                        "at another real file rather than skip silently")
+                        "if packaging's layout changed, point this at "
+                        "another real file rather than skip silently")
         original = target.read_bytes()
         try:
             target.write_bytes(b"tampered-by-adversarial-test\n")
@@ -118,6 +122,27 @@ class TestProvisionRefusesOnRealHostTamper(unittest.TestCase):
         lock = se.load_lock()
         mismatches = se.verify_lock(resolved, lock)
         self.assertEqual(mismatches, [])
+
+
+class TestInstallMarkersExcluded(unittest.TestCase):
+    """D22: dist-info install bookkeeping differs between installs of the
+    same wheel; it must be outside the lock, and nothing else may be."""
+
+    def test_marker_rule_matches_only_top_level_dist_info_bookkeeping(self):
+        self.assertTrue(se._is_install_marker("pillow-11.3.0.dist-info/REQUESTED"))
+        self.assertTrue(se._is_install_marker("numpy-2.2.6.dist-info/RECORD"))
+        self.assertTrue(se._is_install_marker("pyee-13.0.0.dist-info/INSTALLER"))
+        self.assertTrue(se._is_install_marker("x-1.dist-info/direct_url.json"))
+        self.assertFalse(se._is_install_marker("pillow-11.3.0.dist-info/METADATA"))
+        self.assertFalse(se._is_install_marker("pillow-11.3.0.dist-info/licenses/RECORD"))
+        self.assertFalse(se._is_install_marker("PIL/RECORD"))
+        self.assertFalse(se._is_install_marker("packaging/version.py"))
+
+    def test_committed_lock_holds_no_install_markers(self):
+        lock = se.load_lock()
+        for pkg in lock["packages"].values():
+            for rel in pkg.get("files", {}):
+                self.assertFalse(se._is_install_marker(rel), rel)
 
 
 if __name__ == "__main__":

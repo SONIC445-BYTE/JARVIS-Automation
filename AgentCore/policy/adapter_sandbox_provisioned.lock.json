@@ -6,9 +6,7 @@
   "packages": {
     "beautifulsoup4": {
       "files": {
-        "beautifulsoup4-4.14.3.dist-info/INSTALLER": "sha256:ceebae7b8927a3227e5303cf5e0f1f7b34bb542ad7250ac03fbcde36ec2f1508",
         "beautifulsoup4-4.14.3.dist-info/METADATA": "sha256:01cf77bc0f17a7d16d80e70a5c533c1127d5773b629947c9dd652956584ab6c6",
-        "beautifulsoup4-4.14.3.dist-info/RECORD": "sha256:d55241d44777c101592c4e9b11b7c86f470a85e8718522359c89836771a60c73",
         "beautifulsoup4-4.14.3.dist-info/WHEEL": "sha256:aad0b0a12256807936d52d4a6f88a1773236ae527564a688bab4e3fe780e8724",
         "beautifulsoup4-4.14.3.dist-info/licenses/AUTHORS": "sha256:b989238918e1fdac1e46717cb405b63e92497a272413af0d989c1df6c8abcb6f",
         "beautifulsoup4-4.14.3.dist-info/licenses/LICENSE": "sha256:55b4d8d4b1e5bc86d10efac91b74c87bcb77526b0f5b9edaf8b9cd2adc7397b2",
@@ -34,9 +32,7 @@
     },
     "certifi": {
       "files": {
-        "certifi-2025.11.12.dist-info/INSTALLER": "sha256:ceebae7b8927a3227e5303cf5e0f1f7b34bb542ad7250ac03fbcde36ec2f1508",
         "certifi-2025.11.12.dist-info/METADATA": "sha256:fc9a6b1aeff595649d1e5aee44129ca2b5e7adfbc10e1bd7ffa291afc1d06cb7",
-        "certifi-2025.11.12.dist-info/RECORD": "sha256:d9aaa2a24f9336ad95095631e6333b89833ccd6ded0b6fad2b3bdde48a36b04e",
         "certifi-2025.11.12.dist-info/WHEEL": "sha256:ff309ddcdd65ebd02bc724dbf2bcc4a0ff53a5b61792a44548d383e4ebb19d3b",
         "certifi-2025.11.12.dist-info/licenses/LICENSE": "sha256:e93716da6b9c0d5a4a1df60fe695b370f0695603d21f6f83f053e42cfc10caf7",
         "certifi-2025.11.12.dist-info/top_level.txt": "sha256:28cbb8bd409fb232eb90f6d235d81d7a44bea552730402453bffe723c345ebe5",
@@ -51,9 +47,7 @@
     },
     "charset-normalizer": {
       "files": {
-        "charset_normalizer-3.4.4.dist-info/INSTALLER": "sha256:ceebae7b8927a3227e5303cf5e0f1f7b34bb542ad7250ac03fbcde36ec2f1508",
         "charset_normalizer-3.4.4.dist-info/METADATA": "sha256:320e68734c9fa5532d0dca6b1edfe93db6d5d2a5121c479a133e0d1b9de99b26",
-        "charset_normalizer-3.4.4.dist-info/RECORD": "sha256:b32743e48309c32c904dea32af6fd50b779f5db0424cd59b432deb05579ab964",
         "charset_normalizer-3.4.4.dist-info/WHEEL": "sha256:f143fdc7da6e588d0fd55fddecada831306a7de2cd9b6d424f367f3edaf43575",
         "charset_normalizer-3.4.4.dist-info/entry_points.txt": "sha256:0034932ab91767786174e5458ba0dc5041d0452d317f10c813fa44cf8c0b2170",
         "charset_normalizer-3.4.4.dist-info/licenses/LICENSE": "sha256:18577485d3704f1a479ded8e573c0976cfed315fd2fd17983fa988da4c2f70d1",
@@ -79,9 +73,7 @@
     },
     "colorama": {
       "files": {
-        "colorama-0.4.6.dist-info/INSTALLER": "sha256:ceebae7b8927a3227e5303cf5e0f1f7b34bb542ad7250ac03fbcde36ec2f1508",
         "colorama-0.4.6.dist-info/METADATA": "sha256:7baed29eb50c3b29bdb33ff84e3177bf1bc05784f7685ecdcaa4471c7dd810cc",
-        "colorama-0.4.6.dist-info/RECORD": "sha256:24ecf55e9e177d90edaf7e688cc0d1944d32d35027e53f2c51d076cb9f4e103d",
         "colorama-0.4.6.dist-info/WHEEL": "sha256:71d705e056ddd053edc3610c20ec07fb7ad239351d4c278e49744c0f588b51bf",
         "colorama-0.4.6.dist-info/licenses/LICENSE.txt": "sha256:cac35c02686e5d04a5a7140bfb3b36e73aed496656e891102e428886d7930318",
         "colorama/__init__.py": "sha256:c1e3d0038536d2d2a060047248b102d38eee70d5fe83ca512e9601ba21e52dbf",
@@ -103,9 +95,7 @@
     },
     "greenlet": {
       "files": {
-        "greenlet-3.3.1.dist-info/INSTALLER": "sha256:ceebae7b8927a3227e5303cf5e0f1f7b34bb542ad7250ac03fbcde36ec2f1508",
         "greenlet-3.3.1.dist-info/METADATA": "sha256:8a7907c149d80934d84f03cf34a3f44303ed6fe1375b6bcee56afa553e5f33a2",
-        "greenlet-3.3.1.dist-info/RECORD": "sha256:51c76711ca33d4f45f7170e22798c3049b94a21c9f28497c6bd3170fedc4f6fc",
         "greenlet-3.3.1.dist-info/WHEEL": "sha256:fb45ad5df6b515c16a62e95db88237478f0754ff12356b4a0406e3e18faeb126",
         "greenlet-3.3.1.dist-info/licenses/LICENSE": "sha256:ab977b654605670319509481ece49198f405a129372ac38c96f51cd96c2f452e",
         "greenlet-3.3.1.dist-info/licenses/LICENSE.PSF": "sha256:69efa689cc7aec7736236d3039c1d665e4b0c734a5bfea5abf633023abb2fff4",
@@ -204,9 +194,7 @@
     },
     "idna": {
       "files": {
-        "idna-3.11.dist-info/INSTALLER": "sha256:ceebae7b8927a3227e5303cf5e0f1f7b34bb542ad7250ac03fbcde36ec2f1508",
         "idna-3.11.dist-info/METADATA": "sha256:7c2c12c30f52ba237c4c81e59454804944025b9e6102cf1dcca9ebf5168411b0",
-        "idna-3.11.dist-info/RECORD": "sha256:8b443a41ab6498eaa96b4111fd84d053e0fd69c8bc93133d014949fcacb00a62",
         "idna-3.11.dist-info/WHEEL": "sha256:1b68144734c4b66791f27add5d425f3620775585718a03d0f9b110ba3a4d88db",
         "idna-3.11.dist-info/licenses/LICENSE.md": "sha256:b7a336abf3b04e180ec065cdd16e705d079e1cc7a14f910aa6e9187f36b9cd87",
         "idna/__init__.py": "sha256:30fa8d0cb65b5ea19a35d5f1005862a853ca1105e3bb68cd42109ecbafb97893",
@@ -224,9 +212,7 @@
     },
     "iniconfig": {
       "files": {
-        "iniconfig-2.3.0.dist-info/INSTALLER": "sha256:ceebae7b8927a3227e5303cf5e0f1f7b34bb542ad7250ac03fbcde36ec2f1508",
         "iniconfig-2.3.0.dist-info/METADATA": "sha256:40d773f84e4e112f495bbf4f1be9cbd2d456c0aeb6ef5311f75d1bf322f2165b",
-        "iniconfig-2.3.0.dist-info/RECORD": "sha256:35ac7262caa2981ee781f2072c5052a0f729d4a59929e1dcf444b1e4fa3a6036",
         "iniconfig-2.3.0.dist-info/WHEEL": "sha256:ff309ddcdd65ebd02bc724dbf2bcc4a0ff53a5b61792a44548d383e4ebb19d3b",
         "iniconfig-2.3.0.dist-info/licenses/LICENSE": "sha256:3409fa91f7ace557894632676656e32264fe5ef7581535725dc9a23774551bd4",
         "iniconfig-2.3.0.dist-info/top_level.txt": "sha256:eca7ccd1fba07654e88fd516ede9ca5e4d876002d00fca878b22ad8e14b380df",
@@ -241,9 +227,7 @@
     },
     "lxml": {
       "files": {
-        "lxml-6.0.2.dist-info/INSTALLER": "sha256:ceebae7b8927a3227e5303cf5e0f1f7b34bb542ad7250ac03fbcde36ec2f1508",
         "lxml-6.0.2.dist-info/METADATA": "sha256:11c1f8830b210a2ef09ac206374adb86c55963b35df28f90169d7a553be08eb0",
-        "lxml-6.0.2.dist-info/RECORD": "sha256:71b22f483c9aa89515e0b7ecff11190dcc4efd4ca8def0e0c2ffdc95f5d0024a",
         "lxml-6.0.2.dist-info/WHEEL": "sha256:f143fdc7da6e588d0fd55fddecada831306a7de2cd9b6d424f367f3edaf43575",
         "lxml-6.0.2.dist-info/licenses/LICENSE.txt": "sha256:e7c3ce8d76331b0101cc46790ab43958ea90a364bcf962ed8763d5a818340e69",
         "lxml-6.0.2.dist-info/licenses/LICENSES.txt": "sha256:ce53f508d0cb88bdb4621e236ca34881a3fa1805f97dfccf38960128a4e2ead9",
@@ -427,10 +411,8 @@
       "files": {
         "numpy-2.2.6-cp312-cp312-win_amd64.whl": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         "numpy-2.2.6.dist-info/DELVEWHEEL": "sha256:513b04bcaa783e2cee07d76110f470d50fd5f12599006a93953588607f61c953",
-        "numpy-2.2.6.dist-info/INSTALLER": "sha256:ceebae7b8927a3227e5303cf5e0f1f7b34bb542ad7250ac03fbcde36ec2f1508",
         "numpy-2.2.6.dist-info/LICENSE.txt": "sha256:14256cc3a2c9d32ac284da96b937feb44f72dd90bee2317ac3020166846ad99d",
         "numpy-2.2.6.dist-info/METADATA": "sha256:229f3544b02805e0f6a12030e155d8a45fd3a4100b3291574175e6a76f20e1e1",
-        "numpy-2.2.6.dist-info/RECORD": "sha256:14571c3c34efcc8f57d7f12a3fb7f245f24fe2d28329e91313a0de0633f53f27",
         "numpy-2.2.6.dist-info/WHEEL": "sha256:e743de01ba6503a3e4234858398a1e69c07d512d51e8482ec9f3a7b1c707d165",
         "numpy-2.2.6.dist-info/entry_points.txt": "sha256:e265c336124343d187a8c05e449f01dcf962c531669171aa537455b9a736d2ad",
         "numpy.libs/libscipy_openblas64_-13e2df515630b4a41f92893938845698.dll": "sha256:6547e9fb966e9773caee2755e91a8bf4d6f3a2f0eebf9646b0158f8675ea4ab5",
@@ -1328,9 +1310,7 @@
     },
     "packaging": {
       "files": {
-        "packaging-25.0.dist-info/INSTALLER": "sha256:ceebae7b8927a3227e5303cf5e0f1f7b34bb542ad7250ac03fbcde36ec2f1508",
         "packaging-25.0.dist-info/METADATA": "sha256:5b611a609c38fefc3d616bf45d20aec98fb7d53f245daca9e2c30fc85c7ac282",
-        "packaging-25.0.dist-info/RECORD": "sha256:c0212ba7ed9d87ab404eb676e82125c769a1012acaeb18c417310d906f163837",
         "packaging-25.0.dist-info/WHEEL": "sha256:1b68144734c4b66791f27add5d425f3620775585718a03d0f9b110ba3a4d88db",
         "packaging-25.0.dist-info/licenses/LICENSE": "sha256:cad1ef5bd340d73e074ba614d26f7deaca5c7940c3d8c34852e65c4909686c48",
         "packaging-25.0.dist-info/licenses/LICENSE.APACHE": "sha256:0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594",
@@ -1471,9 +1451,7 @@
         "PIL/features.py": "sha256:e8abe01e6a744dc1097a930188505145a382b4307cac77eccbf422904b3c3308",
         "PIL/py.typed": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         "PIL/report.py": "sha256:ea6ecd3afd5adb8e7bed9889a315fcf62a7925e3a07f63b517de5febed4ae5a3",
-        "pillow-11.3.0.dist-info/INSTALLER": "sha256:ceebae7b8927a3227e5303cf5e0f1f7b34bb542ad7250ac03fbcde36ec2f1508",
         "pillow-11.3.0.dist-info/METADATA": "sha256:f64a8de5505192ea2dc96230bd156f3a94009613f21618b21585014996c07aed",
-        "pillow-11.3.0.dist-info/RECORD": "sha256:15355b1db6bd1461916f652531db9ba299677f7cd451e92e29ce7734611072c7",
         "pillow-11.3.0.dist-info/WHEEL": "sha256:f143fdc7da6e588d0fd55fddecada831306a7de2cd9b6d424f367f3edaf43575",
         "pillow-11.3.0.dist-info/licenses/LICENSE": "sha256:19544bf53af689a3319a4fb5067370f0f0d68d2c5300a2157674f5ef8a4fd965",
         "pillow-11.3.0.dist-info/top_level.txt": "sha256:ae266aae4fa1c99aa1e5fd59d19c228b774a7f112c07286ef5c53d20e0c5f8d6",
@@ -1484,10 +1462,7 @@
     },
     "playwright": {
       "files": {
-        "playwright-1.58.0.dist-info/INSTALLER": "sha256:ceebae7b8927a3227e5303cf5e0f1f7b34bb542ad7250ac03fbcde36ec2f1508",
         "playwright-1.58.0.dist-info/METADATA": "sha256:a723a92a2c3a9bd0215113e16dd0eaba93026259c40ff4b7f816ff9742281753",
-        "playwright-1.58.0.dist-info/RECORD": "sha256:ca71abe8c44c6c957125093de700226a1baa314227a2e08e713d95e67cc9c98c",
-        "playwright-1.58.0.dist-info/REQUESTED": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         "playwright-1.58.0.dist-info/WHEEL": "sha256:ff309ddcdd65ebd02bc724dbf2bcc4a0ff53a5b61792a44548d383e4ebb19d3b",
         "playwright-1.58.0.dist-info/entry_points.txt": "sha256:1be952e6d9d0c36d4f1dc5ca6d9146cbcd657338a775720351e8c879f1fc5686",
         "playwright-1.58.0.dist-info/licenses/LICENSE": "sha256:7fab1461b41970ff376f1c9303a637076bfaaeb71cd12dd3a1c44aaf59a1a2b9",
@@ -1927,9 +1902,7 @@
     },
     "pluggy": {
       "files": {
-        "pluggy-1.6.0.dist-info/INSTALLER": "sha256:ceebae7b8927a3227e5303cf5e0f1f7b34bb542ad7250ac03fbcde36ec2f1508",
         "pluggy-1.6.0.dist-info/METADATA": "sha256:7438c35ee25a095eb7416f84b461c2d74425c5e734ad54c3912453c65244e01c",
-        "pluggy-1.6.0.dist-info/RECORD": "sha256:6bb7a9d0ece8e716b9b2d61c5656639449d6408e413e5ba2526119bfc4f629f6",
         "pluggy-1.6.0.dist-info/WHEEL": "sha256:370dfa0e3ba1ff9543ba42b41fbf10cce5fefc5404a3a577ee6de7926f7a82d5",
         "pluggy-1.6.0.dist-info/licenses/LICENSE": "sha256:d6b65e6c213a5d0b577911d34d6e5949b9f59d76c238c5071a2f3fc16cfb2606",
         "pluggy-1.6.0.dist-info/top_level.txt": "sha256:c4a4824616a2faff4c724bccb96a8dcf5e9cd6d6ec98e820a0c4b04e07296071",
@@ -1948,11 +1921,8 @@
     },
     "psutil": {
       "files": {
-        "psutil-7.2.2.dist-info/INSTALLER": "sha256:ceebae7b8927a3227e5303cf5e0f1f7b34bb542ad7250ac03fbcde36ec2f1508",
         "psutil-7.2.2.dist-info/LICENSE": "sha256:c7adc4d5d1337a548b967421f1fbe258b93033a0417708fd6f4e38f8ecbceb80",
         "psutil-7.2.2.dist-info/METADATA": "sha256:a263a40220d921d9cb963fc636d34f817aa2eb72c2696e3e3465d088cdb1976b",
-        "psutil-7.2.2.dist-info/RECORD": "sha256:55fd2f55e72c18fd0017a0a033af4661d0227e339c5d772a40a29375e6f740d7",
-        "psutil-7.2.2.dist-info/REQUESTED": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         "psutil-7.2.2.dist-info/WHEEL": "sha256:d4e0a5b3c507754487a0cdd46a453f48ec93d5ff66e527d511df0e830f267494",
         "psutil-7.2.2.dist-info/top_level.txt": "sha256:8023619f9ef0ce4b038d20084a680c2746a25f342e964d062616f6f81032620c",
         "psutil/__init__.py": "sha256:7b6a0675824eb1fa2ff0cb1eb36e358dc454703e51dfa4e9a0e6ccd26a159f0c",
@@ -1972,10 +1942,8 @@
     },
     "pyee": {
       "files": {
-        "pyee-13.0.0.dist-info/INSTALLER": "sha256:ceebae7b8927a3227e5303cf5e0f1f7b34bb542ad7250ac03fbcde36ec2f1508",
         "pyee-13.0.0.dist-info/LICENSE": "sha256:1ff556ca206b107f10e1c562ae454d3292e0296c3510eb90eb7f114caee32a66",
         "pyee-13.0.0.dist-info/METADATA": "sha256:0d5cbb608ce9020d5391fbbcfee23d576e8682a042b45d3c2ef80188c3c0dd54",
-        "pyee-13.0.0.dist-info/RECORD": "sha256:d35e17c89b451888df9a478b87c1092b6a61a58d65541c7fcf18365fe0a6ddd0",
         "pyee-13.0.0.dist-info/WHEEL": "sha256:e76045458d94a74d9492339adbd799392d95c54ae93ce457835a64a21186512f",
         "pyee-13.0.0.dist-info/top_level.txt": "sha256:868bf9b972abc68a66ac58878534a0980ce2213f179c6935ab67dd71d4af4448",
         "pyee/__init__.py": "sha256:aa4f9a8ede4618ab005b60bf8751769ed424bbdc65ae0a65ed025aebebad9b81",
@@ -1993,9 +1961,7 @@
     },
     "pygments": {
       "files": {
-        "pygments-2.19.2.dist-info/INSTALLER": "sha256:ceebae7b8927a3227e5303cf5e0f1f7b34bb542ad7250ac03fbcde36ec2f1508",
         "pygments-2.19.2.dist-info/METADATA": "sha256:7ae100d67d67006c6479803dd835fcf47a9b59fac794441ea8e66aa7f5984d82",
-        "pygments-2.19.2.dist-info/RECORD": "sha256:0b6ab1bdd004de3486e7cfa3d29ebfc05d2ab238486949680457ae5eaa4d31a7",
         "pygments-2.19.2.dist-info/WHEEL": "sha256:aad0b0a12256807936d52d4a6f88a1773236ae527564a688bab4e3fe780e8724",
         "pygments-2.19.2.dist-info/entry_points.txt": "sha256:b945f0f9784c281117e2959c0ada6e4d39cf84bde1ece104da35a2e75550b1af",
         "pygments-2.19.2.dist-info/licenses/AUTHORS": "sha256:0660e318a6f215802adc8731ab85d0c65ff27cfcca3f5d28597f306476195bd9",
@@ -2417,10 +2383,7 @@
         "_pytest/warning_types.py": "sha256:566ea71b4b0f502c82dcc06a1c7ae86570e5914f95be2d104c941a68caf21890",
         "_pytest/warnings.py": "sha256:c89303afbbd27a28fe9f24ee95d13bc0bdb964bfcbba640663a3c96695e243e2",
         "py.py": "sha256:b71675b5d9845ba0814e9e88767f88dac3b3cc0d3128da028bd45edbb523e871",
-        "pytest-9.0.2.dist-info/INSTALLER": "sha256:ceebae7b8927a3227e5303cf5e0f1f7b34bb542ad7250ac03fbcde36ec2f1508",
         "pytest-9.0.2.dist-info/METADATA": "sha256:14131718cc1f40cfecb5eac338037029a519b6392876100afec1e949f023d1ed",
-        "pytest-9.0.2.dist-info/RECORD": "sha256:09ae12c44c0e6639296b38edced178a4c8fc0174b1d1d81d8ec897ea11c8d8b7",
-        "pytest-9.0.2.dist-info/REQUESTED": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         "pytest-9.0.2.dist-info/WHEEL": "sha256:ff309ddcdd65ebd02bc724dbf2bcc4a0ff53a5b61792a44548d383e4ebb19d3b",
         "pytest-9.0.2.dist-info/entry_points.txt": "sha256:f083eb1cf1f72cd650eefe6d34439c35365893f4a178d83ae23b1333d7aba8be",
         "pytest-9.0.2.dist-info/licenses/LICENSE": "sha256:ca836a5f9ecca3b2f350230faa20a48fb8b145653b5568d784862df864706b9b",
@@ -2434,9 +2397,7 @@
     },
     "requests": {
       "files": {
-        "requests-2.32.5.dist-info/INSTALLER": "sha256:ceebae7b8927a3227e5303cf5e0f1f7b34bb542ad7250ac03fbcde36ec2f1508",
         "requests-2.32.5.dist-info/METADATA": "sha256:65b5a08da81f4915513e760965ff14b7518f65b7bb3efe0dab364bbcc4d40cb0",
-        "requests-2.32.5.dist-info/RECORD": "sha256:41986e5119cd871eb8046275f315eb2a6a751000e935b2726c2bb05b54a5c563",
         "requests-2.32.5.dist-info/WHEEL": "sha256:ff309ddcdd65ebd02bc724dbf2bcc4a0ff53a5b61792a44548d383e4ebb19d3b",
         "requests-2.32.5.dist-info/licenses/LICENSE": "sha256:09e8a9bcec8067104652c168685ab0931e7868f9c8284b66f5ae6edae5f1130b",
         "requests-2.32.5.dist-info/top_level.txt": "sha256:7cc4959877dbe6b6c63a8eb1bfe3bfb545fa8fe5b28b1b2c13e4a7c1c0d1c4d4",
@@ -2464,9 +2425,7 @@
     },
     "soupsieve": {
       "files": {
-        "soupsieve-2.8.3.dist-info/INSTALLER": "sha256:ceebae7b8927a3227e5303cf5e0f1f7b34bb542ad7250ac03fbcde36ec2f1508",
         "soupsieve-2.8.3.dist-info/METADATA": "sha256:4f8755eb5267c1f34e626986c0f3356a6bd68747a6097a7e5168e1411dbdf420",
-        "soupsieve-2.8.3.dist-info/RECORD": "sha256:0dc815fb6d0f4c3350d81a3be3da91e0927386a267ca0d470d84116aacb5b062",
         "soupsieve-2.8.3.dist-info/WHEEL": "sha256:58b82a17209f9bf2804afe161f2632d0fde933f9bb2792fd936b2474a2e2ac2f",
         "soupsieve-2.8.3.dist-info/licenses/LICENSE.md": "sha256:76a0acdb98c3a63681e20b6f096699ef8cad5fb35d56eef8387e0fa71d797a9a",
         "soupsieve/__init__.py": "sha256:155e0e97615195dcbbac6f789d01cd1e82536487506d425d6641a15e4237b621",
@@ -2483,9 +2442,7 @@
     },
     "typing-extensions": {
       "files": {
-        "typing_extensions-4.15.0.dist-info/INSTALLER": "sha256:ceebae7b8927a3227e5303cf5e0f1f7b34bb542ad7250ac03fbcde36ec2f1508",
         "typing_extensions-4.15.0.dist-info/METADATA": "sha256:c138378fe8f18934ac99de060535c53ec6c13aeed65e94c32641da7ee3192a72",
-        "typing_extensions-4.15.0.dist-info/RECORD": "sha256:02f70a4ed6f81c3298a0024ca9dcc6807360938d388360ce3b768243f719cdce",
         "typing_extensions-4.15.0.dist-info/WHEEL": "sha256:1b68144734c4b66791f27add5d425f3620775585718a03d0f9b110ba3a4d88db",
         "typing_extensions-4.15.0.dist-info/licenses/LICENSE": "sha256:3b2f81fe21d181c499c59a256c8e1968455d6689d269aa85373bfb6af41da3bf",
         "typing_extensions.py": "sha256:433d11d170d3a24d2eb065ebc1bfe848cea7e3d7ce68567ab52bea2d4c2f7ed8"
@@ -2495,9 +2452,7 @@
     },
     "urllib3": {
       "files": {
-        "urllib3-2.6.3.dist-info/INSTALLER": "sha256:ceebae7b8927a3227e5303cf5e0f1f7b34bb542ad7250ac03fbcde36ec2f1508",
         "urllib3-2.6.3.dist-info/METADATA": "sha256:e91390cc9af49b019738f1d739b5cd925130c32e9d3e6acc0863c21c5d9882ef",
-        "urllib3-2.6.3.dist-info/RECORD": "sha256:f6d0e1585b38bff81168467046997ee885ddd6b3e939c74f9ef3bc13f672ffe5",
         "urllib3-2.6.3.dist-info/WHEEL": "sha256:58b82a17209f9bf2804afe161f2632d0fde933f9bb2792fd936b2474a2e2ac2f",
         "urllib3-2.6.3.dist-info/licenses/LICENSE.txt": "sha256:130e3a64d5fdd5d096a752694634a7d9df284469de86e5732100268041e3d686",
         "urllib3/__init__.py": "sha256:24ca35b60d67215d40789daf10d0bf4f17e5d1ee61e86ce5f43195935ad645ba",

@@ -34,10 +34,12 @@ WHAT IS NOT ENFORCED HERE, STATED PLAINLY
   supply chain exactly as-is; this reduces what is REACHABLE from generated
   code, and does nothing whatsoever for supply-chain integrity. The manifest's
   residual-risk section 8.2 is unchanged and unaddressed.
-* VERSION DRIFT IS REAL AND RECORDED, NOT PREVENTED. The manifest's `version`
-  fields are a starting point resolved on 2026-08-12. `provision()` records
-  what it ACTUALLY copied in `_provisioned.json` and flags any mismatch. It
-  does not fail on a mismatch, because the host is the only available source.
+* VERSION DRIFT IS PREVENTED BY PINNING, AND REFUSED BY THE LOCK (D22). The
+  repo-root constraints.txt pins every package in the locked closure to the
+  version the lock was baselined at, and requirements.txt applies it, so a
+  normal install on any Windows PC (64-bit Python 3.12, the baseline's
+  interpreter) gets byte-identical package files. If a host still differs,
+  the D19 lock refuses -- drift is never silently accepted.
 * DEPENDENCY CURATION IS NOT CAPABILITY RESTRICTION. `socket`, `subprocess`
   and `urllib.request` are standard library and are present. Curating
   third-party packages removes the fetch path and the supply-chain surface. It
@@ -248,6 +250,25 @@ def _canonical_dist(name: str):
     return md.distribution(name)
 
 
+# Installer bookkeeping inside a *.dist-info directory that legitimately
+# differs between two installs of the SAME wheel (D22): INSTALLER names the
+# tool, REQUESTED exists only if the package was named directly rather than
+# pulled in as a dependency, direct_url.json records where it came from, and
+# RECORD lists those three files too. None of them is code or is imported. The
+# baselined machine had installed pillow/numpy as dependencies while a
+# requirements.txt install names them directly, so pinning these files made
+# the lock fail on every other PC with identical package code. Excluded from
+# both the copy and the hash, under the one shared definition below; every
+# file that is executed or imported stays pinned.
+_INSTALL_MARKER_FILES = frozenset({"INSTALLER", "REQUESTED", "RECORD", "direct_url.json"})
+
+
+def _is_install_marker(rel_s: str) -> bool:
+    parts = Path(rel_s).parts
+    return (len(parts) == 2 and parts[0].endswith(".dist-info")
+            and parts[1] in _INSTALL_MARKER_FILES)
+
+
 def _iter_distribution_files(name: str) -> Iterable[Tuple[str, Path]]:
     """Yield (relative_path, absolute_host_path) for every file that would be
     provisioned for `name` -- the single definition of "this distribution's
@@ -268,6 +289,8 @@ def _iter_distribution_files(name: str) -> Iterable[Tuple[str, Path]]:
             # would otherwise gain for free.
             continue
         if "__pycache__" in Path(rel_s).parts:
+            continue
+        if _is_install_marker(rel_s):
             continue
         src = base / rel_s
         if not src.exists():
