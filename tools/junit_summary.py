@@ -14,8 +14,12 @@ Test ID format: "<classname>::<name>" exactly as in the JUnit XML, e.g.
   AgentCore.level6.tests.test_sandbox.TestSandbox::test_run_plan
   ::tests.test_install_confirmation_flow        (a collection error)
 
+With --min-tests N, the gate also fails if fewer than N tests ran
+(passed + failed + errors, skips excluded): a collapsed run -- an empty
+report, a crashed collection -- must not read as "0 new failures".
+
 Usage:
-  python tools/junit_summary.py junit.xml [--title TEXT] [--baseline FILE]
+  python tools/junit_summary.py junit.xml [--title TEXT] [--baseline FILE] [--min-tests N]
 """
 import argparse
 import sys
@@ -93,6 +97,7 @@ def main(argv=None) -> int:
     ap.add_argument("junit")
     ap.add_argument("--title", default="Test results")
     ap.add_argument("--baseline")
+    ap.add_argument("--min-tests", type=int, default=0)
     args = ap.parse_args(argv)
     try:
         counts, problems = parse(args.junit)
@@ -103,6 +108,10 @@ def main(argv=None) -> int:
         return 1
     baseline = load_baseline(args.baseline) if args.baseline else None
     print(render(args.title, counts, problems, baseline))
+    ran = counts["passed"] + counts["failed"] + counts["error"]
+    if ran < args.min_tests:
+        print(f"\n**Gate failed: only {ran} tests ran, below the floor of {args.min_tests}.**")
+        return 1
     if baseline is not None:
         return 1 if any(t not in baseline for t in problems) else 0
     return 0

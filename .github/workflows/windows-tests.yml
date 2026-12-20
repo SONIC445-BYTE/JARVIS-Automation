@@ -9,8 +9,10 @@
 # microphone and no speaker, so anything that needs real audio input or a
 # human-observed app launch stays UNVERIFIED until run on a real PC.
 #
-# Regression gate: the job fails only on a failure or error that is NOT in
-# tests/known_failures_windows.txt (each entry there is a logged defect).
+# Regression gate: the job fails on a failure or error that is NOT in
+# tests/known_failures_windows.txt (each entry there is a logged defect), or
+# if fewer than 700 tests ran (741 ran at v3.21), so a collapsed run can't
+# pass. Raise the floor as the suite grows.
 # Known failures stay listed on the run's summary page. Results are uploaded
 # as a JUnit XML artifact.
 
@@ -72,7 +74,7 @@ jobs:
       - name: Regression gate and summary
         if: always()
         run: |
-          python tools/junit_summary.py junit-windows.xml --title "Windows test results" --baseline tests/known_failures_windows.txt > summary.md
+          python tools/junit_summary.py junit-windows.xml --title "Windows test results" --baseline tests/known_failures_windows.txt --min-tests 700 > summary.md
           $code = $LASTEXITCODE
           Get-Content summary.md | Add-Content $env:GITHUB_STEP_SUMMARY
           Get-Content summary.md

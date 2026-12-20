@@ -73,3 +73,17 @@ def test_committed_baseline_has_only_well_formed_ids():
     ids = junit_summary.load_baseline(path)
     assert ids, "baseline file is empty"
     assert all("::" in i for i in ids)
+
+
+def test_min_tests_floor_fails_a_collapsed_run(tmp_path, capsys):
+    empty = _write(tmp_path, "<testsuites><testsuite name='pytest'/></testsuites>", "empty.xml")
+    base = _write(tmp_path, "", "b.txt")
+    assert junit_summary.main([empty, "--baseline", base]) == 0  # no floor: the old blind spot
+    assert junit_summary.main([empty, "--baseline", base, "--min-tests", "1"]) == 1
+    assert "below the floor" in capsys.readouterr().out
+
+
+def test_min_tests_floor_counts_failures_and_errors_but_not_skips(tmp_path):
+    # REPORT ran 1 pass + 3 failures + 2 errors = 6 (the skip doesn't count)
+    assert junit_summary.main([_write(tmp_path, REPORT), "--min-tests", "6"]) == 0
+    assert junit_summary.main([_write(tmp_path, REPORT), "--min-tests", "7"]) == 1

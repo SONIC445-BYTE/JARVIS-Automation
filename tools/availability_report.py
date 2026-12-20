@@ -19,24 +19,15 @@ from platform_adapters.browser_adapter import BrowserAdapter  # noqa: E402
 
 KEYWORDS = ("chrome", "edge", "firefox", "brave", "browser", "notepad", "whatsapp", "spotify", "telegram")
 
-# The registry script, run raw (unchanged by the D24 fix; only the handling
-# of its exit code changed).
-LEGACY_REGISTRY_SCRIPT = (
-    "$paths = @("
-    "'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*',"
-    "'HKLM:\\SOFTWARE\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*',"
-    "'HKCU:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*'"
-    ");"
-    "Get-ItemProperty $paths -ErrorAction SilentlyContinue | "
-    "Where-Object { $_.DisplayName -and $_.DisplayName.Trim() -ne '' } | "
-    "Select-Object -ExpandProperty DisplayName -Unique"
-)
+# Run the product's own registry script raw (exit code, count, stderr), so the
+# report can never drift from what AvailabilityChecker actually runs.
+LEGACY_REGISTRY_SCRIPT = availability._REGISTRY_SCRIPT
 
 
 def legacy() -> None:
     try:
         r = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", LEGACY_REGISTRY_SCRIPT],
-                           capture_output=True, text=True, timeout=60)
+                           capture_output=True, text=True, timeout=30)
     except Exception as e:
         print(f"[raw registry] could not run: {type(e).__name__}: {e}")
         return
