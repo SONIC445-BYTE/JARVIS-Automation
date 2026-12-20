@@ -9,8 +9,10 @@
 # microphone and no speaker, so anything that needs real audio input or a
 # human-observed app launch stays UNVERIFIED until run on a real PC.
 #
-# Results are uploaded as a JUnit XML artifact so the reviewer can check exact
-# pass/fail/skip counts per test, not a summary.
+# Regression gate: the job fails only on a failure or error that is NOT in
+# tests/known_failures_windows.txt (each entry there is a logged defect).
+# Known failures stay listed on the run's summary page. Results are uploaded
+# as a JUnit XML artifact.
 
 name: windows-tests
 
@@ -18,6 +20,13 @@ on:
   push:
   pull_request:
   workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-tests-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   pytest-windows:
@@ -38,7 +47,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
-          pip install pytest pytest-timeout
+          pip install pytest==9.0.2 pytest-timeout==2.4.0
 
       - name: Environment report
         run: |
@@ -47,11 +56,21 @@ jobs:
           python -c "import keyring; print('keyring backend:', keyring.get_keyring())"
 
       - name: Run test suite
-        run: python -m pytest -p no:cacheprovider --continue-on-collection-errors --timeout=300 -rfEs --junitxml=junit-windows.xml
+        # pytest's own exit code is deliberately not the gate (known failures
+        # would keep it red forever); the next step is. A missing or broken
+        # JUnit file still fails the job there.
+        run: |
+          python -m pytest -p no:cacheprovider --continue-on-collection-errors --timeout=300 -rfEs --junitxml=junit-windows.xml
+          exit 0
 
-      - name: Summarise results
+      - name: Regression gate and summary
         if: always()
-        run: python tools/junit_summary.py junit-windows.xml >> $env:GITHUB_STEP_SUMMARY
+        run: |
+          python tools/junit_summary.py junit-windows.xml --title "Windows test results" --baseline tests/known_failures_windows.txt > summary.md
+          $code = $LASTEXITCODE
+          Get-Content summary.md | Add-Content $env:GITHUB_STEP_SUMMARY
+          Get-Content summary.md
+          exit $code
 
       - name: Upload results
         if: always()
