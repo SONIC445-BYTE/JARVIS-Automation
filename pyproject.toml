@@ -29,16 +29,10 @@ py-modules = ["jarvis_launcher"]
 # swept in by name and one fired real WhatsApp automation at import time;
 # those scripts were deleted in the v3.22 cleanup, and the scoping stays.
 testpaths = ["tests", "AgentCore", "platform_adapters"]
-# Both excluded trees are pre-existing, dead-since-initial-commit legacy
-# scaffolding (untouched since dbef62f8, before this project's phased
-# work began) -- not something this pass fixes, since both need a real
-# judgment call outside test-scoping: AgentCore/platform_adapters/*/tests
-# is the old 160-folder adapter system (never wired into the live path;
-# the actively-used adapters are the top-level platform_adapters/ and
-# are covered under tests/), and always fails to collect (relative
-# imports with no __init__.py chain). AgentCore/advanced/level4/tests
-# imports AgentCore.feature_gate._policy_manager, which no longer exists
-# in feature_gate.py at all. Excluding precisely rather than guessing at
-# intent for dead code or adding __init__.py files to a subsystem no one
-# has asked to revive.
+# AgentCore/advanced/level4/tests imports
+# AgentCore.feature_gate._policy_manager, which no longer exists in
+# feature_gate.py at all -- excluded precisely rather than guessing at intent
+# for dead code. (AgentCore/platform_adapters/*/tests, the other excluded
+# tree, was deleted with the 160 generated adapter folders in v3.22; the
+# --ignore stays harmless.)
 addopts = "--ignore=AgentCore/platform_adapters --ignore=AgentCore/advanced/level4/tests"
