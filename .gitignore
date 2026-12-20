@@ -107,3 +107,11 @@ screenshots/
 ui_dumps/
 # Runtime chat logs
 chat_hystory.txt
+
+# ========================
+# Generated at runtime -- never commit (repo cleanup, v3.22)
+# ========================
+PyWhatKit_DB.txt
+generated_image.png
+chromedriver*
+projects/sandbox/
