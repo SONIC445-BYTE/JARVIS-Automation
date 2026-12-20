@@ -43,8 +43,7 @@ AgentCore.level6.tests.test_supply_chain_lock.TestLockMatchesCurrentHost::test_l
 AgentCore.level6.tests.test_supply_chain_lock.TestProvisionRefusesOnRealHostTamper::test_after_restoration_provision_succeeds_again
 AgentCore.level6.tests.test_supply_chain_lock.TestProvisionRefusesOnRealHostTamper::test_tampering_a_real_installed_dist_info_file_is_detected
 
-# D23 -- 1
-tests.test_local_stt_no_cloud_path.TestLocalSTTNoCloudPath::test_vosk_error_path_does_not_import_speech_recognition
+# D23 -- fixed in 5042e501, removed from baseline (passed on Windows CI run 50585484926)
 
 # D24 -- 1
 tests.test_phase2a_end_to_end.TestPhase2aClassification::test_open_browser_resolves_to_action_with_intent
