@@ -1,10 +1,9 @@
 """Print what installed-app detection sees on this machine.
 
 Diagnostic for D24 ("open browser" resolved to not-installed on a Windows CI
-runner). Runs the current registry and AppX enumerations separately, with
-timings and any recorded failure, runs the PREVIOUS registry script too with
-its exit code and stderr (evidence for why it returned nothing), and shows
-whether the browser adapter's aliases match.
+runner). Runs the registry and AppX enumerations separately with timings and
+any recorded problem, runs the registry script raw too (exit code, entry
+count, stderr), and shows whether the browser adapter's aliases match.
 
 Usage: python tools/availability_report.py
 """
@@ -20,7 +19,8 @@ from platform_adapters.browser_adapter import BrowserAdapter  # noqa: E402
 
 KEYWORDS = ("chrome", "edge", "firefox", "brave", "browser", "notepad", "whatsapp", "spotify", "telegram")
 
-# The registry script AvailabilityChecker used before the D24 fix, verbatim.
+# The registry script, run raw (unchanged by the D24 fix; only the handling
+# of its exit code changed).
 LEGACY_REGISTRY_SCRIPT = (
     "$paths = @("
     "'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*',"
@@ -38,10 +38,10 @@ def legacy() -> None:
         r = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", LEGACY_REGISTRY_SCRIPT],
                            capture_output=True, text=True, timeout=60)
     except Exception as e:
-        print(f"[legacy registry] could not run: {type(e).__name__}: {e}")
+        print(f"[raw registry] could not run: {type(e).__name__}: {e}")
         return
     lines = [l for l in r.stdout.splitlines() if l.strip()]
-    print(f"[legacy registry] exit {r.returncode}, {len(lines)} entries")
+    print(f"[raw registry] exit {r.returncode}, {len(lines)} entries")
     for line in (r.stderr or "").strip().splitlines()[:8]:
         print(f"    stderr: {line}")
 

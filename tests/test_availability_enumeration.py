@@ -1,7 +1,8 @@
-"""D24: installed-app enumeration must not silently report "nothing is
-installed" when its PowerShell call fails, and the registry scan must read
-DisplayName per key (the old Get-ItemProperty pipeline returned 0 entries on
-a clean Windows runner). These run on any OS by faking subprocess.run."""
+"""D24: installed-app enumeration must not throw away real output because
+PowerShell exited non-zero (measured on windows-latest: 414 app names
+printed, exit code 1, every app then read as "not installed"), and must not
+silently report "nothing installed" when the call itself fails. These run on
+any OS by faking subprocess.run."""
 import subprocess
 import types
 
@@ -20,12 +21,19 @@ def test_successful_call_returns_trimmed_nonblank_lines(monkeypatch):
     assert availability._run_powershell("x") == ["Google Chrome", "Notepad++"]
 
 
-def test_nonzero_exit_is_recorded_not_hidden(monkeypatch):
+def test_nonzero_exit_keeps_the_output_and_records_it(monkeypatch):
     availability.last_failures.clear()
-    monkeypatch.setattr(availability.subprocess, "run", _fake_run("", 1, "Specified cast is not valid.\nmore"))
-    assert availability._run_powershell("Get-Something") == []
+    monkeypatch.setattr(availability.subprocess, "run", _fake_run("Google Chrome\nNotepad++\n", 1, ""))
+    assert availability._run_powershell("Get-Something") == ["Google Chrome", "Notepad++"]
     assert availability.last_failures == [
-        {"script": "Get-Something", "error": "exit 1: Specified cast is not valid."}]
+        {"script": "Get-Something", "error": "exit 1 with 2 lines of output: (no stderr)"}]
+
+
+def test_nonzero_exit_with_no_output_is_recorded(monkeypatch):
+    availability.last_failures.clear()
+    monkeypatch.setattr(availability.subprocess, "run", _fake_run("", 1, "Access denied\nmore"))
+    assert availability._run_powershell("Get-Something") == []
+    assert availability.last_failures[0]["error"] == "exit 1 with 0 lines of output: Access denied"
 
 
 def test_exception_is_recorded_not_hidden(monkeypatch):
@@ -48,10 +56,7 @@ def test_refresh_dedupes_across_hives_and_clears_old_failures(monkeypatch):
     assert checker.is_installed(["chrome"])
 
 
-def test_registry_script_reads_displayname_per_key_not_get_itemproperty():
+def test_registry_script_covers_all_three_uninstall_hives():
     script = availability._REGISTRY_SCRIPT
-    assert "Get-ItemProperty" not in script
-    assert "GetValue('DisplayName')" in script
-    assert "try" in script and "catch" in script
     for hive in ("HKLM:\\SOFTWARE\\Microsoft", "HKLM:\\SOFTWARE\\WOW6432Node", "HKCU:\\SOFTWARE\\Microsoft"):
         assert hive in script
