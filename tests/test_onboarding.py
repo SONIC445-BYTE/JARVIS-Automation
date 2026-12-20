@@ -54,7 +54,7 @@ class TestCoverageScan(unittest.TestCase):
         expected_count = len(router._adapter_classes)
 
         fake_checker = mock.Mock()
-        fake_checker.is_installed.return_value = False
+        fake_checker.is_available.return_value = False
         lines = onboarding._coverage_lines(fake_checker)
 
         summary = [l for l in lines if "controllable platforms found" in l][0]
@@ -62,10 +62,10 @@ class TestCoverageScan(unittest.TestCase):
 
     def test_coverage_lines_reflects_installed_count(self):
         fake_checker = mock.Mock()
-        fake_checker.is_installed.return_value = True
+        fake_checker.is_available.return_value = True
         lines = onboarding._coverage_lines(fake_checker)
         summary = [l for l in lines if "controllable platforms found" in l][0]
-        # all "found" when is_installed always True
+        # all "found" when is_available always True
         self.assertRegex(summary, r"(\d+) of \1 controllable")
 
 
@@ -93,14 +93,14 @@ class TestRunOnboarding(StatusBoxTestCase):
 
     def test_run_onboarding_marks_complete(self):
         fake_checker = mock.Mock()
-        fake_checker.is_installed.return_value = False
+        fake_checker.is_available.return_value = False
         self.assertTrue(onboarding.is_first_run())
         onboarding.run_onboarding(checker=fake_checker)
         self.assertFalse(onboarding.is_first_run())
 
     def test_run_onboarding_speaks_key_lines_when_speak_fn_given(self):
         fake_checker = mock.Mock()
-        fake_checker.is_installed.return_value = False
+        fake_checker.is_available.return_value = False
         spoken = []
         onboarding.run_onboarding(checker=fake_checker, speak_fn=spoken.append)
         self.assertTrue(any("setup" in s.lower() for s in spoken))
@@ -109,7 +109,7 @@ class TestRunOnboarding(StatusBoxTestCase):
         # TTS hiccuping must never abort onboarding or leave the marker
         # unwritten.
         fake_checker = mock.Mock()
-        fake_checker.is_installed.return_value = False
+        fake_checker.is_available.return_value = False
 
         def broken_speak(_text):
             raise RuntimeError("tts backend down")
@@ -119,10 +119,10 @@ class TestRunOnboarding(StatusBoxTestCase):
 
     def test_run_onboarding_uses_injected_checker_not_shared_singleton(self):
         fake_checker = mock.Mock()
-        fake_checker.is_installed.return_value = False
+        fake_checker.is_available.return_value = False
         onboarding.run_onboarding(checker=fake_checker)
         fake_checker.refresh.assert_not_called()  # only the shared-singleton path force-refreshes
-        fake_checker.is_installed.assert_called()
+        fake_checker.is_available.assert_called()
 
 
 class TestRescanInterval(unittest.TestCase):
@@ -209,7 +209,7 @@ class TestPeriodicAvailabilityRescanner(StatusBoxTestCase):
 class TestRescanNow(StatusBoxTestCase):
     def test_calls_refresh_and_reports_no_new_apps(self):
         fake_checker = mock.Mock()
-        fake_checker.is_installed.return_value = False
+        fake_checker.is_available.return_value = False
         result = onboarding.rescan_now(checker=fake_checker)
         fake_checker.refresh.assert_called_once()
         self.assertIn("no new apps found", result)
@@ -225,15 +225,15 @@ class TestRescanNow(StatusBoxTestCase):
         fake_checker = mock.Mock()
         call_state = {"refreshed": False}
 
-        def is_installed(aliases):
+        def is_available(cls, key=""):
             if not call_state["refreshed"]:
                 return False
-            return target_alias in [a.lower() for a in aliases]
+            return target_alias in [a.lower() for a in (cls.PLATFORM_ALIASES or [key])]
 
         def refresh():
             call_state["refreshed"] = True
 
-        fake_checker.is_installed.side_effect = is_installed
+        fake_checker.is_available.side_effect = is_available
         fake_checker.refresh.side_effect = refresh
 
         result = onboarding.rescan_now(checker=fake_checker)
@@ -283,7 +283,7 @@ class TestScanCache(StatusBoxTestCase):
 
     def test_write_then_read_round_trips(self):
         fake_checker = mock.Mock()
-        fake_checker.is_installed.side_effect = lambda aliases: aliases[0] in ("whatsapp", "browser")
+        fake_checker.is_available.side_effect = lambda cls, key="": (cls.PLATFORM_ALIASES or [key])[0] in ("whatsapp", "browser")
         onboarding._write_scan_cache(fake_checker)
 
         cache = onboarding._read_scan_cache()
@@ -293,7 +293,7 @@ class TestScanCache(StatusBoxTestCase):
 
     def test_run_onboarding_writes_a_usable_cache(self):
         fake_checker = mock.Mock()
-        fake_checker.is_installed.return_value = True
+        fake_checker.is_available.return_value = True
         onboarding.run_onboarding(checker=fake_checker)
         cache = onboarding._read_scan_cache()
         self.assertIsNotNone(cache)
@@ -301,13 +301,13 @@ class TestScanCache(StatusBoxTestCase):
 
     def test_rescan_now_writes_a_usable_cache(self):
         fake_checker = mock.Mock()
-        fake_checker.is_installed.return_value = False
+        fake_checker.is_available.return_value = False
         onboarding.rescan_now(checker=fake_checker)
         self.assertIsNotNone(onboarding._read_scan_cache())
 
     def test_periodic_rescanner_writes_cache_on_each_tick(self):
         fake_checker = mock.Mock()
-        fake_checker.is_installed.return_value = False
+        fake_checker.is_available.return_value = False
         rescanner = onboarding.PeriodicAvailabilityRescanner(checker=fake_checker, interval_s=0.1)
         rescanner.start()
         time.sleep(0.25)
@@ -419,7 +419,7 @@ class TestRenderStatusBox(StatusBoxTestCase):
 
     def test_uses_cache_for_platform_counts_when_present(self):
         fake_checker = mock.Mock()
-        fake_checker.is_installed.return_value = True
+        fake_checker.is_available.return_value = True
         onboarding._write_scan_cache(fake_checker)
 
         box = onboarding.render_status_box(wake_active=True, llm_model="tinyllama", llm_ready=True)
@@ -428,7 +428,7 @@ class TestRenderStatusBox(StatusBoxTestCase):
 
     def test_falls_back_to_live_checker_when_no_cache(self):
         fake_checker = mock.Mock()
-        fake_checker.is_installed.return_value = False
+        fake_checker.is_available.return_value = False
         box = onboarding.render_status_box(wake_active=True, llm_model="tinyllama", llm_ready=True, checker=fake_checker)
         self.assertIn("just now", box)
 
@@ -440,7 +440,7 @@ class TestRenderStatusBox(StatusBoxTestCase):
         from platform_adapters.platform_catalog import DAEMON_ADAPTER_FOR, PLATFORM_CATALOG
         expected = len(PLATFORM_CATALOG) - len(DAEMON_ADAPTER_FOR)
         fake_checker = mock.Mock()
-        fake_checker.is_installed.return_value = True
+        fake_checker.is_available.return_value = True
         onboarding._write_scan_cache(fake_checker)
         box = onboarding.render_status_box(wake_active=True, llm_model="tinyllama", llm_ready=True)
         self.assertIn(f"{expected} not yet wired", box)

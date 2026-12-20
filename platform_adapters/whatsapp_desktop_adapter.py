@@ -2,7 +2,7 @@ import subprocess
 import time
 from typing import Any, Dict, List, Optional
 
-from .adapter_base import ActionSpec, AdapterBase, BrowserEquivalent
+from .adapter_base import ActionSpec, AdapterBase, BrowserEquivalent, requires_app
 from .gui_backend import GUIBackend
 
 
@@ -13,6 +13,7 @@ class WhatsappDesktopAdapter(AdapterBase):
 
     WINDOW_TITLE = "WhatsApp"
     PLATFORM_ALIASES = ["whatsapp"]
+    INSTALL_REQUIREMENT = requires_app(r"^WhatsApp$", r"\.WhatsAppDesktop$")
     # D12: confirmed live -- "WhatsApp" substring-matches a Chrome window
     # titled "WhatsApp Web" (a browser tab, not this desktop app).
     # activate_window()/close_window() skip windows owned by these

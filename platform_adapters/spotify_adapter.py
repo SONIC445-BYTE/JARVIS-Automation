@@ -15,7 +15,7 @@ import time
 import urllib.parse
 from typing import Any, Dict, List
 
-from .adapter_base import ActionSpec, AdapterBase, extract_query
+from .adapter_base import ActionSpec, AdapterBase, extract_query, REQUIRES_CHROME
 from .element_finder import find_element_center
 from .gui_backend import GUIBackend
 
@@ -25,6 +25,7 @@ SEARCH_URL = "https://open.spotify.com/search/"
 class SpotifyAdapter(AdapterBase):
     WINDOW_TITLE = "Spotify"
     PLATFORM_ALIASES = ["spotify"]
+    INSTALL_REQUIREMENT = REQUIRES_CHROME
     ACTIONS = [
         ActionSpec("open_app", verbs=["open", "launch", "start"]),
         ActionSpec("close_app", verbs=["close", "quit", "exit"]),

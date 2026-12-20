@@ -9,7 +9,7 @@ import time
 import urllib.parse
 from typing import Any, Dict, List
 
-from .adapter_base import ActionSpec, AdapterBase, extract_query
+from .adapter_base import ActionSpec, AdapterBase, extract_query, REQUIRES_CHROME
 from .gui_backend import GUIBackend
 
 AMAZON_URL = "https://www.amazon.com"
@@ -18,6 +18,7 @@ AMAZON_URL = "https://www.amazon.com"
 class AmazonAdapter(AdapterBase):
     WINDOW_TITLE = "Amazon"
     PLATFORM_ALIASES = ["amazon"]
+    INSTALL_REQUIREMENT = REQUIRES_CHROME
     ACTIONS = [
         ActionSpec("open_app", verbs=["open", "launch", "start"]),
         ActionSpec("close_app", verbs=["close", "quit", "exit"]),

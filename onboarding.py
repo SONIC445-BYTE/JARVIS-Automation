@@ -69,7 +69,7 @@ def mark_onboarding_complete() -> None:
 
 
 def _installed_map(checker) -> Dict[str, bool]:
-    """adapter_key -> is_installed, for CommandRouter's real adapter
+    """adapter_key -> is_available, for CommandRouter's real adapter
     registry against the given AvailabilityChecker. Single shared
     computation used by the full coverage report, the scan cache the
     compact status box reads, and rescan_now() -- not reimplemented
@@ -78,7 +78,7 @@ def _installed_map(checker) -> Dict[str, bool]:
 
     router = CommandRouter()
     return {
-        key: checker.is_installed(cls.PLATFORM_ALIASES or [key])
+        key: checker.is_available(cls, key)
         for key, cls in router._adapter_classes.items()
     }
 
@@ -311,7 +311,7 @@ class PeriodicAvailabilityRescanner:
 
 
 def rescan_now(checker=None) -> str:
-    """On-demand re-scan, reusing the exact same refresh()/is_installed()
+    """On-demand re-scan, reusing the exact same refresh()/is_available()
     logic the periodic thread and the resolution gate use -- not a
     separate scan path. Returns a short, physician-facing summary."""
     if checker is None:
@@ -323,7 +323,7 @@ def rescan_now(checker=None) -> str:
     router = CommandRouter()
     entries = router._adapter_classes.items()
     before = {
-        key: checker.is_installed(cls.PLATFORM_ALIASES or [key]) for key, cls in entries
+        key: checker.is_available(cls, key) for key, cls in entries
     }
 
     checker.refresh()
@@ -332,11 +332,11 @@ def rescan_now(checker=None) -> str:
     newly_found = []
     for key, cls in entries:
         aliases = cls.PLATFORM_ALIASES or [key]
-        now_found = checker.is_installed(aliases)
+        now_found = checker.is_available(cls, key)
         if now_found and not before.get(key, False):
             newly_found.append((aliases[0].title()))
 
-    total_found = sum(1 for key, cls in entries if checker.is_installed(cls.PLATFORM_ALIASES or [key]))
+    total_found = sum(1 for key, cls in entries if checker.is_available(cls, key))
     total = len(entries)
 
     if newly_found:

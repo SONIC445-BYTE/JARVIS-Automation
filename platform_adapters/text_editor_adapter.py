@@ -4,13 +4,14 @@ import sys
 import time
 from typing import Any, Dict, List
 
-from .adapter_base import ActionSpec, AdapterBase
+from .adapter_base import ActionSpec, AdapterBase, REQUIRES_BUILTIN
 from .gui_backend import GUIBackend
 
 
 class TextEditorAdapter(AdapterBase):
     WINDOW_TITLE = "Notepad"
     PLATFORM_ALIASES = ["notepad", "text editor", "editor"]
+    INSTALL_REQUIREMENT = REQUIRES_BUILTIN
     ACTIONS = [
         ActionSpec("open_app", verbs=["open", "launch", "start"]),
         ActionSpec("close_app", verbs=["close", "quit", "exit"]),

@@ -9,7 +9,7 @@ import time
 import urllib.parse
 from typing import Any, Dict, List
 
-from .adapter_base import ActionSpec, AdapterBase, extract_query
+from .adapter_base import ActionSpec, AdapterBase, extract_query, REQUIRES_CHROME
 from .gui_backend import GUIBackend
 
 GOOGLE_URL = "https://www.google.com"
@@ -18,6 +18,7 @@ GOOGLE_URL = "https://www.google.com"
 class GoogleAdapter(AdapterBase):
     WINDOW_TITLE = "Google"
     PLATFORM_ALIASES = ["google search", "google"]
+    INSTALL_REQUIREMENT = REQUIRES_CHROME
     ACTIONS = [
         ActionSpec("open_app", verbs=["open", "launch", "start"]),
         ActionSpec("close_app", verbs=["close", "quit", "exit"]),

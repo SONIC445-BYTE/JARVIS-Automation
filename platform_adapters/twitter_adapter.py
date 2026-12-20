@@ -13,7 +13,7 @@ import time
 import urllib.parse
 from typing import Any, Dict, List
 
-from .adapter_base import ActionSpec, AdapterBase, extract_query
+from .adapter_base import ActionSpec, AdapterBase, extract_query, REQUIRES_CHROME
 from .gui_backend import GUIBackend
 
 COMPOSE_URL = "https://twitter.com/intent/tweet?text="
@@ -25,6 +25,7 @@ class TwitterAdapter(AdapterBase):
     # user having to say "twitter" explicitly -- a natural phrasing gap
     # found via testing, not from the original audit folder.
     PLATFORM_ALIASES = ["twitter", "twitter/x", "tweet"]
+    INSTALL_REQUIREMENT = REQUIRES_CHROME
     ACTIONS = [
         ActionSpec("open_app", verbs=["open", "launch", "start"]),
         ActionSpec("close_app", verbs=["close", "quit", "exit"]),

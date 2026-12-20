@@ -4,13 +4,14 @@ import sys
 import time
 from typing import Any, Dict, List
 
-from .adapter_base import ActionSpec, AdapterBase
+from .adapter_base import ActionSpec, AdapterBase, REQUIRES_CHROME
 from .gui_backend import GUIBackend
 
 
 class BrowserAdapter(AdapterBase):
     WINDOW_TITLE = "Chrome"
     PLATFORM_ALIASES = ["browser", "chrome"]
+    INSTALL_REQUIREMENT = REQUIRES_CHROME
     ACTIONS = [
         # new_tab/close_tab declared before open_app/close_app: "close tab"
         # must not be shadowed by close_app's single-word "close" verb --

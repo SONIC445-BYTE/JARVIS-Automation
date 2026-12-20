@@ -72,6 +72,27 @@ def extract_query(target: str, message: str, platform_aliases: List[str], raw_te
     return ""
 
 
+# What must be on this PC for a connector to work (D25). Checked by
+# AvailabilityChecker.is_available(). Before D25, install detection reused the
+# speech aliases as plain substrings of installed-app names, so "browser"
+# matched .NET's "browser-wasm" runtimes, "google" matched "Google Chrome" by
+# luck, and a web connector like YouTube matched nothing and read as "not
+# installed". Patterns are matched case-insensitively against the real names
+# Windows reports (uninstall DisplayName, or Store package Name) -- see the
+# CI availability report for examples.
+REQUIRES_BUILTIN = ("builtin",)              # ships with Windows (notepad, calc, explorer)
+REQUIRES_PLAYWRIGHT = ("playwright",)        # Playwright's own browser download
+REQUIRES_CHROME = ("app", (r"^Google Chrome$",))
+REQUIRES_ANY_BROWSER = ("app", (
+    r"^Google Chrome$", r"^Microsoft Edge$", r"^Microsoft\.MicrosoftEdge\.Stable$",
+    r"^Mozilla Firefox\b", r"^Brave$", r"^Opera\b",
+))
+
+
+def requires_app(*patterns: str):
+    return ("app", tuple(patterns))
+
+
 class AdapterBase(ABC):
     """
     Minimal adapter interface. Adapters MUST NOT perform destructive actions
@@ -82,6 +103,9 @@ class AdapterBase(ABC):
     # ["whatsapp"]. Matched case-insensitively as a substring of the
     # command text by CommandRouter.
     PLATFORM_ALIASES: List[str] = []
+    # None = not declared; AvailabilityChecker then falls back to the old
+    # alias-substring check. Every live connector declares one (tested).
+    INSTALL_REQUIREMENT: Optional[tuple] = None
 
     # Actions this adapter supports, declared by subclasses. The base four
     # (open_app/close_app/send_message/read_unread) are required by the

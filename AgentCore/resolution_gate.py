@@ -160,7 +160,11 @@ class ResolutionGate:
         aliases = adapter_cls.PLATFORM_ALIASES if adapter_cls else [intent.adapter]
         display_name = aliases[0].title() if aliases else intent.adapter
 
-        if self._availability.is_installed(aliases):
+        if adapter_cls is not None:
+            available = self._availability.is_available(adapter_cls, intent.adapter)
+        else:
+            available = self._availability.is_installed(aliases)
+        if available:
             return GateResult(outcome=GateOutcome.RESOLVED, intent=intent)
 
         real_actions = [spec.name for spec in adapter_cls.ACTIONS] if adapter_cls else []

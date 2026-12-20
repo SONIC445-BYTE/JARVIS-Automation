@@ -27,7 +27,7 @@ from __future__ import annotations
 import time
 from typing import Any, Dict, List
 
-from .adapter_base import ActionSpec, AdapterBase, BrowserEquivalent
+from .adapter_base import ActionSpec, AdapterBase, BrowserEquivalent, REQUIRES_PLAYWRIGHT
 from .browser_automation import get_shared_session
 
 WHATSAPP_WEB_URL = "https://web.whatsapp.com"
@@ -35,6 +35,7 @@ WHATSAPP_WEB_URL = "https://web.whatsapp.com"
 
 class WhatsAppWebAdapter(AdapterBase):
     PLATFORM_ALIASES = ["whatsapp web"]
+    INSTALL_REQUIREMENT = REQUIRES_PLAYWRIGHT
     ACTIONS = [
         ActionSpec("open_app", verbs=["open", "launch", "start"]),
         ActionSpec("close_app", verbs=["close", "quit", "exit"]),

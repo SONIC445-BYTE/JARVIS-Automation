@@ -12,7 +12,7 @@ import time
 import urllib.parse
 from typing import Any, Dict, List
 
-from .adapter_base import ActionSpec, AdapterBase, extract_query
+from .adapter_base import ActionSpec, AdapterBase, extract_query, REQUIRES_CHROME
 from .element_finder import find_first_clickable_center
 from .gui_backend import GUIBackend
 
@@ -22,6 +22,7 @@ SEARCH_URL = "https://www.youtube.com/results?search_query="
 class YouTubeAdapter(AdapterBase):
     WINDOW_TITLE = "YouTube"
     PLATFORM_ALIASES = ["youtube"]
+    INSTALL_REQUIREMENT = REQUIRES_CHROME
     ACTIONS = [
         ActionSpec("open_app", verbs=["open", "launch", "start"]),
         ActionSpec("close_app", verbs=["close", "quit", "exit"]),

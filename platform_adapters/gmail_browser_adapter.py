@@ -1,7 +1,7 @@
 import time
 from typing import Any, Dict, List
 
-from .adapter_base import ActionSpec, AdapterBase
+from .adapter_base import ActionSpec, AdapterBase, REQUIRES_ANY_BROWSER
 from .gui_backend import GUIBackend
 
 
@@ -9,6 +9,7 @@ class GmailBrowserAdapter(AdapterBase):
     WINDOW_TITLE = "Gmail"
     GMAIL_URL = "https://mail.google.com/"
     PLATFORM_ALIASES = ["gmail"]
+    INSTALL_REQUIREMENT = REQUIRES_ANY_BROWSER
     ACTIONS = [
         ActionSpec("open_app", verbs=["open", "launch", "start"]),
         ActionSpec("close_app", verbs=["close", "quit", "exit"]),

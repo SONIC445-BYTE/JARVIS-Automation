@@ -13,13 +13,14 @@ from __future__ import annotations
 import os
 from typing import Any, Dict, List
 
-from .adapter_base import ActionSpec, AdapterBase
+from .adapter_base import ActionSpec, AdapterBase, REQUIRES_BUILTIN
 from .gui_backend import GUIBackend
 
 
 class ExplorerAdapter(AdapterBase):
     WINDOW_TITLE = "File Explorer"
     PLATFORM_ALIASES = ["file explorer", "explorer"]
+    INSTALL_REQUIREMENT = REQUIRES_BUILTIN
     ACTIONS = [
         ActionSpec("open_app", verbs=["open", "launch", "start"]),
         ActionSpec("close_app", verbs=["close", "quit", "exit"]),

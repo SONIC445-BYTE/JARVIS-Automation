@@ -11,7 +11,7 @@ from typing import Any, Dict, List
 
 import re
 
-from .adapter_base import ActionSpec, AdapterBase, extract_query
+from .adapter_base import ActionSpec, AdapterBase, extract_query, REQUIRES_BUILTIN
 from .gui_backend import GUIBackend
 
 # Windows Calculator's text input accepts digits and operator symbols,
@@ -45,6 +45,7 @@ class CalculatorAdapter(AdapterBase):
     # user having to say "calculator" explicitly -- a natural phrasing gap
     # found via testing, not from the original audit folder.
     PLATFORM_ALIASES = ["calculator", "calculate"]
+    INSTALL_REQUIREMENT = REQUIRES_BUILTIN
     ACTIONS = [
         ActionSpec("open_app", verbs=["open", "launch", "start"]),
         ActionSpec("close_app", verbs=["close", "quit", "exit"]),

@@ -1,13 +1,14 @@
 import time
 from typing import Any, Dict, List
 
-from .adapter_base import ActionSpec, AdapterBase, BrowserEquivalent
+from .adapter_base import ActionSpec, AdapterBase, BrowserEquivalent, requires_app
 from .gui_backend import GUIBackend
 
 
 class TelegramDesktopAdapter(AdapterBase):
     WINDOW_TITLE = "Telegram"
     PLATFORM_ALIASES = ["telegram"]
+    INSTALL_REQUIREMENT = requires_app(r"^Telegram Desktop\b", r"\.TelegramDesktop$")
     # D12: same false-positive class confirmed live for WhatsApp's
     # "WhatsApp"/"WhatsApp Web" collision -- see
     # whatsapp_desktop_adapter.py. Applied here too since the mechanism

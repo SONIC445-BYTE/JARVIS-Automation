@@ -52,7 +52,12 @@ def main() -> None:
 
     checker = availability.AvailabilityChecker()
     print(f"BrowserAdapter aliases {BrowserAdapter.PLATFORM_ALIASES} -> installed: "
-          f"{checker.is_installed(BrowserAdapter.PLATFORM_ALIASES)}")
+          f"{checker.is_available(BrowserAdapter, 'browser')}")
+    # Every live connector, by its declared requirement (D25).
+    from AgentCore.command_router import CommandRouter
+    for key, cls in sorted(CommandRouter()._adapter_classes.items()):
+        req = cls.INSTALL_REQUIREMENT
+        print(f"[connector] {key:18} {str(req[0] if req else None):10} available: {checker.is_available(cls, key)}")
 
 
 if __name__ == "__main__":
