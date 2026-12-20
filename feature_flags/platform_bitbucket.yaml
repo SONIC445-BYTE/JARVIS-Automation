@@ -1,5 +1,0 @@
-# Feature Flag: Bitbucket Adapter
-enabled: false
-owner: admin
-risk_level: standard
-rollout_percentage: 0
