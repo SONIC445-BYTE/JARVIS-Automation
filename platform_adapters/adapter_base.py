@@ -123,52 +123,58 @@ class AdapterBase(ABC):
     # platform_adapters/verify.py). UIExecutor clears it before each call
     # and speaks it instead of a bare "OK"/"FAILED" when present.
     last_report: str = ""
+    last_verified: Optional[bool] = None
 
     def __init__(self, logger, dry_run: bool = False):
         self.logger = logger
         self.dry_run = dry_run
         self.last_report = ""
+        self.last_verified = None
 
-    def report(self, text: str) -> None:
+    def report(self, text: str, verified: Optional[bool] = None) -> None:
+        """verified: True = seen on screen; False = failed the check;
+        None = done but couldn't check. Feeds the audit's outcome."""
         self.last_report = text
-        self.log_action("report", {"text": text})
+        self.last_verified = verified
+        self.log_action("report", {"text": text, "verified": verified})
 
-    # Window title each web connector expects once its page has loaded.
+    # Page title (browser name removed) each web connector expects in the
+    # FOREGROUND window once its page has loaded.
     PAGE_TITLE_PATTERN: str = ""
     SITE_NAME: str = ""
 
-    def open_url_verified(self, url: str) -> bool:
-        """Open `url` in Chrome and confirm the site's page actually
-        appeared (live-run D36/D37). If no Chrome window exists, the URL is
-        handed to Chrome directly; keystrokes are never typed into
-        whatever happens to have focus. Returns False only when the check
-        ran and the page is not there."""
-        import time as _time
+    def open_url_verified(self, url: str, expect: str = "") -> bool:
+        """Open `url` in Chrome and confirm the expected page is in the
+        foreground window (live-run D36/D37, review F1/F4). Nothing is ever
+        typed: the URL goes to Chrome as a plain argument. Returns False
+        only when the check ran and the page is not there."""
         from . import verify
         self.log_action("navigate", {"url": url, "dry_run": self.dry_run})
         if self.dry_run:
             return True
         backend = getattr(self, "backend", None)
         site = self.SITE_NAME or "the page"
-        if backend.activate_window("Chrome"):
-            backend.hotkey("ctrl", "l")
-            _time.sleep(0.15)
-            backend.type_text(url)
-            backend.press("enter")
-        elif not backend.open_command(f'start "" chrome "{url}"'):
-            self.report(f"I couldn't start Chrome to open {site}.")
+        opener = getattr(backend, "open_url_in_chrome", None)
+        if opener is None or not opener(url):
+            self.report(f"I couldn't start Chrome to open {site}.", verified=False)
             return False
-        if not self.PAGE_TITLE_PATTERN:
+        pattern = expect or self.PAGE_TITLE_PATTERN
+        if not pattern:
             self.report(f"I opened {site}, but I couldn't check that it loaded.")
             return True
-        title = verify.wait_for_title(self.PAGE_TITLE_PATTERN, timeout=20)
+        title = verify.wait_for_active_page(pattern, timeout=20)
         if title is None:
             self.report(f"I opened {site}, but I couldn't read the screen to check it loaded.")
             return True
         if not title:
-            self.report(f"I tried to open {site}, but no {site} window appeared within 20 seconds.")
+            titles = verify.window_titles() or []
+            if any(verify.CHROME_SETUP.search(verify.page_part(t) or t) for t in titles):
+                self.report(f"I couldn't open {site}: Chrome is showing its first-time setup screen. "
+                            f"Finish or close that once, then ask me again.", verified=False)
+            else:
+                self.report(f"I tried to open {site}, but it didn't appear within 20 seconds.", verified=False)
             return False
-        self.report(f"{site} is open: {title[:80]}.")
+        self.report(f"{site} is open: {title[:80]}.", verified=True)
         return True
 
     @classmethod

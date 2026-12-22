@@ -17,6 +17,14 @@ from typing import Callable, Optional
 
 # Model configuration
 MODEL_DIR = Path(__file__).parent / "models"
+
+
+def _peak_int16(chunk: bytes) -> int:
+    """Loudest sample in a raw little-endian int16 chunk (no numpy needed)."""
+    import array
+    a = array.array("h")
+    a.frombytes(chunk[: len(chunk) - len(chunk) % 2])
+    return max((abs(x) for x in a), default=0)
 MODEL_NAME = "vosk-model-small-en-us-0.15"
 MODEL_URL = "https://alphacephei.com/vosk/models/vosk-model-small-en-us-0.15.zip"
 
@@ -59,6 +67,14 @@ class WakeDetector:
         # right after a partial already fired.
         self._WAKE_FIRE_COOLDOWN_S = 1.5
         self._last_fire_time = 0.0
+        # D41 (2nd recorded live run): on a silent mic the grammar-limited
+        # recogniser still produced "jarvis" right after a conversation
+        # ended. A wake word needs actual sound: only fire if some audio
+        # chunk in the last _LOUD_WINDOW_S seconds was louder than
+        # _MIN_PEAK (int16 peak; ~1% of full scale).
+        self._MIN_PEAK = 300
+        self._LOUD_WINDOW_S = 2.0
+        self._last_loud_time = 0.0
 
         self._initialize()
     
@@ -74,6 +90,8 @@ class WakeDetector:
         unit-testable without needing a real audio stream.
         """
         now = time.time()
+        if now - self._last_loud_time > self._LOUD_WINDOW_S:
+            return False  # no real sound recently: not a wake word (D41)
         if now - self._last_fire_time < self._WAKE_FIRE_COOLDOWN_S:
             return False
         self._last_fire_time = now
@@ -141,7 +159,12 @@ class WakeDetector:
         
         self.is_listening = True
         self._stop_event.clear()
-        
+        # D41: start clean -- no audio or half-recognised words left over
+        # from before the last conversation.
+        self._drain_queue()
+        self._recognizer.Reset()
+        self._last_loud_time = 0.0
+
         self._listen_thread = threading.Thread(target=self._listen_loop, daemon=True)
         self._listen_thread.start()
         
@@ -155,7 +178,10 @@ class WakeDetector:
             
             def audio_callback(indata, frames, time_info, status):
                 if not self._stop_event.is_set():
-                    self._audio_queue.put(bytes(indata))
+                    chunk = bytes(indata)
+                    if _peak_int16(chunk) >= self._MIN_PEAK:
+                        self._last_loud_time = time.time()
+                    self._audio_queue.put(chunk)
             
             # Open audio stream
             with sd.RawInputStream(
@@ -283,6 +309,14 @@ class WakeDetector:
         """Reset recognizer state for clean restart."""
         if self._recognizer:
             self._recognizer.Reset()
+        self._drain_queue()
+
+    def _drain_queue(self):
+        try:
+            while True:
+                self._audio_queue.get_nowait()
+        except queue.Empty:
+            pass
     
     def __del__(self):
         self.stop()

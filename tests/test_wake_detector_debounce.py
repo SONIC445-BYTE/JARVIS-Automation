@@ -24,6 +24,9 @@ class TestWakeDetectorDebounce(unittest.TestCase):
         # machine) -- fine for these tests, they never touch audio.
         callback = mock.Mock()
         detector = WakeDetector(callback=callback)
+        # v3.25 (D41): a wake word now also needs recent real sound; these
+        # tests are about the cooldown only, so mark sound as present.
+        detector._last_loud_time = time.time() + 10**6
         return detector, callback
 
     def test_second_fire_within_cooldown_is_suppressed(self):
@@ -48,6 +51,7 @@ class TestWakeDetectorDebounce(unittest.TestCase):
 
     def test_no_callback_configured_does_not_raise(self):
         detector = WakeDetector(callback=None)
+        detector._last_loud_time = time.time() + 10**6  # v3.25: sound present
         # Must not raise even though there's nothing to call.
         self.assertTrue(detector._try_fire())
 

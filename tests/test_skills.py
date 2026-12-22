@@ -380,7 +380,8 @@ def test_late_voice_is_worded_at_speaking_time_and_checked_per_item(tmp_path):  
     now = [datetime(2026, 12, 20, 18, 0)]
     gate = iter([False, True, False])
     said = []
-    s = ReminderScheduler(said.append, store, clock=lambda: now[0], can_speak=lambda: next(gate, False))
+    s = ReminderScheduler(said.append, store, clock=lambda: now[0], can_speak=lambda: next(gate, False),
+                          max_hold_s=3600)
     assert s.tick() == []                      # in a conversation: held
     now[0] = datetime(2026, 12, 20, 18, 20)
     assert len(s.tick()) == 1                  # one spoken, then the user woke JARVIS

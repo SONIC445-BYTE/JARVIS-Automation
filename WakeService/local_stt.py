@@ -14,6 +14,19 @@ from typing import Optional, Callable
 from pathlib import Path
 
 
+FILLER_ONLY = {"the", "a", "an", "uh", "um", "huh", "hmm", "ah", "oh", "and", "i"}
+MIN_PEAK = 0.01  # float scale; ~1% of full scale
+
+
+def is_real_speech(text: str, peak: float) -> bool:
+    """D41: a transcript counts only if sound actually arrived and it
+    isn't a lone filler word the recogniser produces from near-silence."""
+    t = (text or "").strip().lower()
+    if not t or peak < MIN_PEAK:
+        return False
+    return t not in FILLER_ONLY
+
+
 class LocalSTT:
     """
     Local speech-to-text using Vosk.
@@ -117,11 +130,26 @@ class LocalSTT:
             import sounddevice as sd
             import numpy as np
 
+            # D41: start clean, and only accept words if real sound arrived.
+            # Leftover audio/half-words from the last turn made JARVIS
+            # "hear" the word "the" over and over on a silent mic.
+            try:
+                while True:
+                    self._audio_queue.get_nowait()
+            except queue.Empty:
+                pass
+            self._recognizer.Reset()
+            peak = {"max": 0.0}
+
             def callback(indata, frames, time_info, status):
                 if self._stop_event.is_set():
                     return
+                peak["max"] = max(peak["max"], float(np.abs(indata[:, 0]).max()) if len(indata) else 0.0)
                 audio_bytes = (indata[:, 0] * 32768).astype(np.int16).tobytes()
                 self._audio_queue.put(audio_bytes)
+
+            def accept(text):
+                return text if is_real_speech(text, peak["max"]) else None
             
             with sd.InputStream(
                 samplerate=16000,
@@ -140,14 +168,14 @@ class LocalSTT:
                         audio = self._audio_queue.get(timeout=0.1)
                         if self._recognizer.AcceptWaveform(audio):
                             result = json.loads(self._recognizer.Result())
-                            if result.get("text"):
+                            if result.get("text") and accept(result["text"]):
                                 return result["text"]
                     except queue.Empty:
                         continue
                 
                 # Get final result
                 result = json.loads(self._recognizer.FinalResult())
-                return result.get("text") or None
+                return accept(result.get("text") or "")
                 
         except Exception as e:
             print(f"ERROR LocalSTT: {e}")

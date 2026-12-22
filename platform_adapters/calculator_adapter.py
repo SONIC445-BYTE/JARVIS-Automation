@@ -109,8 +109,23 @@ class CalculatorAdapter(AdapterBase):
         if self.dry_run:
             return True
         if self.backend.activate_window(self.WINDOW_TITLE):
+            self.report("Calculator is open.", verified=True)
             return True
-        return self.backend.open_command("start calc")
+        if not self.backend.open_command("start calc"):
+            self.report("I couldn't start Calculator.", verified=False)
+            return False
+        import sys
+        if sys.platform.startswith("win"):
+            from . import verify
+            seen = verify.wait_for_title(r"^Calculator$", timeout=8)
+            if seen == "":
+                self.report("I tried to open Calculator, but it didn't appear.", verified=False)
+                return False
+            if seen:
+                self.report("Calculator is open.", verified=True)
+                return True
+        self.report("I opened Calculator, but couldn't check the screen.")
+        return True
 
     def close_app(self) -> bool:
         self.log_action("close_app", {"target": "calculator", "dry_run": self.dry_run})
@@ -145,23 +160,26 @@ class CalculatorAdapter(AdapterBase):
             return False
         from . import verify
         import sys
-        if sys.platform.startswith("win") and verify.wait_for_title(r"^Calculator$", timeout=8) == "":
-            self.report(f"{expression} is {shown}. Calculator didn't open, so I didn't type into it.")
+        if not self.backend.activate_window(self.WINDOW_TITLE):
+            self.report(f"{expression} is {shown}. I couldn't bring Calculator to the front, so I didn't type into it.",
+                        verified=False)
             return False
-        self.backend.activate_window(self.WINDOW_TITLE)
         time.sleep(0.3)
         self.backend.press("escape")          # clear anything already entered
         self.backend.type_text(normalized)
         self.backend.press("enter")
         time.sleep(0.4)
-        seen = verify.window_text(r"^Calculator$") if sys.platform.startswith("win") else None
-        if seen is None:
+        if not sys.platform.startswith("win"):
+            self.report(f"{expression} is {shown}. I typed it into the calculator but couldn't read its display.")
+            return True
+        display = verify.calculator_display()
+        if display is None:
             self.report(f"{expression} is {shown}. I typed it into Calculator but couldn't read its display.")
             return True
-        if re.search(rf"(?<![0-9.]){re.escape(shown[:12])}", seen.replace(",", "")):
-            self.report(f"{expression} is {shown}. Calculator shows the same.")
+        if verify.same_number(display, float(answer)):
+            self.report(f"{expression} is {shown}. Calculator shows the same.", verified=True)
             return True
-        self.report(f"{expression} should be {shown}, but Calculator's display doesn't show it.")
+        self.report(f"{expression} should be {shown}, but Calculator shows {format_number(display)}.", verified=False)
         return False
 
     def send_message(self, target: str, message: str) -> bool:

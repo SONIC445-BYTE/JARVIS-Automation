@@ -263,13 +263,18 @@ class ReminderScheduler:
     def __init__(self, speak_fn: Callable[[str], None], store: Optional[ReminderStore] = None,
                  interval_s: float = 15.0, clock: Callable[[], datetime] = datetime.now,
                  can_speak: Callable[[], bool] = lambda: True,
-                 notify_fn: Optional[Callable[[str], None]] = None):
+                 notify_fn: Optional[Callable[[str], None]] = None,
+                 max_hold_s: float = 300.0):
         self._speak = speak_fn
         self._store = store or ReminderStore()
         self._interval = interval_s
         self._clock = clock
         self._can_speak = can_speak
         self._notify = notify_fn
+        # Review R1: if JARVIS never gets back to sleep (seen live: a false
+        # wake-up kept it in a conversation), a due reminder must not wait
+        # forever. After max_hold_s it is spoken anyway.
+        self._max_hold = timedelta(seconds=max_hold_s)
         # Due, toast shown, voice not yet given. In memory only: if JARVIS
         # exits first, the voice is lost (the toast was shown) -- review C2.
         self._waiting: List[Dict] = []
@@ -293,12 +298,13 @@ class ReminderScheduler:
                     self._notify(self._message(item, now))
                 except Exception as e:
                     print(f"[Reminders] notification failed: {e}")
+            item["_due_seen"] = now
             self._waiting.append(item)
         spoken = []
         # Review C1: check before EACH item (the user may say "Jarvis"
         # mid-batch) and word it at speaking time, so one held back by a
         # long conversation is announced as missed, not as just now.
-        while self._waiting and self._can_speak():
+        while self._waiting and (self._can_speak() or self._clock() - self._waiting[0]["_due_seen"] >= self._max_hold):
             item = self._waiting.pop(0)
             msg = self._message(item, self._clock())
             print(f"[Reminders] Speaking: {msg}", flush=True)   # D40: provable from the log
