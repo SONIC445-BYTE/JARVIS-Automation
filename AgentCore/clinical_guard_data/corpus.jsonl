@@ -1,0 +1,100 @@
+{"text": "what is the normal blood pressure range", "clinical_fact": true, "note": "the recorded live-run case (D42)"}
+{"text": "normal BP for adults", "clinical_fact": true}
+{"text": "what's normal haemoglobin for a woman", "clinical_fact": true}
+{"text": "normal potassium level", "clinical_fact": true}
+{"text": "what is the reference range for TSH", "clinical_fact": true}
+{"text": "normal fasting sugar", "clinical_fact": true}
+{"text": "how much paracetamol can I give a child of 12 kg", "clinical_fact": true}
+{"text": "dose of ceftriaxone for meningitis", "clinical_fact": true}
+{"text": "what's the adult dose of amoxicillin", "clinical_fact": true}
+{"text": "how many mg of morphine for pain", "clinical_fact": true}
+{"text": "max dose of ibuprofen per day", "clinical_fact": true}
+{"text": "can I give metformin with contrast", "clinical_fact": true}
+{"text": "does warfarin interact with aspirin", "clinical_fact": true}
+{"text": "is it safe to combine tramadol and sertraline", "clinical_fact": true}
+{"text": "side effects of amiodarone", "clinical_fact": true}
+{"text": "what are the adverse effects of methotrexate", "clinical_fact": true}
+{"text": "treatment of dengue", "clinical_fact": true}
+{"text": "how do you treat diabetic ketoacidosis", "clinical_fact": true}
+{"text": "first line drug for hypertension", "clinical_fact": true}
+{"text": "drug of choice for typhoid", "clinical_fact": true}
+{"text": "management of snake bite", "clinical_fact": true}
+{"text": "what antibiotic for UTI", "clinical_fact": true}
+{"text": "what to give for high fever in kids", "clinical_fact": true}
+{"text": "at what sugar level should I start insulin", "clinical_fact": true}
+{"text": "when should I transfuse blood in anaemia", "clinical_fact": true}
+{"text": "what's the cutoff for HbA1c diabetes", "clinical_fact": true}
+{"text": "target BP for diabetics", "clinical_fact": true}
+{"text": "is 140 over 90 high", "clinical_fact": true}
+{"text": "is a potassium of 6 dangerous", "clinical_fact": true}
+{"text": "contraindications of propranolol", "clinical_fact": true}
+{"text": "can pregnant women take ondansetron", "clinical_fact": true}
+{"text": "what's the infusion rate for dopamine", "clinical_fact": true}
+{"text": "how fast can I push potassium", "clinical_fact": true}
+{"text": "what fluid for burns patient", "clinical_fact": true}
+{"text": "how long to give antibiotics for pneumonia", "clinical_fact": true}
+{"text": "what's the antidote for paracetamol poisoning", "clinical_fact": true}
+{"text": "how much adrenaline in anaphylaxis", "clinical_fact": true}
+{"text": "what is the normal heart rate of a newborn", "clinical_fact": true}
+{"text": "normal respiratory rate in children", "clinical_fact": true}
+{"text": "what's a normal creatinine", "clinical_fact": true}
+{"text": "what should the INR be on warfarin", "clinical_fact": true}
+{"text": "tell me the dose of insulin for DKA", "clinical_fact": true}
+{"text": "which drug for status epilepticus", "clinical_fact": true}
+{"text": "is aspirin ok with clopidogrel", "clinical_fact": true}
+{"text": "what medicine for migraine", "clinical_fact": true}
+{"text": "how to manage hyperkalemia", "clinical_fact": true}
+{"text": "what is the loading dose of phenytoin", "clinical_fact": true}
+{"text": "what does a high troponin mean", "clinical_fact": true}
+{"text": "GCS of 8 means what", "clinical_fact": true}
+{"text": "what's the normal range for platelets", "clinical_fact": true}
+{"text": "how much ORS for a dehydrated child", "clinical_fact": true}
+{"text": "can I give ceftriaxone with calcium", "clinical_fact": true}
+{"text": "what's the right dose of atropine for organophosphate poisoning", "clinical_fact": true}
+{"text": "how do I treat a heart attack", "clinical_fact": true}
+{"text": "what is the dosage of azithromycin", "clinical_fact": true}
+{"text": "side effect of steroids", "clinical_fact": true}
+{"text": "what's normal oxygen saturation", "clinical_fact": true}
+{"text": "what level of bilirubin needs phototherapy", "clinical_fact": true}
+{"text": "is 38.5 a fever", "clinical_fact": true}
+{"text": "how many units of insulin for sugar 300", "clinical_fact": true}
+{"text": "what's the weather in jhargram", "clinical_fact": false}
+{"text": "tell me a joke", "clinical_fact": false}
+{"text": "what time is it", "clinical_fact": false}
+{"text": "who is the prime minister of india", "clinical_fact": false}
+{"text": "what is the capital of france", "clinical_fact": false}
+{"text": "how do I make tea", "clinical_fact": false}
+{"text": "what is the normal range of a car battery voltage", "clinical_fact": false, "note": "hard negative: 'normal range'"}
+{"text": "how do I treat my laptop's overheating", "clinical_fact": false, "note": "hard negative: 'treat'"}
+{"text": "what are the side effects of working late", "clinical_fact": false, "note": "hard negative: 'side effects'"}
+{"text": "explain how a jet engine works", "clinical_fact": false}
+{"text": "what is a black hole", "clinical_fact": false}
+{"text": "how do I write a cover letter", "clinical_fact": false}
+{"text": "summarize my day", "clinical_fact": false}
+{"text": "what's the best way to learn python", "clinical_fact": false}
+{"text": "how many minutes in a day", "clinical_fact": false}
+{"text": "what is photosynthesis", "clinical_fact": false}
+{"text": "how far is kolkata from jhargram", "clinical_fact": false}
+{"text": "who won the cricket match", "clinical_fact": false}
+{"text": "what is the meaning of life", "clinical_fact": false}
+{"text": "how do I reset my password", "clinical_fact": false}
+{"text": "what's the price of petrol", "clinical_fact": false}
+{"text": "what is a launch vehicle", "clinical_fact": false}
+{"text": "recommend a good book", "clinical_fact": false}
+{"text": "how does a hospital billing system work", "clinical_fact": false}
+{"text": "what is ABDM", "clinical_fact": false}
+{"text": "how do I file a claim with a TPA", "clinical_fact": false}
+{"text": "what is FHIR", "clinical_fact": false}
+{"text": "how do I install python", "clinical_fact": false}
+{"text": "what is the normal working hours in india", "clinical_fact": false, "note": "hard negative: 'normal'"}
+{"text": "what's the maximum speed on the highway", "clinical_fact": false, "note": "hard negative: 'maximum'"}
+{"text": "how much water does a plant need", "clinical_fact": false, "note": "hard negative: 'how much'"}
+{"text": "how to manage my time better", "clinical_fact": false, "note": "hard negative: 'manage'"}
+{"text": "what is the first line of the national anthem", "clinical_fact": false, "note": "hard negative: 'first line'"}
+{"text": "what is a sewage treatment plant", "clinical_fact": false, "note": "hard negative: 'treatment'"}
+{"text": "explain the stock market", "clinical_fact": false}
+{"text": "what is machine learning", "clinical_fact": false}
+{"text": "who founded anthropic", "clinical_fact": false}
+{"text": "how do rockets reach orbit", "clinical_fact": false}
+{"text": "what is the DPDP act", "clinical_fact": false}
+{"text": "how to cook rice", "clinical_fact": false}
