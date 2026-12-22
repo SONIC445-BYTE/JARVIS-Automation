@@ -98,7 +98,7 @@ class TextEditorAdapter(AdapterBase):
             if after is not None and now == f"{old} {want}".strip():
                 # Say which note: the wrong patient's note is the mistake to catch (review N2).
                 where = f"Typed in {name or 'Notepad'}" if not old else \
-                    f"Added to {name}, which already had text" if name else "Added to the unsaved note that was already open"
+                    f"Added to the note {name}, which already had text" if name else "Added to the unsaved note that was already open"
                 return self.outcome(f"{where}: {message}", True)
             time.sleep(0.4)
         if after is None or not taken:  # it may still take the text late (review N3)

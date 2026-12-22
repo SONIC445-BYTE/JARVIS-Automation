@@ -116,7 +116,7 @@ def test_a_note_goes_on_its_own_line_after_what_was_there():
 def test_it_says_which_saved_note_got_the_text():  # review N2
     a, b, p = _editor("yesterday", "yesterday\r\npatient stable\r\n", note="bed 4.txt")
     assert run_with(p, lambda: a.send_message("notepad", "patient stable")) is True
-    assert a.last_report == "Added to bed 4.txt, which already had text: patient stable"
+    assert a.last_report == "Added to the note bed 4.txt, which already had text: patient stable"
 
 
 def test_two_notepads_open_is_a_question_not_a_guess():  # review N1

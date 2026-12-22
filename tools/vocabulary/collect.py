@@ -39,6 +39,7 @@ ITEMS = {
 WHO_NAMES = """SELECT DISTINCT ?item ?inn WHERE { ?item wdt:P2275 ?inn . FILTER(LANG(?inn) = "en") }"""
 NAMES = """SELECT ?item ?name ?known (LANG(?name) AS ?lang) WHERE { VALUES ?item { %s } ?item rdfs:label ?name ; wikibase:sitelinks ?known .
   FILTER(LANG(?name) IN ("en", "hi", "bn")) }"""
+OTHER_NAMES = """SELECT ?item ?name WHERE { VALUES ?item { %s } ?item skos:altLabel ?name . FILTER(LANG(?name) = "en") }"""
 KINDS = """SELECT DISTINCT ?item ?what WHERE { VALUES ?item { %s } ?item wdt:P31/rdfs:label ?what . FILTER(LANG(?what) = "en") }"""
 #: Gliclazide isn't sold in America and Wikidata lacks its WHO name. An ATC code
 #: and pages in this many languages also count: that many people would see a prank.
@@ -98,7 +99,7 @@ def clean(name: str) -> str:
     return name if PLAIN.fullmatch(name) else ""
 
 
-def build(rxnorm: list[str], medicines: list[dict], who_names: dict[str, str], conditions: list[dict], places: list[dict]) -> list[dict]:
+def build(rxnorm: list[str], medicines: list[dict], who_names: dict[str, str], other_names: list[dict], conditions: list[dict], places: list[dict]) -> list[dict]:
     words: dict[tuple[str, str], dict] = {}
 
     def add(kind: str, name: str, row: dict | None = None):
@@ -118,6 +119,10 @@ def build(rxnorm: list[str], medicines: list[dict], who_names: dict[str, str], c
         for name in {r["en"], who}:
             if clean(name).lower() in official or who or int(r["known"]) >= WELL_KNOWN:
                 add("medicine", name, r)
+    known = {r["item"]: r for r in medicines}
+    for r in other_names:  # acetaminophen for paracetamol: a second name counts only if RxNorm has it
+        if clean(r["name"]).lower() in official and " " not in r["name"]:
+            add("medicine", r["name"], {"known": known[r["item"]]["known"]})
     # RxNorm alone is not enough: it also lists zein, mica and bran, and those
     # were "heard" in ordinary sentences (hearing test 51178201658).
     for r in conditions:
@@ -152,7 +157,9 @@ def main() -> None:
     print(f"RXNORM: {len(rx)} ingredients", flush=True)
     who = {r["item"]: r["inn"] for r in ask(WHO_NAMES)}
     print(f"WHO NAMES: {len(who)}", flush=True)
-    words = build(rx, wikidata("medicines"), who, wikidata("conditions"), wikidata("places"))
+    medicines = wikidata("medicines")
+    others = list(batches(OTHER_NAMES, [r["item"] for r in medicines]))
+    words = build(rx, medicines, who, others, wikidata("conditions"), wikidata("places"))
     for kind in MUST_HAVE:
         mine = [w for w in words if w["kind"] == kind]
         print(f"LIST {kind}: {len(mine)} words, {sum('hi' in w for w in mine)} in Hindi, {sum('bn' in w for w in mine)} in Bengali, e.g. "
