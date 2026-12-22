@@ -278,7 +278,7 @@ class ODAVLoop:
                         reflection_msg = self._reflection.explain_failure(analysis)
 
                     _ledger("failed", command, f"step_failed:{step.action_type.value}",
-                            action=step.action_type.value, workarounds=[f"retry {i + 1}" for i in range(retries)])
+                            action=step.action_type.value, workarounds=[f"retry_{i + 1}" for i in range(retries)])
                     return ODAVResult(
                         success=False,
                         message=f"Failed at step {steps_executed + 1}: {last_error}",

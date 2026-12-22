@@ -233,6 +233,10 @@ class TestValidator(unittest.TestCase):
         self.assertIn("haven't changed anything", text)
         self.assertIn("DRAFT", FIELD_LIST_STATUS)
 
+    def test_every_flag_names_its_rule(self):
+        for f in validate(self._ep()):
+            self.assertTrue(f.rule.startswith("D"), f.field)
+
     def test_validator_never_writes(self):
         c = _client()
         validate(c.latest_episode("p1"))

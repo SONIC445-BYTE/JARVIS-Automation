@@ -44,6 +44,17 @@ class TestRecord(unittest.TestCase):
         for forbidden in ("fault", "classification", "fixable", "blame"):
             self.assertNotIn(forbidden, e)
 
+    def test_a_record_carries_only_schema_fields(self):
+        # Planner row 26: free text must not come back through a new field.
+        allowed = {"schema", "id", "ts", "session", "channel", "outcome", "intent", "platform", "action",
+                   "utterance_hmac", "utterance_chars", "reason", "verified", "workarounds"}
+        bl.record(bl.FAILED, utterance="open notepad", intent="action", platform="text_editor",
+                  action="open_app", reason_code="status:failed", workarounds=["retry 1"])
+        [e] = _entries()
+        self.assertEqual(set(e), allowed)
+        with self.assertRaises(TypeError):
+            bl.record(bl.FAILED, utterance="x", note="free text")  # no free-text parameter exists
+
     def test_what_was_said_is_never_stored(self):
         said = "type patient Ramesh Kumar has dengue fever in notepad"
         bl.record(bl.FAILED, utterance=said, intent="action", platform="notepad", action="send_message",

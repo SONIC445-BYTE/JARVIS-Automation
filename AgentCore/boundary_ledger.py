@@ -148,7 +148,7 @@ def record(
                 "utterance_chars": len(utterance or ""),
                 "reason": clean_reason_code(reason_code),
                 "verified": verified,
-                "workarounds": [str(w)[:80] for w in workarounds][:10],
+                "workarounds": [clean_reason_code(str(w).replace(" ", "_")) for w in workarounds][:10],
             }
             directory.mkdir(parents=True, exist_ok=True)
             path = directory / f"{now:%Y-%m}.jsonl"

@@ -29,11 +29,32 @@ FIELD_LIST_STATUS = "DRAFT - not yet reviewed by a physician or TPA"
 MISSING, INCONSISTENT, CHECK, CANT_CHECK, OK = "missing", "inconsistent", "check", "cannot check", "ok"
 
 
+#: Each check's rule, so every flag says which rule it applied (Planner row
+#: 28). DRAFT rules, not TPA rules, until reviewed.
+RULES = {
+    "patient identity": "D1: the record has a name and an identifier",
+    "admission date": "D2: the stay has a start date",
+    "discharge date": "D3: the stay has an end date, not before its start",
+    "final diagnosis": "D4: a diagnosis is linked to this stay, coded in ICD-10",
+    "procedures": "D5: procedures done in this stay are recorded",
+    "treating doctor": "D6: a clinician is linked to this stay, with a registration number",
+    "discharged to": "D7: where the patient went at discharge is recorded",
+    "condition at discharge": "D8: the clinical condition at discharge (no structured field)",
+    "discharge medicines": "D9: medicines prescribed in this stay are recorded",
+    "follow-up advice": "D10: follow-up advice (no structured field)",
+    "signature": "D11: signature (no structured field)",
+}
+
+
 @dataclass(frozen=True)
 class Finding:
     field: str
     status: str
     detail: str = ""
+
+    @property
+    def rule(self) -> str:
+        return RULES.get(self.field, "")
 
 
 def _codings(resource):
