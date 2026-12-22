@@ -35,6 +35,7 @@ class AvailabilityChecker:
         different machine's data). When None, enumerates this machine."""
         self._installed_lower: List[str] = []
         self._installed: List[str] = []
+        self.incomplete = False
         if installed_apps is not None:
             self._installed = list(dict.fromkeys(installed_apps))
             self._installed_lower = [a.lower() for a in self._installed]
@@ -43,7 +44,11 @@ class AvailabilityChecker:
 
     def refresh(self) -> None:
         last_failures.clear()
-        apps = _run_powershell(_REGISTRY_SCRIPT) + _run_powershell(_APPX_SCRIPT)
+        names = _registry_names()
+        apps = (names if names is not None else _run_powershell(_REGISTRY_SCRIPT)) + _run_powershell(_APPX_SCRIPT)
+        #: A list that couldn't be read is not an empty PC (live run 51099911927:
+        #: PowerShell was too slow, and JARVIS said Chrome wasn't installed).
+        self.incomplete = any(f.get("lost") for f in last_failures)
         # Several hives list the same app; keep one entry each, in order.
         self._installed = list(dict.fromkeys(apps))
         self._installed_lower = list(dict.fromkeys(a.lower() for a in apps))
@@ -105,6 +110,38 @@ def _playwright_browsers_present() -> bool:
 last_failures: List[dict] = []
 
 
+_UNINSTALL = r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall"
+
+
+def _registry_names(winreg=None) -> Optional[List[str]]:
+    """The names in "Installed apps", read straight from the registry: the
+    same three places as _REGISTRY_SCRIPT, in well under a second instead of
+    the time PowerShell takes to start. None if they can't be read at all."""
+    if winreg is None:
+        try:
+            import winreg
+        except ImportError:
+            return None
+    names, read_any = [], False
+    for hive, path in ((winreg.HKEY_LOCAL_MACHINE, _UNINSTALL),
+                       (winreg.HKEY_LOCAL_MACHINE, _UNINSTALL.replace("SOFTWARE", "SOFTWARE\\WOW6432Node", 1)),
+                       (winreg.HKEY_CURRENT_USER, _UNINSTALL)):
+        try:
+            with winreg.OpenKey(hive, path) as root:
+                read_any = True
+                for i in range(winreg.QueryInfoKey(root)[0]):
+                    try:
+                        with winreg.OpenKey(root, winreg.EnumKey(root, i)) as app:
+                            name = str(winreg.QueryValueEx(app, "DisplayName")[0]).strip()
+                    except OSError:
+                        continue  # no display name, or an unreadable entry
+                    if name:
+                        names.append(name)
+        except OSError:
+            continue
+    return list(dict.fromkeys(names)) if read_any else None
+
+
 def _run_powershell(script: str) -> List[str]:
     """Run a read-only PowerShell enumeration and return its output lines.
 
@@ -124,7 +161,7 @@ def _run_powershell(script: str) -> List[str]:
             timeout=30,
         )
     except Exception as e:  # not on Windows, timeout, powershell missing
-        last_failures.append({"script": script[:60], "error": f"{type(e).__name__}: {e}"})
+        last_failures.append({"script": script[:60], "error": f"{type(e).__name__}: {e}", "lost": True})
         return []
     lines = [line.strip() for line in result.stdout.splitlines() if line.strip()]
     if result.returncode != 0:
@@ -133,5 +170,6 @@ def _run_powershell(script: str) -> List[str]:
             "script": script[:60],
             "error": f"exit {result.returncode} with {len(lines)} lines of output: "
                      f"{err[0] if err else '(no stderr)'}",
+            "lost": not lines,
         })
     return lines

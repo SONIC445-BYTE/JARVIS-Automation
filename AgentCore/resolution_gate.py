@@ -98,6 +98,7 @@ class GateResult:
     adapter_key: Optional[str] = None
     winget_id: Optional[Tuple[str, str]] = None
     real_actions: Optional[List[str]] = None
+    unsure: bool = False  # the list of installed apps couldn't be read
 
     @property
     def message(self) -> str:
@@ -105,6 +106,9 @@ class GateResult:
         has one -- never a generic "Done." or silent no-op."""
         if self.outcome == GateOutcome.NO_ADAPTER:
             return f"I don't know how to control {self.platform_display_name} yet."
+        if self.outcome == GateOutcome.NOT_INSTALLED and self.unsure:
+            return (f"I couldn't check whether {self.platform_display_name} is on this PC, so I didn't do anything. "
+                    "Try again in a minute.")
         if self.outcome == GateOutcome.NOT_INSTALLED:
             if self.winget_id is None:
                 # Nothing to install: offering would be a false promise (live
@@ -186,11 +190,13 @@ class ResolutionGate:
             return GateResult(outcome=GateOutcome.RESOLVED, intent=intent)
 
         real_actions = [spec.name for spec in adapter_cls.ACTIONS] if adapter_cls else []
+        unsure = getattr(self._availability, "incomplete", False) is True
         return GateResult(
             outcome=GateOutcome.NOT_INSTALLED,
             intent=intent,
             platform_display_name=display_name,
             adapter_key=intent.adapter,
-            winget_id=WINGET_IDS.get(intent.adapter),
+            winget_id=None if unsure else WINGET_IDS.get(intent.adapter),  # never offer to install what may be there
             real_actions=real_actions,
+            unsure=unsure,
         )

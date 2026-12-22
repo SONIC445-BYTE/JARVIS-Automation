@@ -21,11 +21,18 @@ ROOT = Path(__file__).resolve().parent.parent
 SENTENCES = [
     "search for sepsis in chrome and open the first result",
     "search for hello mom in whatsapp and open it",
-    "search for hello in telegram and send it",
+    "search for hello in telegram and open it",
     "type hello", "click on submit", "click the first result", "scroll down",
     "go to settings page", "download the report", "upload the file", "start recording",
-    "maximize window", "shut down the computer", "open chrome & del notes.txt", "close everything",
+    "maximize window", "shut down the computer", "search for x & del notes.txt in chrome and open it",
 ]
+
+
+@pytest.fixture(autouse=True)
+def every_app_is_installed():
+    # Same routing on Linux and on any Windows PC.
+    with mock.patch("platform_adapters.availability.AvailabilityChecker.is_available", return_value=True):
+        yield
 
 
 @pytest.fixture
@@ -48,22 +55,13 @@ def test_an_unclear_sentence_runs_nothing(said, machine):
     loop._router = IntentRouter()
     loop._executor = mock.Mock()
     routed = loop._router.classify(said)
-    if routed.handler != "action":
-        return  # another branch answers it, and that branch runs nothing here
-    if routed.extracted_entities.get("resolved_intent") is not None:
-        pytest.fail(f"{said!r} resolved to a connector; pick another example")
+    # So this can't pass by the sentence going somewhere else.
+    assert routed.handler == "action" and routed.extracted_entities.get("resolved_intent") is None
     with mock.patch.object(boundary_ledger, "record") as ledger:
         r = loop.execute(said)
     assert r.success is False and "didn't do anything" in r.message and r.steps_executed == 0
     loop._executor.execute_intent.assert_not_called()
     assert ledger.call_args.kwargs["reason_code"] == "no_registered_action"
-
-
-def test_the_two_reported_sentences_do_reach_the_refusal():
-    # So the test above can't pass by the sentences going somewhere else.
-    for said in SENTENCES[:2]:
-        routed = IntentRouter().classify(said)
-        assert routed.handler == "action" and routed.extracted_entities.get("resolved_intent") is None, said
 
 
 def test_the_engine_has_no_keys_clicks_or_shell_of_its_own():
