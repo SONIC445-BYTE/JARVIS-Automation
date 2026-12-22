@@ -30,6 +30,7 @@ TELEGRAM_WEB_URL = "https://web.telegram.org/k/"
 class TelegramWebAdapter(AdapterBase):
     PLATFORM_ALIASES = ["telegram web"]
     INSTALL_REQUIREMENT = REQUIRES_PLAYWRIGHT
+    REACHES_PEOPLE = True
     ACTIONS = [
         ActionSpec("open_app", verbs=["open", "launch", "start"]),
         ActionSpec("close_app", verbs=["close", "quit", "exit"]),
@@ -60,12 +61,12 @@ class TelegramWebAdapter(AdapterBase):
     def send_message(self, target: str, message: str) -> bool:
         query_target = target if target and target.lower() not in self.PLATFORM_ALIASES else ""
         text = message
-        self.log_action("send_message_start", {"target": query_target, "message": text, "dry_run": self.dry_run})
+        self.log_action("send_message_start", {"characters": len(text or ""), "dry_run": self.dry_run})
         if not query_target or not text:
             self.log_action("send_message_failed", {"reason": "missing target or message"})
             return False
         if self.dry_run:
-            return True
+            return self.draft_ready("Dry run: the message was not prepared or sent.")
 
         session = self._get_session()
         session.goto(TELEGRAM_WEB_URL)
@@ -77,29 +78,19 @@ class TelegramWebAdapter(AdapterBase):
         session.page.keyboard.type(query_target)
         time.sleep(1.0)
         if not session.click_text(query_target):
-            self.log_action("send_message_failed", {"reason": f"no chat found for {query_target!r}"})
+            self.log_action("send_message_failed", {"reason": "no chat found"})
             return False
         time.sleep(0.5)
 
         compose = session.page.get_by_role("textbox", name="Message")
         try:
             compose.click(timeout=5000)
-            compose.type(text)
-            session.press("Enter")
+            compose.type(" ".join(text.split()))  # a new line would send it
         except Exception as e:
-            self.log_action("send_message_failed", {"reason": str(e)})
-            return False
-
-        # Concrete completion signal: Telegram Web clears the compose
-        # box after a message is sent.
-        time.sleep(1.0)
-        try:
-            remaining = compose.inner_text().strip()
-        except Exception:
-            remaining = None
-        sent = remaining == ""
-        self.log_action("send_message_end", {"target": query_target, "success": sent})
-        return sent
+            self.log_action("send_message_failed", {"reason": type(e).__name__})
+            return self.not_drafted("I couldn't type your message in Telegram Web. Nothing was sent.")
+        return self.draft_ready(f"I typed your message in Telegram Web, not sent. Check that the chat is with "
+                                f"{query_target}, then press Send yourself.")
 
     def read_unread(self, limit: int = 10) -> List[Dict[str, Any]]:
         return []

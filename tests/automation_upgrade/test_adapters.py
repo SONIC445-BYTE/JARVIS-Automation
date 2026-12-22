@@ -47,17 +47,13 @@ class FakeBackend:
         return "hello"
 
 
-def test_whatsapp_send_message_uses_backend_when_not_dry_run():
+def test_whatsapp_send_message_presses_no_keys():
+    # Used to assert the blind Ctrl+F / name / Enter / text / Enter sequence.
+    # A message is now only prepared (tests/test_messages_never_sent.py).
     backend = FakeBackend()
-    logger = MagicMock()
-    adapter = WhatsappDesktopAdapter(logger=logger, dry_run=False, backend=backend)
-
-    ok = adapter.send_message("alice", "hello world")
-
-    assert ok is True
-    assert ("hotkey", ("ctrl", "f")) in backend.calls
-    assert ("type_text", "alice") in backend.calls
-    assert ("type_text", "hello world") in backend.calls
+    adapter = WhatsappDesktopAdapter(logger=MagicMock(), dry_run=False, backend=backend)
+    adapter.send_message("alice", "hello world")
+    assert backend.calls == []
 
 
 def test_text_editor_dry_run_skips_backend_calls():

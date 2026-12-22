@@ -9,7 +9,6 @@ concept, so that specific bug doesn't carry over.
 """
 from __future__ import annotations
 
-import time
 import urllib.parse
 from typing import Any, Dict, List
 
@@ -21,6 +20,7 @@ COMPOSE_URL = "https://twitter.com/intent/tweet?text="
 
 class TwitterAdapter(AdapterBase):
     WINDOW_TITLE = "Twitter"
+    REACHES_PEOPLE = True
     # "tweet" included so "post a tweet saying X" resolves without the
     # user having to say "twitter" explicitly -- a natural phrasing gap
     # found via testing, not from the original audit folder.
@@ -51,22 +51,21 @@ class TwitterAdapter(AdapterBase):
         return closed
 
     def send_message(self, target: str, message: str) -> bool:
-        """Posts a tweet. Opens the real compose-intent URL pre-filled,
-        then completes the post via Ctrl+Enter -- the audit-flagged gap
-        (AgentCore/platform_adapters/twitter stopped at "opens pre-filled,
-        doesn't complete")."""
+        """Opens X's own compose page with the text filled in. The person
+        presses Post. (It used to press Ctrl+Enter in whatever was in front.)"""
         text = extract_query(target, message, self.PLATFORM_ALIASES)
-        self.log_action("send_message_start", {"message": text, "dry_run": self.dry_run})
+        self.log_action("send_message_start", {"characters": len(text or ""), "dry_run": self.dry_run})
         if not text:
-            self.log_action("send_message_failed", {"reason": "no message extracted", "target": target, "message": message})
-            return False
-        url = COMPOSE_URL + urllib.parse.quote(text)
-        if not self._navigate(url):
-            return False
-        time.sleep(1.0)  # allow the compose page to load
-        self.backend.hotkey("ctrl", "enter")
-        self.log_action("send_message_end", {"success": True})
-        return True
+            return self.not_drafted("I didn't catch what to post, so I didn't do anything.")
+        if self.dry_run:
+            return self.draft_ready("Dry run: the post was not prepared or published.")
+        if not self._navigate(COMPOSE_URL + urllib.parse.quote(text)):
+            return self.not_drafted((self.last_report or "I couldn't open X.") + " Nothing was posted.")
+        if self.last_verified is not True:
+            return self.draft_ready("I asked Chrome to open a new post on X with your text, but I couldn't check it. "
+                                    "Nothing was posted.")
+        return self.draft_ready("Your post is written on X, not published. Check it and press Post yourself. "
+                                "If X asks you to sign in, that comes first.")
 
     def read_unread(self, limit: int = 10) -> List[Dict[str, Any]]:
         return []  # not applicable; not declared in ACTIONS

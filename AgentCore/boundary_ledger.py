@@ -183,7 +183,8 @@ def record_execution_result(intent, result) -> bool:
             platform=getattr(intent, "adapter", "") or "",
             action=getattr(intent, "action", "") or "",
             # A code, never the adapter's report: reports can quote the screen.
-            reason_code=f"status:{status or 'unknown'}" + (":checked_false" if meta.get("verified") is False else ""),
+            reason_code=f"status:{status or 'unknown'}" + (":drafted_not_sent" if meta.get("drafted") else
+                                                           ":checked_false" if meta.get("verified") is False else ""),
             verified=meta.get("verified"),
         )
     except Exception as e:

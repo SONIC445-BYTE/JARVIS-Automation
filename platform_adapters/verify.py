@@ -136,6 +136,11 @@ def is_browser_title(title: str) -> bool:
 _BARE_ADDRESS = re.compile(r"^(?:https?://)?[a-z0-9-]+(?:\.[a-z0-9-]+)+(?:[/?#]\S*)?$")
 
 
+#: What Chrome shows before a page has given its title (live run 51058376898:
+#: "go to example.com" was called done on "Untitled").
+_NO_TITLE_YET = re.compile(r"^(?:untitled|about:blank|loading(?:\.{3}|\u2026)?)$", re.IGNORECASE)
+
+
 def front_process() -> str:
     """Program name of the window in front ("chrome"), "" if unknown."""
     try:
@@ -147,6 +152,19 @@ def front_process() -> str:
         return re.sub(r"\.exe$", "", psutil.Process(pid.value).name().lower())
     except Exception:
         return ""
+
+
+def wait_for_front(program: str, timeout: float = 12.0, poll: float = 0.5) -> bool:
+    """Is a window of this program in front ("whatsapp" also matches
+    "whatsapp.root")? False if it never was, or Windows won't say."""
+    end = time.time() + timeout
+    while True:
+        front = front_process()
+        if front == program or front.startswith(program + "."):
+            return True
+        if time.time() >= end:
+            return False
+        time.sleep(poll)
 
 
 def wait_for_active_page(pattern: str, timeout: float = 20.0, poll: float = 0.5,
@@ -165,7 +183,7 @@ def wait_for_active_page(pattern: str, timeout: float = 20.0, poll: float = 0.5,
             p = page_part(t)
             if browser_only and not is_browser_title(t):
                 p = ""                                 # re-review: Notepad in front is not a web page
-            if _BARE_ADDRESS.match(p):
+            if _BARE_ADDRESS.match(p) or _NO_TITLE_YET.match(p):
                 p = ""   # still loading, or an error page: the site never gave a title
             if p and rx.search(p) and p != exclude:   # review M2: must be a NEW page
                 return p

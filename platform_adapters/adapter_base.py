@@ -34,6 +34,12 @@ class ActionSpec:
     requires_message: bool = False
 
 
+def clean_recipient(target: str, platform_aliases: List[str]) -> str:
+    """The person's name as said, or "" when the router only had the app's name."""
+    t = (target or "").strip()
+    return "" if t.lower() in {a.lower() for a in platform_aliases} else t
+
+
 def extract_query(target: str, message: str, platform_aliases: List[str], raw_text: str = "") -> str:
     """
     Pick whichever of target/message is genuine extracted content for a
@@ -138,6 +144,25 @@ class AdapterBase(ABC):
         self.last_report = text
         self.last_verified = verified
         self.log_action("report", {"text": text, "verified": verified})
+
+    #: True for connectors that reach other people. They only ever PREPARE a
+    #: message: the person picks who gets it and presses Send. "Messages to
+    #: other people always ask" (owner decision), and JARVIS can't see for
+    #: sure whose chat is open. UIExecutor treats a send_message from such a
+    #: connector that isn't a draft as a failure and says so.
+    REACHES_PEOPLE: bool = False
+    drafted: bool = False
+
+    def draft_ready(self, text: str) -> bool:
+        """The message is prepared, not sent. Never `verified`."""
+        self.drafted = True
+        self.report(text)
+        return True
+
+    def not_drafted(self, text: str) -> bool:
+        self.drafted = False
+        self.report(text, verified=False)
+        return False
 
     def outcome(self, text: str, verified: Optional[bool]) -> bool:
         """report(), then the action's result: False only if the check failed."""

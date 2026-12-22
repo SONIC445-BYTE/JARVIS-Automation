@@ -257,8 +257,9 @@ class UIExecutor:
                 what_action=getattr(intent, "action", ""),
                 what_target=getattr(intent, "target", ""),
                 why=getattr(intent, "source_text", ""),
-                outcome_status=("unverified" if result.ok and (result.metadata or {}).get("verified") is None
-                                and intent.action != "read_unread" else result.status.value),
+                outcome_status=("drafted_not_sent" if (result.metadata or {}).get("drafted")
+                                else "unverified" if result.ok and (result.metadata or {}).get("verified") is None
+                                else result.status.value),
                 outcome_ok=result.ok,
                 outcome_error=result.error,
             )
@@ -303,16 +304,37 @@ class UIExecutor:
 
         adapter = self._get_adapter(intent.adapter)
 
+        if intent.action == "read_unread":
+            # The text a connector read was dropped here and JARVIS said "I
+            # did that". Nothing is read until reading aloud is built, and
+            # other people's messages will need a yes first (owner decision).
+            name = intent.adapter.replace("_desktop", "").replace("_browser", "").replace("_", " ")
+            return ExecutionResult(
+                status=ExecutionStatus.FAILED,
+                step_id=0,
+                action_type=intent.action,
+                target=intent.target,
+                error=f"I can't read things out from {name} yet, so I didn't read anything. I can open it for you.",
+                duration_ms=(time.time() - start_time) * 1000,
+            )
+
         if adapter is not None and adapter.supports(intent.action):
             try:
+                reaches_people = (getattr(adapter, "REACHES_PEOPLE", False) is True
+                                  and intent.action == "send_message")
+                if reaches_people:
+                    adapter.drafted = False
                 if hasattr(adapter, "last_report"):
                     adapter.last_report = ""
                     adapter.last_verified = None
                 value = self._invoke_adapter_action(adapter, intent)
-                # read_unread returning an empty list is a normal outcome
-                # (no unread messages), not a failure.
-                ok = True if intent.action == "read_unread" else bool(value)
+                ok = bool(value)
                 report = getattr(adapter, "last_report", "") or ""
+                drafted = reaches_people and getattr(adapter, "drafted", False) is True
+                if reaches_people and ok and not drafted:
+                    # Connectors that reach people only prepare a message.
+                    ok, report = False, ("I can't tell whether that message went out. "
+                                         "Please check the app before trying again.")
                 # Review F5: True = seen on screen, False = check failed,
                 # None = done but not checked. No report means not checked.
                 verified = getattr(adapter, "last_verified", None) if report else None
@@ -324,7 +346,7 @@ class UIExecutor:
                     error=None if ok else (report or None),
                     duration_ms=(time.time() - start_time) * 1000,
                     metadata={"adapter": intent.adapter, "value": value, "report": report,
-                              "verified": verified},
+                              "verified": verified, "drafted": drafted},
                 )
             except Exception as e:
                 # Phase 2g: a CAPTCHA/login-wall is a pause, not a

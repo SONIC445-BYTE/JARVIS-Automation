@@ -77,21 +77,17 @@ class AdapterCaseMixin:
         self.assertFalse(adapter.send_message("mom", "hello"))
         session.page.get_by_role.assert_not_called()
 
-    def test_successful_send_detected_via_cleared_compose_box(self):
-        session, compose = _fake_session(compose_remaining="")
+    def test_message_is_typed_and_left_for_the_person_to_send(self):
+        # Used to press Enter and call a cleared box "sent". JARVIS now never
+        # sends (tests/test_messages_never_sent.py).
+        session, compose = _fake_session()
         adapter = self._make(session)
         self.assertTrue(adapter.send_message("mom", "hello"))
         compose.click.assert_called_once()
         compose.type.assert_called_once_with("hello")
-        session.press.assert_called_once_with("Enter")
-
-    def test_compose_box_still_has_text_means_not_sent(self):
-        # The concrete completion signal (compose box clears) is absent --
-        # must report False, never assume success just because no
-        # exception was thrown.
-        session, compose = _fake_session(compose_remaining="hello")
-        adapter = self._make(session)
-        self.assertFalse(adapter.send_message("mom", "hello"))
+        session.press.assert_not_called()
+        self.assertTrue(adapter.drafted)
+        self.assertIsNone(adapter.last_verified)
 
     def test_compose_click_exception_returns_false(self):
         session, compose = _fake_session()

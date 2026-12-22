@@ -259,7 +259,7 @@ class TestExtractQueryGuard(unittest.TestCase):
     def test_twitter_post_with_trailing_platform_name_extracts_real_text(self):
         from platform_adapters.twitter_adapter import TwitterAdapter
 
-        adapter = TwitterAdapter(logger=NullLogger(), dry_run=True)
+        adapter = TwitterAdapter(logger=NullLogger(), dry_run=False, backend=mock.Mock())
         with mock.patch.object(adapter, "_navigate", return_value=True) as mock_navigate:
             result = adapter.send_message(target="twitter", message="hello world")
         self.assertTrue(result)

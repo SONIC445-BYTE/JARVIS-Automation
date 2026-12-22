@@ -9,6 +9,7 @@ from .gui_backend import GUIBackend
 
 class TelegramDesktopAdapter(AdapterBase):
     WINDOW_TITLE = "Telegram"
+    REACHES_PEOPLE = True
     PLATFORM_ALIASES = ["telegram"]
     INSTALL_REQUIREMENT = requires_app(r"^Telegram Desktop\b", r"\.TelegramDesktop$")
     # D12: same false-positive class confirmed live for WhatsApp's
@@ -72,22 +73,17 @@ class TelegramDesktopAdapter(AdapterBase):
         return closed
 
     def send_message(self, target: str, message: str) -> bool:
-        self.log_action(
-            "send_message_start",
-            {"target": target, "message": message, "dry_run": self.dry_run},
-        )
+        """Opens Telegram and stops. Telegram's share link needs a web link
+        as well as text (core.telegram.org/api/links), and its window shows
+        no box names, so JARVIS can't tell the search box from an open chat.
+        Before, it typed the name and message blind and pressed Enter."""
+        self.log_action("send_message_start", {"characters": len(message or ""), "dry_run": self.dry_run})
         if self.dry_run:
-            return True
-        if not self.open_app():
-            return False
-        self.backend.hotkey("ctrl", "k")
-        time.sleep(0.1)
-        self.backend.type_text(target)
-        self.backend.press("enter")
-        self.backend.type_text(message)
-        self.backend.press("enter")
-        self.log_action("send_message_end", {"target": target})
-        return True
+            return self.draft_ready("Dry run: the message was not prepared or sent.")
+        opened = self.open_app()
+        return self.not_drafted(("I opened Telegram, but" if opened else "I couldn't open Telegram, and")
+                                + " I can't write messages in it safely yet, because I can't see whose chat is open. "
+                                  "Nothing was typed or sent.")
 
     def read_unread(self, limit: int = 10) -> List[Dict[str, Any]]:
         self.log_action("read_unread", {"limit": limit, "dry_run": self.dry_run})

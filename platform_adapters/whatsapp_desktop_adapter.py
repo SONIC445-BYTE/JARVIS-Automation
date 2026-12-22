@@ -1,8 +1,10 @@
+import os
 import subprocess
 import time
+import urllib.parse
 from typing import Any, Dict, List, Optional
 
-from .adapter_base import ActionSpec, AdapterBase, BrowserEquivalent, requires_app
+from .adapter_base import ActionSpec, AdapterBase, BrowserEquivalent, clean_recipient, requires_app
 from . import start_apps
 from .gui_backend import GUIBackend
 
@@ -13,6 +15,7 @@ class WhatsappDesktopAdapter(AdapterBase):
     """
 
     WINDOW_TITLE = "WhatsApp"
+    REACHES_PEOPLE = True
     PLATFORM_ALIASES = ["whatsapp"]
     INSTALL_REQUIREMENT = requires_app(r"^WhatsApp$", r"\.WhatsAppDesktop$")
     # D12: confirmed live -- "WhatsApp" substring-matches a Chrome window
@@ -94,23 +97,29 @@ class WhatsappDesktopAdapter(AdapterBase):
             return None
 
     def send_message(self, target: str, message: str) -> bool:
-        self.log_action(
-            "send_message_start",
-            {"target": target, "message": message, "dry_run": self.dry_run},
-        )
+        """Prepares the message; never sends it. WhatsApp's own link opens
+        with the text filled in and a list of contacts to choose from
+        (faq.whatsapp.com/5913398998672934). Before, this pressed Ctrl+F,
+        typed the name, pressed Enter twice and hoped it was the right chat;
+        it also dropped every Hindi and Bengali letter."""
+        self.log_action("send_message_start", {"characters": len(message or ""), "dry_run": self.dry_run})
+        who = clean_recipient(target, self.PLATFORM_ALIASES)
         if self.dry_run:
-            return True
-        if not self.open_app():
-            return False
-        self.backend.hotkey("ctrl", "f")
-        time.sleep(0.1)
-        self.backend.type_text(target)
-        self.backend.press("enter")
-        time.sleep(0.2)
-        self.backend.type_text(message)
-        self.backend.press("enter")
-        self.log_action("send_message_end", {"target": target})
-        return True
+            return self.draft_ready("Dry run: the message was not prepared or sent.")
+        if not (message or "").strip():
+            return self.not_drafted("I didn't catch the message, so I didn't do anything.")
+        try:
+            os.startfile("whatsapp://send?text=" + urllib.parse.quote(message, safe=""))
+        except (OSError, AttributeError) as e:  # no WhatsApp to open the link, or not Windows
+            self.log_action("send_message_failed", {"reason": type(e).__name__})
+            return self.not_drafted("I couldn't open WhatsApp with your message. Nothing was sent.")
+        from . import verify
+        front = verify.wait_for_front("whatsapp")
+        if not front:
+            return self.draft_ready("I asked WhatsApp to open with your message, but I can't see it in front. "
+                                    "Nothing was sent.")
+        return self.draft_ready(f"Your message is ready in WhatsApp, not sent. Pick {who or 'the person'} there, "
+                                f"check it, and press Send yourself.")
 
     def close_app(self) -> bool:
         if self.dry_run:

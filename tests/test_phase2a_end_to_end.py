@@ -66,9 +66,11 @@ class TestPhase2aExecution(unittest.TestCase):
         self.assertEqual(result.status, ExecutionStatus.SUCCESS)
 
     def test_read_unread_through_real_adapter_dry_run(self):
+        # It used to "succeed" while the text it read was thrown away.
         intent = Intent(adapter="telegram_desktop", action="read_unread", target="telegram")
         result = self.executor.execute_intent(intent)
-        self.assertEqual(result.status, ExecutionStatus.SUCCESS)
+        self.assertEqual(result.status, ExecutionStatus.FAILED)
+        self.assertIn("didn't read anything", result.error)
 
     def test_open_app_falls_back_when_no_adapter_registered(self):
         """Regression: platforms with no daemon adapter must still route
