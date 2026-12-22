@@ -547,7 +547,9 @@ def _rhinal_write_response(audited, success_message: str, action: str = "", text
     return response
 
 
-_AFFIRMATIVE_WORDS = ("yes", "yeah", "yep", "sure", "confirm", "go ahead", "do it", "install it", "please", "continue")
+_SIMPLE_YES = ("yes", "yeah", "yep", "sure", "ok", "okay", "confirm")
+_DO_IT = ("go ahead", "do it", "install it", "apply it", "press it", "type it", "continue", "confirm")
+_WHOLE_YES = frozenset(_SIMPLE_YES + _DO_IT + tuple(f"{a} {b}" for a in _SIMPLE_YES for b in _DO_IT) + ("yes yes",))
 _NEGATIVE_WORDS = ("no", "nope", "don't", "do not", "cancel", "nevermind", "never mind", "stop")
 
 # Onboarding re-trigger and on-demand availability re-scan phrases.
@@ -567,8 +569,11 @@ def _ledger(outcome: str, text: str, intent: str, platform: str = "", action: st
 
 
 def _is_affirmative(text: str) -> bool:
-    lower = text.lower().strip()
-    return any(lower == w or lower.startswith(w + " ") or lower.startswith(w + ",") for w in _AFFIRMATIVE_WORDS)
+    """Only a reply that is a yes and nothing else (review A1). "please don't",
+    "yes, no wait" and "do it later" used to count as yes."""
+    words = re.sub(r"[^\w\s']", " ", (text or "").lower().replace("\u2019", "'")).split()
+    said = " ".join(w for w in words if w not in ("jarvis", "please", "thanks"))
+    return said in _WHOLE_YES
 
 
 def _is_negative(text: str) -> bool:
@@ -1324,7 +1329,7 @@ class PersistentWakeService:
                 from AgentCore.feature_gate import is_enabled as feature_enabled
                 # v3.24 review F3: its keyword test ("fix", "debug" as plain
                 # substrings) used to swallow "remind me to fix the IV line".
-                if intent.handler != "skill" and feature_enabled("level6_engine"):
+                if intent.handler not in ("skill", "llm") and feature_enabled("level6_engine"):  # never a chat question
                     from AgentCore.level6.orchestrator import Level6Coordinator
                     if 'LEVEL6_ENGINE' not in globals():
                         global LEVEL6_ENGINE

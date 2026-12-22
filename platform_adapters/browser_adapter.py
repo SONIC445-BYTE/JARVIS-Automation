@@ -98,13 +98,36 @@ class BrowserAdapter(AdapterBase):
             return True
         if not self.open_app():
             return False
-        self.backend.hotkey("ctrl", "t")
-        return True
+        return self._tab_key("t", +1, "I opened a new tab.")
 
     def close_tab(self, target: str = "", message: str = "") -> bool:
         """Ctrl+W is Chrome's real, reliable close-tab shortcut."""
         self.log_action("close_tab", {"dry_run": self.dry_run})
         if self.dry_run:
             return True
-        self.backend.hotkey("ctrl", "w")
-        return True
+        # It used to press Ctrl+W in whatever window was in front.
+        if not self.backend.activate_window(self.WINDOW_TITLE):
+            return self.outcome("Chrome isn't open in front, so I closed nothing.", False)
+        return self._tab_key("w", -1, "I closed the tab.")
+
+    def _tabs(self):
+        """How many tabs Chrome shows, or None if it can't be read."""
+        try:
+            from platform_adapters import any_app
+            w, _ = any_app.find_window("google chrome")
+            return len(any_app.controls(w, ("TabItem",))) if w is not None else None
+        except Exception:
+            return None
+
+    def _tab_key(self, key: str, change: int, done: str) -> bool:
+        import time as _t
+        before = self._tabs()
+        self.backend.hotkey("ctrl", key)
+        if before is None:
+            return self.outcome(done[:-1] + ", but I couldn't check it.", None)
+        for _ in range(10):
+            _t.sleep(0.3)
+            now = self._tabs()
+            if now == before + change or (change < 0 and before == 1 and now is None):
+                return self.outcome(done, True)
+        return self.outcome("I pressed the keys, but the number of tabs didn't change.", False)

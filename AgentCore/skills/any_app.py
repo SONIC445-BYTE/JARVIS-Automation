@@ -3,17 +3,34 @@ Pressing and typing always ask first: only opening, navigating and reading may
 ever run alone (owner decision, channel row 15)."""
 from __future__ import annotations
 
+import re
 from typing import List
 
 from .base import Skill, SkillResult, audit_skill
 
 
-def _do(kind: str, app: str, run) -> SkillResult:
+def _do(kind: str, target, ui, run) -> SkillResult:
     out = run()
-    # The audit names the app and the kind of action, not what was on screen.
-    warning = audit_skill("any_app", kind, f"app:{app}", f"{kind} in an app, after a spoken yes", ok=out.ok,
-                          error="" if out.ok else out.code)
+    # The audit names the program and the kind of action. Never the spoken app
+    # name or the window title: either can hold a patient's name (review A6).
+    warning = audit_skill("any_app", kind, f"app:{ui.process_name(target.window) or 'unknown'}",
+                          f"{kind} in an app, after a spoken yes", ok=out.ok, error="" if out.ok else out.code)
     return SkillResult(out.text, ok=out.ok, audit_warning=warning, verified=out.verified)
+
+
+_OPTIONS = [r"^what can i (?:press|click) in (?P<app>.+)$", r"^(?:list|show) (?:me )?(?:the )?buttons in (?P<app>.+)$"]
+_PRESS = [r"^(?:press|click|tap) (?:on )?(?:the )?(?P<name>.+) in (?P<app>.+)$"]
+_TYPE = [r"^(?:type|put|enter) (?P<words>.+) into the (?P<field>.+?) (?:box|field) in (?P<app>.+)$"]
+
+
+def _said(patterns, text, m):
+    """The user's ORIGINAL words. The registry matches on text where "seven"
+    is already "7", which would change dictated doses (review A4)."""
+    for p in patterns:
+        got = re.match(p, text.strip().rstrip(".?!"), re.I)
+        if got:
+            return {k: v.strip(" ,'\"") for k, v in got.groupdict().items()}
+    return {k: v.strip(" ?.,'\"") for k, v in m.groupdict().items()}
 
 
 def make_skills(ui=None) -> List[Skill]:
@@ -21,7 +38,7 @@ def make_skills(ui=None) -> List[Skill]:
         from platform_adapters import any_app as ui
 
     def options(m, text):
-        app = m.group("app").strip(" ?.,")
+        app = _said(_OPTIONS, text, m)["app"]
         window, problem = ui.find_window(app)
         if window is None:
             return SkillResult(problem, ok=False)
@@ -31,32 +48,22 @@ def make_skills(ui=None) -> List[Skill]:
         return SkillResult(f"In {app} I can press: " + ", ".join(names) + ".")
 
     def press(m, text):
-        app, name = m.group("app").strip(" ?.,"), m.group("name").strip(" ?.,'\"")
-        window, problem = ui.find_window(app)
-        if window is None:
+        said = _said(_PRESS, text, m)
+        target, problem = ui.aim(said["app"], said["name"], ui.PRESSABLE)
+        if target is None and "can't find" in problem:  # a button labelled 7, called "seven"
+            target, _ = ui.aim(said["app"], m.group("name").strip(" ?.,'\""), ui.PRESSABLE)
+        if target is None:
             return SkillResult(problem, ok=False)
-        el, problem = ui.find_control(window, name, ui.PRESSABLE)
-        if el is None:
-            return SkillResult(problem, ok=False)
-        return SkillResult(f"Press '{name}' in {app}? Say yes or no.",
-                           confirm=lambda: _do("press", app, lambda: ui.press(app, name)))
+        return SkillResult(f"Press '{target.name}' in {said['app']}? Say yes or no.",
+                           confirm=lambda: _do("press", target, ui, lambda: ui.press(target)))
 
     def type_(m, text):
-        app, field, words = (m.group(k).strip(" ?.,'\"") for k in ("app", "field", "words"))
-        window, problem = ui.find_window(app)
-        if window is None:
+        said = _said(_TYPE, text, m)
+        target, problem = ui.aim(said["app"], said["field"], ui.TYPEABLE)
+        if target is None:
             return SkillResult(problem, ok=False)
-        el, problem = ui.find_control(window, field, ui.TYPEABLE)
-        if el is None:
-            return SkillResult(problem, ok=False)
-        return SkillResult(f"Type that into '{field}' in {app}? Say yes or no.",
-                           confirm=lambda: _do("type", app, lambda: ui.type_into(app, field, words)))
+        return SkillResult(f"Type '{said['words']}' into '{target.name}' in {said['app']}? Say yes or no.",
+                           confirm=lambda: _do("type", target, ui, lambda: ui.type_into(target, said["words"])))
 
-    return [
-        Skill("app_options", [r"^what can (?:i|you) (?:press|click|do) in (?P<app>.+)$",
-                              r"^(?:list|show) (?:me )?(?:the )?buttons in (?P<app>.+)$"], options),
-        Skill("app_press", [r"^(?:press|click|tap|choose) (?:on )?(?:the )?(?P<name>.+) in (?P<app>.+)$"], press,
-              changes_state=True),
-        Skill("app_type", [r"^(?:type|put|enter) (?P<words>.+) (?:into|in) the (?P<field>.+?) (?:box|field) in (?P<app>.+)$"],
-              type_, changes_state=True),
-    ]
+    return [Skill("app_options", _OPTIONS, options), Skill("app_press", _PRESS, press, changes_state=True),
+            Skill("app_type", _TYPE, type_, changes_state=True)]

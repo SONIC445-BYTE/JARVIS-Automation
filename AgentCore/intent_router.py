@@ -381,6 +381,13 @@ class IntentRouter:
             RoutedIntent with classification
         """
         text = text.strip()
+        tab = re.fullmatch(r"(?:please )?(?:(?:open|make) )?(?:a )?(new tab)|(?:please )?(close) (?:this |the |that )?tab",
+                           text.lower().rstrip(".!?"))
+        if tab:
+            text = "new tab in chrome" if tab.group(1) else "close tab in chrome"
+        site = re.fullmatch(r"(?:please )?go to ((?:https?://)?[\w-]+(?:\.[\w-]+)+(?:/\S*)?)", text, re.I)
+        if site:
+            text = f"go to {site.group(1)} in chrome"
         text_lower = text.lower()
         context = context or {}
 

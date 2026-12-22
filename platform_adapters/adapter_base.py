@@ -139,6 +139,11 @@ class AdapterBase(ABC):
         self.last_verified = verified
         self.log_action("report", {"text": text, "verified": verified})
 
+    def outcome(self, text: str, verified: Optional[bool]) -> bool:
+        """report(), then the action's result: False only if the check failed."""
+        self.report(text, verified)
+        return verified is not False
+
     # Page title (browser name removed) each web connector expects in the
     # FOREGROUND window once its page has loaded.
     PAGE_TITLE_PATTERN: str = ""
@@ -213,6 +218,31 @@ class AdapterBase(ABC):
     def close_app(self) -> bool:
         """Close the target app/window gracefully."""
         raise NotImplementedError
+
+    def close_checked(self, name: str, wait: float = 5.0) -> bool:
+        """Close the app's window, then look. A save prompt leaves it open:
+        that is not "closed" (live check, 22 Dec)."""
+        import time as _t
+        from platform_adapters import verify
+
+        def count():
+            titles = verify.window_titles()
+            if titles is None:
+                return None
+            return sum(1 for t in titles if t == self.WINDOW_TITLE or t.endswith((f"- {self.WINDOW_TITLE}",)))
+        before = count()
+        if not self.backend.close_window(self.WINDOW_TITLE):
+            return self.outcome(f"I couldn't find {name} to close it.", False)
+        if not before:
+            return self.outcome(f"I told {name} to close, but I couldn't check it.", None)
+        end = _t.time() + wait
+        while True:
+            now = count()
+            if now is not None and now < before:
+                return self.outcome(f"{name} is closed.", True)
+            if _t.time() >= end:
+                return self.outcome(f"{name} is still open. It may be asking whether to save.", False)
+            _t.sleep(0.3)
 
     @abstractmethod
     def send_message(self, target: str, message: str) -> bool:

@@ -26,7 +26,7 @@ def one(read, want="500 mg", truth=T):
 def test_wrong_readings_are_never_right():
     # Every one of these was scored right before the review.
     for bad in ("Dose 5000 mg daily", "Dose 1,500 mg daily", "Dose 500O mg daily", "Dose l500 mg daily", "Dose 500 g daily",
-                "Dose -500 mg daily", "Dose 500 faa. daily", "Dose 50 mg daily", "Dose 1500 mg daily", ""):
+                "Dose -500 mg daily", "Dose 500 faa. daily", "Dose 50 mg daily", "Dose 1500 mg daily", "Dose 1 500 mg daily", "Dose <500 mg daily", "Dose .500 mg daily", ""):
         assert one(bad) == (0, 1), bad
     assert one("Take 1/2 tablets now", "1 tablets", ["Take 1 tablets now"]) == (0, 1)
     assert one("S-Amlodipine tablets", "Amlodipine", ["Amlodipine tablets"]) == (0, 1)

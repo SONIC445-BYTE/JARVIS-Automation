@@ -36,8 +36,10 @@ def _present(want: str, line: str) -> int:
     n = 0
     for m in re.finditer(re.escape(want), line):
         before, after = line[:m.start()], line[m.end():]
-        if re.search(r"[\w\u0900-\u09ff,/\-]$|\d\.$", before) or re.match(r"[\w\u0900-\u09ff/\-]|[.,]\d", after):
+        if re.search(r"[\w\u0900-\u09ff,/\-<>]$|\d\.$|(?:^|\s)\.$", before) or re.match(r"[\w\u0900-\u09ff/\-]|[.,]\d", after):
             continue
+        if " " in want and re.search(r"(?:^|\s)\d+ $", before):
+            continue  # "1 500 mg" for "500 mg"; plain digit groups (a phone number) are fine
         n += 1
     return n
 

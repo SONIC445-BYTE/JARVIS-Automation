@@ -10,8 +10,8 @@ from platform_adapters import any_app as ui
 
 
 class El:
-    def __init__(self, kind, name, on=None, value=None, password=False):
-        self.element_info = SimpleNamespace(control_type=kind, name=name,
+    def __init__(self, kind, name, on=None, value=None, password=False, handle=None):
+        self.element_info = SimpleNamespace(control_type=kind, name=name, handle=handle, process_id=0,
                                             element=SimpleNamespace(CurrentIsPassword=password))
         self._n = name
         if on is not None:
@@ -27,14 +27,33 @@ class El:
 
 
 class Win(El):
-    def __init__(self, title, kids):
-        super().__init__("Window", title)
-        self.kids = kids
+    n = 100
+
+    def __init__(self, title, kids, proc=""):
+        Win.n += 1
+        super().__init__("Window", title, handle=Win.n)
+        self.kids, self.proc = kids, proc
 
     def descendants(self): return list(self.kids)
 
 
+@pytest.fixture(autouse=True)
+def _process():
+    with mock.patch.object(ui, "process_name", side_effect=lambda w: getattr(w, "proc", "")):
+        yield
+
+
 def desk(*wins): return SimpleNamespace(windows=lambda: list(wins))
+
+
+def press(app_name, name, d, wait=0):
+    t, problem = ui.aim(app_name, name, ui.PRESSABLE, d)
+    return ui.press(t, d, wait) if t else ui.Outcome(False, False, problem, "no_target")
+
+
+def type_into(app_name, field, words, d):
+    t, problem = ui.aim(app_name, field, ui.TYPEABLE, d)
+    return ui.type_into(t, words, d) if t else ui.Outcome(False, False, problem, "no_target")
 
 
 def app(**kw):
@@ -46,25 +65,25 @@ def app(**kw):
               El("Button", "Pay now", on=lambda: w.pressed.append("pay")),
               El("ListItem", "Ramesh Kumar bed 7"), El("Button", "Close"),
               El("Edit", "Ward", value=""), El("Edit", "Notes", value="old text"),
-              El("Edit", "Code", value="", password=True)]
+              El("Edit", "Bed", value="")]
     return w
 
 
 def test_press_exact_name_and_sees_the_change():
     w = app()
-    out = ui.press("ward app", "save button", desk(w), wait=0)
+    out = press("ward app", "save button", desk(w))
     assert (out.ok, out.verified, w.pressed) == (True, True, ["save"])
 
 
 def test_no_change_is_never_called_done():
-    out = ui.press("ward app", "dead", desk(app()), wait=0)
+    out = press("ward app", "dead", desk(app()))
     assert out.verified is None and "couldn't see anything change" in out.text
 
 
 @pytest.mark.parametrize("name", ["sav", "next", "pay now", "missing"])
 def test_partial_ambiguous_money_or_missing_touches_nothing(name):
     w = app()
-    assert ui.press("ward app", name, desk(w), wait=0).ok is False
+    assert press("ward app", name, desk(w)).ok is False
     assert w.pressed == []
 
 
@@ -76,9 +95,8 @@ def test_two_windows_or_none_stop():
 
 def test_typing_reads_back_and_never_overwrites_or_fills_passwords():
     w = app()
-    assert ui.type_into("ward app", "ward", "Skin", desk(w)).verified is True
-    assert ui.type_into("ward app", "notes", "x", desk(w)).code == "not_empty"
-    assert ui.type_into("ward app", "code", "1234", desk(w)).ok is False
+    assert type_into("ward app", "ward", "Skin", desk(w)).verified is True
+    assert type_into("ward app", "notes", "x", desk(w)).code == "not_empty"
     assert [k.iface_value.CurrentValue for k in w.kids if k.element_info.control_type == "Edit"] == ["Skin", "old text", ""]
 
 
@@ -105,7 +123,7 @@ def test_voice_after_yes_acts_and_audits():
     w = app()
     r, done, audit = _run("click save in ward app", w)
     assert done.ok and w.pressed == ["save"]
-    assert audit.call_args.args[2] == "app:ward app"
+    assert audit.call_args.args[2] == "app:unknown"  # the program, never the spoken name
 
 
 def _loop(words, w):
@@ -124,7 +142,7 @@ def _loop(words, w):
     return [c.args[0] for c in s._speak.call_args_list], s
 
 
-@pytest.mark.parametrize("answer,pressed", [("yes", ["save"]), ("no", []), ("open calculator", []), (None, [])])
+@pytest.mark.parametrize("answer,pressed", [("yes", ["save"]), ("no", []), ("please don't", []), ("yes, no wait", []), ("open calculator", []), (None, [])])
 def test_in_the_loop_only_a_yes_presses(answer, pressed):
     w = app()
     said, s = _loop(["press save in ward app"] + ([answer] if answer else []), w)
@@ -163,3 +181,153 @@ def test_other_words_are_not_open_requests():
 def test_no_window_is_not_called_open():
     out = ui.open_from_words("open vlc", apps=START, desktop=desk(), launch=lambda i: None, wait=0)
     assert out.verified is None and "didn't see a new window" in out.text
+
+
+# ---- every example from the independent review of 9d12f136
+
+@pytest.mark.parametrize("reply", ["please don't", "please no", "sure no", "yes, no wait", "yes but not that one",
+                                   "do it later", "no", "maybe", "", "please", "don't do it", "not yes"])
+def test_unclear_replies_are_not_a_yes(reply):
+    import jarvis
+    assert jarvis._is_affirmative(reply) is False
+
+
+@pytest.mark.parametrize("reply", ["yes", "Yes.", "yes please", "go ahead", "yes, go ahead", "Jarvis, yes", "sure", "do it"])
+def test_plain_yes_is_a_yes(reply):
+    import jarvis
+    assert jarvis._is_affirmative(reply) is True
+
+
+def test_the_window_asked_about_is_the_only_one_touched():
+    hit = []
+    a = Win("Letter A - Editor", [El("Button", "Delete", on=lambda: hit.append("A"))])
+    b = Win("Patient B - Editor", [El("Button", "Delete", on=lambda: hit.append("B"))])
+    t, _ = ui.aim("editor", "delete", ui.PRESSABLE, desk(a))
+    assert ui.press(t, desk(b), 0).code == "target_changed" and hit == []
+    a._n = "Patient C - Editor"  # same window, other document
+    assert ui.press(t, desk(a), 0).code == "target_changed" and hit == []
+
+
+def test_a_web_page_about_an_app_is_not_the_app():
+    page = Win("Notepad tips - Google Chrome", [], proc="chrome")
+    assert ui.find_window("notepad", desk(page))[0] is None
+    assert ui.find_window("chrome", desk(page))[0] is page
+    assert ui.find_window("word", desk(Win("Letter - Word", [], proc="winword")))[0] is not None
+
+
+@pytest.mark.parametrize("label", ["Payment", "Make payment", "Confirm order", "Place your order", "PayPal", "Subscribe",
+                                   "Withdraw", "Approve", "Sign-in", "Log-in", "Log on", "Continue with Google",
+                                   "Card number", "CVV", "Security code", "One-time code", "I'm human"])
+def test_money_sign_in_and_human_checks_are_refused(label):
+    w = Win("Shop", [El("Button", label, on=lambda: 1 / 0), El("Edit", label, value="")])
+    for types in (ui.PRESSABLE, ui.TYPEABLE):
+        assert ui.aim("shop", label, types, desk(w))[0] is None
+
+
+def test_sign_in_and_payment_windows_are_refused_whole():
+    for title in ("Checkout - Shop", "Sign in to your account - Shop"):
+        w = Win(title, [El("Button", "Proceed", on=lambda: 1 / 0)])
+        assert ui.aim("shop", "proceed", ui.PRESSABLE, desk(w))[0] is None
+    w = Win("Shop", [El("Button", "Proceed", on=lambda: 1 / 0), El("Edit", "x", value="", password=True)])
+    assert ui.aim("shop", "proceed", ui.PRESSABLE, desk(w))[0] is None
+
+
+def test_a_box_windows_cannot_describe_is_treated_as_a_password():
+    box = El("Edit", "Code", value="")
+    box.element_info.element = None
+    assert ui.aim("shop", "code", ui.TYPEABLE, desk(Win("Shop", [box])))[0] is None
+
+
+def test_dictated_words_are_typed_exactly():
+    w = app()
+    said = "give two tablets at seven thirty p m, no one to skip"
+    with mock.patch("platform_adapters.verify._uia_desktop", return_value=desk(w)), \
+            mock.patch.object(skill, "audit_skill", return_value=""):
+        from AgentCore.skills import NormalizingRegistry
+        r = NormalizingRegistry(skill.make_skills()).run(f"type {said} into the ward box in ward app")
+        assert said in r.text
+        r.confirm()
+    assert w.kids[7].iface_value.CurrentValue == said
+
+
+def test_spoken_number_finds_a_digit_button():
+    from AgentCore.skills import NormalizingRegistry
+    w = Win("Calc", [El("Button", "7", on=lambda: None)])
+    with mock.patch("platform_adapters.verify._uia_desktop", return_value=desk(w)):
+        assert "Press '7'" in NormalizingRegistry(skill.make_skills()).run("press seven in calc").text
+
+
+def test_a_screen_that_changes_by_itself_proves_nothing():
+    w = Win("Clock", [El("Button", "Dead", on=lambda: None)])
+    ticks = iter(range(1000))
+    w.descendants = lambda: w.kids + [El("Text", str(next(ticks)))]
+    out = press("clock", "dead", desk(w))
+    assert out.verified is None and "changes by itself" in out.text
+
+
+def test_another_window_changing_its_title_is_not_an_app_opening():
+    other = Win("Doc", [])
+    out = ui.open_from_words("open vlc", apps=START, desktop=desk(other),
+                             launch=lambda i: setattr(other, "_n", "*Doc"), wait=0)
+    assert out.verified is None
+
+
+def test_browser_tabs_are_not_read_out():
+    w = Win("x - Google Chrome", [El("TabItem", "Ramesh Kumar HIV report"), El("Button", "Reload")], proc="chrome")
+    assert ui.list_names(w) == ["Reload"]
+
+
+def test_no_mouse_click_when_there_is_no_action():
+    b = El("Button", "Odd")
+    b.click_input = lambda: 1 / 0
+    assert press("shop", "odd", desk(Win("Shop", [b]))).code == "no_action"
+
+
+def test_same_named_apps_and_command_windows_are_not_opened():
+    started = []
+    twins = [{"Name": "Ward", "AppID": "a"}, {"Name": "Ward", "AppID": "b"}, {"Name": "Windows PowerShell", "AppID": "ps"}]
+    for said in ("open ward", "open windows powershell", "open powershell"):
+        assert ui.open_from_words(said, apps=twins, desktop=desk(), launch=started.append, wait=0).ok is False
+    assert started == []
+
+
+@pytest.mark.parametrize("said", ["what can you do in an emergency", "choose the best drug in pneumonia",
+                                  "type patient is in the icu box in notepad"])
+def test_other_sentences_are_left_alone(said):
+    assert SkillRegistry(skill.make_skills()).find(said) is None
+
+
+@pytest.mark.parametrize("said,adapter,action", [("open new tab", "browser", "new_tab"), ("new tab", "browser", "new_tab"),
+                                                 ("close tab", "browser", "close_tab"),
+                                                 ("go to example.com", "browser", "send_message")])
+def test_tab_and_site_commands_reach_the_browser_connector(said, adapter, action):
+    from AgentCore.intent_router import IntentRouter
+    i = IntentRouter().classify(said)
+    # Chrome isn't on every test PC: then the gate names it as not installed.
+    assert "chrome" in i.original_text and i.handler in ("action", "action_not_installed")
+    if i.handler == "action":
+        x = i.extracted_entities["resolved_intent"]
+        assert (x.adapter, x.action) == (adapter, action)
+
+
+def test_close_tab_never_presses_keys_in_another_window():
+    from platform_adapters.browser_adapter import BrowserAdapter
+    b = BrowserAdapter.__new__(BrowserAdapter)
+    b.dry_run, b.backend = False, mock.Mock()
+    b.log_action = mock.Mock()
+    b.backend.activate_window.return_value = False
+    assert b.close_tab() is False
+    b.backend.hotkey.assert_not_called()
+
+
+@pytest.mark.parametrize("after,ok", [(["Untitled - Notepad"], False), ([], True)])
+def test_closing_is_checked(after, ok):
+    from platform_adapters.text_editor_adapter import TextEditorAdapter
+    t = TextEditorAdapter.__new__(TextEditorAdapter)
+    t.dry_run, t.backend, t.log_action = False, mock.Mock(), mock.Mock()
+    t.backend.close_window.return_value = True
+    seen = iter([["Untitled - Notepad"]])
+    with mock.patch("platform_adapters.verify.window_titles", side_effect=lambda: next(seen, after)), \
+            mock.patch("time.sleep"), mock.patch("time.time", side_effect=iter(range(0, 1000, 3)).__next__):
+        assert t.close_app() is ok
+    assert ("still open" in t.last_report) is (not ok)

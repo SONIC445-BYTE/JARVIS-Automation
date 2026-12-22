@@ -9,12 +9,16 @@ and presses one or types into one. No coordinates, no guessing from pictures.
 Rules, enforced here and not left to the caller:
   * a control must match the spoken name EXACTLY (case, spaces, "..." and the
     word "button" ignored). None or several: nothing is touched;
-  * password boxes, and controls that pay, sign in or prove you are human,
-    are refused: a person does those;
+  * the window and control are fixed when the question is asked. After the
+    yes they must still be the same ones, or nothing happens;
+  * password boxes, controls that pay, sign in or prove you are human, and any
+    window that looks like a payment or sign-in page, are refused. This is a
+    list of names, so it can miss one: the spoken question is the real guard;
   * text on the screen is only ever compared with what the user said. It is
     never followed as an instruction, logged, or sent anywhere;
-  * after acting, the app is read again. No visible change is UNVERIFIED,
-    never "done".
+  * after acting, the app is read again. No visible change, or an app whose
+    screen changes by itself, is UNVERIFIED, never "done";
+  * no mouse clicks at a position: only the control's own action.
 
 Limits: apps that draw their own screen (many games, some remote-desktop and
 older hospital programs) expose no controls, and JARVIS says so.
@@ -29,13 +33,26 @@ from typing import Any, List, Optional
 PRESSABLE = ("Button", "MenuItem", "TabItem", "CheckBox", "RadioButton", "Hyperlink", "ListItem", "SplitButton",
              "TreeItem")
 #: Read aloud only fixed interface names. List rows can be patient names.
-SPEAKABLE = ("Button", "MenuItem", "TabItem", "CheckBox", "RadioButton", "SplitButton")
+#: Browser tabs are left out too: a page title can hold a name (review A6).
+SPEAKABLE = ("Button", "MenuItem", "TabItem", "SplitButton")
 TYPEABLE = ("Edit", "ComboBox", "Document")
 _WINDOW_BUTTONS = {"minimize", "maximize", "restore", "close", "system"}
 
 _HUMAN_ONLY = re.compile(
-    r"\b(pay|buy|purchase|checkout|check out|place order|transfer|send money|sign ?in|log ?in|sign ?up|"
-    r"captcha|not a robot|verify you|otp|password|passcode|pin)\b", re.I)
+    r"\b(pay|pays|payment|payments|paypal|buy|purchase|checkout|check out|order|subscribe|donate|withdraw|deposit|"
+    r"transfer|send money|approve|authori[sz]e|card|cvv|cvc|upi|account number|"
+    r"sign (?:in|on|up)|log (?:in|on)|login|logon|signin|signup|continue with|register|"
+    r"captcha|robot|human|verify|verification|otp|one time|password|passcode|passkey|pin|security code|secret)\b", re.I)
+_HUMAN_WINDOW = re.compile(r"\b(checkout|payment|pay|billing|sign in|log in|login|signin|password|verification|"
+                           r"captcha|credential|user account control)\b", re.I)
+_REFUSED = "That one is for you to do: I don't pay, sign in, or enter passwords."
+_BROWSERS = {"chrome", "msedge", "firefox", "brave", "opera", "vivaldi", "iexplore"}
+_SHELLS = re.compile(r"\b(powershell|command prompt|terminal|cmd|wsl|bash)\b", re.I)
+
+
+def _plain(text: str) -> str:
+    """Hyphens and zero-width characters as spaces, so "Sign-in" is "sign in"."""
+    return re.sub(r"\s+", " ", re.sub("[\u200b-\u200d\ufeff\u2010-\u2015\\-_]", " ", text or "")).strip()
 
 
 @dataclass
@@ -67,10 +84,40 @@ def _name(el) -> str:
 
 
 def _is_password(el) -> bool:
+    """True also when Windows won't say: an unknown box is treated as secret."""
     try:
         return bool(el.element_info.element.CurrentIsPassword)
     except Exception:
-        return False
+        return True
+
+
+def _handle(w):
+    try:
+        return w.element_info.handle or w.handle
+    except Exception:
+        return None
+
+
+def process_name(w) -> str:
+    """"winword" for Word, "" if unknown."""
+    try:
+        import psutil
+        return re.sub(r"\.exe$", "", psutil.Process(w.element_info.process_id).name().lower())
+    except Exception:
+        return ""
+
+
+def _is_app(w, want: str) -> bool:
+    """Is this window that app? By its program name, or by the app name that
+    Windows apps put LAST in the title ("Letter - Notepad"). A web page called
+    "Notepad tips - Google Chrome" is Chrome, not Notepad (review A2)."""
+    proc = process_name(w)
+    title = re.sub("[\u200b-\u200d\ufeff]", "", _name(w))
+    last = clean(re.split(r"\s+[-\u2013\u2014]\s+", title)[-1])
+    names = {last, re.sub(r"^(microsoft|google) ", "", last)}
+    if proc in _BROWSERS:
+        return want in names or want == proc
+    return want in names or want == proc
 
 
 def find_window(app: str, desktop=None):
@@ -84,9 +131,8 @@ def find_window(app: str, desktop=None):
     want = clean(app)
     if not want:
         return None, "Which app?"
-    rx = re.compile(rf"(?<!\w){re.escape(want)}(?!\w)", re.I)
     try:
-        hits = [w for w in desktop.windows() if rx.search(re.sub(r"\s+", " ", _name(w)))]
+        hits = [w for w in desktop.windows() if _is_app(w, want)]
     except Exception:
         return None, "I can't read the screen on this PC."
     if not hits:
@@ -112,7 +158,8 @@ def _visible(el) -> bool:
 
 def list_names(window, limit: int = 12) -> List[str]:
     seen, out = set(), []
-    for el in controls(window, SPEAKABLE):
+    types = tuple(t for t in SPEAKABLE if t != "TabItem" or process_name(window) not in _BROWSERS)
+    for el in controls(window, types):
         n, c = _name(el).strip(), clean(_name(el))
         if c and c not in seen and c not in _WINDOW_BUTTONS and len(n) <= 40 and _visible(el):
             seen.add(c)
@@ -125,16 +172,58 @@ def list_names(window, limit: int = 12) -> List[str]:
 def find_control(window, name: str, types):
     """(control, problem). Exact match only."""
     want = clean(name)
-    if _HUMAN_ONLY.search(want):
-        return None, "That one is for you to do: I don't pay, sign in, or enter passwords."
+    if _HUMAN_ONLY.search(_plain(name)) or _HUMAN_WINDOW.search(_plain(_name(window))):
+        return None, _REFUSED
+    boxes = controls(window, ("Edit",))
+    if any(_is_password(e) and _visible(e) for e in boxes if types is not TYPEABLE or clean(_name(e)) == want):
+        return None, _REFUSED
     hits = [e for e in controls(window, types) if clean(_name(e)) == want and _visible(e)]
     if not hits:
         return None, f"I can't find '{name}' there."
     if len(hits) > 1:
         return None, f"There are {len(hits)} called '{name}', so I can't tell which one."
-    if _is_password(hits[0]):
-        return None, "That one is for you to do: I don't pay, sign in, or enter passwords."
     return hits[0], ""
+
+
+@dataclass
+class Target:
+    """The exact window and control a question was about."""
+    app: str
+    name: str
+    window: Any
+    control: Any
+    handle: Any
+    title: str
+
+    def problem(self, desktop) -> str:
+        """"" if it is still the same window, title and control."""
+        try:
+            open_now = {_handle(w): _name(w) for w in desktop.windows()}
+        except Exception:
+            return "I can't read the screen on this PC."
+        if self.handle is None or open_now.get(self.handle) != self.title:
+            return f"The {self.app} window changed since I asked, so I didn't do it. Ask me again."
+        if clean(_name(self.control)) != clean(self.name) or not _visible(self.control):
+            return f"'{self.name}' changed since I asked, so I didn't do it. Ask me again."
+        return ""
+
+
+def _desktop(desktop=None):
+    if desktop is not None:
+        return desktop
+    from platform_adapters.verify import _uia_desktop
+    return _uia_desktop()
+
+
+def aim(app: str, name: str, types, desktop=None):
+    """(Target, problem). Nothing is touched."""
+    window, problem = find_window(app, _desktop(desktop))
+    if window is None:
+        return None, problem
+    el, problem = find_control(window, name, types)
+    if el is None:
+        return None, problem
+    return Target(app, name, window, el, _handle(window), _name(window)), ""
 
 
 def snapshot(window) -> tuple:
@@ -157,7 +246,8 @@ def snapshot(window) -> tuple:
 
 
 def _activate(el) -> None:
-    """The control's own action first; a real click only if it has none."""
+    """The control's own action. Never a mouse click at a position: another
+    window could be lying on top of it."""
     for attr, call in (("iface_invoke", "Invoke"), ("iface_toggle", "Toggle"),
                        ("iface_selection_item", "Select"), ("iface_expand_collapse", "Expand")):
         try:
@@ -166,40 +256,43 @@ def _activate(el) -> None:
             continue
         getattr(iface, call)()
         return
-    el.click_input()
+    raise LookupError("no action")
 
 
-def _open_titles(desktop) -> tuple:
+def _handles(desktop) -> frozenset:
     try:
-        return tuple(sorted(_name(w) for w in desktop.windows()))
+        return frozenset(h for h in (_handle(w) for w in desktop.windows() if _name(w)) if h is not None)
     except Exception:
-        return ()
+        return frozenset()
 
 
-def press(app: str, name: str, desktop=None, wait: float = 4.0) -> Outcome:
-    if desktop is None:
-        from platform_adapters.verify import _uia_desktop
-        desktop = _uia_desktop()
-    window, problem = find_window(app, desktop)
-    if window is None:
-        return Outcome(False, False, problem, "no_window")
-    el, problem = find_control(window, name, PRESSABLE)
-    if el is None:
-        return Outcome(False, False, problem, "no_control")
-    before, titles = snapshot(window), _open_titles(desktop)
+def press(target: Target, desktop=None, wait: float = 4.0) -> Outcome:
+    desktop = _desktop(desktop)
+    problem = target.problem(desktop) if desktop is not None else "I can't read the screen on this PC."
+    if problem:
+        return Outcome(False, False, problem, "target_changed")
+    app, name, window = target.app, target.name, target.window
+    first = snapshot(window)
+    time.sleep(1.2 if wait else 0)
+    before, handles = snapshot(window), _handles(desktop)
+    restless = first != before  # a clock, a graph: a later change proves nothing
     try:
-        _activate(el)
+        _activate(target.control)
+    except LookupError:
+        return Outcome(False, False, f"'{name}' in {app} can't be pressed without the mouse, so I left it.", "no_action")
     except Exception as e:
         return Outcome(False, False, f"I couldn't press '{name}' in {app}.", f"press_failed:{type(e).__name__.lower()}")
     end = time.time() + wait
     while True:
-        now = snapshot(window)
-        if now and before and now != before:
-            return Outcome(True, True, f"I pressed '{name}' in {app}, and the app changed.", "pressed")
-        if titles and _open_titles(desktop) != titles:
+        if handles and _handles(desktop) != handles:
             return Outcome(True, True, f"I pressed '{name}' in {app}, and a window opened or closed.", "pressed")
+        now = snapshot(window)
+        if not restless and now and before and now != before:
+            return Outcome(True, True, f"I pressed '{name}' in {app}, and the app changed.", "pressed")
         if time.time() >= end:
-            return Outcome(True, None, f"I pressed '{name}' in {app}, but I couldn't see anything change.", "no_change")
+            why = "its screen changes by itself, so I can't tell if it worked" if restless \
+                else "I couldn't see anything change"
+            return Outcome(True, None, f"I pressed '{name}' in {app}, but {why}.", "restless" if restless else "no_change")
         time.sleep(0.3)
 
 
@@ -214,14 +307,13 @@ def _value(el) -> Optional[str]:
     return None
 
 
-def type_into(app: str, field: str, text: str, desktop=None) -> Outcome:
+def type_into(target: Target, text: str, desktop=None) -> Outcome:
     """Fills an EMPTY box. A box with something in it is never overwritten."""
-    window, problem = find_window(app, desktop)
-    if window is None:
-        return Outcome(False, False, problem, "no_window")
-    el, problem = find_control(window, field, TYPEABLE)
-    if el is None:
-        return Outcome(False, False, problem, "no_control")
+    desktop = _desktop(desktop)
+    problem = target.problem(desktop) if desktop is not None else "I can't read the screen on this PC."
+    if problem:
+        return Outcome(False, False, problem, "target_changed")
+    app, field, el = target.app, target.name, target.control
     old = _value(el)
     if old is None:
         return Outcome(False, False, f"I can't read the '{field}' box, so I won't type into it.", "unreadable")
@@ -256,6 +348,8 @@ def match_start_app(name: str, apps) -> tuple:
     def key(a):
         return clean(re.sub(r"^microsoft\s+", "", a["Name"], flags=re.I))
     exact = [a for a in usable if key(a) == want]
+    if len({a["AppID"] for a in exact}) > 1:
+        return None, f"{len(exact)} apps match {name}, so I can't tell which one."
     if exact:
         return exact[0], ""
     words = want.split()
@@ -285,7 +379,9 @@ def open_from_words(text: str, apps=None, desktop=None, launch=None, wait: float
     if desktop is None:
         from platform_adapters.verify import _uia_desktop
         desktop = _uia_desktop()
-    titles = _open_titles(desktop) if desktop is not None else ()
+    if _SHELLS.search(entry["Name"]):
+        return Outcome(False, False, f"I don't open {entry['Name']}: typed commands can change anything on the PC.", "shell")
+    handles = _handles(desktop) if desktop is not None else frozenset()
     try:
         if launch is None:
             import subprocess
@@ -296,8 +392,7 @@ def open_from_words(text: str, apps=None, desktop=None, launch=None, wait: float
         return Outcome(False, False, f"I couldn't start {entry['Name']}.", f"launch_failed:{type(e).__name__.lower()}")
     end = time.time() + wait
     while desktop is not None:
-        new = [t for t in _open_titles(desktop) if t and t not in titles]
-        if new:
+        if _handles(desktop) - handles:
             return Outcome(True, True, f"{entry['Name']} is open.", "opened")
         if time.time() >= end:
             break

@@ -51,6 +51,7 @@ COMMANDS = [
     "cancel my reminders", "set volume to forty", "mute", "unmute", "set brightness to fifty",
     "check the microphone", "check the speaker", "describe what you see", "generate an image of a lamp",
     "open paint", "open task manager", "open powershell", "open settings", "open microsoft word",
+    "open notepad", "type shopping list in notepad", "close notepad",
     "check the discharge summary for asha synthetic", "what can i press in notepad",
 ]
 
@@ -91,13 +92,19 @@ def one_app(n):
             continue
         time.sleep(3)
         names = ui.list_names(window, limit=200)
-        out = None
+        # The real voice path: the sentence, JARVIS's question, then the yes.
+        from AgentCore.skills import build_default_registry
+        reg, asked, out = build_default_registry(), None, None
         for b in buttons:
-            out = ui.press(name, b)
-            if out.code not in ("no_control",):
+            asked = reg.run(f"press {b} in {name}")
+            if asked.confirm is not None:
+                out = asked.confirm()
                 break
-        status = "VERIFIED" if out.verified else "UNVERIFIED" if out.ok else "FAILED"
-        row("app", name, status, f"{len(names)} named controls; {out.text}")
+        if out is None:
+            row("app", name, "FAILED", f"{len(names)} named controls; {asked.text}")
+        else:
+            status = "FAILED" if not out.ok else "VERIFIED" if out.verified else "UNVERIFIED"
+            row("app", name, status, f"{len(names)} named controls; asked: {asked.text} | {out.text}")
         try:
             window.close()
         except Exception:
