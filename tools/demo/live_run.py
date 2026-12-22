@@ -45,11 +45,13 @@ def note(kind, text):
     print(f"[demo {t:7.1f}s] {kind}: {text}", flush=True)
 
 
-def find_device(name_part, kind):
-    """Prefer the MME entry (index order) for a device whose name contains name_part."""
+def find_device(prefix, kind):
+    """First (MME) device whose name STARTS WITH prefix, case-sensitive.
+    (A substring match let "CABLE Input" hit "Hi-Fi Cable Input" and the
+    commands went into JARVIS's speaker instead of its mic: run 50982302162.)"""
     for i, d in enumerate(sd.query_devices()):
         ch = d["max_output_channels"] if kind == "out" else d["max_input_channels"]
-        if name_part.lower() in d["name"].lower() and ch > 0:
+        if d["name"].startswith(prefix) and ch > 0:
             return i
     return None
 
@@ -142,7 +144,8 @@ def main():
     cable_in = find_device("CABLE Input", "out")
     cable_out = find_device("CABLE Output", "in")
     hifi_out = find_device("Hi-Fi Cable Output", "in")
-    note("SETUP", f"devices: speak-into={cable_in} jarvis-mic={cable_out} jarvis-voice={hifi_out}")
+    names = {i: d["name"] for i, d in enumerate(sd.query_devices())}
+    note("SETUP", f"speak into {names.get(cable_in)} | JARVIS mic {names.get(cable_out)} | JARVIS voice {names.get(hifi_out)}")
     if cable_in is None or cable_out is None:
         raise SystemExit("virtual mic cable missing")
 
