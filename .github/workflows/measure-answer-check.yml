@@ -1,0 +1,39 @@
+name: measure-answer-check
+
+# Runs evaluation set 3 through the real local models JARVIS uses
+# (tinyllama = default, phi3:mini = next in its list) and records every
+# answer and whether the answer check held it back. Planner row 27.
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "tools/measure_answer_check.py"
+      - ".github/workflows/measure-answer-check.yml"
+
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        model: [tinyllama, "phi3:mini"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Ollama and the model
+        run: |
+          curl -fsSL https://ollama.com/install.sh | sh
+          (ollama serve > /tmp/ollama.log 2>&1 &)
+          sleep 5
+          ollama pull "${{ matrix.model }}"
+      - run: pip install requests
+      - name: Ask every set-3 question
+        run: python tools/measure_answer_check.py "${{ matrix.model }}" "answers-${{ strategy.job-index }}.jsonl"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: answers-${{ strategy.job-index }}
+          path: answers-${{ strategy.job-index }}.jsonl
