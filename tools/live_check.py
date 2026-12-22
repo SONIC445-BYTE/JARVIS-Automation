@@ -125,7 +125,13 @@ def commands():
     from AgentCore.intent_router import IntentRouter
     from AgentCore.odav_loop import ODAVLoop
     from platform_adapters import any_app as ui
+    from platform_adapters import verify
+    from platform_adapters.gui_backend import GUIBackend
     router, odav = IntentRouter(), ODAVLoop()
+    for _ in range(3):  # the Windows 11 machine starts with its Search window open
+        if verify.front_process() == "searchhost":
+            GUIBackend().press("escape")
+        time.sleep(1)
     for text in COMMANDS:
         if text == "SECOND NOTEPAD":  # two windows, one of them unsaved
             subprocess.Popen(["notepad.exe"])
@@ -153,6 +159,8 @@ def commands():
                 status, detail = "NOT DONE", f"{intent.handler}: {getattr(gate, 'message', '')}"
         except Exception as e:
             status, detail = "CRASHED", f"{type(e).__name__}: {e}"
+        if "notepad" in text and status == "FAILED":  # what stopped it (review W5)
+            detail += f" [in front: {verify.front_process()}; question: {ui.dialog_found('Notepad')}]"
         row("cmd", text, status, detail)
         time.sleep(1)
 

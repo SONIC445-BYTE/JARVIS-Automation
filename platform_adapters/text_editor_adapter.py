@@ -87,6 +87,11 @@ class TextEditorAdapter(AdapterBase):
             self.report("The cursor isn't in Notepad's text, so I didn't type anything.", verified=False)
             return False
         self.backend.type_text(message)
+        if on_windows and not self._in_text():
+            # A click into a chat while it types: Enter could send (review W4).
+            self.report("Something else came to the front while I was typing, so I stopped without pressing Enter. "
+                        "Please check Notepad and that window.", verified=False)
+            return False
         self.backend.press("enter")
         self.log_action("send_message_end", {"target": target})
         after = verify.document_text(r"Notepad$") if on_windows else None
@@ -158,13 +163,17 @@ class TextEditorAdapter(AdapterBase):
             return self.outcome("Notepad is asking for a name, but I can't see its name box. Please type it "
                                 "yourself.", False)
         self.backend.type_text(filename)
+        if not self._in_text():
+            return self.outcome("Something else came to the front while I was typing the file name, so I stopped. "
+                                "Nothing was saved yet.", False)
         self.backend.press("enter")
-        stem = filename.rsplit(".", 1)[0].lower()
+        names = {f"{n} - notepad" for n in (filename.lower(), filename.rsplit(".", 1)[0].lower(),
+                                            f"{filename.lower()}.txt")}
         end = time.time() + 5
         while time.time() < end:
             titles = verify.window_titles() or []
             if any_app.dialog_open("Notepad") is False and any(
-                    t.lower().startswith(stem) and t.endswith("- Notepad") for t in titles):
+                    t.lower() in names for t in titles):
                 return self.outcome(f"Saved as {filename}.", True)
             time.sleep(0.3)
         return self.outcome(f"I typed the name {filename}, but I can't see that it was saved. Notepad may be asking "

@@ -21,7 +21,7 @@ from __future__ import annotations
 import time
 from typing import Any, Dict, List
 
-from .adapter_base import ActionSpec, AdapterBase, BrowserEquivalent, REQUIRES_PLAYWRIGHT
+from .adapter_base import ActionSpec, AdapterBase, BrowserEquivalent, REQUIRES_PLAYWRIGHT, clean_recipient
 from .browser_automation import get_shared_session
 
 TELEGRAM_WEB_URL = "https://web.telegram.org/k/"
@@ -59,12 +59,12 @@ class TelegramWebAdapter(AdapterBase):
         return True  # shared session persists across adapters
 
     def send_message(self, target: str, message: str) -> bool:
-        query_target = target if target and target.lower() not in self.PLATFORM_ALIASES else ""
+        query_target = clean_recipient(target, self.PLATFORM_ALIASES)
         text = message
         self.log_action("send_message_start", {"characters": len(text or ""), "dry_run": self.dry_run})
         if not query_target or not text:
             self.log_action("send_message_failed", {"reason": "missing target or message"})
-            return False
+            return self.not_drafted("I need both the person and the message. Nothing was sent.")
         if self.dry_run:
             return self.draft_ready("Dry run: the message was not prepared or sent.")
 
@@ -74,12 +74,12 @@ class TelegramWebAdapter(AdapterBase):
 
         if not session.click_role("button", name="Search"):
             self.log_action("send_message_failed", {"reason": "search control not found"})
-            return False
+            return self.not_drafted("I couldn't find the search box in Telegram Web. Nothing was sent.")
         session.page.keyboard.type(query_target)
         time.sleep(1.0)
         if not session.click_text(query_target):
             self.log_action("send_message_failed", {"reason": "no chat found"})
-            return False
+            return self.not_drafted("I couldn't find that chat in Telegram Web. Nothing was sent.")
         time.sleep(0.5)
 
         compose = session.page.get_by_role("textbox", name="Message")

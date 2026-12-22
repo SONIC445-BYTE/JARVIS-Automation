@@ -30,6 +30,14 @@ An item is only ✅ when confirmed from the **actual source of truth**, not from
 
 ## Closed items — with evidence
 
+### Follow-ups to the messaging review *(22 Dec 2026)*
+**Merged:** `main` fast-forwarded 8e98218b -> `d85addff` (branch `fix/ask-before-sending`, containing `fix/save-prompt`). Windows CI `51089685822` 1192/0. Reviewer: PASS at that exact SHA, follow-ups W1-W7. Ayan said yes to the merge at 20:46.
+**Correction:** the entry below says none of the messaging connectors can press a key. The reviewer showed one could: a line break inside the person's NAME was typed as Enter in WhatsApp Web and Telegram Web (never seen to happen by voice). Fixed here.
+Branch `fix/messaging-followups`:
+- W1 names are put on one line in every connector. W2 WhatsApp no longer says the message is "ready"; it says what it asked for and that nothing is sent. W3 the older background program (`daemon/`) runs messages through the same guard and refuses "read", which it used to log as success. W4 focus is checked again right before Enter, for notes and file names. W5 the live check now prints what was in front and what kind of dialog it saw, never its text. W6 the console line holds only the site, not the address with the post in it. W7 more bid wordings refused; any close command with "tab" that would close an app is refused; "Saved" needs the exact file name.
+- **Windows 11 Notepad (W5):** probe `51092064772` found that machine's own Search window in front of Notepad, so JARVIS was right not to type. Installing the new Notepad there did not work; it is still unproven.
+- `daemon/` is still a second way to run commands, without the audit trail. It should be removed or moved onto the main path; needs Ayan's decision.
+
 ### Messages are never sent by JARVIS; review of the save-prompt branch; first Windows 11 run *(22 Dec 2026)*
 Branch `fix/ask-before-sending`, on top of `fix/save-prompt` (`81ada6c5`, reviewer **FAIL**, never merged by itself).
 - **Found by reading the connectors, not by a test:** WhatsApp, Telegram, Gmail and X sent on one sentence with blind keys and no question. Now: WhatsApp's own link opens with the text and a contact list; Gmail's compose page opens and the text goes into the box named "Message Body" (never into the web address); X opens a filled post; Telegram is only opened, because its share link needs a web link and its window can't be read. None of these connectors can press a key (test).

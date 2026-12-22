@@ -118,8 +118,11 @@ class WhatsappDesktopAdapter(AdapterBase):
         if not front:
             return self.draft_ready("I asked WhatsApp to open with your message, but I can't see it in front. "
                                     "Nothing was sent.")
-        return self.draft_ready(f"Your message is ready in WhatsApp, not sent. Pick {who or 'the person'} there, "
-                                f"check it, and press Send yourself.")
+        # Being in front doesn't prove the text is there: WhatsApp may have been
+        # open already, or be asking to sign in (review W2).
+        long = " It's long, so check that the end is there." if len(message) > 200 else ""
+        return self.draft_ready(f"I asked WhatsApp to open with your message. It is not sent. If you see it there, "
+                                f"pick {who or 'the person'}, check it, and press Send yourself.{long}")
 
     def close_app(self) -> bool:
         if self.dry_run:

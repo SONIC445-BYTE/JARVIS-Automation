@@ -14,6 +14,18 @@ def normalise(text: str) -> str:
     return " ".join(text.split())
 
 
+_DIGITS = {ord(c): str(i % 10) for block in ("\u0966\u0967\u0968\u0969\u096a\u096b\u096c\u096d\u096e\u096f",
+                                             "\u09e6\u09e7\u09e8\u09e9\u09ea\u09eb\u09ec\u09ed\u09ee\u09ef")
+           for i, c in enumerate(block)}
+
+
+def same_digits(text: str) -> str:
+    """Hindi and Bengali digits as 0-9, to ask a second question: is the VALUE
+    right, whichever digits the engine wrote it in? "\u096b\u0966\u0966 mg" for "500 mg" is
+    a right value; "7 litre" for "1 litre" never is."""
+    return (text or "").translate(_DIGITS)
+
+
 def edit_distance(a: str, b: str) -> int:
     prev = list(range(len(b) + 1))
     for i, ca in enumerate(a, 1):

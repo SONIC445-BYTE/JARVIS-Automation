@@ -498,6 +498,7 @@ def test_close_tab_in_another_app_does_not_close_the_app():
     r = IntentRouter()
     for said in ("close tab in notepad", "close my tab in notepad", "close the notepad tab", "close all tabs in notepad",
                  "close the current tab in notepad", "can you close the tab in notepad", "please close the notepad tabs",
+                 "kindly close the tab in notepad", "just close the tab in notepad", "in notepad close the tab",
                  "quit the tab in notepad", "close all tabs", "close all chrome tabs", "close tab in edge"):
         got = r.classify(said)
         assert got.handler == "action_no_adapter", said
@@ -532,7 +533,7 @@ def test_an_ordinary_windows_11_app_window_is_not_a_dialog():
     assert ui.dialog_open("Calculator", desk(_calculator(El("Window", "Calculator", cls="#32770")))) is True
 
 
-@pytest.mark.parametrize("cls", ["SplitViewPane", "MMCChildFrm"])
+@pytest.mark.parametrize("cls", ["SplitViewPane", "MMCChildFrm", "Microsoft.UI.Xaml.Controls.TeachingTip"])
 def test_other_ordinary_inner_windows_are_not_dialogs(cls):
     assert ui.dialog_open("Settings", desk(Win("Settings", [El("Window", "", cls=cls)]))) is False
 
@@ -597,7 +598,7 @@ def test_windows_11_calculator_closes():
 
 @pytest.mark.parametrize("label", ["Top-up", "Top up", "Top up 500", "Top up mobile", "Top up now", "Rs 500", "Rs. 500",
                                    "INR 500", "500 INR", "Send Rs 500", "Bid", "Bid now", "Place a bid", "Place bid",
-                                   "Confirm bid", "Submit bid", "Increase bid", "Proceed to book", "Pay \u20b9500"])
+                                   "Confirm bid", "Submit bid", "Increase bid", "Auto bid", "Quick bid", "Swift bid", "AUTO BID", "Bids", "Proceed to book", "Pay \u20b9500"])
 def test_money_buttons_are_for_the_person(label):
     d = desk(Win("Shop", [El("Button", label)]))
     assert ui.aim("shop", label, ui.PRESSABLE, d) == (None, ui._REFUSED)
@@ -640,7 +641,7 @@ def test_a_window_that_cannot_be_checked_is_not_typed_into_or_closed():
     t.backend.type_text.assert_not_called()
 
 
-def _save(dialogs, in_text=(True, True), titles=(), name="report.txt"):
+def _save(dialogs, in_text=(True, True, True), titles=(), name="report.txt"):
     from platform_adapters import text_editor_adapter as mod
     t = _notepad(None)
     clock = iter(range(0, 1000))
@@ -665,12 +666,52 @@ def test_saving_a_note_that_has_a_file_never_types_the_name_into_the_note():
     assert t.last_verified is None and "didn't use" in t.last_report
 
 
-@pytest.mark.parametrize("dialogs,in_text", [([True], (True, True)), ([None], (True, True)), ([False, True], (False,)),
+@pytest.mark.parametrize("dialogs,in_text", [([True], (True, True, True)), ([None], (True, True, True)), ([False, True], (False,)),
                                              ([False, True], (True, False))])
 def test_save_types_nothing_when_unsure(dialogs, in_text):
     t, ok = _save(dialogs, in_text)
     assert ok is False
     t.backend.type_text.assert_not_called()
+
+
+def test_another_note_with_a_similar_name_is_not_the_saved_one():
+    t, ok = _save([False, True, False], (True, True, True), titles=["notes from monday.txt - Notepad"], name="note")
+    assert ok is False
+    t, ok = _save([False, True, False], (True, True, True), titles=["note.txt - Notepad"], name="note")
+    assert ok is True
+
+
+def test_save_stops_if_something_else_comes_to_the_front_while_typing():
+    t, ok = _save([False, True, False], (True, True, False), titles=["report.txt - Notepad"])
+    assert ok is False
+    t.backend.press.assert_not_called()
+
+
+def test_no_enter_if_something_else_comes_to_the_front_while_typing_a_note():
+    from platform_adapters import text_editor_adapter as mod
+    t = _notepad(None)
+    t.open_app = lambda: True
+    with mock.patch.object(ui, "dialog_open", return_value=False), \
+            mock.patch.object(mod.sys, "platform", "win32"), mock.patch("time.sleep"), \
+            mock.patch.object(ui, "typing_in_text", side_effect=[True, False]), \
+            mock.patch("platform_adapters.verify.wait_for_title", return_value="x"), \
+            mock.patch("platform_adapters.verify.document_text", return_value="text"):
+        assert t.send_message("", "see bed 4") is False
+    t.backend.type_text.assert_called_once()
+    t.backend.press.assert_not_called()
+    assert "without pressing Enter" in t.last_report
+
+
+def test_a_save_question_beside_the_tip_bubble_is_still_seen():
+    tip = El("Window", "What's new", cls="Microsoft.UI.Xaml.Controls.TeachingTip")
+    for real in (El("Window", "Notepad", cls="ContentDialog"), El("Button", "Don't save"), El("Window", "x", cls="Popup")):
+        assert ui.dialog_open("Notepad", desk(Win("a - Notepad", [tip, real]))) is True
+
+
+def test_dialog_found_names_the_kind_never_the_text():
+    d = desk(Win("Notepad", [El("Window", "Save Asha Devi.txt?", cls="#32770")]))
+    assert ui.dialog_found("Notepad", d) == "Window #32770"
+    assert ui.dialog_found("Notepad", desk(Win("Notepad", []))) == ""
 
 
 def test_save_that_cannot_be_seen_is_not_called_saved():
