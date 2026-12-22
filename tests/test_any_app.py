@@ -130,3 +130,36 @@ def test_in_the_loop_only_a_yes_presses(answer, pressed):
     said, s = _loop(["press save in ward app"] + ([answer] if answer else []), w)
     assert w.pressed == pressed
     assert getattr(s, "_pending_skill", None) is None
+
+
+START = [{"Name": "VLC media player", "AppID": "vlc"}, {"Name": "Word", "AppID": "word"}, {"Name": "WordPad", "AppID": "wp"},
+         {"Name": "Uninstall VLC", "AppID": "bad"}, {"Name": "Ward Pro 1", "AppID": "w1"}, {"Name": "Ward Pro 2", "AppID": "w2"}]
+
+
+@pytest.mark.parametrize("said,app_id", [("open vlc", "vlc"), ("please open the microsoft word app", "word"),
+                                         ("launch wordpad", "wp")])
+def test_opens_any_start_menu_app_and_sees_its_window(said, app_id):
+    wins, started = [], []
+
+    def launch(i):
+        started.append(i)
+        wins.append(Win("New window", []))
+    out = ui.open_from_words(said, apps=START, desktop=SimpleNamespace(windows=lambda: list(wins)), launch=launch, wait=0)
+    assert started == [app_id] and out.verified is True
+
+
+@pytest.mark.parametrize("said", ["open ward pro", "open c:\\\\evil.exe", "open https://evil.example", "open powershell -c x",
+                                  "open wor"])
+def test_never_guesses_or_runs_a_path(said):
+    started = []
+    out = ui.open_from_words(said, apps=START, desktop=desk(), launch=started.append, wait=0)
+    assert out.ok is False and started == []
+
+
+def test_other_words_are_not_open_requests():
+    assert ui.open_from_words("tell me about vlc", apps=START) is None
+
+
+def test_no_window_is_not_called_open():
+    out = ui.open_from_words("open vlc", apps=START, desktop=desk(), launch=lambda i: None, wait=0)
+    assert out.verified is None and "didn't see a new window" in out.text

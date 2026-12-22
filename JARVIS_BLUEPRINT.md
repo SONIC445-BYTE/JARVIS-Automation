@@ -365,7 +365,7 @@ Real engineering producing **zero user value** until wired:
 
 *The stage everything else depends on before launch. (v3.25: Stage 1 development no longer waits for it; launch does.)*
 
-> **🟡 STATUS (v3.25, owner decision 2026-12-22): PRE-LAUNCH GATE — no longer blocks development.** Everything below still applies *before launch*: no launch to a physician or hospital until S05-E1/E2/E3 are met in real clinic conditions. Stage 1 work may proceed in the meantime. The Stage 1 priority list is pre-registered in `docs/STAGE1_PRIORITIES.md` (DRAFT until approved). The original v3.7 status is kept below for the record.
+> **🟡 STATUS (v3.25, owner decision 2026-12-22): PRE-LAUNCH GATE — no longer blocks development.** Everything below still applies *before launch*: no launch to a physician or hospital until S05-E1/E2/E3 are met in real clinic conditions. Stage 1 work may proceed in the meantime. The Stage 1 priority list is pre-registered in `docs/STAGE1_PRIORITIES.md` (approved and frozen 22 Dec 2026). The original v3.7 status is kept below for the record.
 >
 > **🔴 Original status (v3.7) — BLOCKED — not paused, not in progress *(declared 2026-08-12)*.** A full design proposal exists (data model + status state machine, dummy OPD UI shape, Boundary Ledger schema, and how E1/E2/E3 get measured). **Implementation has not begun and must not begin**, on two unmet prerequisites:
 >

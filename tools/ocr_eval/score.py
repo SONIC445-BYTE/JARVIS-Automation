@@ -30,16 +30,32 @@ def char_errors(truth: str, read: str) -> tuple[int, int]:
     return edit_distance(t, r), len(t)
 
 
-def critical_found(critical, read: str) -> tuple[int, int]:
-    """How many drug names and numbers came through exactly. A number must stand
-    alone: '500' inside '5000' or '1500' does not count, and each reading is
-    used once, so two expected '500's need two."""
-    left = normalise(read)
+def _present(want: str, line: str) -> int:
+    """How often the value stands alone in the line. A neighbouring letter,
+    digit, comma, slash, minus sign or decimal makes it a different value."""
+    n = 0
+    for m in re.finditer(re.escape(want), line):
+        before, after = line[:m.start()], line[m.end():]
+        if re.search(r"[\w\u0900-\u09ff,/\-]$|\d\.$", before) or re.match(r"[\w\u0900-\u09ff/\-]|[.,]\d", after):
+            continue
+        n += 1
+    return n
+
+
+def critical_found(critical, truth_lines, read: str) -> tuple[int, int]:
+    """Each drug name or number, WITH its unit, must be in the line that was
+    read for its own line. So a wrong unit, a value on the wrong drug's line,
+    or one of two repeats misread is an error. Upper/lower case is ignored."""
+    got = [normalise(l).casefold() for l in (read or "").splitlines() if l.strip()]
     ok = 0
-    for want in sorted((normalise(c) for c in critical), key=len, reverse=True):
-        m = re.search(rf"(?<![\d.]){re.escape(want)}(?![\d]|\.\d)", left) if want[0].isdigit() \
-            else re.search(re.escape(want), left)
-        if m:
-            ok += 1
-            left = left[:m.start()] + " " + left[m.end():]
+    for n, truth in enumerate(truth_lines):
+        wants = [normalise(v).casefold() for i, v in critical if i == n]
+        if not wants:
+            continue
+        t = normalise(truth).casefold()
+        line = min(got, key=lambda g: edit_distance(t, g), default="")
+        if edit_distance(t, line) > 0.6 * len(t):
+            line = ""  # this line was not read at all
+        for want in set(wants):
+            ok += min(wants.count(want), _present(want, line))
     return ok, len(critical)

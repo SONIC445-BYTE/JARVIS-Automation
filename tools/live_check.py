@@ -50,6 +50,7 @@ COMMANDS = [
     "what's the weather in kolkata", "remind me to check the drip in 10 minutes", "what are my reminders",
     "cancel my reminders", "set volume to forty", "mute", "unmute", "set brightness to fifty",
     "check the microphone", "check the speaker", "describe what you see", "generate an image of a lamp",
+    "open paint", "open task manager", "open powershell", "open settings", "open microsoft word",
     "check the discharge summary for asha synthetic", "what can i press in notepad",
 ]
 
@@ -94,6 +95,7 @@ def any_app():
 def commands():
     from AgentCore.intent_router import IntentRouter
     from AgentCore.odav_loop import ODAVLoop
+    from platform_adapters import any_app as ui
     router, odav = IntentRouter(), ODAVLoop()
     for text in COMMANDS:
         try:
@@ -109,6 +111,11 @@ def commands():
                 status = "FAILED" if not r.success else "UNVERIFIED" if unsure else "VERIFIED"
             else:
                 gate = intent.extracted_entities.get("gate_result")
+                out = ui.open_from_words(text) if intent.handler in ("action_no_adapter", "action_platform_unknown") else None
+                if out is not None and out.code != "no_app":
+                    status = "VERIFIED" if out.verified else "UNVERIFIED" if out.ok else "FAILED"
+                    row("cmd", text, status, out.text)
+                    continue
                 status, detail = "NOT DONE", f"{intent.handler}: {getattr(gate, 'message', '')}"
         except Exception as e:
             status, detail = "CRASHED", f"{type(e).__name__}: {e}"

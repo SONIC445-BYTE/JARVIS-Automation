@@ -16,19 +16,40 @@ def test_char_errors():
     assert char_errors("abc", "") == (3, 3)
 
 
-def test_wrong_digit_or_longer_number_is_not_found():
-    assert critical_found(["500"], "500 mg") == (1, 1)
-    for bad in ("5000 mg", "1500 mg", "50 mg", "500.5 mg", "2.500"):
-        assert critical_found(["500"], bad) == (0, 1), bad
-    assert critical_found(["৫০০"], "৫০০০") == (0, 1)
-    assert critical_found(["৩"], "3") == (0, 1)
-    assert critical_found(["500", "500"], "500 only once") == (1, 2)
+T = ["Dose 500 mg daily"]
+
+
+def one(read, want="500 mg", truth=T):
+    return critical_found([[0, want]], truth, read)
+
+
+def test_wrong_readings_are_never_right():
+    # Every one of these was scored right before the review.
+    for bad in ("Dose 5000 mg daily", "Dose 1,500 mg daily", "Dose 500O mg daily", "Dose l500 mg daily", "Dose 500 g daily",
+                "Dose -500 mg daily", "Dose 500 faa. daily", "Dose 50 mg daily", "Dose 1500 mg daily", ""):
+        assert one(bad) == (0, 1), bad
+    assert one("Take 1/2 tablets now", "1 tablets", ["Take 1 tablets now"]) == (0, 1)
+    assert one("S-Amlodipine tablets", "Amlodipine", ["Amlodipine tablets"]) == (0, 1)
+    assert one("দিনে 3 বার", "৩ বার", ["দিনে ৩ বার"]) == (0, 1)
+
+
+def test_right_readings_are_right():
+    for good in ("Dose 500 mg daily", "dose  500 MG daily", "Dose. 500 mg, daily"):
+        assert one(good) == (1, 1), good
+    assert one("No.500 here", "500", ["No.500 here"]) == (1, 1)
+
+
+def test_swapped_doses_and_one_bad_repeat_are_caught():
+    truth, want = ["Aspirin 500 mg", "Metformin 250 mg"], [[0, "500 mg"], [1, "250 mg"]]
+    assert critical_found(want, truth, "Aspirin 250 mg\nMetformin 500 mg") == (0, 2)
+    assert critical_found([[0, "500 mg"], [1, "500 mg"]], ["Tablets 500 mg", "Contains 500 mg"],
+                          "Tablets 500 mg\nContains 800 mg") == (1, 2)
 
 
 def test_every_critical_item_is_in_its_document():
     assert len({d["id"] for d in DOCS}) == len(DOCS)
     for d in DOCS:
-        ok, want = critical_found(d["critical"], "\n".join(d["lines"]))
+        ok, want = critical_found(d["critical"], d["lines"], "\n".join(d["lines"]))
         assert ok == want, d["id"]
 
 

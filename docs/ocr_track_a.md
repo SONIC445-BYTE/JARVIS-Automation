@@ -1,5 +1,7 @@
 # Reading printed documents: first Track A measurement
 
+> **Scores being redone.** The independent review found that the first scorer could count a wrong reading as right (a wrong unit, "500O", swapped doses). It is fixed; the names-and-numbers column below is from the OLD scorer and is too generous. The "1 litre" read as "7" finding stands.
+
 **Preliminary.** 14 invented documents (labels, inserts, blank forms, notices), no patient data, no handwriting. This does **not** satisfy the plan's 3.3 test, which needs 20 real clinical documents and stays blocked on consent. It is about documents only; reading the *screen* (3.2) needs its own test set.
 
 Run `51042991564`, `tools/ocr_eval/run.py`, engine: Tesseract (free, runs on an ordinary PC).

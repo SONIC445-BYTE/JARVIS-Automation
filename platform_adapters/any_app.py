@@ -238,3 +238,68 @@ def type_into(app: str, field: str, text: str, desktop=None) -> Outcome:
     if now is None:
         return Outcome(True, None, f"I typed into '{field}' in {app}, but couldn't read it back.", "no_readback")
     return Outcome(False, False, f"'{field}' in {app} doesn't show what you said.", "mismatch")
+
+
+_OPEN = re.compile(r"^(?:(?:please|can you|could you|jarvis)[\s,]+)*(?:open|launch|start|run)\s+(?:the\s+|up\s+)?(?P<app>.+?)"
+                   r"(?:\s+(?:app|application|program|please))*[\s.?!]*$", re.I)
+_NOT_AN_APP = re.compile(r"\b(uninstall|remove|setup|readme|help|website|documentation|manual)\b", re.I)
+
+
+def match_start_app(name: str, apps) -> tuple:
+    """(Start-menu entry, problem). The exact name, else the only entry that
+    holds every word said. Never a guess between two."""
+    want = clean(re.sub(r"^microsoft\s+", "", name, flags=re.I))
+    if not want:
+        return None, "Which app?"
+    usable = [a for a in apps if a.get("AppID") and not _NOT_AN_APP.search(a.get("Name", ""))]
+
+    def key(a):
+        return clean(re.sub(r"^microsoft\s+", "", a["Name"], flags=re.I))
+    exact = [a for a in usable if key(a) == want]
+    if exact:
+        return exact[0], ""
+    words = want.split()
+    part = [a for a in usable if all(w in re.findall(r"\w+", key(a)) for w in words)]
+    if len(part) == 1:
+        return part[0], ""
+    if part:
+        return None, f"{len(part)} apps match {name}: " + ", ".join(a["Name"] for a in part[:4]) + ". Say the full name."
+    return None, f"I can't find an app called {name} in the Start menu."
+
+
+def open_from_words(text: str, apps=None, desktop=None, launch=None, wait: float = 20.0) -> Optional[Outcome]:
+    """"open <any app>" for apps with no connector. None if the words are not
+    an open request. Only starts what the Start menu lists: never a path, a
+    command or a web address the user (or a page) dictated."""
+    m = _OPEN.match((text or "").strip())
+    if not m:
+        return None
+    from platform_adapters import start_apps
+    if apps is None:
+        apps = start_apps.list_start_apps()
+    if not apps:
+        return Outcome(False, False, "I can't read the Start menu on this PC.", "no_start_menu")
+    entry, problem = match_start_app(m.group("app"), apps)
+    if entry is None:
+        return Outcome(False, False, problem, "no_app")
+    if desktop is None:
+        from platform_adapters.verify import _uia_desktop
+        desktop = _uia_desktop()
+    titles = _open_titles(desktop) if desktop is not None else ()
+    try:
+        if launch is None:
+            import subprocess
+            subprocess.Popen(["explorer.exe", "shell:AppsFolder\\" + entry["AppID"]])
+        else:
+            launch(entry["AppID"])
+    except Exception as e:
+        return Outcome(False, False, f"I couldn't start {entry['Name']}.", f"launch_failed:{type(e).__name__.lower()}")
+    end = time.time() + wait
+    while desktop is not None:
+        new = [t for t in _open_titles(desktop) if t and t not in titles]
+        if new:
+            return Outcome(True, True, f"{entry['Name']} is open.", "opened")
+        if time.time() >= end:
+            break
+        time.sleep(0.5)
+    return Outcome(True, None, f"I started {entry['Name']}, but I didn't see a new window.", "no_new_window")

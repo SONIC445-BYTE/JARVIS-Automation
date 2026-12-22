@@ -71,7 +71,7 @@ def main() -> None:
             for version, image in (("clean", clean), ("simulated", photo)):
                 read = ENGINES[args.engine](image, doc["script"])
                 err, chars = char_errors("\n".join(doc["lines"]), read)
-                ok, want = critical_found(doc["critical"], read)
+                ok, want = critical_found(doc["critical"], doc["lines"], read)
                 rows.append({"id": doc["id"], "script": doc["script"], "version": version, "errors": err,
                              "chars": chars, "critical_ok": ok, "critical": want, "read": read})
     Path(args.out).write_text(json.dumps({"engine": args.engine, "rows": rows}, ensure_ascii=False, indent=1),
@@ -84,6 +84,8 @@ def main() -> None:
             ok, w = sum(x["critical_ok"] for x in r), sum(x["critical"] for x in r)
             print(f"RESULT {script:8} {version:9} docs={len(r)} char_error={100 * e / c:.1f}% "
                   f"drug_names_and_numbers={ok}/{w}")
+    for x in rows:
+        print(f"DOC {x['id']:16} {x['version']:9} char_error={100 * x['errors'] / x['chars']:.1f}% {x['critical_ok']}/{x['critical']}")
     for x in rows:
         if x["critical_ok"] < x["critical"]:
             print(f"MISSED {x['id']} {x['version']} {x['critical_ok']}/{x['critical']} read={' / '.join(x['read'].split(chr(10)))[:300]}")

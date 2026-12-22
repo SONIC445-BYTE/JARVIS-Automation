@@ -9,12 +9,12 @@ The list below is a **draft written by software builders, not by doctors or insu
 | 1 | Patient identity | Name and an ID number are recorded | ☐ | ☐ | ☐ | |
 | 2 | Admission date | A date is recorded | ☐ | ☐ | ☐ | |
 | 3 | Discharge date | A date is recorded, and it is not before admission | ☐ | ☐ | ☐ | |
-| 4 | Final diagnosis | A diagnosis is recorded for this stay, with an ICD-10 code | ☐ | ☐ | ☐ | |
-| 5 | Procedures | Procedures done in this stay are recorded | ☐ | ☐ | ☐ | |
-| 6 | Treating doctor | A doctor is named, with a registration number | ☐ | ☐ | ☐ | |
+| 4 | Final diagnosis | Any diagnosis is recorded for this stay, with an ICD-10 code (JARVIS can't tell if it is the *final* one) | ☐ | ☐ | ☐ | |
+| 5 | Procedures | Procedures are recorded for this stay. If none, JARVIS says "worth checking", not "missing" | ☐ | ☐ | ☐ | |
+| 6 | Treating doctor | A doctor is linked to the stay and has some ID number (not checked to be a registration number) | ☐ | ☐ | ☐ | |
 | 7 | Discharged to | Where the patient went: home, another hospital, etc. | ☐ | ☐ | ☐ | |
 | 8 | Condition at discharge | JARVIS cannot check this yet; it reminds the doctor | ☐ | ☐ | ☐ | |
-| 9 | Discharge medicines | Medicines prescribed in this stay are recorded | ☐ | ☐ | ☐ | |
+| 9 | Discharge medicines | Medicines are recorded for this stay. If none, JARVIS says "worth checking", not "missing" | ☐ | ☐ | ☐ | |
 | 10 | Follow-up advice | JARVIS cannot check this yet; it reminds the doctor | ☐ | ☐ | ☐ | |
 | 11 | Signature | JARVIS cannot check this yet; it reminds the doctor | ☐ | ☐ | ☐ | |
 

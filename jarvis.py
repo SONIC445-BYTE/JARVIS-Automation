@@ -1384,7 +1384,7 @@ class PersistentWakeService:
                 result = self._router.skills.run(text)
                 print(f"[Skill] {intent.extracted_entities.get('skill')}: ok={result.ok}")
                 response = result.spoken()
-                if result.confirm is not None:
+                if getattr(result, "confirm", None) is not None:
                     self._pending_skill = (intent.extracted_entities.get("skill", ""), text, result.confirm)
                 if not result.ok:
                     _ledger(boundary_ledger.FAILED, text, "skill", action=intent.extracted_entities.get("skill", ""),
@@ -1470,6 +1470,11 @@ class PersistentWakeService:
                     response = ("I can't do actions right now: the action engine didn't load. "
                                 "Nothing was done.")
                     _ledger(boundary_ledger.FAILED, text, "action", reason_code="action_engine_missing")
+
+            elif (intent.handler in ("action_no_adapter", "action_platform_unknown")
+                  and self._try_start_menu(text)):
+                # No connector, but the Start menu has it (opening may run alone).
+                response = self._start_menu_reply
 
             elif intent.handler == "action_no_adapter":
                 # Phase 2c gate: platform recognized, no real adapter --
@@ -1604,6 +1609,23 @@ class PersistentWakeService:
         # Return to sleep
         print(f"[Convo] Exiting after {turn_count} turns")
         self._return_to_sleep()
+
+    def _try_start_menu(self, text: str) -> bool:
+        """Open an app that has no connector. False: not an open request, or
+        no such app, so the caller gives its usual honest answer."""
+        from platform_adapters import any_app
+        out = any_app.open_from_words(text)
+        if out is None or out.code in ("no_app", "no_start_menu") and "apps match" not in out.text:
+            return False
+        from AgentCore.skills.base import audit_skill
+        warning = audit_skill("any_app", "open", "app:start_menu", "open an app from the Start menu", ok=out.ok,
+                              error="" if out.ok else out.code)
+        self._start_menu_reply = f"{out.text} ({warning})" if warning else out.text
+        if not out.ok:
+            _ledger(boundary_ledger.FAILED, text, "action", action="open_app", reason_code="start_menu:" + out.code)
+        elif out.verified is None:
+            _ledger(boundary_ledger.UNVERIFIED, text, "action", action="open_app", reason_code="start_menu:no_window")
+        return True
 
     def _question_pending(self) -> bool:
         """A yes/no question JARVIS asked and is waiting on (install it?,

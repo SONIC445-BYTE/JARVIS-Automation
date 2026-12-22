@@ -1,6 +1,6 @@
 # Which apps should JARVIS learn next? (Ayan picks)
 
-**Nothing on this list is built until Ayan ticks it** (Planner rows 9, 24, 32). JARVIS can already *open* any app in the Windows Start menu. This list is about going further: working *inside* an app.
+**Nothing on this list is built until Ayan ticks it** (Planner rows 9, 24, 32). **Ayan's answer, 22 Dec: all apps.** So instead of one connector at a time, the builder is making one that works in any app (`platform_adapters/any_app.py`): it opens anything in the Start menu and presses or fills what the app itself names. This list is now only the order for deeper, app-specific connectors.
 
 This is the builder's shortlist, not a survey of what hospitals use. Nobody has checked which software is on the PCs at JGMCH; that would be the best input.
 
@@ -8,7 +8,7 @@ This is the builder's shortlist, not a survey of what hospitals use. Nobody has 
 
 Browser, Notepad, Calculator, File Explorer, Google, YouTube, Amazon, Spotify, Twitter/X, WhatsApp (app and web), Telegram (app and web), Gmail.
 
-Checked on a recorded real Windows PC: Notepad typing, Calculator, Google search, and opening a YouTube video. The messaging, Gmail, Amazon, Spotify and Twitter connectors have **not** been proven live, because they need a signed-in account.
+Checked on a recorded real Windows PC: Notepad typing, Calculator, Google search, and opening a YouTube video. The messaging, Gmail, Spotify and Twitter connectors need a signed-in account and have **not** been proven live. Amazon, File Explorer and the general browser commands had not been tested live when this was written; see the live check.
 
 ## Candidates
 
