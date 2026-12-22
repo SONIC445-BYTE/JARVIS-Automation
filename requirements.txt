@@ -20,6 +20,10 @@ wmi
 comtypes
 pycaw
 beautifulsoup4
+# Used by the code engine and the fact lookups; were only installed indirectly
+# (by gradio_client and pywhatkit) until Phase 5b removed those.
+jinja2
+wikipedia
 vosk
 sounddevice
 pywinauto
