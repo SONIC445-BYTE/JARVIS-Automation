@@ -30,6 +30,32 @@ An item is only ✅ when confirmed from the **actual source of truth**, not from
 
 ## Closed items — with evidence
 
+### Medical words: measured, and a list that keeps itself current *(23 Dec 2026)*
+Ayan, 02:50: "make a way so that it has a local dictionary and it updates itself as and when something changes in the online directory."
+Branch `feat/medical-words` (includes `fix/notepad-and-reading-followups`; reviewer: PASS at `5fe18589`, not merged alone because of his point F1, fixed here).
+
+**What JARVIS hears today** (runs `51173213235`, `51178201658`; `tools/speech_eval`). 60 medicines, places and findings, each in one sentence, read by five Indian-English and two American computer voices, in silence.
+
+| Indian-English voices | Heard right |
+|---|---|
+| Present model (en-us-0.22) | 99 of 300 |
+| Indian-English model (en-in-0.5) | 114 of 300, and worse on ordinary commands (37 of 100 sentences misheard, against 23) |
+| Listening a second time, with only the word list to choose from (words on the first list: 250 tries) | **206 of 250**, against 84 of 250 for the same model listening once |
+
+- The model knows nearly all these words but prefers everyday phrases: "ceftriaxone" came out as "gifts of three excellent".
+- **The danger:** in the second listening, "ceftriaxone" came out as "cephalexin" with 0.99 confidence, and "nifedipine" as "nevirapine". Another medicine's name appeared about 25 times in 250. Confidence can't be used to decide.
+- In 12 of 100 ordinary sentences a medicine's name was "heard" that nobody said.
+- **So:** JARVIS will ask ("did you say ceftriaxone?"), offer the look-alikes, and never change a word by itself. The half of the words marked "test" is only for scoring, never for tuning.
+
+**The word list** (`AgentCore/vocabulary.py`, `tools/vocabulary/collect.py`): 2,687 medicines, 3,144 conditions, 308 places in West Bengal, plus a small hand-made list of tests, findings, schemes and places near Jhargram. Spellings only: no dose, no use.
+- Sources: RxNorm (US National Library of Medicine, no licence needed) and Wikidata (public domain). Indian brand names are NOT covered.
+- GitHub rebuilds it every Monday. If a source is broken or too much changes at once, the old list stays. This guard refused three of my own lists tonight.
+- JARVIS looks for a newer list once a week. It asks for two fixed files and sends nothing. A damaged list is never used; without internet it keeps what it has. Your own words go in `my_words.txt` and survive updates.
+- Known limits: the weekly run starts only once this is on `main`, and GitHub pauses it after 60 days without any commit.
+- **Not connected yet:** the second listening and the question are the next step.
+
+**Notepad:** F1 with Notepad closed, "type ..." waits for the text box. Live run `51174783590`: all five notes typed and read back on both machines, the first with Notepad closed. F2 JARVIS shows the Notepad it found and never starts a second one.
+
 ### Notepad and reading follow-ups *(23 Dec 2026)*
 **Merged:** `main` 9a85334b -> `19d30ac2` (`feat/bengali-reading`). Windows CI `51158707800` 1448/0. Reviewer: PASS at that exact SHA.
 Branch `fix/notepad-and-reading-followups`, code at `5beef3f9`, Windows CI `51160269813` 1453/0, **waiting for the reviewer**:

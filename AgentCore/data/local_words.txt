@@ -1,5 +1,12 @@
 # Words the online sources don't have, one per line. Spellings only.
 # Your own words go in  <your home folder>/.jarvis/words/my_words.txt  in the same way.
+[medicine]
+adrenaline
+noradrenaline
+lignocaine
+frusemide
+thiopentone
+pethidine
 [test]
 haemoglobin
 hematocrit

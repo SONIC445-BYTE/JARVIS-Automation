@@ -1,6 +1,6 @@
 # JARVIS Blueprint — Canonical Reference
 
-**Version:** 3.34 · **Date:** 2026-12-22
+**Version:** 3.35 · **Date:** 2026-12-22
 
 > ## ⚠ READ FIRST — custody and companion file
 >
@@ -12,6 +12,8 @@
 **Verified against:** commit `e63d86dc` on `phase-2-adapter-wiring` (JARVIS-Automation). Test baseline re-established at `e813ecb8` on `fix/phase-1-baseline` (v3.20).
 
 > **Open items noted 22 Dec (Planner rows 26–28):** (1) the Boundary Ledger will be the evidence for widening autonomy, so it should become tamper-evident (hash-chained like the audit trail) — not built; (2) the Ledger's hash key is per PC, so counts from several PCs can't be merged — fine for now; (3) the clinical-fact answer check must be measured on real output of the local model before any claim about it; (4) the FHIR harness has only been tested against OpenMRS demo data in a container — a harness test, not validation against a real hospital; findings on that data (no ICD-10 codes, no discharge disposition) describe the demo data, not hospitals; test against Bahmni's own distribution when possible; any real hospital connection stays BLOCKED pending Ayan, and everything it returns is clinical-class data (local only, never cloud); (5) messages read from WhatsApp/Telegram/Gmail are clinical-class by default (local only, never sent to a cloud model) and reading them always asks.
+
+> **What changed in v3.35.** **Hearing medical words.** A word list on the PC that refreshes itself weekly, and listening twice: once for the sentence, once for only the listed words. The second listening mistakes one medicine for another with full confidence, so it may only ASK, never replace.
 
 > **What changed in v3.34.** Text for an app goes to that app's own box, never to "whatever is in front" (Notepad first; the save-as name still uses keys). Bengali documents: Tesseract on a straightened page, numbers cross-checked by EasyOCR; ApsisNet ruled out by its non-commercial licence.
 
