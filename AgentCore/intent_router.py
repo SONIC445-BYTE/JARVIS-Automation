@@ -10,6 +10,13 @@ import re
 from typing import Dict, Optional, Tuple
 from dataclasses import dataclass
 from enum import Enum
+from types import SimpleNamespace
+
+
+_POLITE = r"(?:(?:please|can you|could you|would you|jarvis|hey|ok|okay|now)[\s,]+)*"
+_CLOSE_A_TAB = re.compile(_POLITE + r"(?:close|quit|exit|shut)\b.*\btabs?\b")
+_CLOSE_ONE_TAB = re.compile(_POLITE + r"close (?:(?:this|the|that|my|current|open|one|a)\s+)*(?:(?:google )?chrome\s+|browser\s+)?tab"
+                            r"(?:\s+(?:in|on|of)\s+(.+?))?(?:\s+please)?")
 
 
 class IntentType(Enum):
@@ -381,16 +388,21 @@ class IntentRouter:
             RoutedIntent with classification
         """
         text = text.strip()
-        tab = re.fullmatch(r"(?:please )?(?:(?:open|make) )?(?:a )?(new tab)|(?:please )?(close) (?:this |the |that )?tab",
-                           text.lower().rstrip(".!?"))
-        if tab:
-            text = "new tab in chrome" if tab.group(1) else "close tab in chrome"
-        other = re.fullmatch(r"(?:please )?close (?:this |the |that )?tab (?:in|on) (.+)", text.lower().rstrip(".!?"))
-        if other and not re.search(r"\b(chrome|browser)\b", other.group(1)):
-            # It used to close the whole app (review S4).
-            return RoutedIntent(intent_type=IntentType.ACTION, confidence=0.95, original_text=text,
-                                processed_text=text.lower(), handler="action_platform_unknown",
-                                extracted_entities={"attempted_target": f"a tab in {other.group(1)}"})
+        said = text.lower().rstrip(".!? ")
+        if re.fullmatch(r"(?:please )?(?:(?:open|make) )?(?:a )?new tab", said):
+            text = "new tab in chrome"
+        elif _CLOSE_A_TAB.match(said):
+            # "Close" with "tab" never closes an app. It used to close all of
+            # Notepad (review S4, N3), and "all tabs" is not one tab.
+            where = _CLOSE_ONE_TAB.fullmatch(said)
+            if where is None or (where.group(1) and not re.fullmatch(r"(?:google )?chrome|(?:the |my )?browser", where.group(1))):
+                return RoutedIntent(
+                    intent_type=IntentType.ACTION, confidence=0.95, original_text=text, processed_text=text.lower(),
+                    handler="action_no_adapter",
+                    extracted_entities={"gate_result": SimpleNamespace(
+                        message="I can close one tab at a time, and only in Chrome. I didn't close anything.",
+                        adapter_key="")})
+            text = "close tab in chrome"
         site = re.fullmatch(r"(?:please )?go to ((?:https?://)?[\w-]+(?:\.[\w-]+)+(?:/\S*)?)", text, re.I)
         if site:
             text = f"go to {site.group(1)} in chrome"

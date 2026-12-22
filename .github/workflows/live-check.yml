@@ -12,16 +12,18 @@ permissions: {contents: read}
 
 jobs:
   check:
-    runs-on: windows-latest
+    # windows-latest is Windows Server. windows-11-arm is Windows 11 itself
+    # (free for public repositories), whose Notepad and Calculator differ.
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     strategy:
       fail-fast: false
-      matrix: {part: [apps, commands]}
+      matrix: {part: [apps, commands], os: [windows-latest, windows-11-arm]}
     env: {PYTHONUTF8: "1"}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
-        with: {python-version: "3.12", cache: pip}
+        with: {python-version: "3.12", architecture: x64, cache: pip}
       - run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt -c constraints.txt

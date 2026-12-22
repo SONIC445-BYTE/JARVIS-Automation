@@ -10,8 +10,8 @@ from platform_adapters import any_app as ui
 
 
 class El:
-    def __init__(self, kind, name, on=None, value=None, password=False, handle=None):
-        self.element_info = SimpleNamespace(control_type=kind, name=name, handle=handle, process_id=0,
+    def __init__(self, kind, name, on=None, value=None, password=False, handle=None, cls=""):
+        self.element_info = SimpleNamespace(control_type=kind, name=name, handle=handle, process_id=0, class_name=cls,
                                             element=SimpleNamespace(CurrentIsPassword=password))
         self._n = name
         if on is not None:
@@ -495,4 +495,133 @@ def test_medical_words_are_not_taken_for_money(label):
 
 def test_close_tab_in_another_app_does_not_close_the_app():
     from AgentCore.intent_router import IntentRouter
-    assert IntentRouter().classify("close tab in notepad").handler == "action_platform_unknown"
+    r = IntentRouter()
+    for said in ("close tab in notepad", "close my tab in notepad", "close the notepad tab", "close all tabs in notepad",
+                 "close the current tab in notepad", "can you close the tab in notepad", "please close the notepad tabs",
+                 "quit the tab in notepad", "close all tabs", "close all chrome tabs", "close tab in edge"):
+        got = r.classify(said)
+        assert got.handler == "action_no_adapter", said
+        assert "didn't close anything" in got.extracted_entities["gate_result"].message
+
+
+@pytest.mark.parametrize("said", ["close tab", "close this tab", "please close the current tab", "close my tab.",
+                                  "can you close the tab in chrome", "close the chrome tab", "close tab in the browser"])
+def test_close_one_chrome_tab_still_works(said):
+    from AgentCore.intent_router import IntentRouter
+    with mock.patch("platform_adapters.availability.AvailabilityChecker.is_available", return_value=True):
+        got = IntentRouter().classify(said)
+    i = got.extracted_entities["resolved_intent"]
+    assert (i.adapter, i.action) == ("browser", "close_tab")
+
+
+def test_closing_an_app_is_not_mistaken_for_a_tab():
+    from AgentCore.intent_router import IntentRouter
+    with mock.patch("platform_adapters.availability.AvailabilityChecker.is_available", return_value=True):
+        i = IntentRouter().classify("close notepad").extracted_entities["resolved_intent"]
+    assert (i.adapter, i.action) == ("text_editor", "close_app")
+
+
+# ---- review of 81ada6c5 ----
+def _calculator(*extra):
+    return Win("Calculator", [El("Window", "Calculator", cls="Windows.UI.Core.CoreWindow"),
+                              El("Window", "", cls="ApplicationFrameTitleBarWindow"), El("Button", "Seven"), *extra])
+
+
+def test_an_ordinary_windows_11_app_window_is_not_a_dialog():
+    assert ui.dialog_open("Calculator", desk(_calculator())) is False
+    assert ui.dialog_open("Calculator", desk(_calculator(El("Window", "Calculator", cls="#32770")))) is True
+
+
+def test_windows_11_calculator_closes():
+    from platform_adapters.calculator_adapter import CalculatorAdapter
+    backend = mock.Mock()
+    a = CalculatorAdapter(logger=mock.Mock(), backend=backend)
+    with mock.patch("platform_adapters.verify._uia_desktop", return_value=desk(_calculator())), \
+            mock.patch("platform_adapters.verify.window_titles", side_effect=[["Calculator"], []]), \
+            mock.patch("sys.platform", "win32"), mock.patch("time.sleep"):
+        assert a.close_app() is True
+    backend.close_window.assert_called_once()
+    assert a.last_verified is True
+
+
+@pytest.mark.parametrize("label", ["Top-up", "Top up", "Top up 500", "Top up mobile", "Top up now", "Rs 500", "Rs. 500",
+                                   "INR 500", "500 INR", "Send Rs 500", "Bid", "Bid now", "Place a bid", "Place bid",
+                                   "Confirm bid", "Submit bid", "Increase bid", "Proceed to book", "Pay \u20b9500"])
+def test_money_buttons_are_for_the_person(label):
+    d = desk(Win("Shop", [El("Button", label)]))
+    assert ui.aim("shop", label, ui.PRESSABLE, d) == (None, ui._REFUSED)
+    assert ui.aim("shop", label.lower(), ui.PRESSABLE, d) == (None, ui._REFUSED)
+
+
+def test_a_failed_first_read_is_not_a_screen_that_changes_by_itself():
+    hit = []
+    w = Win("EMR", [El("Text", "Asha"), El("Button", "Delete", on=lambda: hit.append(1))])
+    t, _ = ui.aim("emr", "delete", ui.PRESSABLE, desk(w))
+    w.kids[0] = El("Text", "Ramesh")
+    real, reads = ui.snapshot, []
+
+    def flaky(win):
+        reads.append(1)
+        return () if len(reads) == 1 else real(win)
+    with mock.patch.object(ui, "snapshot", side_effect=flaky):
+        out = ui.press(t, desk(w), 0)
+    assert out.ok is False and out.code == "unreadable" and hit == []
+
+
+@pytest.mark.parametrize("front,want", [("whatsapp", False), ("", False)])
+def test_text_focus_must_be_in_the_right_program(front, want):
+    with mock.patch("platform_adapters.verify.front_process", return_value=front):
+        assert ui.typing_in_text("notepad") is want
+
+
+def test_a_window_that_cannot_be_checked_is_not_typed_into_or_closed():
+    from platform_adapters import text_editor_adapter as mod
+    t = _notepad(None)
+    t.open_app = lambda: True
+    with mock.patch.object(ui, "dialog_open", return_value=None), \
+            mock.patch.object(mod.sys, "platform", "win32"), mock.patch("time.sleep"), \
+            mock.patch.object(ui, "typing_in_text", return_value=True), \
+            mock.patch("platform_adapters.verify.wait_for_title", return_value="x"), \
+            mock.patch("platform_adapters.verify.document_text", return_value="text"):
+        assert t.close_app() is False and "can't see whether" in t.last_report
+        assert t.send_message("", "x") is False
+    t.backend.close_window.assert_not_called()
+    t.backend.type_text.assert_not_called()
+
+
+def _save(dialogs, in_text=(True, True), titles=(), name="report.txt"):
+    from platform_adapters import text_editor_adapter as mod
+    t = _notepad(None)
+    clock = iter(range(0, 1000))
+    seq = list(dialogs)
+    with mock.patch.object(ui, "dialog_open", side_effect=lambda *a: seq.pop(0) if len(seq) > 1 else seq[0]), \
+            mock.patch.object(ui, "typing_in_text", side_effect=list(in_text)), \
+            mock.patch.object(mod.sys, "platform", "win32"), mock.patch("time.sleep"), \
+            mock.patch("time.time", side_effect=lambda: next(clock)), \
+            mock.patch("platform_adapters.verify.window_titles", return_value=list(titles)):
+        return t, t.save_file(name)
+
+
+def test_save_as_types_the_name_only_into_the_save_box():
+    t, ok = _save([False, True, False], titles=["report.txt - Notepad"])
+    assert ok is True and t.last_verified is True
+    t.backend.type_text.assert_called_once_with("report.txt")
+
+
+def test_saving_a_note_that_has_a_file_never_types_the_name_into_the_note():
+    t, ok = _save([False])
+    t.backend.type_text.assert_not_called()
+    assert t.last_verified is None and "didn't use" in t.last_report
+
+
+@pytest.mark.parametrize("dialogs,in_text", [([True], (True, True)), ([None], (True, True)), ([False, True], (False,)),
+                                             ([False, True], (True, False))])
+def test_save_types_nothing_when_unsure(dialogs, in_text):
+    t, ok = _save(dialogs, in_text)
+    assert ok is False
+    t.backend.type_text.assert_not_called()
+
+
+def test_save_that_cannot_be_seen_is_not_called_saved():
+    t, ok = _save([False, True, True], titles=["Untitled - Notepad"])
+    assert ok is False and t.last_verified is False

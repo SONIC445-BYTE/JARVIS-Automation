@@ -43,11 +43,18 @@ TYPEABLE = ("Edit", "ComboBox", "Document")
 _WINDOW_BUTTONS = {"minimize", "maximize", "restore", "close", "system"}
 
 _HUMAN_ONLY = re.compile(
-    r"\b(pay|pays|paynow|payment|payments|paypal|buy|recharge|top up (?:now|wallet|balance|account)|place bid|book now|redeem|add to cart|proceed to (?:pay|buy|checkout)|"
+    r"\b(pay|pays|paynow|payment|payments|paypal|buy|recharge|book now|redeem|add to cart|proceed to (?:pay|buy|checkout|book)|"
     r"purchase|checkout|check out|order|subscribe|donate|withdraw|deposit|"
     r"transfer|send money|approve|authori[sz]e|card|cvv|cvc|upi|account number|"
     r"sign (?:in|on|up)|log (?:in|on)|login|logon|signin|signup|continue with|register|"
     r"captcha|robot|human|verify|verification|otp|one time|password|passcode|passkey|pin|security code|secret)\b", re.I)
+#: Words that are money in a shop and medicine in a hospital: INR (a clotting
+#: test), BID (twice a day), top up (fluids).
+_MONEY = re.compile(
+    r"[\u20b9$\u20ac\u00a3]|\b(?:rs|inr|rupees?)\W{0,2}\d|\d\s*(?:rs|inr|rupees?)\b|"
+    r"\b(?:place|confirm|submit|increase|raise|enter|make|review|my|your|new|max(?:imum)?) (?:an? |my |your |the )?bids?\b|"
+    r"\bbids? (?:now|again|higher|more|amount|\d)|\bbidding\b|"
+    r"\btop ups?\b(?! (?:the |iv |with )?(?:fluids?|feeds?|dose|saline|insulin|epidural|infusion|analgesia)\b)", re.I)
 _HUMAN_WINDOW = re.compile(r"\b(checkout|payment|pay|billing|sign in|log in|login|signin|password|verification|"
                            r"captcha|credential|user account control)\b", re.I)
 _REFUSED = "That one is for you to do: I don't pay, sign in, or enter passwords."
@@ -128,6 +135,18 @@ def _is_app(w, want: str) -> bool:
     return want in names or want == proc
 
 
+#: Parts of an ordinary Windows 10/11 app window (Calculator, Settings), not
+#: dialogs, though Windows calls them "Window" too (review B1).
+_FRAME_PARTS = {"Windows.UI.Core.CoreWindow", "ApplicationFrameTitleBarWindow", "ApplicationFrameInputSinkWindow"}
+
+
+def _class(el) -> str:
+    try:
+        return el.element_info.class_name or ""
+    except Exception:
+        return ""
+
+
 def dialog_open(app: str, desktop=None) -> Optional[bool]:
     """Does ANY window of the app have a dialog up (save prompt, Save As...),
     whatever its buttons say or in what language? None: can't tell."""
@@ -138,15 +157,20 @@ def dialog_open(app: str, desktop=None) -> Optional[bool]:
         mine = [w for w in desktop.windows() if _is_app(w, clean(app))]
         for w in mine:
             for e in w.descendants():
-                if _type(e) == "Window" or (_type(e) == "Button" and clean(_name(e)) in ("don't save", "dont save")):
+                if (_type(e) == "Window" and _class(e) not in _FRAME_PARTS) or (_type(e) == "Button" and clean(_name(e)) in ("don't save", "dont save")):
                     return True
         return False
     except Exception:
         return None
 
 
-def typing_in_text() -> bool:
-    """Is the keyboard in a text area right now? False if Windows won't say."""
+def typing_in_text(program: str) -> bool:
+    """Is the keyboard in a text area of THIS program right now? False if
+    Windows won't say. Without the program, a click into a WhatsApp chat at the
+    wrong moment got the note, and Enter (review N1)."""
+    from platform_adapters import verify
+    if verify.front_process() != program:
+        return False
     try:
         from pywinauto.uia_defines import IUIA
         return IUIA().iuia.GetFocusedElement().CurrentControlType in (50004, 50030)  # Edit, Document
@@ -203,10 +227,15 @@ def list_names(window, limit: int = 12) -> List[str]:
     return out
 
 
+def _for_a_person(label: str) -> bool:
+    label = _plain(label)
+    return bool(_HUMAN_ONLY.search(label) or _MONEY.search(label))
+
+
 def find_control(window, name: str, types):
     """(control, problem). Exact match only."""
     want = clean(name)
-    if _HUMAN_ONLY.search(_plain(name)) or want == "top up" or re.search("[\u20b9$\u20ac\u00a3]", name) or _HUMAN_WINDOW.search(_plain(_name(window))):
+    if _for_a_person(name) or _HUMAN_WINDOW.search(_plain(_name(window))):
         return None, _REFUSED
     boxes = controls(window, ("Edit",))
     if any(_is_password(e) and _visible(e) for e in boxes if types is not TYPEABLE or clean(_name(e)) == want):
@@ -216,9 +245,14 @@ def find_control(window, name: str, types):
         return None, f"I can't find '{name}' there."
     if len(hits) > 1:
         return None, f"There are {len(hits)} called '{name}', so I can't tell which one."
+    # What the button really says, not only how it was spoken: "Bid" is an
+    # auction, "BID" is twice a day.
+    if _for_a_person(_name(hits[0])) or _plain(_name(hits[0])) == "Bid":
+        return None, _REFUSED
     return hits[0], ""
 
 
+_UNREADABLE = "I couldn't read the {} window just now, so I didn't do it. Ask me again."
 _CHANGED = "The {} window changed since I asked, so I didn't do it. Ask me again."
 
 
@@ -314,7 +348,9 @@ def press(target: Target, desktop=None, wait: float = 4.0) -> Outcome:
     time.sleep(1.2 if wait else 0)
     before, handles = snapshot(window), _handles(desktop)
     restless = first != before  # a clock, a graph: a later change proves nothing
-    if not before or not target.seen or (not restless and before != target.seen):
+    if not first or not before or not target.seen:
+        return Outcome(False, False, _UNREADABLE.format(app), "unreadable")
+    if not restless and before != target.seen:
         # Same title, other content: maybe another patient's record (review S1).
         # A restless screen can't be compared; see the limits above.
         return Outcome(False, False, _CHANGED.format(app), "target_changed")
@@ -359,7 +395,10 @@ def type_into(target: Target, text: str, desktop=None) -> Outcome:
     if problem:
         return Outcome(False, False, problem, "target_changed")
     app, field, el = target.app, target.name, target.control
-    if not target.seen or snapshot(target.window) != target.seen:
+    now = snapshot(target.window)
+    if not target.seen or not now:
+        return Outcome(False, False, _UNREADABLE.format(app), "unreadable")
+    if now != target.seen:
         return Outcome(False, False, _CHANGED.format(app), "target_changed")
     old = _value(el)
     if old is None:

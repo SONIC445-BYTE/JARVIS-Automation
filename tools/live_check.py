@@ -39,19 +39,20 @@ APPS = [
 ]
 
 COMMANDS = [
-    "open notepad", "type hello from jarvis in notepad", "close notepad",
+    "open notepad", "type hello from jarvis in notepad", "save notepad to jarvislive.txt", "close notepad",
     "open calculator", "calculate twelve times eight", "close calculator",
     "open file explorer", "close file explorer",
     "open chrome", "go to example.com", "open new tab", "close tab",
     "search google for jhargram", "open youtube", "play lofi music on youtube",
     "open amazon", "search amazon for stethoscope", "open spotify", "play lofi on spotify",
-    "open twitter", "open gmail", "read my unread gmail", "open whatsapp", "open telegram",
+    "open twitter", "post a tweet saying test from jarvis", "open gmail", "read my unread gmail",
+    "send message to nobody@example.com on gmail saying test", "open whatsapp", "open telegram",
     "open whatsapp web", "open telegram web",
     "what's the weather in kolkata", "remind me to check the drip in 10 minutes", "what are my reminders",
     "cancel my reminders", "set volume to forty", "mute", "unmute", "set brightness to fifty",
     "check the microphone", "check the speaker", "describe what you see", "generate an image of a lamp",
     "open paint", "open task manager", "open powershell", "open settings", "open microsoft word",
-    "open notepad", "type shopping list in notepad", "SECOND NOTEPAD", "type third note in notepad", "close notepad",
+    "open notepad", "type shopping list in notepad", "close all tabs in notepad", "SECOND NOTEPAD", "type third note in notepad", "close notepad",
     "check the discharge summary for asha synthetic", "what can i press in notepad",
 ]
 
@@ -91,6 +92,14 @@ def one_app(n):
             row("app", name, "NO WINDOW", problem)
             continue
         time.sleep(3)
+        # How this app's window is built: nothing is open yet, so a "True" here
+        # means the dialog check would wrongly refuse to close or type.
+        try:
+            inner = sorted({ui._class(e) or "(no class)" for e in window.descendants() if ui._type(e) == "Window"})
+        except Exception as e:
+            inner = [type(e).__name__]
+        dialog = ui.dialog_open(name)
+        row("shape", name, "OK" if dialog is False else "LOOK", f"question open: {dialog}; inner windows: {inner}")
         names = ui.list_names(window, limit=200)
         # The real voice path: the sentence, JARVIS's question, then the yes.
         from AgentCore.skills import build_default_registry
@@ -132,7 +141,8 @@ def commands():
                 r = odav.execute(text)
                 detail = r.message
                 unsure = re.search(r"couldn't (check|confirm|see|read)|can't (hear|tell)|not in front", detail, re.I)
-                status = "FAILED" if not r.success else "UNVERIFIED" if unsure else "VERIFIED"
+                drafted = re.search(r"\bnot (sent|published)\b", detail)
+                status = "FAILED" if not r.success else "PREPARED, NOT SENT" if drafted else "UNVERIFIED" if unsure else "VERIFIED"
             else:
                 gate = intent.extracted_entities.get("gate_result")
                 out = ui.open_from_words(text) if intent.handler in ("action_no_adapter", "action_platform_unknown") else None

@@ -105,7 +105,7 @@ class TextEditorAdapter(AdapterBase):
     @staticmethod
     def _in_text() -> bool:
         from platform_adapters import any_app
-        return any_app.typing_in_text()
+        return any_app.typing_in_text("notepad")
 
     def read_unread(self, limit: int = 10) -> List[Dict[str, Any]]:
         self.log_action("read_unread", {"limit": limit, "dry_run": self.dry_run})
@@ -135,11 +135,40 @@ class TextEditorAdapter(AdapterBase):
             return False
         if self.dry_run:
             return True
+        if not sys.platform.startswith("win"):
+            return self.outcome("I can only save Notepad files on Windows.", False)
+        # Review N5: this pressed Ctrl+S in whatever was in front, then typed
+        # the file name and Enter. For a note that already had a file there is
+        # no Save As box, so the name went into the note itself.
+        from . import any_app, verify
+        if not filename.isascii():
+            return self.outcome("I can't type that file name yet, so I didn't save anything.", False)
+        if not self.backend.activate_window(self.WINDOW_TITLE) or self.asking_to_save("Notepad") or not self._in_text():
+            return self.outcome("I couldn't get to Notepad's text, or it has a question open, so I didn't save "
+                                "anything.", False)
         self.backend.hotkey("ctrl", "s")
-        time.sleep(0.4)  # Save As dialog (if this is a new/unsaved file)
+        end = time.time() + 4
+        while any_app.dialog_open("Notepad") is not True:
+            if time.time() >= end:
+                return self.outcome(f"I pressed save. Notepad didn't ask for a name, so this note may already have "
+                                    f"one. I didn't use '{filename}'.", None)
+            time.sleep(0.3)
+        time.sleep(0.3)
+        if not self._in_text():
+            return self.outcome("Notepad is asking for a name, but I can't see its name box. Please type it "
+                                "yourself.", False)
         self.backend.type_text(filename)
         self.backend.press("enter")
-        return True
+        stem = filename.rsplit(".", 1)[0].lower()
+        end = time.time() + 5
+        while time.time() < end:
+            titles = verify.window_titles() or []
+            if any_app.dialog_open("Notepad") is False and any(
+                    t.lower().startswith(stem) and t.endswith("- Notepad") for t in titles):
+                return self.outcome(f"Saved as {filename}.", True)
+            time.sleep(0.3)
+        return self.outcome(f"I typed the name {filename}, but I can't see that it was saved. Notepad may be asking "
+                            "something, like replacing a file.", False)
 
 
 def os_is_mac() -> bool:

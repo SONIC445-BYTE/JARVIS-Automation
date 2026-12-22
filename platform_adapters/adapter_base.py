@@ -1,3 +1,4 @@
+import sys
 import time
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
@@ -258,7 +259,10 @@ class AdapterBase(ABC):
                 return None
             docs = [t for t in titles if t.endswith(f"- {self.WINDOW_TITLE}")]
             return docs or [t for t in titles if t == self.WINDOW_TITLE]
-        if self.asking_to_save(name):
+        state = self.dialog_state(name)
+        if state is None and sys.platform.startswith("win"):
+            return self.outcome(f"I can't see whether {name} is asking something, so I left it open.", False)
+        if state:
             return self.outcome(f"{name} has a question open, maybe about saving. Please answer it, "
                                 "then ask me again.", False)
         before = open_now()
@@ -269,16 +273,25 @@ class AdapterBase(ABC):
         end = _t.time() + wait
         while True:
             now = open_now()
-            if now is not None and len(now) < len(before) and not self.asking_to_save(name):
-                return self.outcome(f"{name} is closed.", True)
+            if now is not None and len(now) < len(before):
+                state = self.dialog_state(name)
+                if state is False or (state is None and not sys.platform.startswith("win")):
+                    return self.outcome(f"{name} is closed.", True)
             if _t.time() >= end:
                 return self.outcome(f"{name} is still open. It may be asking whether to save.", False)
             _t.sleep(0.3)
 
-    def asking_to_save(self, name: str) -> bool:
-        """Any dialog up in any window of the app (review F1)."""
+    @staticmethod
+    def dialog_state(name: str) -> Optional[bool]:
+        """Any dialog up in any window of the app (review F1). None: can't tell."""
         from platform_adapters import any_app
-        return any_app.dialog_open(name) is True
+        return any_app.dialog_open(name)
+
+    def asking_to_save(self, name: str) -> bool:
+        """On Windows "can't tell" counts as yes: keys would answer the
+        question (review N4)."""
+        state = self.dialog_state(name)
+        return state is True or (state is None and sys.platform.startswith("win"))
 
     @abstractmethod
     def send_message(self, target: str, message: str) -> bool:
