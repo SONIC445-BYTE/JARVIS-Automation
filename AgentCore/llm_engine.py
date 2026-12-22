@@ -84,8 +84,8 @@ class LLMEngine:
         way.
         """
         try:
-            import requests
-            requests.post(
+            from AgentCore.local_http import local_post as _local_post
+            _local_post(
                 "http://localhost:11434/api/generate",
                 json={"model": self.model, "prompt": "", "keep_alive": "10m"},
                 timeout=30,
@@ -172,8 +172,8 @@ class LLMEngine:
             # curl being on PATH, for no benefit over the requests
             # library already used by generate_stream()/chat_stream()
             # in this same file.
-            import requests
-            resp = requests.post(
+            from AgentCore.local_http import local_post as _local_post
+            resp = _local_post(
                 "http://localhost:11434/api/generate",
                 json=request,
                 timeout=60,
@@ -209,7 +209,7 @@ class LLMEngine:
         max_tokens = min(max_tokens or self.MAX_TOKENS, self.MAX_TOKENS)
         
         try:
-            import requests
+            from AgentCore.local_http import local_post as _local_post
             
             request = {
                 "model": self.model,
@@ -224,7 +224,7 @@ class LLMEngine:
             if system:
                 request["system"] = system
             
-            response = requests.post(
+            response = _local_post(
                 "http://localhost:11434/api/generate",
                 json=request,
                 stream=True,
@@ -265,7 +265,7 @@ class LLMEngine:
         max_tokens = min(max_tokens or self.MAX_TOKENS, self.MAX_TOKENS)
 
         try:
-            import requests
+            from AgentCore.local_http import local_post as _local_post
 
             payload_messages = messages
             if system:
@@ -281,7 +281,7 @@ class LLMEngine:
                 }
             }
 
-            response = requests.post(
+            response = _local_post(
                 "http://localhost:11434/api/chat",
                 json=request,
                 stream=True,
@@ -361,8 +361,8 @@ class LLMEngine:
             if system:
                 request["messages"] = [{"role": "system", "content": system}] + messages
             
-            import requests
-            resp = requests.post(
+            from AgentCore.local_http import local_post as _local_post
+            resp = _local_post(
                 "http://localhost:11434/api/chat",
                 json=request,
                 timeout=60,

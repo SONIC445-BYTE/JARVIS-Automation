@@ -270,7 +270,9 @@ class ReminderScheduler:
         self._clock = clock
         self._can_speak = can_speak
         self._notify = notify_fn
-        self._waiting: List[Dict] = []   # due, toast shown, voice not yet given
+        # Due, toast shown, voice not yet given. In memory only: if JARVIS
+        # exits first, the voice is lost (the toast was shown) -- review C2.
+        self._waiting: List[Dict] = []
         self._stop = threading.Event()
         self._thread: Optional[threading.Thread] = None
 
@@ -286,18 +288,20 @@ class ReminderScheduler:
         """Returns the items announced by voice in this tick."""
         now = self._clock()
         for item in self._store.take_due(now):
-            item["_msg"] = self._message(item, now)
             if self._notify:
                 try:
-                    self._notify(item["_msg"])
+                    self._notify(self._message(item, now))
                 except Exception as e:
                     print(f"[Reminders] notification failed: {e}")
             self._waiting.append(item)
-        if not self._waiting or not self._can_speak():
-            return []
-        spoken, self._waiting = self._waiting, []
-        for item in spoken:
-            self._speak(item["_msg"])
+        spoken = []
+        # Review C1: check before EACH item (the user may say "Jarvis"
+        # mid-batch) and word it at speaking time, so one held back by a
+        # long conversation is announced as missed, not as just now.
+        while self._waiting and self._can_speak():
+            item = self._waiting.pop(0)
+            self._speak(self._message(item, self._clock()))
+            spoken.append(item)
         return spoken
 
     def _run(self):

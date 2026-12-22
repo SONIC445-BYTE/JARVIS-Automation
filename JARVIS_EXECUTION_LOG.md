@@ -30,6 +30,14 @@ An item is only ✅ when confirmed from the **actual source of truth**, not from
 
 ## Closed items — with evidence
 
+### Phase 5a re-review — PASS WITH NOTES; P1 and C1 fixed *(v3.24)*
+Re-review of `b0a912ed` (CI `50962864855`, 816/0/3): F1–F8 and L2 confirmed closed; the reviewer's 300-reminder race now keeps 300/300 in 5 of 5 runs; 22 reminder phrasings and the time edge cases behave; no router or connector regression (same 61 environment failures on Linux before and after).
+- **P1 (Medium), fixed:** `requests` sends even `http://localhost` through an `HTTP_PROXY` set in the environment unless `NO_PROXY` lists localhost, so a camera photo (and every LLM prompt, i.e. dictation) could reach a hospital proxy server. New `AgentCore/local_http.py` (`local_post`/`local_get`, explicit `None` proxies); all 5 Ollama calls in `llm_engine.py` and both in `skills/vision.py` use it. Test runs a real local server with a dead proxy in `HTTP_PROXY`.
+- **C1 (Low), fixed:** reminder voice is checked against `can_speak` before each item and worded when spoken, so one held back by a long conversation says "Missed reminder from …".
+- **C2 (Low), open:** voice still waiting when JARVIS exits is lost (the toast was shown).
+- **C3 (Low), open by design:** the store lock is per process; two JARVIS processes on one store file are not protected. One user, one process today.
+- **S1 (Low), open:** a time in the middle of the text isn't checked ("2 tablets at 8 pm and 1 at 10 pm" is set for 10 PM; the readback shows it); "remind me about rounds" reads back as "remind you to rounds"; "in half an hour" and a trailing ", okay" make JARVIS ask again; "set alarm 7:30 pm" (no at/for) asks.
+
 ### Phase 5a review — FAIL, then fixed *(v3.24)*
 Independent review of `b3d68cfe` (CI run `50615630024`, 794/0/3, reproduced). Verdict FAIL on three findings; all fixed, plus the recommended ones:
 - **F1 (High), fixed:** the router's skills and the scheduler each built a `ReminderStore` on the same file with separate locks and the same `.tmp` name; the reviewer reproduced up to 99 of 300 reminders lost. Now one lock per file shared by every store, a unique temp file per write, and an unreadable file is renamed aside (`reminders.corrupt-<time>.json`) instead of being overwritten by the next add. Two-thread test: 200 of 200 kept.

@@ -54,8 +54,8 @@ class LocalVision:
     def pick_model(self) -> Optional[str]:
         if not is_loopback(self.ollama):
             raise PermissionError(f"JARVIS_OLLAMA_URL points off this PC ({self.ollama}); camera photos stay local")
-        import requests
-        tags = requests.get(f"{self.ollama}/api/tags", timeout=3).json().get("models", [])
+        from AgentCore.local_http import local_get
+        tags = local_get(f"{self.ollama}/api/tags", timeout=3).json().get("models", [])
         forced = os.environ.get("JARVIS_VISION_MODEL")
         names = [t.get("name", "") for t in tags]
         if forced:
@@ -80,9 +80,9 @@ class LocalVision:
     def describe(self, model: str, image_path: Path, question: str) -> str:
         if not is_loopback(self.ollama):
             raise PermissionError("refusing to send a camera photo off this PC")
-        import requests
         img = base64.b64encode(image_path.read_bytes()).decode("ascii")
-        r = requests.post(f"{self.ollama}/api/generate", timeout=120, json={
+        from AgentCore.local_http import local_post
+        r = local_post(f"{self.ollama}/api/generate", timeout=120, json={
             "model": model, "prompt": question, "images": [img], "stream": False,
             "options": {"temperature": 0.2}})
         r.raise_for_status()

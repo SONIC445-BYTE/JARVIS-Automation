@@ -371,3 +371,50 @@ def test_not_image_generation(router, said):   # F8
 ])
 def test_old_phrases_still_work(router, said, skill):   # F7
     assert router.classify(said).extracted_entities.get("skill") == skill
+
+
+def test_late_voice_is_worded_at_speaking_time_and_checked_per_item(tmp_path):   # review C1
+    store = ReminderStore(tmp_path / "r.json")
+    store.add("reminder", datetime(2026, 12, 20, 18, 0), "turn patient")
+    store.add("reminder", datetime(2026, 12, 20, 18, 0), "check sugar")
+    now = [datetime(2026, 12, 20, 18, 0)]
+    gate = iter([False, True, False])
+    said = []
+    s = ReminderScheduler(said.append, store, clock=lambda: now[0], can_speak=lambda: next(gate, False))
+    assert s.tick() == []                      # in a conversation: held
+    now[0] = datetime(2026, 12, 20, 18, 20)
+    assert len(s.tick()) == 1                  # one spoken, then the user woke JARVIS
+    assert said == ["Missed reminder from 6:00 PM today: turn patient."]
+
+
+def test_local_ollama_calls_ignore_environment_proxy(monkeypatch):   # review P1
+    import http.server
+    import threading
+    from AgentCore.local_http import local_get, local_post
+
+    class H(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            self.send_response(200); self.end_headers(); self.wfile.write(b'{"ok": true}')
+        do_POST = do_GET
+
+        def log_message(self, *a):
+            pass
+
+    srv = http.server.HTTPServer(("127.0.0.1", 0), H)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        # A proxy that would swallow the request if it were used.
+        monkeypatch.setenv("HTTP_PROXY", "http://127.0.0.1:9")
+        monkeypatch.setenv("http_proxy", "http://127.0.0.1:9")
+        monkeypatch.delenv("NO_PROXY", raising=False)
+        monkeypatch.delenv("no_proxy", raising=False)
+        url = f"http://127.0.0.1:{srv.server_port}/api/tags"
+        assert local_get(url, timeout=5).json() == {"ok": True}
+        assert local_post(url, json={}, timeout=5).json() == {"ok": True}
+    finally:
+        srv.shutdown()
+
+
+def test_llm_engine_uses_proxy_free_helper():   # review P1
+    src = Path(__file__).resolve().parents[1].joinpath("AgentCore", "llm_engine.py").read_text(encoding="utf-8")
+    assert "requests.post(" not in src and src.count("_local_post(") >= 5
