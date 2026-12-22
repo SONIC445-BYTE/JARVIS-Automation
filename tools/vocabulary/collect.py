@@ -15,6 +15,7 @@ Sources
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import re
 import sys
@@ -30,7 +31,7 @@ WIKIDATA = "https://query.wikidata.org/sparql"
 #: Wikidata stops any question that takes over a minute.
 ITEMS = {
     "medicines": ["SELECT DISTINCT ?item WHERE { ?item wdt:P267 ?atc }"],
-    "conditions": ["SELECT DISTINCT ?item WHERE { ?item wdt:P494 ?icd ; wikibase:sitelinks ?n . FILTER(?n >= 8) }"],
+    "conditions": ["SELECT DISTINCT ?item WHERE { ?item wdt:P494|wdt:P4229|wdt:P7807 ?icd ; wikibase:sitelinks ?n . FILTER(?n >= 8) }"],
     # one to three steps below West Bengal
     "places": [f"SELECT DISTINCT ?item WHERE {{ ?item wdt:P131{step} wd:Q1356 ; wikibase:sitelinks ?n . FILTER(?n >= 3) }}"
                for step in ("", "/wdt:P131", "/wdt:P131/wdt:P131")],
@@ -157,9 +158,13 @@ def main() -> None:
     old, new = ({(w["kind"], w["word"]) for w in x} for x in (before, words))
     print(f"CHANGED {len(new - old)} new, {len(old - new)} gone; e.g. new: {', '.join(w for _, w in sorted(new - old)[:15])}")
     if words != before:
-        Path(args.out).write_text(json.dumps({"made": time.strftime("%Y-%m-%d", time.gmtime()), "sources": [
+        text = (json.dumps({"made": time.strftime("%Y-%m-%d", time.gmtime()), "sources": [
             "RxNorm, courtesy of the U.S. National Library of Medicine, which is not responsible for this product and does not endorse it",
-            "Wikidata, CC0"], "words": words}, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
+            "Wikidata, CC0"], "words": words}, ensure_ascii=False, indent=0) + "\n").encode()
+        out = Path(args.out)
+        out.write_bytes(text)
+        out.with_name("latest.json").write_text(json.dumps({"made": json.loads(text)["made"], "file": out.name, "bytes": len(text),
+                                                            "sha256": hashlib.sha256(text).hexdigest()}) + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":

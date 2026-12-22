@@ -1,13 +1,17 @@
 name: vocabulary
 
-# Rebuilds the word list from its public sources. For now it only shows the result.
+# Once a week: rebuild the list of medicine and place names from its public
+# sources. If it changed and passes the checks in collect.py, the new list goes
+# to the branch "vocabulary", which JARVIS reads. Code never comes from there.
 
 on:
+  schedule: [{cron: "23 2 * * 1"}]
   workflow_dispatch:
   push:
     paths: ["tools/vocabulary/**", ".github/workflows/vocabulary.yml"]
 
-permissions: {contents: read}
+permissions: {contents: write}
+concurrency: {group: vocabulary}
 
 jobs:
   collect:
@@ -17,5 +21,19 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
-      - run: python tools/vocabulary/collect.py --out medical_words.json
-      - run: ls -l medical_words.json
+      - name: Last list
+        run: |
+          if git fetch -q --depth 1 origin vocabulary; then
+            git worktree add -q -B vocabulary out origin/vocabulary
+          else
+            git worktree add -q --orphan -b vocabulary out
+          fi
+      - name: Collect and check
+        run: python tools/vocabulary/collect.py --previous out/medical_words.json --out out/medical_words.json
+      - name: Put the new list where JARVIS looks
+        run: |
+          cd out
+          git add -A
+          git diff --cached --quiet && { echo "No change."; exit 0; }
+          git -c user.name="vocabulary bot" -c user.email="noreply@github.com" commit -qm "Word list $(date -u +%F)"
+          git push -q origin HEAD:vocabulary
