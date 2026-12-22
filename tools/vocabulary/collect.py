@@ -10,7 +10,7 @@ Sources
   RxNorm (US National Library of Medicine, prescribable set): ingredient names.
   Wikidata (CC0): international and Indian names, Hindi and Bengali spellings,
   conditions, places in West Bengal. Anyone can edit Wikidata, so a medicine from
-  there must carry both a WHO name and an ATC code, or also be in RxNorm.
+  there needs an ATC code and one more sign: RxNorm, a WHO name, or many languages.
 """
 from __future__ import annotations
 
@@ -32,22 +32,25 @@ WIKIDATA = "https://query.wikidata.org/sparql"
 ITEMS = {
     "medicines": ["SELECT DISTINCT ?item WHERE { ?item wdt:P267 ?atc }"],
     "conditions": ["SELECT DISTINCT ?item WHERE { ?item wdt:P494|wdt:P4229 ?icd ; wikibase:sitelinks ?n . FILTER(?n >= 8) }"],
-    # one to three steps below West Bengal
+    # one to four steps below West Bengal (division, district, subdivision, town)
     "places": [f"SELECT DISTINCT ?item WHERE {{ ?item wdt:P131{step} wd:Q1356 ; wikibase:sitelinks ?n . FILTER(?n >= 3) }}"
-               for step in ("", "/wdt:P131", "/wdt:P131/wdt:P131")],
+               for step in ("", "/wdt:P131", "/wdt:P131/wdt:P131", "/wdt:P131/wdt:P131/wdt:P131")],
 }
 WHO_NAMES = """SELECT DISTINCT ?item ?inn WHERE { ?item wdt:P2275 ?inn . FILTER(LANG(?inn) = "en") }"""
 NAMES = """SELECT ?item ?name ?known (LANG(?name) AS ?lang) WHERE { VALUES ?item { %s } ?item rdfs:label ?name ; wikibase:sitelinks ?known .
   FILTER(LANG(?name) IN ("en", "hi", "bn")) }"""
 KINDS = """SELECT DISTINCT ?item ?what WHERE { VALUES ?item { %s } ?item wdt:P31/rdfs:label ?what . FILTER(LANG(?what) = "en") }"""
+#: Gliclazide isn't sold in America and Wikidata lacks its WHO name. An ATC code
+#: and pages in this many languages also count: that many people would see a prank.
+WELL_KNOWN = 10
 A_PLACE = re.compile(r"district|subdivision|community development block|\bcity|town|municipality|village|settlement|metropolis|megacity", re.I)
 
 #: One word or a short name in plain letters. Nothing else gets in.
 PLAIN = re.compile(r"[A-Za-z][A-Za-z'\-]{2,29}(?: [A-Za-z][A-Za-z'\-]{1,29}){0,2}")
 OWN_SCRIPT = {"hi": re.compile(r"[\u0900-\u097f\u200c\u200d .\-]{2,60}"), "bn": re.compile(r"[\u0980-\u09ff\u0964\u200c\u200d .\-]{2,60}")}
 #: If one of these is missing, a source broke. Better last week's list than this one.
-MUST_HAVE = {"medicine": ["paracetamol", "acetaminophen", "ceftriaxone", "metformin", "salbutamol", "furosemide", "amoxicillin"],
-             "condition": ["pneumonia", "tuberculosis", "malaria"], "place": ["jhargram", "bankura", "kharagpur"]}
+MUST_HAVE = {"medicine": ["paracetamol", "acetaminophen", "ceftriaxone", "metformin", "salbutamol", "furosemide", "amoxicillin", "gliclazide"],
+             "condition": ["pneumonia", "tuberculosis", "malaria"], "place": ["jhargram", "bankura", "kharagpur", "asansol"]}
 
 
 def get(url: str, form: dict | None = None, tries: int = 4) -> dict:
@@ -111,7 +114,7 @@ def build(rxnorm: list[str], medicines: list[dict], who_names: dict[str, str], c
     for r in medicines:
         who = who_names.get(r["item"], "")
         for name in {r["en"], who}:
-            if clean(name).lower() in official or who:
+            if clean(name).lower() in official or who or int(r["known"]) >= WELL_KNOWN:
                 add("medicine", name, r)
     for name in official:
         if " " not in name:  # "grass pollen extract" is not something a doctor dictates

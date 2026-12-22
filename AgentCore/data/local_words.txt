@@ -1,0 +1,52 @@
+# Words the online sources don't have, one per line. Spellings only.
+# Your own words go in  <your home folder>/.jarvis/words/my_words.txt  in the same way.
+[test]
+haemoglobin
+hematocrit
+platelet count
+bilirubin
+albumin
+creatinine
+urea
+electrolytes
+serum sodium
+serum potassium
+HbA1c
+random blood sugar
+fasting blood sugar
+prothrombin time
+troponin
+amylase
+lipase
+ferritin
+procalcitonin
+echocardiography
+ultrasonography
+electrocardiogram
+[finding]
+hepatomegaly
+splenomegaly
+hepatosplenomegaly
+pallor
+icterus
+cyanosis
+clubbing
+lymphadenopathy
+crepitation
+rhonchi
+[place]
+Medinipur
+Belpahari
+Jhilimili
+Lalgarh
+Gopiballavpur
+Nayagram
+Sankrail
+Jamboni
+Binpur
+Silda
+[scheme]
+Swasthya Sathi
+Ayushman Bharat
+Jan Aushadhi
+Lakshmir Bhandar
