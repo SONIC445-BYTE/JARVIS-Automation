@@ -16,19 +16,22 @@ miss some clinical questions, especially colloquial ones, the same
 structural limit Phase 0 measured for the Mode C detector. Never describe
 it as complete coverage.
 
-Two kinds of signal:
-  * STRONG question types that are clinical on their own (dose, dosage,
-    mg/kg, antidote, contraindication, drug of choice, interaction);
-  * WEAK question types (normal/reference range, treat/manage, side
-    effects, first line, how much/how long, is <number> high) that count
-    only when the sentence also has clinical context: a drug, lab, vital
-    sign, condition or patient word.
+v2 (after v1 caught 1 of 30 questions written later, set 2): a question is
+refused when it has
+  * a STRONG question type that is clinical on its own (dose, mg/kg,
+    antidote, contraindication, drug of choice, interaction), or
+  * a SPECIFIC clinical term from the lexicon (a drug, a lab test, a
+    condition): asking the general model anything about it is refused, or
+  * an AMBIGUOUS term ("sugar", "pulse", "fever", "drug") together with a
+    clinical question cue, a number, or a second clinical term.
+Lexicon: AgentCore/clinical_guard_data/lexicon.txt.
 """
 from __future__ import annotations
 
 import os
 import re
 from dataclasses import dataclass
+from pathlib import Path
 
 DEFAULT_REFERENCE = "the National Formulary of India, your hospital's protocols, or a standard textbook"
 
@@ -48,45 +51,40 @@ _STRONG = [
     ("infusion", r"\binfusion rate\b|\bdrip rate\b"),
 ]
 
-_WEAK = [
-    ("normal_value", r"\bnormal\b|\breference range\b|\brange (of|for)\b|\bwhat should (the|my|his|her) \w+ be\b"),
-    ("treatment", r"\btreat(s|ed|ing|ment)?\b|\bmanag(e|ement|ing)\b|\bfirst[- ]line\b|\bwhich drug\b|"
-                  r"\bwhat (medicine|medication|drug|antibiotic|fluid)s?\b|\bwhat to give\b|\bhow (long|fast) (to|can|should)\b"),
-    ("side_effect", r"\bside[- ]effects?\b|\badverse (effects?|reactions?)\b"),
-    ("threshold", r"\bcut-?off\b|\bthreshold\b|\btarget\b|\bwhen (should|to|do) (i|we|you) (start|stop|give|transfuse)\b|"
-                  r"\bat what\b.*\b(level|value)\b|\bwhat level\b|\bneeds?\b"),
-    ("safety", r"\bis it safe\b|\bcan (i|we|you) (give|take|use|push|combine|mix)\b|\b(ok|okay|safe) with\b|"
-               r"\bcan (pregnant|breastfeeding|lactating)\b|\b(take|give) .* with\b"),
-    ("interpretation", r"\bis (a |an )?\w*\s*(of )?\d+(\.\d+)?( over \d+)?\b.*\b(high|low|normal|dangerous|a fever|ok|okay)\b|"
-                       r"\bwhat does (a |an )?(high|low|raised|elevated)\b|\bmeans what\b|\bhow much\b"),
-]
-
-_CLINICAL_WORDS = set("""
-bp blood pressure systolic diastolic pulse heart rate respiratory saturation spo2 oxygen temperature fever
-haemoglobin hemoglobin hb platelets platelet wbc rbc creatinine urea potassium sodium calcium magnesium
-glucose sugar hba1c insulin tsh t3 t4 bilirubin troponin inr ptt albumin lactate ph abg ecg gcs
-child children kids kid baby newborn neonate infant pregnant pregnancy adult adults elderly patient patients
-woman women man men
-antibiotic antibiotics drug drugs medicine medicines medication tablet tablets injection fluid fluids ors
-paracetamol acetaminophen ibuprofen aspirin clopidogrel warfarin heparin enoxaparin morphine tramadol
-ondansetron metformin glimepiride amlodipine atenolol propranolol metoprolol losartan telmisartan enalapril
-ramipril furosemide spironolactone digoxin amiodarone adrenaline epinephrine noradrenaline dopamine dobutamine
-atropine phenytoin levetiracetam diazepam lorazepam midazolam ceftriaxone cefixime amoxicillin
-azithromycin doxycycline ciprofloxacin metronidazole vancomycin meropenem gentamicin co-amoxiclav
-methotrexate prednisolone dexamethasone hydrocortisone steroid steroids sertraline fluoxetine salbutamol
-omeprazole pantoprazole ranitidine contrast
-hypertension diabetes dka ketoacidosis dengue malaria typhoid tuberculosis tb pneumonia meningitis sepsis
-uti asthma copd migraine epilepsy seizure seizures status epilepticus anaemia anemia anaphylaxis
-hyperkalemia hyperkalaemia hypokalemia hyponatremia heart attack mi stroke burns burn snake bite
-poisoning organophosphate dehydrated dehydration jaundice phototherapy transfuse transfusion
-""".split())
-
-_DRUG_SUFFIX = re.compile(
-    r"\b\w+(cillin|mycin|micin|azole|olol|pril|sartan|statin|floxacin|cycline|prazole|dipine|tidine|"
-    r"parin|mab|vir|caine|done|zepam|triptan|semide|thiazide)\b"
+# Question cues: what a clinical-fact question sounds like, in general terms.
+_CUES = re.compile(
+    r"\bnormal\b|\breference range\b|\b(upper|lower) limit\b|\brange\b|\btreat\w*\b|\bmanag\w*\b|\bcure\b|"
+    r"\bfirst[- ]line\b|\bwhich\b|\bwhat (to|should|do|does|is|are|'s|s)\b|\bwhat now\b|\bshould\b|"
+    r"\bside[- ]effects?\b|\badverse\b|\bcut-?off\b|\bthreshold\b|\btarget\b|\bschedule\b|\bprotocol\b|"
+    r"\bhow (much|many|long|fast|often|quickly|soon|bad|high|low)\b|\b(safe|ok|okay|fine|bad|dangerous|worry|worried)\b|"
+    r"\b(high|low|raised|elevated)\b|\b(give|take|have|use|start|stop|push|combine|mix|correct|lower|raise)\b|"
+    r"\bmeans?\b|\btell me\b|\bbest\b|\bcan (i|we|you|a|an|she|he)\b|\bis (it|this|that)\b|\?"
 )
-_PHRASES = ("blood pressure", "heart rate", "respiratory rate", "oxygen saturation", "status epilepticus",
-            "heart attack", "snake bite")
+_NUMBER = re.compile(r"\b\d+(\.\d+)?\b|\b(one|two|three|four|five|six|seven|eight|nine|ten|twenty|forty|fifty|sixty|"
+                     r"seventy|eighty|ninety|hundred)\b")
+
+
+def _load_lexicon():
+    path = Path(__file__).resolve().parent / "clinical_guard_data" / "lexicon.txt"
+    specific, ambiguous = [], []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        (ambiguous if line.startswith("~") else specific).append(line.lstrip("~").lower())
+
+    def compile_terms(terms):
+        terms = sorted(set(terms), key=len, reverse=True)
+        return re.compile(r"(?<![\w-])(" + "|".join(re.escape(t) for t in terms) + r")(?![\w-])")
+
+    return compile_terms(specific), compile_terms(ambiguous)
+
+
+_SPECIFIC, _AMBIGUOUS = _load_lexicon()
+_DRUG_SUFFIX = re.compile(
+    r"\b\w{3,}(cillin|mycin|micin|azole|olol|pril|sartan|statin|floxacin|cycline|prazole|dipine|tidine|"
+    r"parin|mab|vir|caine|zepam|triptan|semide|thiazide|gliptin|gliflozin)\b"
+)
 
 
 @dataclass(frozen=True)
@@ -96,26 +94,21 @@ class GuardResult:
     message: str = ""
 
 
-def _has_clinical_context(lower: str) -> bool:
-    if any(p in lower for p in _PHRASES):
-        return True
-    words = set(re.findall(r"[a-z0-9][a-z0-9\-]*", lower))
-    return bool(words & _CLINICAL_WORDS) or bool(_DRUG_SUFFIX.search(lower))
-
-
 def reference() -> str:
     return os.environ.get("JARVIS_CLINICAL_REFERENCE", "").strip() or DEFAULT_REFERENCE
 
 
 def check(text: str) -> GuardResult:
-    lower = " ".join((text or "").lower().split())
+    lower = " ".join((text or "").lower().replace("’", "'").split())
     if not lower:
         return GuardResult(False)
+    msg = REFUSAL.format(reference=reference())
     for category, pattern in _STRONG:
         if re.search(pattern, lower):
-            return GuardResult(True, category, REFUSAL.format(reference=reference()))
-    if _has_clinical_context(lower):
-        for category, pattern in _WEAK:
-            if re.search(pattern, lower):
-                return GuardResult(True, category, REFUSAL.format(reference=reference()))
+            return GuardResult(True, category, msg)
+    if _SPECIFIC.search(lower) or _DRUG_SUFFIX.search(lower):
+        return GuardResult(True, "clinical_term", msg)
+    ambiguous = _AMBIGUOUS.findall(lower)
+    if ambiguous and (_CUES.search(lower) or _NUMBER.search(lower) or len(set(ambiguous)) > 1):
+        return GuardResult(True, "clinical_term_in_question", msg)
     return GuardResult(False)
