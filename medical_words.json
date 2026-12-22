@@ -17109,11 +17109,6 @@
 "bn": "অ্যাবাকাভির"
 },
 {
-"word": "abaloparatide",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "abarelix",
 "kind": "medicine",
 "known": 11
@@ -17122,6 +17117,11 @@
 "word": "abatacept",
 "kind": "medicine",
 "known": 21
+},
+{
+"word": "abciximab",
+"kind": "medicine",
+"known": 22
 },
 {
 "word": "abemaciclib",
@@ -17134,19 +17134,9 @@
 "known": 14
 },
 {
-"word": "abrocitinib",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "acadesine",
 "kind": "medicine",
 "known": 5
-},
-{
-"word": "acalabrutinib",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "acamprosate",
@@ -17158,6 +17148,11 @@
 "word": "acarbose",
 "kind": "medicine",
 "known": 28
+},
+{
+"word": "ace inhibitor",
+"kind": "medicine",
+"known": 41
 },
 {
 "word": "acebutolol",
@@ -17176,11 +17171,6 @@
 "bn": "এসিক্লোফেনাক"
 },
 {
-"word": "aceglutamide",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "acemetacin",
 "kind": "medicine",
 "known": 17
@@ -17197,24 +17187,9 @@
 "hi": "एसिप्रोमाजिन"
 },
 {
-"word": "acesulfame",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "acetaldehyde",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "acetamidoethoxyethanol",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "acetaminophen",
 "kind": "medicine",
-"known": 0
+"known": 106
 },
 {
 "word": "acetazolamide",
@@ -17242,24 +17217,9 @@
 "known": 13
 },
 {
-"word": "acetoin",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "acetone",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "acetylcarnitine",
 "kind": "medicine",
 "known": 13
-},
-{
-"word": "acetylcellulose",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "acetylcholine",
@@ -17271,12 +17231,24 @@
 {
 "word": "acetylcysteine",
 "kind": "medicine",
-"known": 0
+"known": 47
 },
 {
-"word": "acetylglucosamine",
+"word": "acetyldihydrocodeine",
 "kind": "medicine",
-"known": 0
+"known": 11
+},
+{
+"word": "aciclovir",
+"kind": "medicine",
+"known": 52,
+"hi": "एसिक्लोभिर",
+"bn": "অ্যাসাইক্লোভির"
+},
+{
+"word": "acipimox",
+"kind": "medicine",
+"known": 12
 },
 {
 "word": "acitretin",
@@ -17285,19 +17257,14 @@
 "bn": "অ্যাসিট্রেটিন"
 },
 {
-"word": "aclidinium",
+"word": "aclidinium bromide",
 "kind": "medicine",
-"known": 0
+"known": 15
 },
 {
-"word": "acoltremon",
+"word": "acriflavine",
 "kind": "medicine",
-"known": 0
-},
-{
-"word": "acoramidis",
-"kind": "medicine",
-"known": 0
+"known": 15
 },
 {
 "word": "acrivastine",
@@ -17305,19 +17272,9 @@
 "known": 17
 },
 {
-"word": "acrylamide",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "acyclovir",
 "kind": "medicine",
-"known": 0
-},
-{
-"word": "adagrasib",
-"kind": "medicine",
-"known": 0
+"known": 52
 },
 {
 "word": "adalimumab",
@@ -17330,14 +17287,14 @@
 "known": 24
 },
 {
-"word": "adefovir",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "adenosine",
 "kind": "medicine",
 "known": 60
+},
+{
+"word": "adhesive bandage",
+"kind": "medicine",
+"known": 49
 },
 {
 "word": "adinazolam",
@@ -17355,9 +17312,9 @@
 "known": 17
 },
 {
-"word": "aducanumab",
+"word": "adrenalone",
 "kind": "medicine",
-"known": 0
+"known": 10
 },
 {
 "word": "afamelanotide",
@@ -17370,11 +17327,6 @@
 "known": 22
 },
 {
-"word": "aficamten",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "aflibercept",
 "kind": "medicine",
 "known": 16
@@ -17385,30 +17337,20 @@
 "known": 0
 },
 {
-"word": "agar",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "agomelatine",
 "kind": "medicine",
 "known": 33,
 "hi": "एगोमेलाटीन"
 },
 {
-"word": "air",
+"word": "ajmaline",
 "kind": "medicine",
-"known": 0
-},
-{
-"word": "alanine",
-"kind": "medicine",
-"known": 0
+"known": 17
 },
 {
 "word": "alanylglutamine",
 "kind": "medicine",
-"known": 0
+"known": 5
 },
 {
 "word": "albendazol",
@@ -17427,7 +17369,7 @@
 {
 "word": "albuterol",
 "kind": "medicine",
-"known": 0
+"known": 51
 },
 {
 "word": "alcaftadine",
@@ -17445,9 +17387,9 @@
 "known": 15
 },
 {
-"word": "alcloxa",
+"word": "alcuronium chloride",
 "kind": "medicine",
-"known": 0
+"known": 12
 },
 {
 "word": "aldesleukin",
@@ -17455,9 +17397,11 @@
 "known": 1
 },
 {
-"word": "aldioxa",
+"word": "aldosterone",
 "kind": "medicine",
-"known": 0
+"known": 61,
+"hi": "एल्डोस्टोरॉन",
+"bn": "অ্যালডোস্টেরন"
 },
 {
 "word": "alectinib",
@@ -17465,14 +17409,14 @@
 "known": 14
 },
 {
+"word": "alefacept",
+"kind": "medicine",
+"known": 11
+},
+{
 "word": "alemtuzumab",
 "kind": "medicine",
 "known": 26
-},
-{
-"word": "alendronate",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "alendronic acid",
@@ -17532,14 +17476,35 @@
 "known": 19
 },
 {
-"word": "allantoin",
+"word": "alizapride",
 "kind": "medicine",
-"known": 0
+"known": 13
+},
+{
+"word": "alkylating antineoplastic agent",
+"kind": "medicine",
+"known": 17
+},
+{
+"word": "allergen",
+"kind": "medicine",
+"known": 58,
+"bn": "অতিসংবেদনশীলকারক"
+},
+{
+"word": "allobarbital",
+"kind": "medicine",
+"known": 19
 },
 {
 "word": "allopurinol",
 "kind": "medicine",
 "known": 40
+},
+{
+"word": "allylestrenol",
+"kind": "medicine",
+"known": 10
 },
 {
 "word": "alminoprofen",
@@ -17568,34 +17533,9 @@
 "known": 19
 },
 {
-"word": "alpelisib",
+"word": "aloxiprin",
 "kind": "medicine",
-"known": 0
-},
-{
-"word": "alpha-arbutin",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "alpha-cyclodextrin",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "alpha-hexylcinnamaldehyde",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "alpha-isomethylionone",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "alpha-pinene",
-"kind": "medicine",
-"known": 0
+"known": 17
 },
 {
 "word": "alprazolam",
@@ -17618,19 +17558,33 @@
 "known": 16
 },
 {
-"word": "altrenogest",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "altretamine",
 "kind": "medicine",
 "known": 23
 },
 {
-"word": "aluminum",
+"word": "alum",
 "kind": "medicine",
-"known": 0
+"known": 71,
+"hi": "फिटकरी",
+"bn": "ফটকিরি"
+},
+{
+"word": "aluminium chlorohydrate",
+"kind": "medicine",
+"known": 16
+},
+{
+"word": "aluminium oxide",
+"kind": "medicine",
+"known": 71,
+"hi": "स्फटयातु जारेय",
+"bn": "অ্যালুমিনিয়াম অক্সাইড"
+},
+{
+"word": "aluminium phosphate",
+"kind": "medicine",
+"known": 21
 },
 {
 "word": "aluminum chloride",
@@ -17662,9 +17616,9 @@
 "known": 38
 },
 {
-"word": "amber",
+"word": "ambazone",
 "kind": "medicine",
-"known": 0
+"known": 13
 },
 {
 "word": "ambrisentan",
@@ -17734,24 +17688,15 @@
 "known": 17
 },
 {
-"word": "aminolevulinate",
+"word": "aminoglycoside antibiotic",
 "kind": "medicine",
-"known": 0
+"known": 45,
+"bn": "অ্যামিনোগ্লাইকোসাইড"
 },
 {
 "word": "aminolevulinic acid",
 "kind": "medicine",
 "known": 24
-},
-{
-"word": "aminometradine",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "aminopentamide",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "aminophenazone",
@@ -17763,11 +17708,6 @@
 "kind": "medicine",
 "known": 28,
 "hi": "एमाइनोफाइलिन"
-},
-{
-"word": "aminopromazine",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "amiodarone",
@@ -17787,11 +17727,6 @@
 "hi": "एमिट्रिप्टिलीन"
 },
 {
-"word": "amivantamab",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "amlexanox",
 "kind": "medicine",
 "known": 9
@@ -17803,9 +17738,9 @@
 "bn": "অ্যামলোডিপিন"
 },
 {
-"word": "ammonia",
+"word": "ammoniatedmercuric chloride",
 "kind": "medicine",
-"known": 0
+"known": 14
 },
 {
 "word": "ammonium chloride",
@@ -17815,15 +17750,20 @@
 "bn": "নিশাদল"
 },
 {
+"word": "ammonium ferric citrate",
+"kind": "medicine",
+"known": 20
+},
+{
 "word": "amobarbital",
 "kind": "medicine",
 "known": 29,
 "hi": "एमोबार्बिटल"
 },
 {
-"word": "amoproxan",
+"word": "amodiaquine",
 "kind": "medicine",
-"known": 0
+"known": 25
 },
 {
 "word": "amorolfine",
@@ -17844,9 +17784,14 @@
 "bn": "এমোক্সিসিলিন"
 },
 {
+"word": "amphenicols",
+"kind": "medicine",
+"known": 16
+},
+{
 "word": "amphetamine",
 "kind": "medicine",
-"known": 0
+"known": 70
 },
 {
 "word": "ampicillin",
@@ -17860,19 +17805,10 @@
 "known": 15
 },
 {
-"word": "amylase",
+"word": "anabolic steroid",
 "kind": "medicine",
-"known": 0
-},
-{
-"word": "amylopectin",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "anacaulase",
-"kind": "medicine",
-"known": 0
+"known": 47,
+"hi": "ऐनबालिक स्टेरॉयड"
 },
 {
 "word": "anagrelide",
@@ -17896,6 +17832,12 @@
 "known": 13
 },
 {
+"word": "androgen",
+"kind": "medicine",
+"known": 60,
+"bn": "অ্যান্ড্রোজেন"
+},
+{
 "word": "angiotensin amide",
 "kind": "medicine",
 "known": 4
@@ -17911,19 +17853,9 @@
 "known": 4
 },
 {
-"word": "anhydroxylitol",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "anidulafungin",
 "kind": "medicine",
 "known": 17
-},
-{
-"word": "anifrolumab",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "anileridine",
@@ -17931,14 +17863,42 @@
 "known": 17
 },
 {
+"word": "anilides",
+"kind": "medicine",
+"known": 13
+},
+{
+"word": "aniracetam",
+"kind": "medicine",
+"known": 15
+},
+{
+"word": "anorectic",
+"kind": "medicine",
+"known": 18
+},
+{
 "word": "ansuvimab",
 "kind": "medicine",
-"known": 0
+"known": 11
+},
+{
+"word": "antacid",
+"kind": "medicine",
+"known": 45,
+"hi": "एंटासिड",
+"bn": "এন্টাসিড"
 },
 {
 "word": "antazoline",
 "kind": "medicine",
 "known": 15
+},
+{
+"word": "anthelmintic",
+"kind": "medicine",
+"known": 34,
+"hi": "एन्थेलमिन्टिक"
 },
 {
 "word": "anthralin",
@@ -17947,14 +17907,170 @@
 "hi": "डाइथ्रेनॉल"
 },
 {
+"word": "anthrax vaccine",
+"kind": "medicine",
+"known": 11,
+"hi": "एन्थ्राक्स वैक्सीन"
+},
+{
+"word": "anti-diabetic medication",
+"kind": "medicine",
+"known": 32
+},
+{
+"word": "anti-obesity medication",
+"kind": "medicine",
+"known": 21
+},
+{
+"word": "anti-tetanus immunoglobulin",
+"kind": "medicine",
+"known": 13
+},
+{
+"word": "anticholinergic",
+"kind": "medicine",
+"known": 30
+},
+{
+"word": "anticoagulant",
+"kind": "medicine",
+"known": 52,
+"hi": "एंटीकौयगुलांट",
+"bn": "অ্যান্টিকোয়াগুল্যান্ট"
+},
+{
+"word": "anticonvulsant agent",
+"kind": "medicine",
+"known": 39
+},
+{
+"word": "antidepressant",
+"kind": "medicine",
+"known": 64
+},
+{
+"word": "antidiarrhoeal",
+"kind": "medicine",
+"known": 21
+},
+{
+"word": "antidote",
+"kind": "medicine",
+"known": 57,
+"hi": "प्रतिकारक"
+},
+{
+"word": "antifibrinolytic",
+"kind": "medicine",
+"known": 11
+},
+{
+"word": "antihemorrhagic",
+"kind": "medicine",
+"known": 19
+},
+{
+"word": "antimalarial",
+"kind": "medicine",
+"known": 22,
+"hi": "मलेरियारोधी औषध"
+},
+{
+"word": "antimetabolite",
+"kind": "medicine",
+"known": 35
+},
+{
+"word": "antimineralocorticoid",
+"kind": "medicine",
+"known": 15
+},
+{
+"word": "antimony pentasulfide",
+"kind": "medicine",
+"known": 17
+},
+{
+"word": "antimycobacterial",
+"kind": "medicine",
+"known": 10
+},
+{
+"word": "antineoplastic",
+"kind": "medicine",
+"known": 15
+},
+{
+"word": "antiparasitic",
+"kind": "medicine",
+"known": 21,
+"hi": "एंटिपेरासिटिक"
+},
+{
+"word": "antiparkinson",
+"kind": "medicine",
+"known": 11
+},
+{
+"word": "antiperspirant",
+"kind": "medicine",
+"known": 10
+},
+{
+"word": "antiprotozoal",
+"kind": "medicine",
+"known": 19
+},
+{
+"word": "antipruritic",
+"kind": "medicine",
+"known": 13
+},
+{
+"word": "antipsychotics",
+"kind": "medicine",
+"known": 56,
+"hi": "मनोरोग प्रतिरोधी"
+},
+{
 "word": "antipyrine",
 "kind": "medicine",
 "known": 29
 },
 {
-"word": "apaflurane",
+"word": "antiseptic",
 "kind": "medicine",
-"known": 0
+"known": 57,
+"hi": "पूतिरोधी",
+"bn": "পচন নিবারক"
+},
+{
+"word": "antiserum",
+"kind": "medicine",
+"known": 31
+},
+{
+"word": "antithrombotic",
+"kind": "medicine",
+"known": 19
+},
+{
+"word": "antithyroid agent",
+"kind": "medicine",
+"known": 13
+},
+{
+"word": "antivenom",
+"kind": "medicine",
+"known": 29,
+"hi": "प्रतिविष",
+"bn": "অ্যান্টিভেনম"
+},
+{
+"word": "anxiolytic",
+"kind": "medicine",
+"known": 39
 },
 {
 "word": "apalutamide",
@@ -17962,14 +18078,14 @@
 "known": 9
 },
 {
-"word": "apitegromab",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "apixaban",
 "kind": "medicine",
 "known": 32
+},
+{
+"word": "aplidin",
+"kind": "medicine",
+"known": 12
 },
 {
 "word": "apomorphine",
@@ -17993,9 +18109,14 @@
 "known": 25
 },
 {
-"word": "aprocitentan",
+"word": "aprobarbital",
 "kind": "medicine",
-"known": 0
+"known": 17
+},
+{
+"word": "apronal",
+"kind": "medicine",
+"known": 10
 },
 {
 "word": "aprotinin",
@@ -18014,24 +18135,9 @@
 "known": 7
 },
 {
-"word": "arbutin",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "arformoterol",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "argatroban",
 "kind": "medicine",
-"known": 0
-},
-{
-"word": "arginine",
-"kind": "medicine",
-"known": 0
+"known": 17
 },
 {
 "word": "arginine vasopressin",
@@ -18046,11 +18152,6 @@
 "bn": "ভ্যাসোপ্রেসিন"
 },
 {
-"word": "arimoclomol",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "aripiprazole",
 "kind": "medicine",
 "known": 37
@@ -18060,6 +18161,11 @@
 "kind": "medicine",
 "known": 21,
 "bn": "আরমোডাফিনিল"
+},
+{
+"word": "aromatase inhibitors",
+"kind": "medicine",
+"known": 18
 },
 {
 "word": "arsenic trioxide",
@@ -18073,6 +18179,13 @@
 "known": 23
 },
 {
+"word": "artemisinin",
+"kind": "medicine",
+"known": 40,
+"hi": "आर्टिमीसिनिन",
+"bn": "আর্টেমিসিনিন"
+},
+{
 "word": "artesunate",
 "kind": "medicine",
 "known": 23
@@ -18083,9 +18196,9 @@
 "known": 23
 },
 {
-"word": "asciminib",
+"word": "artificial tears",
 "kind": "medicine",
-"known": 0
+"known": 18
 },
 {
 "word": "ascorbic acid",
@@ -18105,29 +18218,9 @@
 "known": 4
 },
 {
-"word": "asiaticoside",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "asparaginase",
 "kind": "medicine",
 "known": 23
-},
-{
-"word": "asparagine",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "aspartame",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "aspartate",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "aspirin",
@@ -18137,24 +18230,9 @@
 "bn": "অ্যাসপিরিন"
 },
 {
-"word": "astaxanthin",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "astemizole",
 "kind": "medicine",
 "known": 21
-},
-{
-"word": "asundexian",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "atacicept",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "ataluren",
@@ -18177,21 +18255,6 @@
 "known": 18
 },
 {
-"word": "atipamezole",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "atogepant",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "atoltivimab",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "atomoxetine",
 "kind": "medicine",
 "known": 35
@@ -18204,6 +18267,11 @@
 "bn": "অ্যাটোরভাস্ট্যাটিন"
 },
 {
+"word": "atosiban",
+"kind": "medicine",
+"known": 14
+},
+{
 "word": "atovaquone",
 "kind": "medicine",
 "known": 26
@@ -18211,7 +18279,7 @@
 {
 "word": "atracurium",
 "kind": "medicine",
-"known": 0
+"known": 23
 },
 {
 "word": "atracurium besilate",
@@ -18222,11 +18290,6 @@
 "word": "atracurium besylate",
 "kind": "medicine",
 "known": 23
-},
-{
-"word": "atrasentan",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "atropine",
@@ -18245,24 +18308,19 @@
 "known": 13
 },
 {
+"word": "aurotioprol",
+"kind": "medicine",
+"known": 10
+},
+{
 "word": "avacincaptad pegol",
 "kind": "medicine",
 "known": 1
 },
 {
-"word": "avacopan",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "avanafil",
 "kind": "medicine",
 "known": 20
-},
-{
-"word": "avapritinib",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "avatrombopag",
@@ -18275,24 +18333,9 @@
 "known": 13
 },
 {
-"word": "avibactam",
+"word": "avermectin",
 "kind": "medicine",
-"known": 0
-},
-{
-"word": "avobenzone",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "avutometinib",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "axatilimab",
-"kind": "medicine",
-"known": 0
+"known": 20
 },
 {
 "word": "axitinib",
@@ -18303,6 +18346,16 @@
 "word": "azacitidine",
 "kind": "medicine",
 "known": 20
+},
+{
+"word": "azanidazole",
+"kind": "medicine",
+"known": 10
+},
+{
+"word": "azapropazone",
+"kind": "medicine",
+"known": 12
 },
 {
 "word": "azatadine",
@@ -18316,6 +18369,12 @@
 "hi": "एजाथियोप्राइन"
 },
 {
+"word": "azelaic acid",
+"kind": "medicine",
+"known": 35,
+"hi": "एजेलिक अम्ल"
+},
+{
 "word": "azelastine",
 "kind": "medicine",
 "known": 24,
@@ -18325,12 +18384,22 @@
 {
 "word": "azelate",
 "kind": "medicine",
-"known": 0
+"known": 35
+},
+{
+"word": "azidamfenicol",
+"kind": "medicine",
+"known": 12
+},
+{
+"word": "azidocillin",
+"kind": "medicine",
+"known": 11
 },
 {
 "word": "azilsartan",
 "kind": "medicine",
-"known": 0
+"known": 1
 },
 {
 "word": "azithromycin",
@@ -18351,39 +18420,14 @@
 "hi": "एज़ट्रियोनम"
 },
 {
-"word": "azulene",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "bacampicillin",
 "kind": "medicine",
 "known": 16
 },
 {
-"word": "bacitracin",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "baclofen",
 "kind": "medicine",
 "known": 32
-},
-{
-"word": "baicalin",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "bakuchiol",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "baloxavir",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "balsalazide",
@@ -18394,6 +18438,22 @@
 "word": "bambuterol",
 "kind": "medicine",
 "known": 12
+},
+{
+"word": "bamifylline",
+"kind": "medicine",
+"known": 10
+},
+{
+"word": "barbexaclone",
+"kind": "medicine",
+"known": 12
+},
+{
+"word": "barbital",
+"kind": "medicine",
+"known": 29,
+"hi": "बार्बिटॉल"
 },
 {
 "word": "baricitinib",
@@ -18411,14 +18471,16 @@
 "known": 20
 },
 {
-"word": "baxdrostat",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "bazedoxifene",
 "kind": "medicine",
 "known": 16
+},
+{
+"word": "bcg vaccine",
+"kind": "medicine",
+"known": 67,
+"hi": "बीसीजी वैक्सीन्",
+"bn": "বিসিজি টিকা"
 },
 {
 "word": "becaplermin",
@@ -18426,19 +18488,14 @@
 "known": 13
 },
 {
-"word": "beclomethasone",
+"word": "beclomethasone dipropionate",
 "kind": "medicine",
-"known": 0
+"known": 24
 },
 {
 "word": "bedaquiline",
 "kind": "medicine",
 "known": 25
-},
-{
-"word": "beeswax",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "belatacept",
@@ -18461,19 +18518,19 @@
 "known": 0
 },
 {
-"word": "belumosudil",
+"word": "bemegride",
 "kind": "medicine",
-"known": 0
-},
-{
-"word": "belzutifan",
-"kind": "medicine",
-"known": 0
+"known": 10
 },
 {
 "word": "benazepril",
 "kind": "medicine",
 "known": 25
+},
+{
+"word": "bencyclane",
+"kind": "medicine",
+"known": 12
 },
 {
 "word": "bendamustine",
@@ -18491,6 +18548,21 @@
 "known": 14
 },
 {
+"word": "benfluorex",
+"kind": "medicine",
+"known": 13
+},
+{
+"word": "benfotiamine",
+"kind": "medicine",
+"known": 10
+},
+{
+"word": "benorilate",
+"kind": "medicine",
+"known": 15
+},
+{
 "word": "benoxaprofen",
 "kind": "medicine",
 "known": 9
@@ -18498,15 +18570,20 @@
 {
 "word": "benoxinate",
 "kind": "medicine",
-"known": 0
+"known": 10
 },
 {
-"word": "benphothiamine",
+"word": "benperidol",
 "kind": "medicine",
-"known": 0
+"known": 18
 },
 {
 "word": "benralizumab",
+"kind": "medicine",
+"known": 13
+},
+{
+"word": "bentazepam",
 "kind": "medicine",
 "known": 13
 },
@@ -18516,24 +18593,19 @@
 "known": 8
 },
 {
-"word": "bentonite",
+"word": "benzathine benzylpenicillin",
 "kind": "medicine",
-"known": 0
+"known": 24
 },
 {
-"word": "bentoquatam",
+"word": "benzatropine",
 "kind": "medicine",
-"known": 0
+"known": 21
 },
 {
-"word": "benzaldehyde",
+"word": "benzbromarone",
 "kind": "medicine",
-"known": 0
-},
-{
-"word": "benzalkonium",
-"kind": "medicine",
-"known": 0
+"known": 14
 },
 {
 "word": "benzethonium",
@@ -18547,24 +18619,9 @@
 "hi": "बेन्जेथोनियम क्लोराइड"
 },
 {
-"word": "benzgalantamine",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "benzhydrocodone",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "benznidazole",
 "kind": "medicine",
 "known": 23
-},
-{
-"word": "benzoate",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "benzocaine",
@@ -18572,14 +18629,21 @@
 "known": 38
 },
 {
+"word": "benzodiazepine drug",
+"kind": "medicine",
+"known": 54,
+"hi": "बेंज़ोडाइज़ेपाइन",
+"bn": "বেনজোডায়াজেপিন"
+},
+{
 "word": "benzonatate",
 "kind": "medicine",
 "known": 27
 },
 {
-"word": "benzophenone",
+"word": "benzoxonium chloride",
 "kind": "medicine",
-"known": 0
+"known": 11
 },
 {
 "word": "benzoyl peroxide",
@@ -18587,14 +18651,9 @@
 "known": 39
 },
 {
-"word": "benzphetamine",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "benztropine",
 "kind": "medicine",
-"known": 0
+"known": 21
 },
 {
 "word": "benzydamine",
@@ -18620,29 +18679,9 @@
 "hi": "बेंज़िलपेनिसिलिन"
 },
 {
-"word": "benzyltrimethylsilane",
+"word": "beraprost",
 "kind": "medicine",
-"known": 0
-},
-{
-"word": "bepirovirsen",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "bepotastine",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "beractant",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "berdazimer",
-"kind": "medicine",
-"known": 0
+"known": 11
 },
 {
 "word": "beremagene geperpavec",
@@ -18650,9 +18689,9 @@
 "known": 3
 },
 {
-"word": "berotralstat",
+"word": "bergapten",
 "kind": "medicine",
-"known": 0
+"known": 15
 },
 {
 "word": "besifloxacin",
@@ -18660,24 +18699,10 @@
 "known": 20
 },
 {
-"word": "beta-alanine",
+"word": "beta blocker",
 "kind": "medicine",
-"known": 0
-},
-{
-"word": "beta-bisabolol",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "beta-pinene",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "beta-thujaplicin",
-"kind": "medicine",
-"known": 0
+"known": 51,
+"bn": "বিটা ব্লকার"
 },
 {
 "word": "betacarotene",
@@ -18685,11 +18710,6 @@
 "known": 43,
 "hi": "बीटा कैरोटीन",
 "bn": "বিটা-ক্যারোটিন"
-},
-{
-"word": "betadex",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "betahistine",
@@ -18711,11 +18731,6 @@
 "word": "betanidine",
 "kind": "medicine",
 "known": 11
-},
-{
-"word": "betasizofiran",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "betaxolol",
@@ -18743,11 +18758,6 @@
 "known": 3
 },
 {
-"word": "betulin",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "bevacizumab",
 "kind": "medicine",
 "known": 32,
@@ -18758,11 +18768,6 @@
 "word": "bevantolol",
 "kind": "medicine",
 "known": 15
-},
-{
-"word": "bexagliflozin",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "bexarotene",
@@ -18790,6 +18795,11 @@
 "known": 11
 },
 {
+"word": "biapenem",
+"kind": "medicine",
+"known": 10
+},
+{
 "word": "bibrocathol",
 "kind": "medicine",
 "known": 8
@@ -18800,19 +18810,14 @@
 "known": 24
 },
 {
-"word": "bicisate",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "bictegravir",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "bifonazole",
 "kind": "medicine",
 "known": 21
+},
+{
+"word": "biguanide",
+"kind": "medicine",
+"known": 20
 },
 {
 "word": "bilastine",
@@ -18821,19 +18826,29 @@
 "bn": "বিলাস্টিন"
 },
 {
+"word": "bile acid sequestrant",
+"kind": "medicine",
+"known": 15
+},
+{
+"word": "bilobalide",
+"kind": "medicine",
+"known": 12
+},
+{
 "word": "bimatoprost",
 "kind": "medicine",
 "known": 19
 },
 {
-"word": "bimekizumab",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "binimetinib",
 "kind": "medicine",
 "known": 12
+},
+{
+"word": "bioallethrin",
+"kind": "medicine",
+"known": 10
 },
 {
 "word": "biotin",
@@ -18847,29 +18862,14 @@
 "known": 31
 },
 {
-"word": "bisabolol",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "bisacodyl",
 "kind": "medicine",
 "known": 29
 },
 {
-"word": "bismuth",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "bismuth subcitrate",
 "kind": "medicine",
 "known": 5
-},
-{
-"word": "bismuth-formic-iodide",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "bisoprolol",
@@ -18902,19 +18902,33 @@
 "known": 14
 },
 {
+"word": "blood plasma",
+"kind": "medicine",
+"known": 86,
+"hi": "प्लाविका",
+"bn": "রক্তরস"
+},
+{
 "word": "boceprevir",
 "kind": "medicine",
 "known": 16
 },
 {
-"word": "borneol",
+"word": "bone morphogenetic protein",
 "kind": "medicine",
-"known": 0
+"known": 20
 },
 {
-"word": "boron",
+"word": "bopindolol",
 "kind": "medicine",
-"known": 0
+"known": 16
+},
+{
+"word": "borax",
+"kind": "medicine",
+"known": 69,
+"hi": "सुहागा",
+"bn": "বোরাক্স"
 },
 {
 "word": "bortezomib",
@@ -18932,29 +18946,16 @@
 "known": 15
 },
 {
-"word": "bran",
+"word": "botulinum toxin group",
 "kind": "medicine",
-"known": 0
-},
-{
-"word": "bremelanotide",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "brensocatib",
-"kind": "medicine",
-"known": 0
+"known": 61,
+"hi": "बोटुलिनम टॉक्सिन",
+"bn": "বটুলিনাম টক্সিন"
 },
 {
 "word": "brentuximab vedotin",
 "kind": "medicine",
 "known": 14
-},
-{
-"word": "brepocitinib",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "bretylium",
@@ -18963,30 +18964,15 @@
 "hi": "ब्रेटिलियम"
 },
 {
-"word": "brexanolone",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "brexpiprazole",
 "kind": "medicine",
 "known": 25
-},
-{
-"word": "brigatinib",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "brimonidine",
 "kind": "medicine",
 "known": 20,
 "hi": "ब्रिमोनिडाइन"
-},
-{
-"word": "brincidofovir",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "brinzolamide",
@@ -18999,6 +18985,11 @@
 "known": 18
 },
 {
+"word": "brivudine",
+"kind": "medicine",
+"known": 10
+},
+{
 "word": "brodalumab",
 "kind": "medicine",
 "known": 13
@@ -19009,9 +19000,9 @@
 "known": 9
 },
 {
-"word": "brolucizumab",
+"word": "bromazepam",
 "kind": "medicine",
-"known": 0
+"known": 33
 },
 {
 "word": "bromazine",
@@ -19019,9 +19010,14 @@
 "known": 11
 },
 {
+"word": "bromelain",
+"kind": "medicine",
+"known": 22
+},
+{
 "word": "bromelains",
 "kind": "medicine",
-"known": 0
+"known": 22
 },
 {
 "word": "bromfenac",
@@ -19034,6 +19030,17 @@
 "known": 27
 },
 {
+"word": "bromide",
+"kind": "medicine",
+"known": 47,
+"bn": "ব্রোমাইড"
+},
+{
+"word": "bromisoval",
+"kind": "medicine",
+"known": 16
+},
+{
 "word": "bromocriptine",
 "kind": "medicine",
 "known": 28
@@ -19044,9 +19051,14 @@
 "known": 11
 },
 {
-"word": "bromotheophylline",
+"word": "bromopride",
 "kind": "medicine",
-"known": 0
+"known": 10
+},
+{
+"word": "bromperidol",
+"kind": "medicine",
+"known": 11
 },
 {
 "word": "brompheniramine",
@@ -19054,9 +19066,14 @@
 "known": 17
 },
 {
-"word": "bronopol",
+"word": "brotizolam",
 "kind": "medicine",
-"known": 0
+"known": 23
+},
+{
+"word": "bucetin",
+"kind": "medicine",
+"known": 10
 },
 {
 "word": "bucladesine",
@@ -19075,14 +19092,24 @@
 "known": 36
 },
 {
+"word": "budipine",
+"kind": "medicine",
+"known": 13
+},
+{
 "word": "bufexamac",
 "kind": "medicine",
 "known": 11
 },
 {
-"word": "bulevirtide",
+"word": "buflomedil",
 "kind": "medicine",
-"known": 0
+"known": 15
+},
+{
+"word": "buformin",
+"kind": "medicine",
+"known": 12
 },
 {
 "word": "bumadizone",
@@ -19140,24 +19167,9 @@
 "known": 27
 },
 {
-"word": "butafosfan",
+"word": "butamirate",
 "kind": "medicine",
-"known": 0
-},
-{
-"word": "butalbital",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "butamben",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "butane",
-"kind": "medicine",
-"known": 0
+"known": 14
 },
 {
 "word": "butanilicaine",
@@ -19166,6 +19178,11 @@
 },
 {
 "word": "butenafine",
+"kind": "medicine",
+"known": 18
+},
+{
+"word": "butethal",
 "kind": "medicine",
 "known": 18
 },
@@ -19180,19 +19197,19 @@
 "known": 22
 },
 {
-"word": "butyloctanol",
+"word": "butriptyline",
 "kind": "medicine",
-"known": 0
-},
-{
-"word": "butylparaben",
-"kind": "medicine",
-"known": 0
+"known": 10
 },
 {
 "word": "butylscopolamine",
 "kind": "medicine",
-"known": 0
+"known": 26
+},
+{
+"word": "butylscopolamine bromide",
+"kind": "medicine",
+"known": 26
 },
 {
 "word": "cabazitaxel",
@@ -19203,11 +19220,6 @@
 "word": "cabergoline",
 "kind": "medicine",
 "known": 25
-},
-{
-"word": "cabotegravir",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "cabozantinib",
@@ -19227,11 +19239,6 @@
 "bn": "ক্যাফেইন"
 },
 {
-"word": "calamine",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "calcifediol",
 "kind": "medicine",
 "known": 22,
@@ -19240,7 +19247,7 @@
 {
 "word": "calcipotriene",
 "kind": "medicine",
-"known": 0
+"known": 24
 },
 {
 "word": "calcipotriol",
@@ -19251,11 +19258,6 @@
 "word": "calcitriol",
 "kind": "medicine",
 "known": 38
-},
-{
-"word": "calcium",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "calcium acetate",
@@ -19275,6 +19277,11 @@
 "bn": "ক্যালসিয়াম কার্বনেট"
 },
 {
+"word": "calcium channel blocker",
+"kind": "medicine",
+"known": 35
+},
+{
 "word": "calcium chloride",
 "kind": "medicine",
 "known": 60,
@@ -19285,6 +19292,18 @@
 "word": "calcium citrate",
 "kind": "medicine",
 "known": 24
+},
+{
+"word": "calcium cyanamide",
+"kind": "medicine",
+"known": 37,
+"hi": "कैल्सियम सायनामाइड",
+"bn": "ক্যালসিয়াম সায়ানামাইড"
+},
+{
+"word": "calcium dl-lactate",
+"kind": "medicine",
+"known": 23
 },
 {
 "word": "calcium gluceptate",
@@ -19307,19 +19326,19 @@
 "known": 21
 },
 {
-"word": "calcobutrol",
+"word": "calcium supplement",
 "kind": "medicine",
-"known": 0
+"known": 11
 },
 {
-"word": "calfactant",
+"word": "camazepam",
 "kind": "medicine",
-"known": 0
+"known": 16
 },
 {
-"word": "camizestrant",
+"word": "camostat",
 "kind": "medicine",
-"known": 0
+"known": 15
 },
 {
 "word": "camphor",
@@ -19355,9 +19374,9 @@
 "hi": "कैनाबिडियोल"
 },
 {
-"word": "cantharidin",
+"word": "canrenone",
 "kind": "medicine",
-"known": 0
+"known": 14
 },
 {
 "word": "capecitabine",
@@ -19365,24 +19384,14 @@
 "known": 29
 },
 {
-"word": "capivasertib",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "caplacizumab",
 "kind": "medicine",
 "known": 11
 },
 {
-"word": "capmatinib",
+"word": "capreomycin",
 "kind": "medicine",
-"known": 0
-},
-{
-"word": "caprolactone",
-"kind": "medicine",
-"known": 0
+"known": 23
 },
 {
 "word": "capromab",
@@ -19393,6 +19402,11 @@
 "word": "capsaicin",
 "kind": "medicine",
 "known": 52
+},
+{
+"word": "captodiame",
+"kind": "medicine",
+"known": 10
 },
 {
 "word": "captopril",
@@ -19406,6 +19420,12 @@
 "known": 23
 },
 {
+"word": "carbamate",
+"kind": "medicine",
+"known": 35,
+"hi": "कार्बामेट"
+},
+{
 "word": "carbamazepin",
 "kind": "medicine",
 "known": 47
@@ -19416,9 +19436,10 @@
 "known": 47
 },
 {
-"word": "carbamoylcholine",
+"word": "carbapenem antibiotic",
 "kind": "medicine",
-"known": 0
+"known": 32,
+"bn": "কার্বাপেনেম"
 },
 {
 "word": "carbazochrome",
@@ -19432,19 +19453,19 @@
 "hi": "कार्बेनिसिलिन"
 },
 {
+"word": "carbenoxolone",
+"kind": "medicine",
+"known": 13
+},
+{
 "word": "carbetapentane",
 "kind": "medicine",
-"known": 0
+"known": 8
 },
 {
 "word": "carbetocin",
 "kind": "medicine",
 "known": 13
-},
-{
-"word": "carbidopa",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "carbimazole",
@@ -19461,16 +19482,6 @@
 "word": "carbocisteine",
 "kind": "medicine",
 "known": 21
-},
-{
-"word": "carbocysteine",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "carbomer",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "carbon dioxide",
@@ -19490,14 +19501,19 @@
 "known": 7
 },
 {
-"word": "carboxymethylcellulose",
+"word": "carbromal",
 "kind": "medicine",
-"known": 0
+"known": 17
 },
 {
-"word": "carboxypolymethylene",
+"word": "carbutamide",
 "kind": "medicine",
-"known": 0
+"known": 11
+},
+{
+"word": "cardiac glycoside",
+"kind": "medicine",
+"known": 38
 },
 {
 "word": "carfilzomib",
@@ -19520,11 +19536,6 @@
 "known": 26
 },
 {
-"word": "carmoisine",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "carmustine",
 "kind": "medicine",
 "known": 22
@@ -19535,39 +19546,19 @@
 "known": 45
 },
 {
-"word": "carnosine",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "carprofen",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "carrageenan",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "carteolol",
 "kind": "medicine",
 "known": 21
 },
 {
+"word": "carumonam",
+"kind": "medicine",
+"known": 13
+},
+{
 "word": "carvedilol",
 "kind": "medicine",
 "known": 35
-},
-{
-"word": "caryophyllene",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "casimersen",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "caspofungin",
@@ -19580,16 +19571,6 @@
 "known": 51,
 "hi": "अरण्डी का तेल",
 "bn": "ভেন্নার তেল"
-},
-{
-"word": "cedazuridine",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "cedrol",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "cefaclor",
@@ -19610,6 +19591,11 @@
 "word": "cefamandole",
 "kind": "medicine",
 "known": 20
+},
+{
+"word": "cefapirin",
+"kind": "medicine",
+"known": 17
 },
 {
 "word": "cefatrizine",
@@ -19647,9 +19633,9 @@
 "known": 29
 },
 {
-"word": "cefiderocol",
+"word": "cefetamet",
 "kind": "medicine",
-"known": 0
+"known": 14
 },
 {
 "word": "cefixime",
@@ -19670,6 +19656,11 @@
 },
 {
 "word": "cefmetazole",
+"kind": "medicine",
+"known": 11
+},
+{
+"word": "cefminox",
 "kind": "medicine",
 "known": 11
 },
@@ -19720,15 +19711,15 @@
 "known": 12
 },
 {
+"word": "cefpirome",
+"kind": "medicine",
+"known": 19
+},
+{
 "word": "cefpodoxime",
 "kind": "medicine",
 "known": 25,
 "hi": "सेफ़पोडोक्साइम"
-},
-{
-"word": "cefprozil",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "cefradine",
@@ -19736,9 +19727,9 @@
 "known": 20
 },
 {
-"word": "ceftaroline",
+"word": "cefsulodin",
 "kind": "medicine",
-"known": 0
+"known": 12
 },
 {
 "word": "ceftaroline fosamil",
@@ -19751,29 +19742,19 @@
 "known": 36
 },
 {
+"word": "ceftezole",
+"kind": "medicine",
+"known": 10
+},
+{
 "word": "ceftibuten",
 "kind": "medicine",
 "known": 21
 },
 {
-"word": "ceftiofur",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "ceftizoxime",
 "kind": "medicine",
 "known": 18
-},
-{
-"word": "ceftobiprole",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "ceftolozane",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "ceftriaxone",
@@ -19799,34 +19780,14 @@
 "known": 15
 },
 {
-"word": "cellulose",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "cemdisiran",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "cemiplimab",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "cenegermin",
 "kind": "medicine",
 "known": 11
 },
 {
-"word": "cenobamate",
+"word": "cephacetrile",
 "kind": "medicine",
-"known": 0
-},
-{
-"word": "centanafadine",
-"kind": "medicine",
-"known": 0
+"known": 12
 },
 {
 "word": "cephalexin",
@@ -19840,14 +19801,27 @@
 "known": 12
 },
 {
+"word": "cephalosporin antibiotic",
+"kind": "medicine",
+"known": 45,
+"hi": "सेफालोस्पोरिन",
+"bn": "সেফালোস্পোরিন"
+},
+{
+"word": "cephalothin",
+"kind": "medicine",
+"known": 23
+},
+{
 "word": "cephradine",
 "kind": "medicine",
 "known": 20
 },
 {
-"word": "ceresin",
+"word": "ceratonia",
 "kind": "medicine",
-"known": 0
+"known": 34,
+"hi": "सेराटोनिया"
 },
 {
 "word": "ceritinib",
@@ -19858,11 +19832,6 @@
 "word": "cerivastatin",
 "kind": "medicine",
 "known": 20
-},
-{
-"word": "cerliponase",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "certolizumab pegol",
@@ -19878,6 +19847,11 @@
 "word": "ceruletidum",
 "kind": "medicine",
 "known": 7
+},
+{
+"word": "cervarix",
+"kind": "medicine",
+"known": 12
 },
 {
 "word": "cetirizine",
@@ -19910,12 +19884,23 @@
 {
 "word": "chenodeoxycholate",
 "kind": "medicine",
-"known": 0
+"known": 19
+},
+{
+"word": "chenodiol",
+"kind": "medicine",
+"known": 19
 },
 {
 "word": "chlophedianol",
 "kind": "medicine",
 "known": 7
+},
+{
+"word": "chloral hydrate",
+"kind": "medicine",
+"known": 39,
+"hi": "क्लोराल हाइड्रेट"
 },
 {
 "word": "chlorambucil",
@@ -19947,11 +19932,6 @@
 "hi": "क्लोरहेक्सिडिन ग्लूकोनेट"
 },
 {
-"word": "chlorine",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "chlormethine",
 "kind": "medicine",
 "known": 22
@@ -19962,14 +19942,21 @@
 "known": 9
 },
 {
+"word": "chlormidazole",
+"kind": "medicine",
+"known": 10
+},
+{
 "word": "chlorobutanol",
 "kind": "medicine",
 "known": 21
 },
 {
-"word": "chlorocresol",
+"word": "chloroethane",
 "kind": "medicine",
-"known": 0
+"known": 41,
+"hi": "इथाइल क्लोराइड",
+"bn": "ক্লোরোইথেন"
 },
 {
 "word": "chloroform",
@@ -19979,12 +19966,12 @@
 "bn": "ক্লোরোফরম"
 },
 {
-"word": "chlorophyll",
+"word": "chloroprocaine",
 "kind": "medicine",
-"known": 0
+"known": 12
 },
 {
-"word": "chloroprocaine",
+"word": "chloropyramine",
 "kind": "medicine",
 "known": 12
 },
@@ -19995,20 +19982,10 @@
 "hi": "क्लोरोक्वीन"
 },
 {
-"word": "chlorotheophylline",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "chlorothiazide",
 "kind": "medicine",
 "known": 24,
 "hi": "क्लोरोथायाजाइड"
-},
-{
-"word": "chlorothymol",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "chlorotrianisene",
@@ -20084,9 +20061,17 @@
 "bn": "কলিক্যালসিফেরল"
 },
 {
-"word": "cholesterol",
+"word": "cholecystokinin",
 "kind": "medicine",
-"known": 0
+"known": 38,
+"bn": "কোলেসিস্টোকিনিন"
+},
+{
+"word": "cholera vaccine",
+"kind": "medicine",
+"known": 46,
+"hi": "हैजा का टीका",
+"bn": "কলেরা টিকা"
 },
 {
 "word": "cholic acid",
@@ -20094,24 +20079,24 @@
 "known": 27
 },
 {
-"word": "choline",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "choline fenofibrate",
 "kind": "medicine",
 "known": 0
 },
 {
+"word": "cholinesterase",
+"kind": "medicine",
+"known": 28
+},
+{
+"word": "chondroitin sulfate",
+"kind": "medicine",
+"known": 28
+},
+{
 "word": "chorionic gonadotropin",
 "kind": "medicine",
 "known": 43
-},
-{
-"word": "chrysin",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "chymotrypsin",
@@ -20139,9 +20124,9 @@
 "known": 23
 },
 {
-"word": "cilastatin",
+"word": "cilazapril",
 "kind": "medicine",
-"known": 0
+"known": 23
 },
 {
 "word": "cilnidipine",
@@ -20168,6 +20153,11 @@
 "word": "cinchocaine",
 "kind": "medicine",
 "known": 23
+},
+{
+"word": "cinitapride",
+"kind": "medicine",
+"known": 10
 },
 {
 "word": "cinnarizine",
@@ -20202,11 +20192,6 @@
 "known": 23
 },
 {
-"word": "cisatracurium",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "cisplatin",
 "kind": "medicine",
 "known": 44,
@@ -20223,21 +20208,11 @@
 "known": 20
 },
 {
-"word": "citral",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "citric acid",
 "kind": "medicine",
 "known": 80,
 "hi": "सिट्रिक अम्ल",
 "bn": "সাইট্রিক অ্যাসিড"
-},
-{
-"word": "citrulline",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "cladribine",
@@ -20250,14 +20225,14 @@
 "known": 40
 },
 {
-"word": "clascoterone",
+"word": "cleaning product",
 "kind": "medicine",
-"known": 0
+"known": 18
 },
 {
-"word": "clavulanate",
+"word": "clebopride",
 "kind": "medicine",
-"known": 0
+"known": 12
 },
 {
 "word": "clemastine",
@@ -20271,24 +20246,14 @@
 "known": 29
 },
 {
-"word": "clesrovimab",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "clevidipine",
 "kind": "medicine",
 "known": 14
 },
 {
-"word": "clidinium",
+"word": "clevudine",
 "kind": "medicine",
-"known": 0
-},
-{
-"word": "climbazole",
-"kind": "medicine",
-"known": 0
+"known": 10
 },
 {
 "word": "clindamycin",
@@ -20310,6 +20275,11 @@
 "word": "clobetasol",
 "kind": "medicine",
 "known": 7
+},
+{
+"word": "clobutinol",
+"kind": "medicine",
+"known": 11
 },
 {
 "word": "clocortolone",
@@ -20342,6 +20312,11 @@
 "known": 21
 },
 {
+"word": "clomethiazole",
+"kind": "medicine",
+"known": 21
+},
+{
 "word": "clometocillin",
 "kind": "medicine",
 "known": 7
@@ -20354,7 +20329,7 @@
 {
 "word": "clomiphene",
 "kind": "medicine",
-"known": 0
+"known": 32
 },
 {
 "word": "clomipramine",
@@ -20384,15 +20359,40 @@
 "known": 12
 },
 {
+"word": "clopenthixol",
+"kind": "medicine",
+"known": 11
+},
+{
+"word": "cloperastine",
+"kind": "medicine",
+"known": 10
+},
+{
 "word": "clopidogrel",
 "kind": "medicine",
 "known": 43,
 "bn": "ক্লোপিডোগ্রেল"
 },
 {
+"word": "cloranolol",
+"kind": "medicine",
+"known": 11
+},
+{
 "word": "clorazepate",
 "kind": "medicine",
-"known": 0
+"known": 27
+},
+{
+"word": "clorazepic acid",
+"kind": "medicine",
+"known": 27
+},
+{
+"word": "clorindione",
+"kind": "medicine",
+"known": 11
 },
 {
 "word": "clotiapine",
@@ -20428,6 +20428,16 @@
 "hi": "क्लोज़ापीन"
 },
 {
+"word": "co-codamol",
+"kind": "medicine",
+"known": 11
+},
+{
+"word": "coagulation factor vii",
+"kind": "medicine",
+"known": 26
+},
+{
 "word": "coal tar",
 "kind": "medicine",
 "known": 31,
@@ -20456,36 +20466,6 @@
 "bn": "কোকেইন"
 },
 {
-"word": "cocamide",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "cochineal",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "coco-betaine",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "coco-caprylate",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "coco-caprylate-caprate",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "coco-glycerides",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "cod liver oil",
 "kind": "medicine",
 "known": 33,
@@ -20500,7 +20480,7 @@
 {
 "word": "colchicine",
 "kind": "medicine",
-"known": 0
+"known": 43
 },
 {
 "word": "colecalciferol",
@@ -20515,9 +20495,19 @@
 "known": 17
 },
 {
+"word": "colestilan",
+"kind": "medicine",
+"known": 11
+},
+{
 "word": "colestipol",
 "kind": "medicine",
 "known": 16
+},
+{
+"word": "colestyramine",
+"kind": "medicine",
+"known": 24
 },
 {
 "word": "colfosceril palmitate",
@@ -20536,24 +20526,14 @@
 "hi": "कोलेजन"
 },
 {
-"word": "collagenase",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "collagenase clostridium histolyticum",
 "kind": "medicine",
 "known": 1
 },
 {
-"word": "concizumab",
+"word": "colloidal gold",
 "kind": "medicine",
-"known": 0
-},
-{
-"word": "condoliase",
-"kind": "medicine",
-"known": 0
+"known": 19
 },
 {
 "word": "conivaptan",
@@ -20561,19 +20541,42 @@
 "known": 12
 },
 {
+"word": "conjugated estrogens",
+"kind": "medicine",
+"known": 13
+},
+{
+"word": "contrast agent",
+"kind": "medicine",
+"known": 27
+},
+{
 "word": "copanlisib",
 "kind": "medicine",
 "known": 6
 },
 {
-"word": "copper",
+"word": "copper iud",
 "kind": "medicine",
-"known": 0
+"known": 21,
+"hi": "कॉपर आईयूडी"
 },
 {
-"word": "cornsilk",
+"word": "corbevax",
 "kind": "medicine",
-"known": 0
+"known": 15
+},
+{
+"word": "coronavac",
+"kind": "medicine",
+"known": 33
+},
+{
+"word": "corticosteroid",
+"kind": "medicine",
+"known": 55,
+"hi": "कॉर्टिकोस्टेरॉइड",
+"bn": "কর্টিকোস্টেরয়েড"
 },
 {
 "word": "corticotropin",
@@ -20593,9 +20596,11 @@
 "known": 45
 },
 {
-"word": "cosibelimab",
+"word": "cosmetics",
 "kind": "medicine",
-"known": 0
+"known": 112,
+"hi": "सौन्दर्य प्रसाधन",
+"bn": "প্রসাধনী"
 },
 {
 "word": "cosyntropin",
@@ -20604,49 +20609,14 @@
 "hi": "कोसिन्ट्रोपिन"
 },
 {
-"word": "coumarin",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "creatine",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "creatinine",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "creosol",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "creosote",
 "kind": "medicine",
 "known": 37
 },
 {
-"word": "cresol",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "crinecerfont",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "crisaborole",
 "kind": "medicine",
 "known": 8
-},
-{
-"word": "crizanlizumab",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "crizotinib",
@@ -20666,12 +20636,7 @@
 {
 "word": "cromolyn",
 "kind": "medicine",
-"known": 0
-},
-{
-"word": "croscarmellose",
-"kind": "medicine",
-"known": 0
+"known": 23
 },
 {
 "word": "crospovidone",
@@ -20679,29 +20644,26 @@
 "known": 6
 },
 {
-"word": "crotamiton",
+"word": "crystal violet",
 "kind": "medicine",
-"known": 0
+"known": 34
 },
 {
-"word": "crovalimab",
+"word": "cupric sulfate",
 "kind": "medicine",
-"known": 0
-},
-{
-"word": "curcumin",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "curdlan",
-"kind": "medicine",
-"known": 0
+"known": 67,
+"hi": "नीला थोथा",
+"bn": "তুঁতে"
 },
 {
 "word": "cyamemazine",
 "kind": "medicine",
 "known": 12
+},
+{
+"word": "cyanocobalamin",
+"kind": "medicine",
+"known": 33
 },
 {
 "word": "cyclandelate",
@@ -20714,6 +20676,16 @@
 "known": 32
 },
 {
+"word": "cyclobarbital",
+"kind": "medicine",
+"known": 18
+},
+{
+"word": "cyclobendazole",
+"kind": "medicine",
+"known": 11
+},
+{
 "word": "cyclobenzaprine",
 "kind": "medicine",
 "known": 26
@@ -20724,34 +20696,9 @@
 "known": 7
 },
 {
-"word": "cyclodextrins",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "cyclododecane",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "cyclohexane",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "cyclomethicone",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "cyclopentamine",
 "kind": "medicine",
 "known": 6
-},
-{
-"word": "cyclopentanone",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "cyclopenthiazide",
@@ -20766,7 +20713,7 @@
 {
 "word": "cyclophosphamide",
 "kind": "medicine",
-"known": 0
+"known": 41
 },
 {
 "word": "cycloserine",
@@ -20784,6 +20731,23 @@
 "known": 12
 },
 {
+"word": "cyfluthrin",
+"kind": "medicine",
+"known": 16
+},
+{
+"word": "cymarin",
+"kind": "medicine",
+"known": 14
+},
+{
+"word": "cypermethrin",
+"kind": "medicine",
+"known": 25,
+"hi": "साइपरमेथ्रिन",
+"bn": "সাইপারমেথ্রিন"
+},
+{
 "word": "cyproheptadine",
 "kind": "medicine",
 "known": 27
@@ -20799,19 +20763,24 @@
 "known": 23
 },
 {
-"word": "cysteine",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "cytarabine",
 "kind": "medicine",
 "known": 28
 },
 {
+"word": "cytisine",
+"kind": "medicine",
+"known": 26
+},
+{
 "word": "d-biotin",
 "kind": "medicine",
-"known": 0
+"known": 65
+},
+{
+"word": "d-glucosamine",
+"kind": "medicine",
+"known": 42
 },
 {
 "word": "d-methamphetamine",
@@ -20826,9 +20795,11 @@
 "known": 28
 },
 {
-"word": "dabigatran",
+"word": "d-sorbitol",
 "kind": "medicine",
-"known": 0
+"known": 53,
+"hi": "सॉर्बिटॉल",
+"bn": "সরবিটল"
 },
 {
 "word": "dabigatran etexilate",
@@ -20844,6 +20815,11 @@
 "word": "dacarbazine",
 "kind": "medicine",
 "known": 29
+},
+{
+"word": "daclatasvir",
+"kind": "medicine",
+"known": 20
 },
 {
 "word": "daclizumab",
@@ -20882,11 +20858,6 @@
 "known": 23
 },
 {
-"word": "danicopan",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "danthron",
 "kind": "medicine",
 "known": 9
@@ -20912,9 +20883,10 @@
 "known": 8
 },
 {
-"word": "daprodustat",
+"word": "dapoxetine",
 "kind": "medicine",
-"known": 0
+"known": 25,
+"bn": "ডেপক্সিটিন"
 },
 {
 "word": "dapsone",
@@ -20932,19 +20904,9 @@
 "known": 15
 },
 {
-"word": "daraxonrasib",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "darbepoetin alfa",
 "kind": "medicine",
 "known": 18
-},
-{
-"word": "daridorexant",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "darifenacin",
@@ -20972,20 +20934,17 @@
 "known": 23
 },
 {
-"word": "dasiglucagon",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "daunorubicin",
 "kind": "medicine",
 "known": 30,
 "hi": "डौनोरुबिसिन"
 },
 {
-"word": "deacetylbisacodyl",
+"word": "ddt",
 "kind": "medicine",
-"known": 0
+"known": 70,
+"hi": "डीडीटी",
+"bn": "ডিডিটি"
 },
 {
 "word": "deanol",
@@ -21003,29 +20962,9 @@
 "known": 10
 },
 {
-"word": "decamethyltetrasiloxane",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "decitabine",
 "kind": "medicine",
 "known": 16
-},
-{
-"word": "decoquinate",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "decyloxazolidinone",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "defactinib",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "deferasirox",
@@ -21059,9 +20998,19 @@
 "known": 14
 },
 {
+"word": "dehydroemetine",
+"kind": "medicine",
+"known": 10
+},
+{
 "word": "delafloxacin",
 "kind": "medicine",
 "known": 15
+},
+{
+"word": "delamanid",
+"kind": "medicine",
+"known": 20
 },
 {
 "word": "delandistrogene moxeparvovec",
@@ -21069,14 +21018,19 @@
 "known": 6
 },
 {
+"word": "delapril",
+"kind": "medicine",
+"known": 14
+},
+{
 "word": "delavirdine",
 "kind": "medicine",
 "known": 20
 },
 {
-"word": "delgocitinib",
+"word": "deltamethrin",
 "kind": "medicine",
-"known": 0
+"known": 23
 },
 {
 "word": "demecarium",
@@ -21106,7 +21060,22 @@
 {
 "word": "deoxycholate",
 "kind": "medicine",
-"known": 0
+"known": 20
+},
+{
+"word": "deoxycholic acid",
+"kind": "medicine",
+"known": 20
+},
+{
+"word": "deoxycorticosterone",
+"kind": "medicine",
+"known": 14
+},
+{
+"word": "deoxyribonuclease",
+"kind": "medicine",
+"known": 20
 },
 {
 "word": "depemokimab",
@@ -21114,14 +21083,30 @@
 "known": 2
 },
 {
+"word": "depressant",
+"kind": "medicine",
+"known": 37,
+"hi": "अवसादक"
+},
+{
 "word": "deptropine",
 "kind": "medicine",
 "known": 10
 },
 {
-"word": "deracoxib",
+"word": "dequalinium chloride",
 "kind": "medicine",
-"known": 0
+"known": 12
+},
+{
+"word": "dermatan sulfate",
+"kind": "medicine",
+"known": 18
+},
+{
+"word": "deserpidine",
+"kind": "medicine",
+"known": 10
 },
 {
 "word": "desflurane",
@@ -21150,11 +21135,6 @@
 "bn": "ডেসলোরাটাডিন"
 },
 {
-"word": "deslorelin",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "desmopressin",
 "kind": "medicine",
 "known": 32
@@ -21178,31 +21158,6 @@
 "word": "desvenlafaxine",
 "kind": "medicine",
 "known": 24
-},
-{
-"word": "detomidine",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "deucravacitinib",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "deuruxolitinib",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "deutetrabenazine",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "deutivacaftor",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "dexamethasone",
@@ -21270,11 +21225,6 @@
 "known": 19
 },
 {
-"word": "dextrates",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "dextroamphetamine",
 "kind": "medicine",
 "known": 34
@@ -21290,9 +21240,29 @@
 "known": 13
 },
 {
+"word": "dextropropoxyphene",
+"kind": "medicine",
+"known": 26
+},
+{
+"word": "dextrothyroxine",
+"kind": "medicine",
+"known": 11
+},
+{
 "word": "dezocine",
 "kind": "medicine",
 "known": 10
+},
+{
+"word": "diacerein",
+"kind": "medicine",
+"known": 14
+},
+{
+"word": "diastase",
+"kind": "medicine",
+"known": 16
 },
 {
 "word": "diatrizoic acid",
@@ -21307,14 +21277,14 @@
 "bn": "ডায়াজিপাম"
 },
 {
-"word": "diazolidinylurea",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "diazoxide",
 "kind": "medicine",
 "known": 24
+},
+{
+"word": "dibekacin",
+"kind": "medicine",
+"known": 12
 },
 {
 "word": "dibenzepin",
@@ -21332,9 +21302,9 @@
 "known": 4
 },
 {
-"word": "dicetylphosphate",
+"word": "dibutyl phthalate",
 "kind": "medicine",
-"known": 0
+"known": 26
 },
 {
 "word": "dichlofenamide",
@@ -21347,14 +21317,15 @@
 "known": 14
 },
 {
+"word": "dichlorophen",
+"kind": "medicine",
+"known": 17,
+"hi": "डाइक्लोरोफेन"
+},
+{
 "word": "dichlorphenamide",
 "kind": "medicine",
 "known": 14
-},
-{
-"word": "diclazuril",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "diclofenac",
@@ -21393,6 +21364,11 @@
 "known": 21
 },
 {
+"word": "didecyldimonium chloride",
+"kind": "medicine",
+"known": 14
+},
+{
 "word": "dienestrol",
 "kind": "medicine",
 "known": 10
@@ -21403,14 +21379,16 @@
 "known": 19
 },
 {
-"word": "diethanolamine",
+"word": "diethyl ether",
 "kind": "medicine",
-"known": 0
+"known": 67,
+"hi": "डाइइथाइल इथर",
+"bn": "ইথাইল ইথার"
 },
 {
-"word": "diethylpropion",
+"word": "diethylcarbamazine",
 "kind": "medicine",
-"known": 0
+"known": 25
 },
 {
 "word": "diethylstilbestrol",
@@ -21422,16 +21400,6 @@
 "kind": "medicine",
 "known": 35,
 "hi": "डाइएथिलटोल्युआमाइड"
-},
-{
-"word": "difamilast",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "difelikefalin",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "difenoxin",
@@ -21459,11 +21427,6 @@
 "known": 28
 },
 {
-"word": "diglycerin",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "digoxin",
 "kind": "medicine",
 "known": 45
@@ -21475,9 +21438,19 @@
 "hi": "डाइहाइड्रालेज़ीन"
 },
 {
+"word": "dihydroartemisinin",
+"kind": "medicine",
+"known": 16
+},
+{
 "word": "dihydrocodeine",
 "kind": "medicine",
 "known": 26
+},
+{
+"word": "dihydroergocristine",
+"kind": "medicine",
+"known": 10
 },
 {
 "word": "dihydroergotamine",
@@ -21485,14 +21458,9 @@
 "known": 18
 },
 {
-"word": "dihydroeugenol",
+"word": "dihydrostreptomycin",
 "kind": "medicine",
-"known": 0
-},
-{
-"word": "dihydromyrcenol",
-"kind": "medicine",
-"known": 0
+"known": 15
 },
 {
 "word": "dihydrotachysterol",
@@ -21500,35 +21468,25 @@
 "known": 14
 },
 {
-"word": "dihydroxyacetone",
+"word": "dihydrotestosterone",
 "kind": "medicine",
-"known": 0
+"known": 32
 },
 {
-"word": "dihydroxypropyltrimonium",
+"word": "diiodo-l-tyrosine",
 "kind": "medicine",
-"known": 0
+"known": 16
 },
 {
-"word": "diisopropanolamine",
+"word": "diloxanide furoate",
 "kind": "medicine",
-"known": 0
-},
-{
-"word": "diisopropylamine",
-"kind": "medicine",
-"known": 0
+"known": 24
 },
 {
 "word": "diltiazem",
 "kind": "medicine",
 "known": 35,
 "hi": "डिल्टियाज़ेम"
-},
-{
-"word": "dimenhydrinate",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "dimercaprol",
@@ -21543,7 +21501,12 @@
 {
 "word": "dimethicone",
 "kind": "medicine",
-"known": 0
+"known": 21
+},
+{
+"word": "dimethindene",
+"kind": "medicine",
+"known": 20
 },
 {
 "word": "dimethyl fumarate",
@@ -21551,15 +21514,15 @@
 "known": 23
 },
 {
+"word": "dimethyl phthalate",
+"kind": "medicine",
+"known": 21
+},
+{
 "word": "dimethyl sulfoxide",
 "kind": "medicine",
 "known": 44,
 "hi": "डाइमिथाइल सल्फोऑक्साइड"
-},
-{
-"word": "dimethylacetamide",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "dinoprost",
@@ -21577,14 +21540,19 @@
 "known": 13
 },
 {
+"word": "diosmectite",
+"kind": "medicine",
+"known": 13
+},
+{
 "word": "diosmin",
 "kind": "medicine",
 "known": 19
 },
 {
-"word": "dioxane",
+"word": "diphenadione",
 "kind": "medicine",
-"known": 0
+"known": 14
 },
 {
 "word": "diphenhydramine",
@@ -21600,6 +21568,17 @@
 "word": "diphenylpyraline",
 "kind": "medicine",
 "known": 11
+},
+{
+"word": "diphtheria antitoxin",
+"kind": "medicine",
+"known": 14
+},
+{
+"word": "diphtheria vaccine",
+"kind": "medicine",
+"known": 31,
+"bn": "ডিপথেরিয়া টিকা"
 },
 {
 "word": "dipivefrin",
@@ -21624,7 +21603,24 @@
 {
 "word": "dipyrone",
 "kind": "medicine",
-"known": 0
+"known": 45
+},
+{
+"word": "direct xa inhibitor",
+"kind": "medicine",
+"known": 10
+},
+{
+"word": "dirithromycin",
+"kind": "medicine",
+"known": 13
+},
+{
+"word": "disinfectant",
+"kind": "medicine",
+"known": 45,
+"hi": "निस्संक्रामक",
+"bn": "সংক্রমণ নিবারক"
 },
 {
 "word": "disopyramide",
@@ -21632,10 +21628,33 @@
 "known": 20
 },
 {
+"word": "distigmine bromide",
+"kind": "medicine",
+"known": 12,
+"hi": "डिस्टिग्माइन ब्रोमाइड"
+},
+{
 "word": "disulfiram",
 "kind": "medicine",
 "known": 39,
 "hi": "डाइसल्फीरम"
+},
+{
+"word": "diuretic",
+"kind": "medicine",
+"known": 55,
+"hi": "मूत्रल",
+"bn": "মূত্রবর্ধক"
+},
+{
+"word": "divinyl ether",
+"kind": "medicine",
+"known": 16
+},
+{
+"word": "dixyrazine",
+"kind": "medicine",
+"known": 12
 },
 {
 "word": "dl-amphetamine",
@@ -21650,6 +21669,13 @@
 "known": 74,
 "hi": "लैक्टिक अम्ल",
 "bn": "ল্যাকটিক অ্যাসিড"
+},
+{
+"word": "dl-lysine",
+"kind": "medicine",
+"known": 61,
+"hi": "लाइसिन",
+"bn": "লাইসিন"
 },
 {
 "word": "dl-ofloxacin",
@@ -21672,34 +21698,14 @@
 "known": 29
 },
 {
-"word": "doconexent",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "docosahexaenoate",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "docosanol",
 "kind": "medicine",
 "known": 19
 },
 {
-"word": "docusate",
+"word": "docusate sodium",
 "kind": "medicine",
-"known": 0
-},
-{
-"word": "dodecanol",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "dodecylphosphocholine",
-"kind": "medicine",
-"known": 0
+"known": 26
 },
 {
 "word": "dofetilide",
@@ -21724,25 +21730,10 @@
 "bn": "ডমপেরিডন"
 },
 {
-"word": "donanemab",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "donepezil",
 "kind": "medicine",
 "known": 39,
 "hi": "डीपेज़िल"
-},
-{
-"word": "donidalorsen",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "donislecel",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "dopamine",
@@ -21752,29 +21743,24 @@
 "bn": "ডোপামিন"
 },
 {
+"word": "dopamine agonist",
+"kind": "medicine",
+"known": 15
+},
+{
 "word": "doravirine",
 "kind": "medicine",
 "known": 12
 },
 {
-"word": "dordaviprone",
+"word": "doripenem",
 "kind": "medicine",
-"known": 0
+"known": 17
 },
 {
 "word": "dorzolamide",
 "kind": "medicine",
 "known": 20
-},
-{
-"word": "dostarlimab",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "dotatate",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "doxapram",
@@ -21787,14 +21773,9 @@
 "known": 23
 },
 {
-"word": "doxecitine",
+"word": "doxefazepam",
 "kind": "medicine",
-"known": 0
-},
-{
-"word": "doxepin",
-"kind": "medicine",
-"known": 0
+"known": 11
 },
 {
 "word": "doxercalciferol",
@@ -21813,11 +21794,6 @@
 "known": 35
 },
 {
-"word": "doxribtimine",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "doxycycline",
 "kind": "medicine",
 "known": 58,
@@ -21827,6 +21803,18 @@
 "word": "doxylamine",
 "kind": "medicine",
 "known": 31
+},
+{
+"word": "dpt vaccine",
+"kind": "medicine",
+"known": 30,
+"hi": "डीपीटी टीका",
+"bn": "ডিপিটি"
+},
+{
+"word": "dressing",
+"kind": "medicine",
+"known": 32
 },
 {
 "word": "dronabinol",
@@ -21880,11 +21868,6 @@
 "known": 18
 },
 {
-"word": "durlobactam",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "durvalumab",
 "kind": "medicine",
 "known": 17
@@ -21893,11 +21876,6 @@
 "word": "dutasteride",
 "kind": "medicine",
 "known": 24
-},
-{
-"word": "duvelisib",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "dyclonine",
@@ -21915,14 +21893,27 @@
 "known": 10
 },
 {
-"word": "ebanol",
+"word": "dysprosium",
 "kind": "medicine",
-"known": 0
+"known": 136,
+"hi": "डिसप्रोसियम",
+"bn": "ডিসপ্রোজিয়াম"
+},
+{
+"word": "ebastine",
+"kind": "medicine",
+"known": 23,
+"bn": "ইবাস্টাইন"
 },
 {
 "word": "ecallantide",
 "kind": "medicine",
 "known": 4
+},
+{
+"word": "echothiophate",
+"kind": "medicine",
+"known": 10
 },
 {
 "word": "econazole",
@@ -21934,12 +21925,7 @@
 {
 "word": "ecothiopate",
 "kind": "medicine",
-"known": 0
-},
-{
-"word": "ectoine",
-"kind": "medicine",
-"known": 0
+"known": 10
 },
 {
 "word": "eculizumab",
@@ -21950,11 +21936,6 @@
 "word": "edaravone",
 "kind": "medicine",
 "known": 14
-},
-{
-"word": "edetol",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "edoxaban",
@@ -21978,44 +21959,9 @@
 "hi": "इफ़िनाकोनाज़ोल"
 },
 {
-"word": "eflapegrastim",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "eflornithine",
 "kind": "medicine",
 "known": 25
-},
-{
-"word": "eicosapentaenoate",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "elacestrant",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "elafibranor",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "elagolix",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "elamipretide",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "elapegademase",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "elasomeran",
@@ -22024,29 +21970,14 @@
 "bn": "মডার্না কোভিড-১৯ টিকা"
 },
 {
-"word": "elbasvir",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "eletriptan",
 "kind": "medicine",
 "known": 12
 },
 {
-"word": "elexacaftor",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "eliglustat",
 "kind": "medicine",
 "known": 7
-},
-{
-"word": "elinzanetant",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "elosulfase alfa",
@@ -22057,11 +21988,6 @@
 "word": "elotuzumab",
 "kind": "medicine",
 "known": 8
-},
-{
-"word": "elranatamab",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "eltrombopag",
@@ -22089,6 +22015,11 @@
 "known": 10
 },
 {
+"word": "emetine",
+"kind": "medicine",
+"known": 23
+},
+{
 "word": "emicizumab",
 "kind": "medicine",
 "known": 11
@@ -22107,11 +22038,6 @@
 "word": "enalapril",
 "kind": "medicine",
 "known": 42
-},
-{
-"word": "enalaprilat",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "enasidenib",
@@ -22134,9 +22060,9 @@
 "known": 15
 },
 {
-"word": "enfortumab",
+"word": "enflurane",
 "kind": "medicine",
-"known": 0
+"known": 25
 },
 {
 "word": "enfuvirtide",
@@ -22145,14 +22071,9 @@
 "hi": "एनफ़ुविर्टाइड"
 },
 {
-"word": "enlicitide",
+"word": "enibomal",
 "kind": "medicine",
-"known": 0
-},
-{
-"word": "enmetazobactam",
-"kind": "medicine",
-"known": 0
+"known": 13
 },
 {
 "word": "enoxacin",
@@ -22162,27 +22083,22 @@
 {
 "word": "enoxaparin",
 "kind": "medicine",
-"known": 0
+"known": 26
 },
 {
-"word": "enrofloxacin",
+"word": "enoxaparin sodium",
 "kind": "medicine",
-"known": 0
+"known": 26
 },
 {
-"word": "ensartinib",
+"word": "enoximone",
 "kind": "medicine",
-"known": 0
+"known": 14
 },
 {
-"word": "ensifentrine",
+"word": "enoxolone",
 "kind": "medicine",
-"known": 0
-},
-{
-"word": "ensitrelvir",
-"kind": "medicine",
-"known": 0
+"known": 13
 },
 {
 "word": "entacapone",
@@ -22195,19 +22111,25 @@
 "known": 27
 },
 {
-"word": "entrectinib",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "enzalutamide",
 "kind": "medicine",
 "known": 19
 },
 {
-"word": "epcoritamab",
+"word": "eosin",
 "kind": "medicine",
-"known": 0
+"known": 32,
+"hi": "इयोसिन"
+},
+{
+"word": "epanolol",
+"kind": "medicine",
+"known": 14
+},
+{
+"word": "eperisone",
+"kind": "medicine",
+"known": 11
 },
 {
 "word": "ephedrine",
@@ -22254,7 +22176,13 @@
 {
 "word": "epoprostenol",
 "kind": "medicine",
-"known": 0
+"known": 28
+},
+{
+"word": "epoxide",
+"kind": "medicine",
+"known": 37,
+"hi": "ईपॉक्साइड"
 },
 {
 "word": "eprazinone",
@@ -22272,19 +22200,14 @@
 "known": 13
 },
 {
-"word": "eptinezumab",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "eravacycline",
 "kind": "medicine",
 "known": 9
 },
 {
-"word": "erdafitinib",
+"word": "erdosteine",
 "kind": "medicine",
-"known": 0
+"known": 13
 },
 {
 "word": "erenumab",
@@ -22307,11 +22230,6 @@
 "word": "ergotamine",
 "kind": "medicine",
 "known": 32
-},
-{
-"word": "ergothioneine",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "eribulin",
@@ -22340,11 +22258,6 @@
 "known": 11
 },
 {
-"word": "erythritol",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "erythrityl tetranitrate",
 "kind": "medicine",
 "known": 16
@@ -22356,19 +22269,9 @@
 "bn": "এরিথ্রোমাইসিন"
 },
 {
-"word": "erythrosine",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "esatenolol",
 "kind": "medicine",
 "known": 1
-},
-{
-"word": "escin",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "escitalopram",
@@ -22402,14 +22305,9 @@
 "known": 24
 },
 {
-"word": "estetrol",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "estradiol",
 "kind": "medicine",
-"known": 5,
+"known": 53,
 "hi": "इस्ट्रोडायल"
 },
 {
@@ -22429,19 +22327,9 @@
 "hi": "एस्ट्रोन"
 },
 {
-"word": "estropipate",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "eszopiclone",
 "kind": "medicine",
 "known": 19
-},
-{
-"word": "eta-tocopherol",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "etacrynic acid",
@@ -22464,14 +22352,20 @@
 "known": 7
 },
 {
-"word": "ethacrynate",
+"word": "ethacridine lactate",
 "kind": "medicine",
-"known": 0
+"known": 15,
+"hi": "इथाक्रिडिन लैक्टेट"
 },
 {
 "word": "ethacrynic acid",
 "kind": "medicine",
 "known": 21
+},
+{
+"word": "ethallobarbital",
+"kind": "medicine",
+"known": 11
 },
 {
 "word": "ethambutol",
@@ -22492,14 +22386,19 @@
 "bn": "ইথানল"
 },
 {
-"word": "ethanolamine",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "ethchlorvynol",
 "kind": "medicine",
 "known": 17
+},
+{
+"word": "ethenzamide",
+"kind": "medicine",
+"known": 18
+},
+{
+"word": "ethinylestradiol",
+"kind": "medicine",
+"known": 33
 },
 {
 "word": "ethiodized oil",
@@ -22529,14 +22428,10 @@
 "known": 7
 },
 {
-"word": "ethyl-p-hydroxybenzoate",
+"word": "ethyl loflazepate",
 "kind": "medicine",
-"known": 0
-},
-{
-"word": "ethylenediamine",
-"kind": "medicine",
-"known": 0
+"known": 15,
+"hi": "एथिल लोफ़्लाज़ेपेट"
 },
 {
 "word": "ethylestrenol",
@@ -22545,14 +22440,9 @@
 "hi": "एथिलेस्ट्रेनॉल"
 },
 {
-"word": "ethylhexylglycerin",
+"word": "ethylmorphine",
 "kind": "medicine",
-"known": 0
-},
-{
-"word": "ethynodiol",
-"kind": "medicine",
-"known": 0
+"known": 20
 },
 {
 "word": "etidocaine",
@@ -22565,14 +22455,40 @@
 "known": 21
 },
 {
+"word": "etifoxine",
+"kind": "medicine",
+"known": 10
+},
+{
+"word": "etilefrine",
+"kind": "medicine",
+"known": 19,
+"hi": "एटिलेफ़्रीन"
+},
+{
+"word": "etizolam",
+"kind": "medicine",
+"known": 23
+},
+{
 "word": "etodolac",
 "kind": "medicine",
 "known": 22
 },
 {
+"word": "etofenamate",
+"kind": "medicine",
+"known": 15
+},
+{
 "word": "etofibrate",
 "kind": "medicine",
 "known": 12
+},
+{
+"word": "etohexadiol",
+"kind": "medicine",
+"known": 13
 },
 {
 "word": "etomidate",
@@ -22583,6 +22499,11 @@
 "word": "etonogestrel",
 "kind": "medicine",
 "known": 21
+},
+{
+"word": "etoperidone",
+"kind": "medicine",
+"known": 11
 },
 {
 "word": "etoposide",
@@ -22596,11 +22517,6 @@
 "bn": "ইটোরিকক্সিব"
 },
 {
-"word": "etrasimod",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "etravirine",
 "kind": "medicine",
 "known": 17
@@ -22611,29 +22527,14 @@
 "known": 15
 },
 {
-"word": "etripamil",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "eucalyptol",
 "kind": "medicine",
 "known": 34
 },
 {
-"word": "eugenol",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "everolimus",
 "kind": "medicine",
 "known": 27
-},
-{
-"word": "evinacumab",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "evolocumab",
@@ -22666,6 +22567,11 @@
 "known": 13
 },
 {
+"word": "fabomotizole",
+"kind": "medicine",
+"known": 11
+},
+{
 "word": "factor xiii",
 "kind": "medicine",
 "known": 19
@@ -22688,16 +22594,6 @@
 "known": 17
 },
 {
-"word": "faricimab",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "farnesol",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "faropenem",
 "kind": "medicine",
 "known": 8
@@ -22710,19 +22606,16 @@
 "bn": "ফাভিপিরাভীর"
 },
 {
-"word": "febantel",
+"word": "feather",
 "kind": "medicine",
-"known": 0
+"known": 114,
+"hi": "पंख",
+"bn": "পালক"
 },
 {
 "word": "febuxostat",
 "kind": "medicine",
 "known": 18
-},
-{
-"word": "fedratinib",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "felbamate",
@@ -22743,6 +22636,16 @@
 "word": "fenbufen",
 "kind": "medicine",
 "known": 12
+},
+{
+"word": "fencamfamin",
+"kind": "medicine",
+"known": 11
+},
+{
+"word": "fenethylline",
+"kind": "medicine",
+"known": 28
 },
 {
 "word": "fenfluramine",
@@ -22770,6 +22673,11 @@
 "known": 19
 },
 {
+"word": "fenozolone",
+"kind": "medicine",
+"known": 10
+},
+{
 "word": "fenspiride",
 "kind": "medicine",
 "known": 12
@@ -22782,14 +22690,20 @@
 "bn": "ফেন্টানাইল"
 },
 {
+"word": "fenticonazole",
+"kind": "medicine",
+"known": 10
+},
+{
 "word": "ferric maltol",
 "kind": "medicine",
 "known": 3
 },
 {
-"word": "ferumoxytol",
+"word": "ferrous chloride",
 "kind": "medicine",
-"known": 0
+"known": 41,
+"bn": "ফেরাস ক্লোরাইড"
 },
 {
 "word": "fesoterodine",
@@ -22808,11 +22722,6 @@
 "bn": "ফেক্সোফেনাডিন"
 },
 {
-"word": "fezolinetant",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "fibrinogen",
 "kind": "medicine",
 "known": 0
@@ -22828,20 +22737,10 @@
 "known": 28
 },
 {
-"word": "finafloxacin",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "finasteride",
 "kind": "medicine",
 "known": 43,
 "hi": "फ़िनास्टेराइड"
-},
-{
-"word": "finerenone",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "fingolimod",
@@ -22849,19 +22748,20 @@
 "known": 24
 },
 {
-"word": "fitusiran",
+"word": "flavonoid",
 "kind": "medicine",
-"known": 0
-},
-{
-"word": "flavone",
-"kind": "medicine",
-"known": 0
+"known": 55
 },
 {
 "word": "flavoxate",
 "kind": "medicine",
 "known": 15
+},
+{
+"word": "flaxseed",
+"kind": "medicine",
+"known": 19,
+"hi": "अलसी"
 },
 {
 "word": "flecainide",
@@ -22879,14 +22779,9 @@
 "known": 22
 },
 {
-"word": "floralozone",
+"word": "flomoxef",
 "kind": "medicine",
-"known": 0
-},
-{
-"word": "florfenicol",
-"kind": "medicine",
-"known": 0
+"known": 12
 },
 {
 "word": "floxuridine",
@@ -22916,9 +22811,14 @@
 "known": 25
 },
 {
-"word": "fludarabine",
+"word": "fludarabine phosphate",
 "kind": "medicine",
-"known": 0
+"known": 26
+},
+{
+"word": "fludiazepam",
+"kind": "medicine",
+"known": 19
 },
 {
 "word": "fludrocortisone",
@@ -22937,6 +22837,22 @@
 "hi": "फ्लुमाज़ेनिल"
 },
 {
+"word": "flumequine",
+"kind": "medicine",
+"known": 14
+},
+{
+"word": "flumetasone",
+"kind": "medicine",
+"known": 10
+},
+{
+"word": "flunarizine",
+"kind": "medicine",
+"known": 19,
+"bn": "ফ্লুনারিজিন"
+},
+{
 "word": "flunisolide",
 "kind": "medicine",
 "known": 12
@@ -22947,19 +22863,9 @@
 "known": 46
 },
 {
-"word": "flunixin",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "flunoxaprofen",
 "kind": "medicine",
 "known": 8
-},
-{
-"word": "fluocinolone",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "fluocinolone acetonide",
@@ -22972,6 +22878,11 @@
 "known": 9
 },
 {
+"word": "fluocortolone",
+"kind": "medicine",
+"known": 11
+},
+{
 "word": "fluorescein",
 "kind": "medicine",
 "known": 42,
@@ -22981,6 +22892,11 @@
 "word": "fluorometholone",
 "kind": "medicine",
 "known": 19
+},
+{
+"word": "fluoroquinolone",
+"kind": "medicine",
+"known": 11
 },
 {
 "word": "fluorouracil",
@@ -23036,7 +22952,7 @@
 {
 "word": "flurbiprofen",
 "kind": "medicine",
-"known": 0
+"known": 22
 },
 {
 "word": "flurithromycin",
@@ -23111,11 +23027,6 @@
 "known": 24
 },
 {
-"word": "formaldehyde",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "formestane",
 "kind": "medicine",
 "known": 7
@@ -23132,19 +23043,9 @@
 "known": 14
 },
 {
-"word": "fosaprepitant",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "foscarnet",
 "kind": "medicine",
 "known": 26
-},
-{
-"word": "fosdenopterin",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "fosfomycin",
@@ -23157,11 +23058,6 @@
 "known": 26
 },
 {
-"word": "fosinoprilat",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "fosphenytoin",
 "kind": "medicine",
 "known": 12
@@ -23172,14 +23068,9 @@
 "known": 11
 },
 {
-"word": "fostemsavir",
+"word": "fotemustine",
 "kind": "medicine",
-"known": 0
-},
-{
-"word": "fremanezumab",
-"kind": "medicine",
-"known": 0
+"known": 12
 },
 {
 "word": "fropenem",
@@ -23192,19 +23083,9 @@
 "known": 18
 },
 {
-"word": "fructooligosaccharide",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "fructose",
 "kind": "medicine",
-"known": 0
-},
-{
-"word": "fruquintinib",
-"kind": "medicine",
-"known": 0
+"known": 84
 },
 {
 "word": "fulvestrant",
@@ -23212,14 +23093,20 @@
 "known": 23
 },
 {
+"word": "fumagillin",
+"kind": "medicine",
+"known": 12
+},
+{
+"word": "fumaric acid",
+"kind": "medicine",
+"known": 50,
+"hi": "फ्यूमारिक अम्ल"
+},
+{
 "word": "furazolidone",
 "kind": "medicine",
 "known": 21
-},
-{
-"word": "furcelleran",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "furosemide",
@@ -23233,9 +23120,9 @@
 "known": 15
 },
 {
-"word": "futibatinib",
+"word": "fusidic acid",
 "kind": "medicine",
-"known": 0
+"known": 28
 },
 {
 "word": "gabapentin",
@@ -23259,14 +23146,10 @@
 "known": 10
 },
 {
-"word": "gadopiclenol",
+"word": "gadopentetate dimeglumine",
 "kind": "medicine",
-"known": 0
-},
-{
-"word": "gadoquatrane",
-"kind": "medicine",
-"known": 0
+"known": 10,
+"hi": "गॉडोपेंटेटिक अम्ल"
 },
 {
 "word": "gadoteric acid",
@@ -23277,11 +23160,6 @@
 "word": "gadoteridol",
 "kind": "medicine",
 "known": 6
-},
-{
-"word": "galactoarabinan",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "galactose",
@@ -23299,50 +23177,27 @@
 "known": 13
 },
 {
+"word": "gallopamil",
+"kind": "medicine",
+"known": 11
+},
+{
 "word": "galsulfase",
 "kind": "medicine",
 "known": 4
 },
 {
-"word": "gamboge",
+"word": "gam-covid-vac",
 "kind": "medicine",
-"known": 0
-},
-{
-"word": "gamma-cyclodextrin",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "gamma-nonalactone",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "gamma-octalactone",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "gamma-terpinene",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "gamma-undecalactone",
-"kind": "medicine",
-"known": 0
+"known": 56,
+"hi": "स्पूतनिक वी",
+"bn": "স্পুটনিক ভি কোভিড-১৯ টিকা"
 },
 {
 "word": "gamolenic acid",
 "kind": "medicine",
 "known": 28,
 "hi": "गामा लिनोलेनिक अम्ल"
-},
-{
-"word": "ganaxolone",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "ganciclovir",
@@ -23355,9 +23210,9 @@
 "known": 13
 },
 {
-"word": "garadacimab",
+"word": "gardasil",
 "kind": "medicine",
-"known": 0
+"known": 20
 },
 {
 "word": "garenoxacin",
@@ -23365,29 +23220,14 @@
 "known": 8
 },
 {
-"word": "garetosmab",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "gatifloxacin",
 "kind": "medicine",
 "known": 19
 },
 {
-"word": "gedatolisib",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "gefitinib",
 "kind": "medicine",
 "known": 25
-},
-{
-"word": "gefurulimab",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "gelatin",
@@ -23422,11 +23262,6 @@
 "known": 18
 },
 {
-"word": "genistein",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "gentamicin",
 "kind": "medicine",
 "known": 45,
@@ -23436,41 +23271,6 @@
 "word": "gepirone",
 "kind": "medicine",
 "known": 13
-},
-{
-"word": "gepotidacin",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "geraniol",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "gilteritinib",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "giredestrant",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "givinostat",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "givosiran",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "glabridin",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "glafenine",
@@ -23484,25 +23284,31 @@
 "known": 5
 },
 {
-"word": "glatiramer",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "glatiramer acetate",
 "kind": "medicine",
 "known": 24
-},
-{
-"word": "glecaprevir",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "glibenclamide",
 "kind": "medicine",
 "known": 33,
 "hi": "ग्लाइबराइड"
+},
+{
+"word": "glibornuride",
+"kind": "medicine",
+"known": 10
+},
+{
+"word": "gliclazide",
+"kind": "medicine",
+"known": 28,
+"hi": "ग्लिक्लाज़ाइड"
+},
+{
+"word": "gliflozins",
+"kind": "medicine",
+"known": 22
 },
 {
 "word": "glimepiride",
@@ -23520,9 +23326,9 @@
 "known": 11
 },
 {
-"word": "glofitamab",
+"word": "glisoxepide",
 "kind": "medicine",
-"known": 0
+"known": 12
 },
 {
 "word": "glucagon",
@@ -23537,19 +23343,14 @@
 "known": 7
 },
 {
-"word": "glucomannan",
+"word": "glucocorticoid",
 "kind": "medicine",
-"known": 0
-},
-{
-"word": "gluconolactone",
-"kind": "medicine",
-"known": 0
+"known": 50
 },
 {
 "word": "glucosamine",
 "kind": "medicine",
-"known": 0
+"known": 42
 },
 {
 "word": "glucose",
@@ -23559,19 +23360,9 @@
 "bn": "গ্লুকোজ"
 },
 {
-"word": "glutamate",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "glutamine",
 "kind": "medicine",
-"known": 0
-},
-{
-"word": "glutaral",
-"kind": "medicine",
-"known": 0
+"known": 64
 },
 {
 "word": "glutathione",
@@ -23593,7 +23384,7 @@
 {
 "word": "glycerin",
 "kind": "medicine",
-"known": 0
+"known": 77
 },
 {
 "word": "glycerol",
@@ -23622,24 +23413,34 @@
 "bn": "গ্লাইসিন"
 },
 {
-"word": "glycolate",
+"word": "glycobiarsol",
 "kind": "medicine",
-"known": 0
+"known": 10
+},
+{
+"word": "glycopeptide antibiotic",
+"kind": "medicine",
+"known": 17
 },
 {
 "word": "glycopyrronium",
 "kind": "medicine",
-"known": 0
+"known": 1
 },
 {
-"word": "glycylglycine",
+"word": "glycyrrhizin",
 "kind": "medicine",
-"known": 0
+"known": 22
 },
 {
-"word": "glyoxal",
+"word": "gold monosodium thiomalate",
 "kind": "medicine",
-"known": 0
+"known": 17
+},
+{
+"word": "gold salts",
+"kind": "medicine",
+"known": 11
 },
 {
 "word": "golimumab",
@@ -23647,9 +23448,9 @@
 "known": 20
 },
 {
-"word": "golodirsen",
+"word": "gonadotropins",
 "kind": "medicine",
-"known": 0
+"known": 37
 },
 {
 "word": "goserelin",
@@ -23658,14 +23459,9 @@
 "hi": "गोसेरेलिन"
 },
 {
-"word": "gozetotide",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "gramicidin",
 "kind": "medicine",
-"known": 0
+"known": 20
 },
 {
 "word": "granisetron",
@@ -23673,9 +23469,9 @@
 "known": 21
 },
 {
-"word": "grazoprevir",
+"word": "grepafloxacin",
 "kind": "medicine",
-"known": 0
+"known": 11
 },
 {
 "word": "griseofulvin",
@@ -23683,24 +23479,15 @@
 "known": 29
 },
 {
-"word": "guaiac",
+"word": "guaiazulene",
 "kind": "medicine",
-"known": 0
-},
-{
-"word": "guaiacol",
-"kind": "medicine",
-"known": 0
+"known": 20,
+"hi": "ग्वाएज़ुलीन"
 },
 {
 "word": "guaifenesin",
 "kind": "medicine",
 "known": 29
-},
-{
-"word": "guanabenz",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "guanethidine",
@@ -23718,9 +23505,19 @@
 "known": 32
 },
 {
+"word": "gum karaya",
+"kind": "medicine",
+"known": 13
+},
+{
 "word": "guselkumab",
 "kind": "medicine",
 "known": 17
+},
+{
+"word": "halazepam",
+"kind": "medicine",
+"known": 19
 },
 {
 "word": "halcinonide",
@@ -23728,9 +23525,9 @@
 "known": 8
 },
 {
-"word": "halobetasol",
+"word": "halofantrine",
 "kind": "medicine",
-"known": 0
+"known": 15
 },
 {
 "word": "halometasone",
@@ -23743,15 +23540,15 @@
 "known": 49
 },
 {
+"word": "haloprogin",
+"kind": "medicine",
+"known": 10
+},
+{
 "word": "halothane",
 "kind": "medicine",
 "known": 44,
 "hi": "हैलोथेन"
-},
-{
-"word": "hectorite",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "helium",
@@ -23761,14 +23558,14 @@
 "bn": "হিলিয়াম"
 },
 {
-"word": "hemin",
+"word": "hematin",
 "kind": "medicine",
-"known": 0
+"known": 10
 },
 {
-"word": "hemp",
+"word": "hematogen",
 "kind": "medicine",
-"known": 0
+"known": 14
 },
 {
 "word": "heparin",
@@ -23795,19 +23592,16 @@
 "known": 14
 },
 {
-"word": "heptane",
+"word": "heptaminol",
 "kind": "medicine",
-"known": 0
+"known": 16
 },
 {
-"word": "hesperetin",
+"word": "heroin",
 "kind": "medicine",
-"known": 0
-},
-{
-"word": "hesperidin",
-"kind": "medicine",
-"known": 0
+"known": 101,
+"hi": "हेरोइन द्रुग्",
+"bn": "হেরোইন"
 },
 {
 "word": "hetacillin",
@@ -23817,7 +23611,7 @@
 {
 "word": "hetastarch",
 "kind": "medicine",
-"known": 0
+"known": 19
 },
 {
 "word": "hexachlorophene",
@@ -23825,29 +23619,14 @@
 "known": 23
 },
 {
-"word": "hexadecane",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "hexamethyldisiloxane",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "hexamethylindanopyran",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "hexamidine",
 "kind": "medicine",
 "known": 13
 },
 {
-"word": "hexanediol",
+"word": "hexapropymate",
 "kind": "medicine",
-"known": 0
+"known": 10
 },
 {
 "word": "hexetidine",
@@ -23855,29 +23634,30 @@
 "known": 20
 },
 {
+"word": "hexobarbital",
+"kind": "medicine",
+"known": 18
+},
+{
 "word": "hexoprenaline",
 "kind": "medicine",
 "known": 11
 },
 {
-"word": "hexyldecanol",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "hexylresorcinol",
 "kind": "medicine",
-"known": 0
+"known": 17
 },
 {
-"word": "histamine",
+"word": "hib vaccine",
 "kind": "medicine",
-"known": 0
+"known": 28
 },
 {
-"word": "histidine",
+"word": "histamine antagonist",
 "kind": "medicine",
-"known": 0
+"known": 45,
+"bn": "হিস্টামিন নিরোধক"
 },
 {
 "word": "histrelin",
@@ -23890,19 +23670,26 @@
 "known": 20
 },
 {
+"word": "hpv vaccine",
+"kind": "medicine",
+"known": 48,
+"hi": "एचपीवी वैक्सीन",
+"bn": "এইচপিভি টিকা"
+},
+{
+"word": "human serum albumin",
+"kind": "medicine",
+"known": 16
+},
+{
+"word": "hyaluronan sodium",
+"kind": "medicine",
+"known": 11
+},
+{
 "word": "hyaluronate",
 "kind": "medicine",
-"known": 0
-},
-{
-"word": "hyaluronidase",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "hydantoin",
-"kind": "medicine",
-"known": 0
+"known": 11
 },
 {
 "word": "hydralazine",
@@ -23932,6 +23719,11 @@
 "kind": "medicine",
 "known": 70,
 "bn": "কর্টিসল"
+},
+{
+"word": "hydroflumethiazide",
+"kind": "medicine",
+"known": 12
 },
 {
 "word": "hydrogen peroxide",
@@ -23975,9 +23767,9 @@
 "bn": "হাইড্রোক্সিক্লোরোকুইন"
 },
 {
-"word": "hydroxycitronellal",
+"word": "hydroxyethyl starch",
 "kind": "medicine",
-"known": 0
+"known": 19
 },
 {
 "word": "hydroxyprogesterone",
@@ -23985,24 +23777,9 @@
 "known": 19
 },
 {
-"word": "hydroxyproline",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "hydroxypropylcellulose",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "hydroxytyrosol",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "hydroxyurea",
 "kind": "medicine",
-"known": 0
+"known": 32
 },
 {
 "word": "hydroxyzine",
@@ -24020,9 +23797,9 @@
 "known": 35
 },
 {
-"word": "hypochlorite",
+"word": "hypericum perforatum",
 "kind": "medicine",
-"known": 0
+"known": 79
 },
 {
 "word": "hypromellose",
@@ -24037,17 +23814,12 @@
 {
 "word": "ibandronate",
 "kind": "medicine",
-"known": 0
+"known": 21
 },
 {
-"word": "iberdomide",
+"word": "ibandronic acid",
 "kind": "medicine",
-"known": 0
-},
-{
-"word": "ibrexafungerp",
-"kind": "medicine",
-"known": 0
+"known": 21
 },
 {
 "word": "ibritumomab",
@@ -24080,11 +23852,6 @@
 "known": 8
 },
 {
-"word": "ibutamoren",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "ibutilide",
 "kind": "medicine",
 "known": 11
@@ -24095,19 +23862,9 @@
 "known": 18
 },
 {
-"word": "ichthammol",
+"word": "iclaprim",
 "kind": "medicine",
-"known": 0
-},
-{
-"word": "icodextrin",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "icotrokinra",
-"kind": "medicine",
-"known": 0
+"known": 11
 },
 {
 "word": "idarubicin",
@@ -24140,6 +23897,12 @@
 "known": 15
 },
 {
+"word": "ifenprodil",
+"kind": "medicine",
+"known": 12,
+"hi": "इफ़ेनप्रोडिल"
+},
+{
 "word": "ifosfamide",
 "kind": "medicine",
 "known": 28
@@ -24166,24 +23929,14 @@
 "known": 4
 },
 {
-"word": "imidocarb",
+"word": "imidapril",
 "kind": "medicine",
-"known": 0
-},
-{
-"word": "imidurea",
-"kind": "medicine",
-"known": 0
+"known": 17
 },
 {
 "word": "imiglucerase",
 "kind": "medicine",
 "known": 16
-},
-{
-"word": "imipenem",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "imipramine",
@@ -24197,14 +23950,24 @@
 "hi": "इमिक्विमोड"
 },
 {
-"word": "imlunestrant",
+"word": "immunoglobulin therapy",
 "kind": "medicine",
-"known": 0
+"known": 16
 },
 {
-"word": "inavolisib",
+"word": "immunostimulant",
 "kind": "medicine",
-"known": 0
+"known": 16
+},
+{
+"word": "immunosuppressive drug",
+"kind": "medicine",
+"known": 35
+},
+{
+"word": "inamrinone",
+"kind": "medicine",
+"known": 12
 },
 {
 "word": "inclisiran",
@@ -24222,9 +23985,9 @@
 "known": 27
 },
 {
-"word": "indigo",
+"word": "indigotindisulfonate sodium",
 "kind": "medicine",
-"known": 0
+"known": 33
 },
 {
 "word": "indinavir",
@@ -24254,14 +24017,15 @@
 "known": 10
 },
 {
-"word": "inebilizumab",
+"word": "indoramin",
 "kind": "medicine",
-"known": 0
+"known": 11
 },
 {
-"word": "infigratinib",
+"word": "infant formula",
 "kind": "medicine",
-"known": 0
+"known": 35,
+"bn": "বেবি ফর্মুলা"
 },
 {
 "word": "infliximab",
@@ -24269,9 +24033,24 @@
 "known": 34
 },
 {
+"word": "influenza vaccine",
+"kind": "medicine",
+"known": 49
+},
+{
+"word": "ingenol mebutate",
+"kind": "medicine",
+"known": 11
+},
+{
 "word": "inosine",
 "kind": "medicine",
 "known": 33
+},
+{
+"word": "inosine pranobex",
+"kind": "medicine",
+"known": 15
 },
 {
 "word": "inositol",
@@ -24280,14 +24059,20 @@
 "hi": "इनोसिटॉल"
 },
 {
-"word": "inotersen",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "inotuzumab ozogamicin",
 "kind": "medicine",
 "known": 10
+},
+{
+"word": "insulin analog",
+"kind": "medicine",
+"known": 11
+},
+{
+"word": "insulin aspart",
+"kind": "medicine",
+"known": 20,
+"bn": "ইনসুলিন অ্যাসপার্ট"
 },
 {
 "word": "insulin degludec",
@@ -24306,9 +24091,21 @@
 "hi": "इंसुलिन ग्लार्जिन"
 },
 {
+"word": "insulin glulisine",
+"kind": "medicine",
+"known": 14
+},
+{
 "word": "insulin lispro",
 "kind": "medicine",
 "known": 20
+},
+{
+"word": "interferon",
+"kind": "medicine",
+"known": 62,
+"hi": "इंटरफेरॉन",
+"bn": "ইন্টারফেরন"
 },
 {
 "word": "interferon gamma",
@@ -24316,9 +24113,21 @@
 "known": 0
 },
 {
-"word": "inulin",
+"word": "interleukins",
 "kind": "medicine",
-"known": 0
+"known": 35,
+"bn": "ইন্টারলিউকিন"
+},
+{
+"word": "intrauterine device",
+"kind": "medicine",
+"known": 49,
+"hi": "इन्त्रौतेरिन दिवाइस"
+},
+{
+"word": "intravenous sugar solution",
+"kind": "medicine",
+"known": 12
 },
 {
 "word": "invert sugar",
@@ -24336,14 +24145,20 @@
 "known": 9
 },
 {
-"word": "iodine",
+"word": "iodine in medicine",
 "kind": "medicine",
-"known": 0
+"known": 12
 },
 {
 "word": "iodixanol",
 "kind": "medicine",
 "known": 9
+},
+{
+"word": "iodoform",
+"kind": "medicine",
+"known": 44,
+"hi": "आयडोफार्म"
 },
 {
 "word": "iodoquinol",
@@ -24371,11 +24186,6 @@
 "known": 8
 },
 {
-"word": "iota-carrageenan",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "iotalamic acid",
 "kind": "medicine",
 "known": 9
@@ -24384,6 +24194,11 @@
 "word": "iothalamic acid",
 "kind": "medicine",
 "known": 9
+},
+{
+"word": "iotroxic acid",
+"kind": "medicine",
+"known": 18
 },
 {
 "word": "ioversol",
@@ -24406,15 +24221,21 @@
 "known": 20
 },
 {
-"word": "ipratropium",
+"word": "ipratropium bromide",
 "kind": "medicine",
-"known": 0
+"known": 32,
+"hi": "इप्राट्रोपियम ब्रोमाइड"
 },
 {
 "word": "ipriflavone",
 "kind": "medicine",
 "known": 7,
 "hi": "इप्रीफ़्लेवोन"
+},
+{
+"word": "iprindole",
+"kind": "medicine",
+"known": 12
 },
 {
 "word": "iproclozide",
@@ -24425,11 +24246,6 @@
 "word": "iproniazid",
 "kind": "medicine",
 "known": 20
-},
-{
-"word": "iptacopan",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "irbesartan",
@@ -24443,19 +24259,14 @@
 "hi": "इरिनोटेकन"
 },
 {
-"word": "iron",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "iron sucrose",
 "kind": "medicine",
 "known": 0
 },
 {
-"word": "isatuximab",
+"word": "iron supplement",
 "kind": "medicine",
-"known": 0
+"known": 22
 },
 {
 "word": "isavuconazole",
@@ -24463,29 +24274,9 @@
 "known": 13
 },
 {
-"word": "isavuconazonium",
+"word": "isepamicin",
 "kind": "medicine",
-"known": 0
-},
-{
-"word": "islatravir",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "isobutane",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "isobutylene",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "isobutylparaben",
-"kind": "medicine",
-"known": 0
+"known": 12
 },
 {
 "word": "isocarboxazid",
@@ -24493,9 +24284,9 @@
 "known": 18
 },
 {
-"word": "isododecane",
+"word": "isoconazole",
 "kind": "medicine",
-"known": 0
+"known": 14
 },
 {
 "word": "isoetarine",
@@ -24514,16 +24305,6 @@
 "known": 15
 },
 {
-"word": "isoleucine",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "isomalt",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "isometheptene",
 "kind": "medicine",
 "known": 8
@@ -24535,24 +24316,9 @@
 "bn": "আইসোনিয়াজিড"
 },
 {
-"word": "isopentyldiol",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "isoprenaline",
 "kind": "medicine",
 "known": 26
-},
-{
-"word": "isoprene",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "isopropanolamine",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "isopropyl alcohol",
@@ -24563,12 +24329,7 @@
 {
 "word": "isoproterenol",
 "kind": "medicine",
-"known": 0
-},
-{
-"word": "isosorbide",
-"kind": "medicine",
-"known": 0
+"known": 26
 },
 {
 "word": "isosorbide dinitrate",
@@ -24579,6 +24340,11 @@
 "word": "isosorbide mononitrate",
 "kind": "medicine",
 "known": 22
+},
+{
+"word": "isothipendyl",
+"kind": "medicine",
+"known": 13
 },
 {
 "word": "isotretinoin",
@@ -24596,9 +24362,9 @@
 "known": 16
 },
 {
-"word": "istradefylline",
+"word": "itopride",
 "kind": "medicine",
-"known": 0
+"known": 10
 },
 {
 "word": "itraconazole",
@@ -24625,11 +24391,6 @@
 "bn": "আইভারমেকটিন"
 },
 {
-"word": "ivosidenib",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "ixabepilone",
 "kind": "medicine",
 "known": 13
@@ -24645,9 +24406,9 @@
 "known": 13
 },
 {
-"word": "jasmone",
+"word": "japanese encephalitis vaccine",
 "kind": "medicine",
-"known": 0
+"known": 26
 },
 {
 "word": "josamycin",
@@ -24675,6 +24436,23 @@
 "known": 78,
 "hi": "केटामाइन",
 "bn": "কিটামিন"
+},
+{
+"word": "ketanserin",
+"kind": "medicine",
+"known": 12
+},
+{
+"word": "ketazolam",
+"kind": "medicine",
+"known": 19
+},
+{
+"word": "keto-d-fructose",
+"kind": "medicine",
+"known": 84,
+"hi": "कीटो-डी-फ्रुक्टोज",
+"bn": "ফ্রুক্টোজ"
 },
 {
 "word": "ketobemidone",
@@ -24710,10 +24488,28 @@
 "known": 21
 },
 {
+"word": "l-glutamine",
+"kind": "medicine",
+"known": 64,
+"hi": "ग्लूटामाइन",
+"bn": "গ্লুটামিন"
+},
+{
 "word": "l-methionine",
 "kind": "medicine",
 "known": 1,
 "bn": "মিথায়োনিন"
+},
+{
+"word": "l-scopolamine",
+"kind": "medicine",
+"known": 51,
+"bn": "স্কোপোলামিন"
+},
+{
+"word": "l-thyroxine",
+"kind": "medicine",
+"known": 37
 },
 {
 "word": "labetalol",
@@ -24731,14 +24527,9 @@
 "known": 20
 },
 {
-"word": "lactase",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "lactate",
 "kind": "medicine",
-"known": 0
+"known": 74
 },
 {
 "word": "lactitol",
@@ -24746,14 +24537,11 @@
 "known": 31
 },
 {
-"word": "lactoperoxidase",
+"word": "lactobacillus",
 "kind": "medicine",
-"known": 0
-},
-{
-"word": "lactose",
-"kind": "medicine",
-"known": 0
+"known": 43,
+"hi": "लैक्टोबैसिलस",
+"bn": "ল্যাকটোব্যাসিলাস"
 },
 {
 "word": "lactulose",
@@ -24782,11 +24570,6 @@
 "known": 11
 },
 {
-"word": "lanolin",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "lanreotide",
 "kind": "medicine",
 "known": 16
@@ -24809,24 +24592,9 @@
 "known": 19
 },
 {
-"word": "laponite",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "laronidase",
 "kind": "medicine",
 "known": 12
-},
-{
-"word": "larotrectinib",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "lasmiditan",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "latamoxef",
@@ -24839,50 +24607,10 @@
 "known": 28
 },
 {
-"word": "lauramide",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "laurocapram",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "lavender oil",
 "kind": "medicine",
 "known": 22,
 "bn": "ল্যাভেন্ডার তেল"
-},
-{
-"word": "lazertinib",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "lebrikizumab",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "lecanemab",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "lecithin",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "ledipasvir",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "lefamulin",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "leflunomide",
@@ -24890,24 +24618,14 @@
 "known": 25
 },
 {
-"word": "lemborexant",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "lenacapavir",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "lenalidomide",
 "kind": "medicine",
 "known": 23
 },
 {
-"word": "leniolisib",
+"word": "lentinan",
 "kind": "medicine",
-"known": 0
+"known": 17
 },
 {
 "word": "lenvatinib",
@@ -24915,9 +24633,14 @@
 "known": 15
 },
 {
-"word": "lerodalcibep",
+"word": "lepirudin",
 "kind": "medicine",
-"known": 0
+"known": 11
+},
+{
+"word": "lercanidipine",
+"kind": "medicine",
+"known": 15
 },
 {
 "word": "lesinurad",
@@ -24940,14 +24663,9 @@
 "known": 27
 },
 {
-"word": "leucine",
+"word": "leukotriene antagonist",
 "kind": "medicine",
-"known": 0
-},
-{
-"word": "leucovorin",
-"kind": "medicine",
-"known": 0
+"known": 12
 },
 {
 "word": "leuprolide",
@@ -24960,19 +24678,9 @@
 "known": 25
 },
 {
-"word": "levacetylleucine",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "levacetylmethadol",
 "kind": "medicine",
 "known": 10
-},
-{
-"word": "levalbuterol",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "levamisole",
@@ -24981,14 +24689,9 @@
 "hi": "लेवामिसोल"
 },
 {
-"word": "levamlodipine",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "levetiracetam",
 "kind": "medicine",
-"known": 0
+"known": 34
 },
 {
 "word": "levobunolol",
@@ -25005,11 +24708,6 @@
 "word": "levocabastine",
 "kind": "medicine",
 "known": 13
-},
-{
-"word": "levocarnitine",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "levocetirizine",
@@ -25035,31 +24733,6 @@
 "bn": "লিভোফ্লক্সাসিন"
 },
 {
-"word": "levoglucose",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "levoisomethadone",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "levoleucovorin",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "levomefolate",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "levomenthol",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "levomepromazine",
 "kind": "medicine",
 "known": 26
@@ -25070,24 +24743,14 @@
 "known": 10
 },
 {
-"word": "levomilnacipran",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "levonordefrin",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "levonorgestrel",
 "kind": "medicine",
 "known": 34
 },
 {
-"word": "levorphanol",
+"word": "levosimendan",
 "kind": "medicine",
-"known": 0
+"known": 18
 },
 {
 "word": "levosulpiride",
@@ -25097,7 +24760,7 @@
 {
 "word": "levothyroxine",
 "kind": "medicine",
-"known": 0
+"known": 37
 },
 {
 "word": "levothyroxine sodium",
@@ -25106,20 +24769,10 @@
 "hi": "लेवोथायरॉक्सिन सोडियम"
 },
 {
-"word": "licorice",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "lidocaine",
 "kind": "medicine",
 "known": 56,
 "bn": "লিডোকেইন"
-},
-{
-"word": "lifileucel",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "lifitegrast",
@@ -25142,14 +24795,14 @@
 "known": 31
 },
 {
+"word": "lincosamides",
+"kind": "medicine",
+"known": 21
+},
+{
 "word": "lindane",
 "kind": "medicine",
 "known": 36
-},
-{
-"word": "linerixibat",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "linezolid",
@@ -25157,29 +24810,9 @@
 "known": 35
 },
 {
-"word": "linoleate",
+"word": "liothyronine sodium",
 "kind": "medicine",
-"known": 0
-},
-{
-"word": "linvoseltamab",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "linzagolix",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "liothyronine",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "lipase",
-"kind": "medicine",
-"known": 0
+"known": 15
 },
 {
 "word": "liraglutide",
@@ -25215,6 +24848,11 @@
 "hi": "लिक्सिसेनाटाइड"
 },
 {
+"word": "local anesthetic",
+"kind": "medicine",
+"known": 33
+},
+{
 "word": "lodoxamide",
 "kind": "medicine",
 "known": 17
@@ -25240,16 +24878,6 @@
 "known": 23
 },
 {
-"word": "lonafarnib",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "lonapegsomatropin",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "lonazolac",
 "kind": "medicine",
 "known": 5
@@ -25260,14 +24888,24 @@
 "known": 6
 },
 {
+"word": "loop diuretic",
+"kind": "medicine",
+"known": 20
+},
+{
 "word": "loperamide",
 "kind": "medicine",
 "known": 43
 },
 {
-"word": "lopinavir",
+"word": "loprazolam",
 "kind": "medicine",
-"known": 0
+"known": 16
+},
+{
+"word": "loracarbef",
+"kind": "medicine",
+"known": 15
 },
 {
 "word": "loratadine",
@@ -25293,6 +24931,11 @@
 "known": 11
 },
 {
+"word": "lormetazepam",
+"kind": "medicine",
+"known": 20
+},
+{
 "word": "lornoxicam",
 "kind": "medicine",
 "known": 18,
@@ -25305,19 +24948,9 @@
 "bn": "লোসারটান"
 },
 {
-"word": "loteprednol",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "loteprednol etabonate",
 "kind": "medicine",
 "known": 4
-},
-{
-"word": "lotilaner",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "lovastatin",
@@ -25335,19 +24968,9 @@
 "known": 16
 },
 {
-"word": "lufenuron",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "luliconazole",
 "kind": "medicine",
 "known": 15
-},
-{
-"word": "lumacaftor",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "lumasiran",
@@ -25355,24 +24978,9 @@
 "known": 12
 },
 {
-"word": "lumateperone",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "lumefantrine",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "lumiracoxib",
 "kind": "medicine",
 "known": 13
-},
-{
-"word": "luprostiol",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "lurasidone",
@@ -25380,29 +24988,9 @@
 "known": 27
 },
 {
-"word": "lurbinectedin",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "luspatercept",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "lusutrombopag",
 "kind": "medicine",
 "known": 11
-},
-{
-"word": "lutein",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "lycopene",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "lymecycline",
@@ -25410,19 +24998,25 @@
 "known": 17
 },
 {
+"word": "lynestrenol",
+"kind": "medicine",
+"known": 11
+},
+{
 "word": "lysine",
 "kind": "medicine",
-"known": 0
+"known": 61
 },
 {
 "word": "lysozyme",
 "kind": "medicine",
-"known": 0
+"known": 52
 },
 {
-"word": "lysyllysllysine",
+"word": "lysozyme family",
 "kind": "medicine",
-"known": 0
+"known": 52,
+"bn": "লাইসোজাইম"
 },
 {
 "word": "macimorelin",
@@ -25440,19 +25034,9 @@
 "known": 12
 },
 {
-"word": "maftivimab",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "magaldrate",
 "kind": "medicine",
 "known": 14
-},
-{
-"word": "magnesium",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "magnesium aspartate",
@@ -25498,6 +25082,19 @@
 "bn": "ম্যাগনেসিয়াম অক্সাইড"
 },
 {
+"word": "magnesium peroxide",
+"kind": "medicine",
+"known": 24,
+"bn": "ম্যাগনেসিয়াম পারক্সাইড"
+},
+{
+"word": "magnesium phosphate",
+"kind": "medicine",
+"known": 12,
+"hi": "मैग्निसियम फास्फेट",
+"bn": "ম্যাগনেসিয়াম ফসফেট"
+},
+{
 "word": "magnesium silicate",
 "kind": "medicine",
 "known": 1
@@ -25516,44 +25113,14 @@
 "hi": "मेलेथियोन"
 },
 {
-"word": "malondialdehyde",
+"word": "manidipine",
 "kind": "medicine",
-"known": 0
-},
-{
-"word": "maltitol",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "maltodextrin",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "maltol",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "maltose",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "manganese",
-"kind": "medicine",
-"known": 0
+"known": 10
 },
 {
 "word": "mannitol",
 "kind": "medicine",
-"known": 0
-},
-{
-"word": "mannose",
-"kind": "medicine",
-"known": 0
+"known": 40
 },
 {
 "word": "maprotiline",
@@ -25561,34 +25128,14 @@
 "known": 29
 },
 {
-"word": "maralixibat",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "maraviroc",
 "kind": "medicine",
 "known": 24
 },
 {
-"word": "marbofloxacin",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "margetuximab",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "maribavir",
 "kind": "medicine",
 "known": 15
-},
-{
-"word": "marstacimab",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "masitinib",
@@ -25601,14 +25148,15 @@
 "known": 7
 },
 {
-"word": "mavacamten",
+"word": "mazindol",
 "kind": "medicine",
-"known": 0
+"known": 18
 },
 {
-"word": "mavorixafor",
+"word": "measles vaccine",
 "kind": "medicine",
-"known": 0
+"known": 59,
+"bn": "মিশেলস ভ্যাকসিন"
 },
 {
 "word": "mebendazole",
@@ -25617,9 +25165,15 @@
 "bn": "মেবেনডাজল"
 },
 {
-"word": "mebrofenin",
+"word": "mebeverine",
 "kind": "medicine",
-"known": 0
+"known": 24,
+"bn": "মেবেভেরিন"
+},
+{
+"word": "mebhydrolin",
+"kind": "medicine",
+"known": 11
 },
 {
 "word": "mecamylamine",
@@ -25638,19 +25192,14 @@
 "known": 22
 },
 {
-"word": "meclizine",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "meclofenamate",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "meclofenamic acid",
 "kind": "medicine",
 "known": 17
+},
+{
+"word": "meclofenoxate",
+"kind": "medicine",
+"known": 16
 },
 {
 "word": "meclozine",
@@ -25660,7 +25209,17 @@
 {
 "word": "mecobalamin",
 "kind": "medicine",
-"known": 0
+"known": 21
+},
+{
+"word": "medazepam",
+"kind": "medicine",
+"known": 23
+},
+{
+"word": "medifoxamine",
+"kind": "medicine",
+"known": 12
 },
 {
 "word": "medroxyprogesterone",
@@ -25668,14 +25227,14 @@
 "known": 17
 },
 {
-"word": "mefenamate",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "mefenamic acid",
 "kind": "medicine",
 "known": 28
+},
+{
+"word": "mefenorex",
+"kind": "medicine",
+"known": 13
 },
 {
 "word": "mefloquine",
@@ -25688,14 +25247,19 @@
 "known": 15
 },
 {
-"word": "meglumine",
+"word": "meglumine antimoniate",
 "kind": "medicine",
-"known": 0
+"known": 18
 },
 {
 "word": "meglutol",
 "kind": "medicine",
 "known": 8
+},
+{
+"word": "melarsoprol",
+"kind": "medicine",
+"known": 22
 },
 {
 "word": "melatonin",
@@ -25709,9 +25273,9 @@
 "known": 28
 },
 {
-"word": "melengestrol",
+"word": "melitracen",
 "kind": "medicine",
-"known": 0
+"known": 11
 },
 {
 "word": "meloxicam",
@@ -25719,6 +25283,12 @@
 "known": 44,
 "hi": "मेलोक्सकैम",
 "bn": "মেলোক্সিক্যাম"
+},
+{
+"word": "melperone",
+"kind": "medicine",
+"known": 14,
+"hi": "मेलपेरोन"
 },
 {
 "word": "melphalan",
@@ -25731,24 +25301,56 @@
 "known": 37
 },
 {
-"word": "menatetrenone",
+"word": "menadione",
 "kind": "medicine",
-"known": 0
+"known": 26
 },
 {
-"word": "menthol",
+"word": "meningococcal vaccine",
 "kind": "medicine",
-"known": 0
+"known": 39,
+"bn": "মেনিঞ্জোকক্কাল টিকা"
+},
+{
+"word": "menotropin",
+"kind": "medicine",
+"known": 17
+},
+{
+"word": "meparfynol",
+"kind": "medicine",
+"known": 13
+},
+{
+"word": "mepartricin",
+"kind": "medicine",
+"known": 10
 },
 {
 "word": "meperidine",
 "kind": "medicine",
-"known": 0
+"known": 44
+},
+{
+"word": "mephenesin",
+"kind": "medicine",
+"known": 14
+},
+{
+"word": "mephenytoin",
+"kind": "medicine",
+"known": 10,
+"hi": "मेफ़ेनीटोइन"
 },
 {
 "word": "mephobarbital",
 "kind": "medicine",
 "known": 21
+},
+{
+"word": "mepindolol",
+"kind": "medicine",
+"known": 13
 },
 {
 "word": "mepivacaine",
@@ -25766,6 +25368,22 @@
 "known": 32
 },
 {
+"word": "meptazinol",
+"kind": "medicine",
+"known": 13
+},
+{
+"word": "mequinol",
+"kind": "medicine",
+"known": 15,
+"hi": "मेक्विनॉल"
+},
+{
+"word": "mequitazine",
+"kind": "medicine",
+"known": 11
+},
+{
 "word": "merbromin",
 "kind": "medicine",
 "known": 28
@@ -25781,14 +25399,30 @@
 "known": 30
 },
 {
+"word": "mercuric chloride",
+"kind": "medicine",
+"known": 39
+},
+{
+"word": "mercury",
+"kind": "medicine",
+"known": 41,
+"bn": "বুধ"
+},
+{
 "word": "meropenem",
 "kind": "medicine",
 "known": 31
 },
 {
+"word": "mersalyl",
+"kind": "medicine",
+"known": 15
+},
+{
 "word": "mesalamine",
 "kind": "medicine",
-"known": 0
+"known": 33
 },
 {
 "word": "mesalazine",
@@ -25806,9 +25440,9 @@
 "known": 9
 },
 {
-"word": "metacresol",
+"word": "mesterolone",
 "kind": "medicine",
-"known": 0
+"known": 11
 },
 {
 "word": "metacycline",
@@ -25829,6 +25463,11 @@
 "hi": "मेटामिजोल"
 },
 {
+"word": "metampicillin",
+"kind": "medicine",
+"known": 11
+},
+{
 "word": "metaproterenol",
 "kind": "medicine",
 "known": 20
@@ -25837,11 +25476,6 @@
 "word": "metaraminol",
 "kind": "medicine",
 "known": 12
-},
-{
-"word": "metaxalone",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "metergoline",
@@ -25856,11 +25490,6 @@
 "bn": "মেটফরমিন"
 },
 {
-"word": "methacholine",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "methacycline",
 "kind": "medicine",
 "known": 16
@@ -25871,14 +25500,19 @@
 "known": 63
 },
 {
-"word": "methamphetamine",
+"word": "methallenestril",
 "kind": "medicine",
-"known": 0
+"known": 10
 },
 {
-"word": "methanol",
+"word": "methamphetamine",
 "kind": "medicine",
-"known": 0
+"known": 5
+},
+{
+"word": "methandrostenolone",
+"kind": "medicine",
+"known": 24
 },
 {
 "word": "methaqualone",
@@ -25897,10 +25531,20 @@
 "known": 19
 },
 {
+"word": "methdilazine",
+"kind": "medicine",
+"known": 11
+},
+{
 "word": "methenamine",
 "kind": "medicine",
 "known": 47,
 "hi": "हेक्साएमाइन"
+},
+{
+"word": "methenolone",
+"kind": "medicine",
+"known": 13
 },
 {
 "word": "methicillin",
@@ -25942,6 +25586,11 @@
 "bn": "মেথোট্রেক্সেট"
 },
 {
+"word": "methoxamine",
+"kind": "medicine",
+"known": 11
+},
+{
 "word": "methoxsalen",
 "kind": "medicine",
 "known": 11
@@ -25950,11 +25599,6 @@
 "word": "methoxyflurane",
 "kind": "medicine",
 "known": 29
-},
-{
-"word": "methoxyisopropanol",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "methscopolamine",
@@ -25967,9 +25611,25 @@
 "known": 12
 },
 {
+"word": "methyclothiazide",
+"kind": "medicine",
+"known": 11,
+"hi": "मेथिक्लोथियाज़ाइड"
+},
+{
+"word": "methyl cellulose",
+"kind": "medicine",
+"known": 21
+},
+{
 "word": "methylcellulose",
 "kind": "medicine",
-"known": 0
+"known": 21
+},
+{
+"word": "methylcobalamin",
+"kind": "medicine",
+"known": 21
 },
 {
 "word": "methyldopa",
@@ -25993,29 +25653,9 @@
 "known": 19
 },
 {
-"word": "methylhomatropine",
+"word": "methylnaltrexone bromide",
 "kind": "medicine",
-"known": 0
-},
-{
-"word": "methylmethacrylate",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "methylnaltrexone",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "methylnicotinate",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "methylparaben",
-"kind": "medicine",
-"known": 0
+"known": 12
 },
 {
 "word": "methylphenidate",
@@ -26036,16 +25676,6 @@
 "hi": "मेथिलप्रेडनिसोलोन"
 },
 {
-"word": "methylpropanediol",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "methylsulfonylmethane",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "methyltestosterone",
 "kind": "medicine",
 "known": 23
@@ -26062,6 +25692,16 @@
 "known": 8
 },
 {
+"word": "methyprylon",
+"kind": "medicine",
+"known": 16
+},
+{
+"word": "methysergide",
+"kind": "medicine",
+"known": 15
+},
+{
 "word": "meticillin",
 "kind": "medicine",
 "known": 30,
@@ -26074,6 +25714,11 @@
 },
 {
 "word": "metirosine",
+"kind": "medicine",
+"known": 13
+},
+{
+"word": "metisazone",
 "kind": "medicine",
 "known": 13
 },
@@ -26095,7 +25740,7 @@
 {
 "word": "metoprolol",
 "kind": "medicine",
-"known": 0
+"known": 44
 },
 {
 "word": "metreleptin",
@@ -26122,7 +25767,7 @@
 {
 "word": "metyrosine",
 "kind": "medicine",
-"known": 0
+"known": 13
 },
 {
 "word": "mexiletine",
@@ -26145,11 +25790,6 @@
 "known": 12
 },
 {
-"word": "mica",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "micafungin",
 "kind": "medicine",
 "known": 18
@@ -26165,6 +25805,11 @@
 "known": 54
 },
 {
+"word": "midecamycin",
+"kind": "medicine",
+"known": 14
+},
+{
 "word": "midodrine",
 "kind": "medicine",
 "known": 19
@@ -26173,6 +25818,11 @@
 "word": "midostaurin",
 "kind": "medicine",
 "known": 13
+},
+{
+"word": "mifamurtide",
+"kind": "medicine",
+"known": 10
 },
 {
 "word": "mifepristone",
@@ -26196,6 +25846,11 @@
 "known": 14
 },
 {
+"word": "milk substitute",
+"kind": "medicine",
+"known": 18
+},
+{
 "word": "milnacipran",
 "kind": "medicine",
 "known": 24
@@ -26205,11 +25860,6 @@
 "kind": "medicine",
 "known": 22,
 "hi": "मिलरिनोन"
-},
-{
-"word": "milsaperidone",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "miltefosine",
@@ -26223,6 +25873,12 @@
 "known": 12
 },
 {
+"word": "mineralocorticoid",
+"kind": "medicine",
+"known": 36,
+"bn": "মিনারেলোকর্টিকয়েড"
+},
+{
 "word": "minocycline",
 "kind": "medicine",
 "known": 26
@@ -26233,24 +25889,9 @@
 "known": 41
 },
 {
-"word": "mipomersen",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "mirabegron",
 "kind": "medicine",
 "known": 24
-},
-{
-"word": "mirdametinib",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "mirikizumab",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "mirtazapine",
@@ -26263,11 +25904,6 @@
 "known": 31
 },
 {
-"word": "mitapivat",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "mitoguazone",
 "kind": "medicine",
 "known": 4
@@ -26275,12 +25911,12 @@
 {
 "word": "mitomycin",
 "kind": "medicine",
-"known": 0
+"known": 15
 },
 {
-"word": "mitotane",
+"word": "mitomycins",
 "kind": "medicine",
-"known": 0
+"known": 15
 },
 {
 "word": "mitoxantrone",
@@ -26288,9 +25924,19 @@
 "known": 24
 },
 {
-"word": "mobocertinib",
+"word": "mivacurium",
 "kind": "medicine",
-"known": 0
+"known": 10
+},
+{
+"word": "mizolastine",
+"kind": "medicine",
+"known": 14
+},
+{
+"word": "mmr vaccine",
+"kind": "medicine",
+"known": 46
 },
 {
 "word": "moclobemide",
@@ -26309,11 +25955,6 @@
 "known": 20
 },
 {
-"word": "moexiprilat",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "mofebutazone",
 "kind": "medicine",
 "known": 6
@@ -26324,9 +25965,10 @@
 "known": 11
 },
 {
-"word": "molasses",
+"word": "moisturizer",
 "kind": "medicine",
-"known": 0
+"known": 36,
+"hi": "आर्द्रकर"
 },
 {
 "word": "molindone",
@@ -26334,29 +25976,29 @@
 "known": 16
 },
 {
-"word": "molnupiravir",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "molsidomine",
 "kind": "medicine",
 "known": 11
 },
 {
-"word": "molybdenum",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "momelotinib",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "mometasone",
 "kind": "medicine",
 "known": 1
+},
+{
+"word": "mometasone furoate",
+"kind": "medicine",
+"known": 26
+},
+{
+"word": "monoamine oxidase inhibitor",
+"kind": "medicine",
+"known": 32
+},
+{
+"word": "monobactam antibiotic",
+"kind": "medicine",
+"known": 23
 },
 {
 "word": "monobenzone",
@@ -26365,25 +26007,15 @@
 "hi": "मोनोबेंज़ोन"
 },
 {
-"word": "monofluorophosphate",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "monoolein",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "montelukast",
 "kind": "medicine",
 "known": 33,
 "bn": "মন্টিলুকাস্ট"
 },
 {
-"word": "montmorrillonite",
+"word": "moperone",
 "kind": "medicine",
-"known": 0
+"known": 10
 },
 {
 "word": "moracizine",
@@ -26396,6 +26028,11 @@
 "known": 8
 },
 {
+"word": "moroxydine",
+"kind": "medicine",
+"known": 13
+},
+{
 "word": "morphine",
 "kind": "medicine",
 "known": 93,
@@ -26403,19 +26040,9 @@
 "bn": "মরফিন"
 },
 {
-"word": "mosunetuzumab",
+"word": "motretinide",
 "kind": "medicine",
-"known": 0
-},
-{
-"word": "motixafortide",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "moxidectin",
-"kind": "medicine",
-"known": 0
+"known": 10
 },
 {
 "word": "moxifloxacin",
@@ -26423,6 +26050,30 @@
 "known": 33,
 "hi": "मॉक्सिफ्लाक्सासिन",
 "bn": "মক্সিফ্লক্সাসিন"
+},
+{
+"word": "moxonidine",
+"kind": "medicine",
+"known": 18
+},
+{
+"word": "mucokinetic",
+"kind": "medicine",
+"known": 22,
+"hi": "म्यूकोएक्टिव एजेंट"
+},
+{
+"word": "multivitamin",
+"kind": "medicine",
+"known": 21,
+"bn": "মাল্টিভিটামিন"
+},
+{
+"word": "mumps vaccine",
+"kind": "medicine",
+"known": 40,
+"hi": "गलसुआ वैक्सीन",
+"bn": "মাম্পস টিকা"
 },
 {
 "word": "mupirocin",
@@ -26435,49 +26086,20 @@
 "known": 14
 },
 {
+"word": "muscle relaxant",
+"kind": "medicine",
+"known": 25
+},
+{
 "word": "mycophenolic acid",
 "kind": "medicine",
 "known": 22
 },
 {
-"word": "myrcene",
+"word": "n-acetyl-l-cysteine",
 "kind": "medicine",
-"known": 0
-},
-{
-"word": "n-acetyltryptophan",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "n-acetyltyrosine",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "n-caproylsphingosine",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "n-carboxymethylchitosan",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "n-dodecane",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "n-lauroylproline",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "n-valyltryptophan",
-"kind": "medicine",
-"known": 0
+"known": 47,
+"hi": "एन-एसिटाइल-एल-सिस्टीन"
 },
 {
 "word": "nabilone",
@@ -26488,6 +26110,11 @@
 "word": "nabumetone",
 "kind": "medicine",
 "known": 22
+},
+{
+"word": "nadifloxacin",
+"kind": "medicine",
+"known": 13
 },
 {
 "word": "nadolol",
@@ -26504,6 +26131,11 @@
 "word": "nafcillin",
 "kind": "medicine",
 "known": 20
+},
+{
+"word": "nafronyl",
+"kind": "medicine",
+"known": 11
 },
 {
 "word": "naftifine",
@@ -26532,6 +26164,11 @@
 "known": 21
 },
 {
+"word": "nalorphine",
+"kind": "medicine",
+"known": 16
+},
+{
 "word": "naloxegol",
 "kind": "medicine",
 "known": 13
@@ -26547,14 +26184,15 @@
 "known": 38
 },
 {
+"word": "nandrolone",
+"kind": "medicine",
+"known": 37,
+"bn": "ন্যান্ড্রোলন"
+},
+{
 "word": "naphazoline",
 "kind": "medicine",
 "known": 27
-},
-{
-"word": "naphtha",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "naproxcinod",
@@ -26573,11 +26211,6 @@
 "known": 23
 },
 {
-"word": "narsoplimab",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "natalizumab",
 "kind": "medicine",
 "known": 23
@@ -26591,21 +26224,6 @@
 "word": "nateglinide",
 "kind": "medicine",
 "known": 18
-},
-{
-"word": "nattokinase",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "navepegritide",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "naxitamab",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "nebivolol",
@@ -26623,19 +26241,9 @@
 "known": 21
 },
 {
-"word": "nedosiran",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "nefazodone",
 "kind": "medicine",
 "known": 20
-},
-{
-"word": "neladalkib",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "nelarabine",
@@ -26653,11 +26261,6 @@
 "known": 19
 },
 {
-"word": "nemolizumab",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "neomycin",
 "kind": "medicine",
 "known": 40,
@@ -26670,24 +26273,9 @@
 "bn": "নিওস্টিগমাইন"
 },
 {
-"word": "neotame",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "nepafenac",
 "kind": "medicine",
 "known": 17
-},
-{
-"word": "neral",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "nerandomilast",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "neratinib",
@@ -26695,9 +26283,9 @@
 "known": 16
 },
 {
-"word": "nerol",
+"word": "nesiritide",
 "kind": "medicine",
-"known": 0
+"known": 14
 },
 {
 "word": "netarsudil",
@@ -26705,9 +26293,14 @@
 "known": 9
 },
 {
-"word": "netupitant",
+"word": "netilmicin",
 "kind": "medicine",
-"known": 0
+"known": 24
+},
+{
+"word": "neuraminidase inhibitor",
+"kind": "medicine",
+"known": 14
 },
 {
 "word": "nevirapine",
@@ -26717,7 +26310,7 @@
 {
 "word": "niacin",
 "kind": "medicine",
-"known": 0
+"known": 42
 },
 {
 "word": "niacinamide",
@@ -26731,10 +26324,30 @@
 "known": 15
 },
 {
+"word": "niaprazine",
+"kind": "medicine",
+"known": 12
+},
+{
 "word": "nicardipine",
 "kind": "medicine",
 "known": 20,
 "hi": "निकार्डिपिन"
+},
+{
+"word": "nicergoline",
+"kind": "medicine",
+"known": 16
+},
+{
+"word": "niclosamide",
+"kind": "medicine",
+"known": 32
+},
+{
+"word": "nicomorphine",
+"kind": "medicine",
+"known": 12
 },
 {
 "word": "nicorandil",
@@ -26755,6 +26368,12 @@
 "bn": "নিকোটিন"
 },
 {
+"word": "nicotine replacement therapy",
+"kind": "medicine",
+"known": 26,
+"bn": "নিকোটিন প্রতিস্থাপন থেরাপি"
+},
+{
 "word": "nicotinic acid",
 "kind": "medicine",
 "known": 37,
@@ -26762,9 +26381,35 @@
 "bn": "নিকোটিনিক অ্যাসিড"
 },
 {
+"word": "nicotinyl alcohol",
+"kind": "medicine",
+"known": 11
+},
+{
+"word": "nicotinyl methylamide",
+"kind": "medicine",
+"known": 10
+},
+{
 "word": "nifedipine",
 "kind": "medicine",
 "known": 35
+},
+{
+"word": "niflumic acid",
+"kind": "medicine",
+"known": 18,
+"hi": "निफ्लुमिक अम्ल"
+},
+{
+"word": "nifuratel",
+"kind": "medicine",
+"known": 12
+},
+{
+"word": "nifuroxazide",
+"kind": "medicine",
+"known": 16
 },
 {
 "word": "nifurtimox",
@@ -26775,6 +26420,11 @@
 "word": "nifurtoinol",
 "kind": "medicine",
 "known": 11
+},
+{
+"word": "nikethamide",
+"kind": "medicine",
+"known": 21
 },
 {
 "word": "nilotinib",
@@ -26793,9 +26443,20 @@
 "known": 9
 },
 {
+"word": "nimesulide",
+"kind": "medicine",
+"known": 29,
+"hi": "निमेसुलाइड"
+},
+{
 "word": "nimodipine",
 "kind": "medicine",
 "known": 24
+},
+{
+"word": "nimorazole",
+"kind": "medicine",
+"known": 11
 },
 {
 "word": "nintedanib",
@@ -26803,29 +26464,14 @@
 "known": 18
 },
 {
-"word": "nipocalimab",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "niraparib",
 "kind": "medicine",
 "known": 12
 },
 {
-"word": "nirmatrelvir",
+"word": "niridazole",
 "kind": "medicine",
-"known": 0
-},
-{
-"word": "nirogacestat",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "nirsevimab",
-"kind": "medicine",
-"known": 0
+"known": 10
 },
 {
 "word": "nisoldipine",
@@ -26836,11 +26482,6 @@
 "word": "nitazoxanide",
 "kind": "medicine",
 "known": 22
-},
-{
-"word": "nitenpyram",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "nitisinone",
@@ -26866,11 +26507,6 @@
 "bn": "নাইট্রিক অক্সাইড"
 },
 {
-"word": "nitrocellulose",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "nitrofural",
 "kind": "medicine",
 "known": 19
@@ -26891,6 +26527,11 @@
 "known": 207,
 "hi": "नाइट्रोजन",
 "bn": "নাইট্রোজেন"
+},
+{
+"word": "nitrogen mustard",
+"kind": "medicine",
+"known": 18
 },
 {
 "word": "nitroglycerin",
@@ -26937,19 +26578,9 @@
 "known": 12
 },
 {
-"word": "nonivamide",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "nordazepam",
 "kind": "medicine",
 "known": 19
-},
-{
-"word": "norelgestromin",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "norepinephrine",
@@ -26961,12 +26592,17 @@
 {
 "word": "norethindrone",
 "kind": "medicine",
-"known": 0
+"known": 26
 },
 {
 "word": "norethisterone",
 "kind": "medicine",
 "known": 26
+},
+{
+"word": "norfenefrine",
+"kind": "medicine",
+"known": 13
 },
 {
 "word": "norfloxacin",
@@ -26975,24 +26611,14 @@
 "hi": "नॉरफ़्लोक्सासिन"
 },
 {
-"word": "norflurane",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "norgestimate",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "norgestrel",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "nortriptyline",
 "kind": "medicine",
 "known": 29
+},
+{
+"word": "noscapine",
+"kind": "medicine",
+"known": 26
 },
 {
 "word": "nusinersen",
@@ -27005,14 +26631,15 @@
 "known": 37
 },
 {
-"word": "o-phenanthroline",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "obeticholic acid",
 "kind": "medicine",
 "known": 8
+},
+{
+"word": "obidoxime chloride",
+"kind": "medicine",
+"known": 14,
+"hi": "ओबिडॉक्सिम क्लोराइड"
 },
 {
 "word": "obiltoxaximab",
@@ -27030,34 +26657,24 @@
 "known": 16
 },
 {
+"word": "ocriplasmin",
+"kind": "medicine",
+"known": 10
+},
+{
 "word": "octinoxate",
 "kind": "medicine",
 "known": 16
 },
 {
-"word": "octisalate",
+"word": "octopamine",
 "kind": "medicine",
-"known": 0
+"known": 22
 },
 {
 "word": "octreotide",
 "kind": "medicine",
 "known": 29
-},
-{
-"word": "octyltriethoxysilane",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "odesivimab",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "odevixibat",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "ofatumumab",
@@ -27067,7 +26684,12 @@
 {
 "word": "ofloxacin",
 "kind": "medicine",
-"known": 30
+"known": 43
+},
+{
+"word": "olaflur",
+"kind": "medicine",
+"known": 12
 },
 {
 "word": "olanzapine",
@@ -27085,19 +26707,9 @@
 "known": 11
 },
 {
-"word": "oleuropein",
+"word": "oleandomycin",
 "kind": "medicine",
-"known": 0
-},
-{
-"word": "olezarsen",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "oliceridine",
-"kind": "medicine",
-"known": 0
+"known": 13
 },
 {
 "word": "olmesartan",
@@ -27120,11 +26732,6 @@
 "known": 12
 },
 {
-"word": "olutasidenib",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "omadacycline",
 "kind": "medicine",
 "known": 13
@@ -27133,11 +26740,6 @@
 "word": "omalizumab",
 "kind": "medicine",
 "known": 24
-},
-{
-"word": "omaveloxolone",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "omeprazole",
@@ -27151,9 +26753,9 @@
 "known": 11
 },
 {
-"word": "omidubicel",
+"word": "omoconazole",
 "kind": "medicine",
-"known": 0
+"known": 10
 },
 {
 "word": "ondansetron",
@@ -27164,6 +26766,18 @@
 "word": "opicapone",
 "kind": "medicine",
 "known": 10
+},
+{
+"word": "opioid",
+"kind": "medicine",
+"known": 56,
+"bn": "আফিম-সদৃশ ঔষধ"
+},
+{
+"word": "opipramol",
+"kind": "medicine",
+"known": 14,
+"hi": "ओपिप्रामोल"
 },
 {
 "word": "opium",
@@ -27183,11 +26797,6 @@
 "known": 20
 },
 {
-"word": "orforglipron",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "oritavancin",
 "kind": "medicine",
 "known": 16
@@ -27198,9 +26807,19 @@
 "known": 35
 },
 {
+"word": "ormeloxifene",
+"kind": "medicine",
+"known": 10
+},
+{
 "word": "ornidazole",
 "kind": "medicine",
 "known": 14
+},
+{
+"word": "ornipressin",
+"kind": "medicine",
+"known": 11
 },
 {
 "word": "orphenadrine",
@@ -27208,14 +26827,15 @@
 "known": 19
 },
 {
+"word": "orthoboric acid",
+"kind": "medicine",
+"known": 70,
+"hi": "टांकिकाम्ल"
+},
+{
 "word": "oseltamivir",
 "kind": "medicine",
 "known": 49
-},
-{
-"word": "osilodrostat",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "osimertinib",
@@ -27223,19 +26843,24 @@
 "known": 19
 },
 {
+"word": "osmotic diuretic",
+"kind": "medicine",
+"known": 11
+},
+{
 "word": "ospemifene",
 "kind": "medicine",
 "known": 11
 },
 {
-"word": "oteseconazole",
+"word": "otilonium bromide",
 "kind": "medicine",
-"known": 0
+"known": 12
 },
 {
-"word": "oveporexton",
+"word": "ouabain",
 "kind": "medicine",
-"known": 0
+"known": 20
 },
 {
 "word": "oxaceprol",
@@ -27253,14 +26878,29 @@
 "known": 26
 },
 {
+"word": "oxamniquine",
+"kind": "medicine",
+"known": 24
+},
+{
 "word": "oxandrolone",
 "kind": "medicine",
 "known": 28
 },
 {
+"word": "oxantel",
+"kind": "medicine",
+"known": 10
+},
+{
 "word": "oxaprozin",
 "kind": "medicine",
 "known": 19
+},
+{
+"word": "oxatomide",
+"kind": "medicine",
+"known": 13
 },
 {
 "word": "oxazepam",
@@ -27274,9 +26914,9 @@
 "known": 26
 },
 {
-"word": "oxibendazole",
+"word": "oxedrine",
 "kind": "medicine",
-"known": 0
+"known": 19
 },
 {
 "word": "oxiconazole",
@@ -27284,9 +26924,19 @@
 "known": 16
 },
 {
+"word": "oxiracetam",
+"kind": "medicine",
+"known": 14
+},
+{
 "word": "oxitriptan",
 "kind": "medicine",
 "known": 25
+},
+{
+"word": "oxolamine",
+"kind": "medicine",
+"known": 11
 },
 {
 "word": "oxolinic acid",
@@ -27295,19 +26945,14 @@
 "hi": "ऑक्सोलिनिक अम्ल"
 },
 {
+"word": "oxomemazine",
+"kind": "medicine",
+"known": 13
+},
+{
 "word": "oxprenolol",
 "kind": "medicine",
 "known": 21
-},
-{
-"word": "oxybate",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "oxybenzone",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "oxybuprocaine",
@@ -27318,11 +26963,6 @@
 "word": "oxybutynin",
 "kind": "medicine",
 "known": 26
-},
-{
-"word": "oxychlorosene",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "oxycodone",
@@ -27342,14 +26982,19 @@
 "known": 26
 },
 {
-"word": "oxymorphone",
+"word": "oxymetholone",
 "kind": "medicine",
-"known": 0
+"known": 16
 },
 {
 "word": "oxyphenbutazone",
 "kind": "medicine",
 "known": 9
+},
+{
+"word": "oxyphenisatin",
+"kind": "medicine",
+"known": 10
 },
 {
 "word": "oxyquinoline",
@@ -27379,35 +27024,10 @@
 "known": 9
 },
 {
-"word": "p-anisaldehyde",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "p-hydroxyamphetamine",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "paclitaxel",
 "kind": "medicine",
 "known": 43,
 "hi": "पेस्लिटेक्सेल"
-},
-{
-"word": "pacritinib",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "padimate-o",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "pafolacianine",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "palbociclib",
@@ -27432,27 +27052,12 @@
 {
 "word": "palonosetron",
 "kind": "medicine",
-"known": 0
-},
-{
-"word": "palovarotene",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "paltusotine",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "pamabrom",
-"kind": "medicine",
-"known": 0
+"known": 21
 },
 {
 "word": "pamidronate",
 "kind": "medicine",
-"known": 0
+"known": 18
 },
 {
 "word": "pamidronic acid",
@@ -27468,6 +27073,11 @@
 "word": "pancuronium",
 "kind": "medicine",
 "known": 0
+},
+{
+"word": "pandemrix",
+"kind": "medicine",
+"known": 12
 },
 {
 "word": "panitumumab",
@@ -27490,25 +27100,10 @@
 "known": 24
 },
 {
-"word": "pantolactone",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "pantoprazole",
 "kind": "medicine",
 "known": 41,
 "bn": "প্যানটোপ্রাজল"
-},
-{
-"word": "pantothenate",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "papain",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "papaverine",
@@ -27523,14 +27118,30 @@
 "bn": "প্যারাসিটামল"
 },
 {
-"word": "paraffin",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "paraldehyde",
 "kind": "medicine",
 "known": 32
+},
+{
+"word": "paraoxon",
+"kind": "medicine",
+"known": 14
+},
+{
+"word": "parasympathomimetic drug",
+"kind": "medicine",
+"known": 20,
+"hi": "पैरासिमपाथोमिमेटीक दवा"
+},
+{
+"word": "parecoxib",
+"kind": "medicine",
+"known": 17
+},
+{
+"word": "pargyline",
+"kind": "medicine",
+"known": 11
 },
 {
 "word": "paricalcitol",
@@ -27571,25 +27182,19 @@
 "hi": "पज़ोपैनिब"
 },
 {
-"word": "pectin",
-"kind": "medicine",
-"known": 59,
-"bn": "পেকটিন"
-},
-{
 "word": "pefloxacin",
 "kind": "medicine",
 "known": 17
 },
 {
+"word": "pegaptanib",
+"kind": "medicine",
+"known": 12
+},
+{
 "word": "pegaspargase",
 "kind": "medicine",
 "known": 17
-},
-{
-"word": "pegcetacoplan",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "pegfilgrastim",
@@ -27602,19 +27207,9 @@
 "known": 9
 },
 {
-"word": "pegvaliase",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "pegvisomant",
 "kind": "medicine",
 "known": 16
-},
-{
-"word": "pegzilarginase",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "pembrolizumab",
@@ -27627,24 +27222,14 @@
 "known": 21
 },
 {
-"word": "pemigatinib",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "pemirolast",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "pemivibart",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "pemoline",
 "kind": "medicine",
 "known": 20
+},
+{
+"word": "penamecillin",
+"kind": "medicine",
+"known": 10
 },
 {
 "word": "penbutolol",
@@ -27657,6 +27242,11 @@
 "known": 23
 },
 {
+"word": "penfluridol",
+"kind": "medicine",
+"known": 13
+},
+{
 "word": "penicillamine",
 "kind": "medicine",
 "known": 28
@@ -27667,24 +27257,9 @@
 "known": 7
 },
 {
-"word": "penpulimab",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "pentadecalactone",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "pentaerithrityl tetranitrate",
 "kind": "medicine",
 "known": 44
-},
-{
-"word": "pentaerythritol",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "pentaerythritol tetranitrate",
@@ -27692,14 +27267,14 @@
 "known": 44
 },
 {
-"word": "pentamidine",
+"word": "pentagastrin",
 "kind": "medicine",
-"known": 0
+"known": 13
 },
 {
 "word": "pentazocine",
 "kind": "medicine",
-"known": 0
+"known": 25
 },
 {
 "word": "pentetrazol",
@@ -27733,19 +27308,19 @@
 "known": 17
 },
 {
-"word": "perflunafene",
+"word": "perazine",
 "kind": "medicine",
-"known": 0
+"known": 10
 },
 {
-"word": "perfluorohexyloctane",
+"word": "perflubron",
 "kind": "medicine",
-"known": 0
+"known": 10
 },
 {
-"word": "perflutren",
+"word": "perfluoropentane",
 "kind": "medicine",
-"known": 0
+"known": 11
 },
 {
 "word": "pergolide",
@@ -27764,16 +27339,6 @@
 "known": 28
 },
 {
-"word": "perindoprilat",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "perlite",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "permethrin",
 "kind": "medicine",
 "known": 36,
@@ -27785,19 +27350,36 @@
 "known": 26
 },
 {
+"word": "pertussis vaccine",
+"kind": "medicine",
+"known": 39,
+"bn": "পার্টাসিস টিকা"
+},
+{
 "word": "pertuzumab",
 "kind": "medicine",
 "known": 18
 },
 {
-"word": "petrolatum",
+"word": "pethidine",
 "kind": "medicine",
-"known": 0
+"known": 44
 },
 {
-"word": "pexidartinib",
+"word": "phenacemide",
 "kind": "medicine",
-"known": 0
+"known": 10
+},
+{
+"word": "phenacetin",
+"kind": "medicine",
+"known": 31,
+"hi": "फेनासेटिन"
+},
+{
+"word": "phenazocine",
+"kind": "medicine",
+"known": 11
 },
 {
 "word": "phenazone",
@@ -27810,11 +27392,6 @@
 "known": 22
 },
 {
-"word": "phendimetrazine",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "phenelzine",
 "kind": "medicine",
 "known": 24,
@@ -27824,6 +27401,11 @@
 "word": "phenformin",
 "kind": "medicine",
 "known": 14
+},
+{
+"word": "phenibut",
+"kind": "medicine",
+"known": 22
 },
 {
 "word": "phenindione",
@@ -27849,10 +27431,27 @@
 "bn": "ফেনল"
 },
 {
+"word": "phenolphthalein",
+"kind": "medicine",
+"known": 57,
+"hi": "फेनॉफ्थलीन",
+"bn": "ফেনফথ্যালিন"
+},
+{
 "word": "phenolsulfonphthalein",
 "kind": "medicine",
 "known": 22,
 "hi": "फेनॉल रेड"
+},
+{
+"word": "phenoperidine",
+"kind": "medicine",
+"known": 11
+},
+{
+"word": "phenothrin",
+"kind": "medicine",
+"known": 16
 },
 {
 "word": "phenoxybenzamine",
@@ -27860,15 +27459,20 @@
 "known": 18
 },
 {
-"word": "phenoxyethanol",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "phenoxymethylpenicillin",
 "kind": "medicine",
 "known": 31,
 "bn": "ফেনক্সিমিথাইলপেনিসিলিন"
+},
+{
+"word": "phenprocoumon",
+"kind": "medicine",
+"known": 19
+},
+{
+"word": "phensuximide",
+"kind": "medicine",
+"known": 12
 },
 {
 "word": "phentermine",
@@ -27886,24 +27490,9 @@
 "known": 23
 },
 {
-"word": "phenylacetate",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "phenylalanine",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "phenylbutazone",
 "kind": "medicine",
 "known": 27
-},
-{
-"word": "phenylbutyrate",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "phenylephrine",
@@ -27916,24 +27505,15 @@
 "known": 11
 },
 {
-"word": "phenylpropanol",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "phenyltoloxamine",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "phenytoin",
 "kind": "medicine",
 "known": 43
 },
 {
-"word": "phloretin",
+"word": "phloroglucinol",
 "kind": "medicine",
-"known": 0
+"known": 26,
+"hi": "फ्लोरोग्लुसिनॉल"
 },
 {
 "word": "pholcodine",
@@ -27941,29 +27521,19 @@
 "known": 16
 },
 {
+"word": "phosphocreatine",
+"kind": "medicine",
+"known": 28
+},
+{
+"word": "phthalylsulfathiazole",
+"kind": "medicine",
+"known": 11
+},
+{
 "word": "physostigmine",
 "kind": "medicine",
 "known": 29
-},
-{
-"word": "phytosphingosine",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "phytosterols",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "pibrentasvir",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "picosulfurate",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "pilocarpine",
@@ -27986,30 +27556,26 @@
 "known": 7
 },
 {
-"word": "pimicotinib",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "pimobendan",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "pimozide",
 "kind": "medicine",
 "known": 27,
 "hi": "पिमोज़ाइड"
 },
 {
+"word": "pinacidil",
+"kind": "medicine",
+"known": 11
+},
+{
+"word": "pinazepam",
+"kind": "medicine",
+"known": 15,
+"hi": "पिनाज़ेपाम"
+},
+{
 "word": "pindolol",
 "kind": "medicine",
 "known": 26
-},
-{
-"word": "pinene",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "pioglitazone",
@@ -28038,14 +27604,14 @@
 "hi": "पिप्राजिन"
 },
 {
-"word": "piperine",
+"word": "pipotiazine",
 "kind": "medicine",
-"known": 0
+"known": 13
 },
 {
-"word": "piperonal",
+"word": "pipradrol",
 "kind": "medicine",
-"known": 0
+"known": 13
 },
 {
 "word": "piracetam",
@@ -28068,9 +27634,19 @@
 "known": 23
 },
 {
+"word": "piribedil",
+"kind": "medicine",
+"known": 15
+},
+{
 "word": "pirisudanol",
 "kind": "medicine",
 "known": 6
+},
+{
+"word": "piritramide",
+"kind": "medicine",
+"known": 16
 },
 {
 "word": "piroxicam",
@@ -28079,9 +27655,9 @@
 "hi": "पिरॉक्सिकैम"
 },
 {
-"word": "pirtobrutinib",
+"word": "pirprofen",
 "kind": "medicine",
-"known": 0
+"known": 10
 },
 {
 "word": "pitavastatin",
@@ -28104,6 +27680,11 @@
 "known": 14
 },
 {
+"word": "pixantrone",
+"kind": "medicine",
+"known": 10
+},
+{
 "word": "pizotifen",
 "kind": "medicine",
 "known": 10
@@ -28114,14 +27695,16 @@
 "known": 10
 },
 {
-"word": "plasminogen",
+"word": "plague vaccine",
 "kind": "medicine",
-"known": 0
+"known": 15
 },
 {
-"word": "plazomicin",
+"word": "platelet",
 "kind": "medicine",
-"known": 0
+"known": 87,
+"hi": "बिम्बाणु",
+"bn": "অণুচক্রিকা"
 },
 {
 "word": "plecanatide",
@@ -28129,14 +27712,24 @@
 "known": 12
 },
 {
+"word": "pleconaril",
+"kind": "medicine",
+"known": 13
+},
+{
 "word": "plerixafor",
 "kind": "medicine",
 "known": 12
 },
 {
-"word": "plozasiran",
+"word": "plicamycin",
 "kind": "medicine",
-"known": 0
+"known": 10
+},
+{
+"word": "pneumococcal vaccine",
+"kind": "medicine",
+"known": 26
 },
 {
 "word": "podofilox",
@@ -28144,19 +27737,14 @@
 "known": 26
 },
 {
-"word": "podophyllin",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "polacrilin",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "policosanol",
 "kind": "medicine",
 "known": 13
+},
+{
+"word": "policresulen",
+"kind": "medicine",
+"known": 10
 },
 {
 "word": "polidocanol",
@@ -28164,29 +27752,42 @@
 "known": 18
 },
 {
-"word": "polihexanide",
+"word": "polio vaccine",
 "kind": "medicine",
-"known": 0
+"known": 52,
+"hi": "पोलियो वैक्सीन",
+"bn": "পোলিও টিকা"
 },
 {
-"word": "polistirex",
+"word": "polydimethylsiloxane",
 "kind": "medicine",
-"known": 0
+"known": 21,
+"hi": "डाइमेथिकोन"
 },
 {
-"word": "poloxalene",
+"word": "polyethylene glycol",
 "kind": "medicine",
-"known": 0
+"known": 31
 },
 {
-"word": "polydextrose",
+"word": "polygala senega",
 "kind": "medicine",
-"known": 0
+"known": 18
 },
 {
-"word": "polytetrafluoroethylene",
+"word": "polymyxins",
 "kind": "medicine",
-"known": 0
+"known": 21
+},
+{
+"word": "polystyrene sulfonate",
+"kind": "medicine",
+"known": 13
+},
+{
+"word": "polythiazide",
+"kind": "medicine",
+"known": 10
 },
 {
 "word": "polyvinylpolypyrrolidone",
@@ -28202,16 +27803,6 @@
 "word": "ponatinib",
 "kind": "medicine",
 "known": 15
-},
-{
-"word": "ponazuril",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "ponesimod",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "posaconazole",
@@ -28243,9 +27834,25 @@
 "known": 29
 },
 {
+"word": "potassium dl-lactate",
+"kind": "medicine",
+"known": 14
+},
+{
 "word": "potassium gluconate",
 "kind": "medicine",
 "known": 12
+},
+{
+"word": "potassium hydrogen carbonate",
+"kind": "medicine",
+"known": 33,
+"hi": "पोटासियम बाइकार्बोनेट"
+},
+{
+"word": "potassium hydrogen tartrate",
+"kind": "medicine",
+"known": 34
 },
 {
 "word": "potassium iodide",
@@ -28255,19 +27862,28 @@
 "bn": "পটাসিয়াম আয়োডাইড"
 },
 {
-"word": "povidone",
+"word": "potassium perchlorate",
 "kind": "medicine",
-"known": 0
+"known": 45,
+"hi": "पोटासियम परक्लोरेट",
+"bn": "পটাসিয়াম পারক্লোরেট"
+},
+{
+"word": "potassium permanganate",
+"kind": "medicine",
+"known": 70,
+"hi": "पोटैशियम परमैंगनेट",
+"bn": "পটাসিয়াম পারম্যাঙ্গানেট"
+},
+{
+"word": "potassium-sparing diuretic",
+"kind": "medicine",
+"known": 16
 },
 {
 "word": "povidone-iodine",
 "kind": "medicine",
 "known": 39
-},
-{
-"word": "pozelimab",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "practolol",
@@ -28285,14 +27901,14 @@
 "known": 22
 },
 {
-"word": "pralsetinib",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "pramipexole",
 "kind": "medicine",
 "known": 31
+},
+{
+"word": "pramiracetam",
+"kind": "medicine",
+"known": 11
 },
 {
 "word": "pramlintide",
@@ -28303,6 +27919,11 @@
 "word": "pramoxine",
 "kind": "medicine",
 "known": 15
+},
+{
+"word": "pranlukast",
+"kind": "medicine",
+"known": 10
 },
 {
 "word": "prasterone",
@@ -28318,6 +27939,11 @@
 "word": "pravastatin",
 "kind": "medicine",
 "known": 25
+},
+{
+"word": "prazepam",
+"kind": "medicine",
+"known": 17
 },
 {
 "word": "praziquantel",
@@ -28353,16 +27979,6 @@
 "bn": "প্রিগাবালিন"
 },
 {
-"word": "pretomanid",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "prezatide",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "pridinol",
 "kind": "medicine",
 "known": 10
@@ -28382,6 +27998,11 @@
 "word": "primidone",
 "kind": "medicine",
 "known": 27
+},
+{
+"word": "pristinamycin",
+"kind": "medicine",
+"known": 13
 },
 {
 "word": "probenecid",
@@ -28410,6 +28031,11 @@
 "known": 27
 },
 {
+"word": "procaterol",
+"kind": "medicine",
+"known": 13
+},
+{
 "word": "prochlorperazine",
 "kind": "medicine",
 "known": 24
@@ -28423,11 +28049,6 @@
 "word": "profenamine",
 "kind": "medicine",
 "known": 6
-},
-{
-"word": "proflavine",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "progesterone",
@@ -28447,9 +28068,14 @@
 "known": 27
 },
 {
-"word": "proline",
+"word": "prokinetic agent",
 "kind": "medicine",
-"known": 0
+"known": 18
+},
+{
+"word": "prolintane",
+"kind": "medicine",
+"known": 12
 },
 {
 "word": "promazine",
@@ -28468,6 +28094,11 @@
 "bn": "প্রোমিথাযাইন"
 },
 {
+"word": "propacetamol",
+"kind": "medicine",
+"known": 10
+},
+{
 "word": "propafenone",
 "kind": "medicine",
 "known": 27
@@ -28478,17 +28109,22 @@
 "known": 11
 },
 {
-"word": "propane",
+"word": "propanidid",
 "kind": "medicine",
-"known": 0
+"known": 10
 },
 {
 "word": "propantheline",
 "kind": "medicine",
-"known": 0
+"known": 1
 },
 {
 "word": "proparacaine",
+"kind": "medicine",
+"known": 11
+},
+{
+"word": "propicillin",
 "kind": "medicine",
 "known": 11
 },
@@ -28498,15 +28134,15 @@
 "known": 10
 },
 {
+"word": "propiverine",
+"kind": "medicine",
+"known": 11
+},
+{
 "word": "propofol",
 "kind": "medicine",
 "known": 56,
 "bn": "প্রোপোফল"
-},
-{
-"word": "propolis",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "propranolol",
@@ -28516,19 +28152,9 @@
 "bn": "প্রোপ্রানোলল"
 },
 {
-"word": "propylene",
+"word": "propyl alcohol",
 "kind": "medicine",
-"known": 0
-},
-{
-"word": "propylhexedrine",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "propylparaben",
-"kind": "medicine",
-"known": 0
+"known": 48
 },
 {
 "word": "propylthiouracil",
@@ -28543,19 +28169,35 @@
 "hi": "प्रोपीफ़ेनाज़ोन"
 },
 {
-"word": "protamines",
+"word": "prostacyclin",
 "kind": "medicine",
-"known": 0
+"known": 28
 },
 {
-"word": "protease",
+"word": "prostaglandins",
 "kind": "medicine",
-"known": 0
+"known": 51,
+"bn": "প্রোস্টাগ্ল্যান্ডিন"
+},
+{
+"word": "protamine",
+"kind": "medicine",
+"known": 21
+},
+{
+"word": "prothipendyl",
+"kind": "medicine",
+"known": 10
 },
 {
 "word": "prothrombin",
 "kind": "medicine",
-"known": 0
+"known": 37
+},
+{
+"word": "protionamide",
+"kind": "medicine",
+"known": 21
 },
 {
 "word": "protriptyline",
@@ -28564,9 +28206,29 @@
 "hi": "प्रोट्रिप्टिलीन"
 },
 {
+"word": "proxibarbal",
+"kind": "medicine",
+"known": 11
+},
+{
+"word": "proxyphylline",
+"kind": "medicine",
+"known": 10
+},
+{
 "word": "prucalopride",
 "kind": "medicine",
 "known": 16
+},
+{
+"word": "prulifloxacin",
+"kind": "medicine",
+"known": 10
+},
+{
+"word": "prussian blue",
+"kind": "medicine",
+"known": 49
 },
 {
 "word": "pseudoephedrine",
@@ -28581,14 +28243,9 @@
 "hi": "ईसबगोल"
 },
 {
-"word": "pullulan",
+"word": "purine analogue",
 "kind": "medicine",
-"known": 0
-},
-{
-"word": "pumice",
-"kind": "medicine",
-"known": 0
+"known": 11
 },
 {
 "word": "pyrantel",
@@ -28603,12 +28260,29 @@
 "bn": "পাইরাজিনামাইড"
 },
 {
+"word": "pyrazolone",
+"kind": "medicine",
+"known": 20
+},
+{
+"word": "pyrethrin",
+"kind": "medicine",
+"known": 22,
+"hi": "पाइरेथ्रिन",
+"bn": "পাইরেথ্রিন"
+},
+{
 "word": "pyrethrins",
 "kind": "medicine",
-"known": 0
+"known": 22
 },
 {
 "word": "pyridostigmine",
+"kind": "medicine",
+"known": 28
+},
+{
+"word": "pyridoxal phosphate",
 "kind": "medicine",
 "known": 28
 },
@@ -28632,14 +28306,14 @@
 "hi": "पाइरिमिथामाइन"
 },
 {
-"word": "pyrithione",
+"word": "pyrithione zinc",
 "kind": "medicine",
-"known": 0
+"known": 19
 },
 {
-"word": "pyrogallol",
+"word": "pyritinol",
 "kind": "medicine",
-"known": 0
+"known": 14
 },
 {
 "word": "pyrrolnitrin",
@@ -28647,14 +28321,14 @@
 "known": 13
 },
 {
-"word": "pyruvate",
+"word": "quassia",
 "kind": "medicine",
-"known": 0
+"known": 23
 },
 {
-"word": "quadrosilan",
+"word": "quaternary ammonium cation",
 "kind": "medicine",
-"known": 0
+"known": 19
 },
 {
 "word": "quazepam",
@@ -28662,24 +28336,24 @@
 "known": 18
 },
 {
-"word": "quercetin",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "quetiapine",
 "kind": "medicine",
 "known": 45
 },
 {
+"word": "quinacrine",
+"kind": "medicine",
+"known": 23
+},
+{
+"word": "quinagolide",
+"kind": "medicine",
+"known": 10
+},
+{
 "word": "quinapril",
 "kind": "medicine",
 "known": 25
-},
-{
-"word": "quinaprilat",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "quinidine",
@@ -28694,15 +28368,21 @@
 "bn": "কুইনিন"
 },
 {
-"word": "quizartinib",
+"word": "quinolone antibiotic",
 "kind": "medicine",
-"known": 0
+"known": 33
 },
 {
 "word": "rabeprazole",
 "kind": "medicine",
 "known": 29,
 "bn": "রেবিপ্রাজল"
+},
+{
+"word": "rabies vaccine",
+"kind": "medicine",
+"known": 41,
+"hi": "रेबिस वक्सिन्"
 },
 {
 "word": "rac-miconazole",
@@ -28717,6 +28397,11 @@
 "bn": "সালবিউটামল"
 },
 {
+"word": "rac-tilidine",
+"kind": "medicine",
+"known": 20
+},
+{
 "word": "rac-warfarin",
 "kind": "medicine",
 "known": 46,
@@ -28724,19 +28409,9 @@
 "bn": "ওয়ারফারিন"
 },
 {
-"word": "racementhol",
+"word": "racecadotril",
 "kind": "medicine",
-"known": 0
-},
-{
-"word": "racepinephrine",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "radium",
-"kind": "medicine",
-"known": 0
+"known": 12
 },
 {
 "word": "raloxifene",
@@ -28757,11 +28432,6 @@
 "word": "ramipril",
 "kind": "medicine",
 "known": 32
-},
-{
-"word": "ramiprilat",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "ramucirumab",
@@ -28795,11 +28465,6 @@
 "known": 18
 },
 {
-"word": "ravulizumab",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "raxibacumab",
 "kind": "medicine",
 "known": 12
@@ -28810,29 +28475,26 @@
 "known": 13
 },
 {
+"word": "red blood cell",
+"kind": "medicine",
+"known": 112,
+"hi": "लाल रक्त कोशिका",
+"bn": "লোহিত রক্তকণিকা"
+},
+{
+"word": "regadenoson",
+"kind": "medicine",
+"known": 10
+},
+{
 "word": "regorafenib",
 "kind": "medicine",
 "known": 18
 },
 {
-"word": "relacorilant",
+"word": "regular insulin",
 "kind": "medicine",
-"known": 0
-},
-{
-"word": "relatlimab",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "relebactam",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "relugolix",
-"kind": "medicine",
-"known": 0
+"known": 14
 },
 {
 "word": "remdesivir",
@@ -28840,16 +28502,6 @@
 "known": 52,
 "hi": "रेमडेसिविर",
 "bn": "রেমডেসিভির"
-},
-{
-"word": "remestemcel-l",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "remibrutinib",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "remifentanil",
@@ -28867,14 +28519,19 @@
 "known": 13
 },
 {
+"word": "remoxipride",
+"kind": "medicine",
+"known": 11
+},
+{
 "word": "repaglinide",
 "kind": "medicine",
 "known": 24
 },
 {
-"word": "repotrectinib",
+"word": "reposal",
 "kind": "medicine",
-"known": 0
+"known": 11
 },
 {
 "word": "reserpine",
@@ -28887,19 +28544,15 @@
 "known": 15
 },
 {
-"word": "resmetirom",
+"word": "resorcin",
 "kind": "medicine",
-"known": 0
+"known": 39,
+"hi": "रेसोर्सिनॉल"
 },
 {
 "word": "resorcinol",
 "kind": "medicine",
-"known": 0
-},
-{
-"word": "resveratrol",
-"kind": "medicine",
-"known": 0
+"known": 39
 },
 {
 "word": "retapamulin",
@@ -28912,39 +28565,15 @@
 "known": 16
 },
 {
-"word": "retifanlimab",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "retigabine",
 "kind": "medicine",
 "known": 13
 },
 {
-"word": "retinaldehyde",
+"word": "retinol",
 "kind": "medicine",
-"known": 0
-},
-{
-"word": "revefenacin",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "revumenib",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "rezafungin",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "rhamnose",
-"kind": "medicine",
-"known": 0
+"known": 45,
+"bn": "রেটিনল"
 },
 {
 "word": "ribavirin",
@@ -28977,7 +28606,12 @@
 {
 "word": "rifampin",
 "kind": "medicine",
-"known": 0
+"known": 42
+},
+{
+"word": "rifamycin",
+"kind": "medicine",
+"known": 27
 },
 {
 "word": "rifapentine",
@@ -29006,19 +28640,14 @@
 "known": 27
 },
 {
-"word": "rilzabrutinib",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "rimantadine",
 "kind": "medicine",
 "known": 33
 },
 {
-"word": "rimegepant",
+"word": "rimexolone",
 "kind": "medicine",
-"known": 0
+"known": 13
 },
 {
 "word": "rimonabant",
@@ -29026,29 +28655,20 @@
 "known": 19
 },
 {
+"word": "ringer's lactate solution",
+"kind": "medicine",
+"known": 16,
+"bn": "রিঙ্গারের ল্যাকটেট দ্রবণ"
+},
+{
 "word": "riociguat",
 "kind": "medicine",
 "known": 19
 },
 {
-"word": "ripretinib",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "risankizumab",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "risdiplam",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "risedronate",
 "kind": "medicine",
-"known": 0
+"known": 19
 },
 {
 "word": "risedronic acid",
@@ -29065,6 +28685,11 @@
 "word": "ritlecitinib",
 "kind": "medicine",
 "known": 5
+},
+{
+"word": "ritodrine",
+"kind": "medicine",
+"known": 12
 },
 {
 "word": "ritonavir",
@@ -29094,11 +28719,6 @@
 "known": 22
 },
 {
-"word": "robenacoxib",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "rocuronium",
 "kind": "medicine",
 "known": 1
@@ -29124,11 +28744,6 @@
 "known": 17
 },
 {
-"word": "romifidine",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "romiplostim",
 "kind": "medicine",
 "known": 17
@@ -29139,9 +28754,9 @@
 "known": 14
 },
 {
-"word": "ronidazole",
+"word": "ronifibrate",
 "kind": "medicine",
-"known": 0
+"known": 11
 },
 {
 "word": "ropinirol",
@@ -29164,11 +28779,6 @@
 "known": 25
 },
 {
-"word": "rosin",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "rosoxacin",
 "kind": "medicine",
 "known": 13
@@ -29179,9 +28789,14 @@
 "known": 34
 },
 {
+"word": "rotavirus vaccine",
+"kind": "medicine",
+"known": 27
+},
+{
 "word": "rotigotine",
 "kind": "medicine",
-"known": 0
+"known": 19
 },
 {
 "word": "roxadustat",
@@ -29189,9 +28804,15 @@
 "known": 6
 },
 {
-"word": "rozanolixizumab",
+"word": "roxithromycin",
 "kind": "medicine",
-"known": 0
+"known": 28,
+"bn": "রক্সিথ্রোমাইসিন"
+},
+{
+"word": "rubella vaccine",
+"kind": "medicine",
+"known": 29
 },
 {
 "word": "rucaparib",
@@ -29204,9 +28825,15 @@
 "known": 18
 },
 {
-"word": "rusfertide",
+"word": "rufloxacin",
 "kind": "medicine",
-"known": 0
+"known": 10
+},
+{
+"word": "rupatadine",
+"kind": "medicine",
+"known": 20,
+"bn": "রুপাটাডিন"
 },
 {
 "word": "rutin",
@@ -29229,34 +28856,14 @@
 "known": 29
 },
 {
-"word": "saccharin",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "saccharomyces boulardii",
 "kind": "medicine",
 "known": 18
 },
 {
-"word": "sacituzumab",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "sacrosidase",
 "kind": "medicine",
 "known": 7
-},
-{
-"word": "sacubitril",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "sacubitrilat",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "safinamide",
@@ -29298,21 +28905,6 @@
 "known": 19
 },
 {
-"word": "samarium",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "samidorphan",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "sapanisertib",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "sapropterin",
 "kind": "medicine",
 "known": 22
@@ -29321,11 +28913,6 @@
 "word": "saquinavir",
 "kind": "medicine",
 "known": 27
-},
-{
-"word": "sarcosine",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "sarecycline",
@@ -29343,11 +28930,6 @@
 "known": 18
 },
 {
-"word": "satralizumab",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "satraplatin",
 "kind": "medicine",
 "known": 9
@@ -29358,24 +28940,14 @@
 "known": 18
 },
 {
-"word": "sclareolide",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "scopolamine",
 "kind": "medicine",
-"known": 0
+"known": 51
 },
 {
 "word": "sebelipase alfa",
 "kind": "medicine",
 "known": 6
-},
-{
-"word": "sebetralstat",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "secnidazole",
@@ -29388,34 +28960,25 @@
 "known": 24
 },
 {
+"word": "secretin",
+"kind": "medicine",
+"known": 39,
+"bn": "সিক্রেটিন"
+},
+{
 "word": "secukinumab",
 "kind": "medicine",
 "known": 23
 },
 {
-"word": "segesterone",
+"word": "selective estrogen-receptor modulators",
 "kind": "medicine",
-"known": 0
-},
-{
-"word": "seladelpar",
-"kind": "medicine",
-"known": 0
+"known": 18
 },
 {
 "word": "selegiline",
 "kind": "medicine",
 "known": 2
-},
-{
-"word": "selenite",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "selenium",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "selenium disulfide",
@@ -29428,29 +28991,9 @@
 "known": 25
 },
 {
-"word": "selenomethionine",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "selexipag",
 "kind": "medicine",
 "known": 14
-},
-{
-"word": "selinexor",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "selpercatinib",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "selumetinib",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "semaglutide",
@@ -29463,29 +29006,14 @@
 "known": 14
 },
 {
-"word": "sepiapterin",
+"word": "senna glycoside",
 "kind": "medicine",
-"known": 0
-},
-{
-"word": "serdexmethylphenidate",
-"kind": "medicine",
-"known": 0
+"known": 23
 },
 {
 "word": "serelaxin",
 "kind": "medicine",
 "known": 3
-},
-{
-"word": "serine",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "serratiopeptidase",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "sertaconazole",
@@ -29505,16 +29033,6 @@
 "bn": "সারট্রালিন"
 },
 {
-"word": "setmelanotide",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "sevabertinib",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "sevelamer",
 "kind": "medicine",
 "known": 22
@@ -29525,24 +29043,9 @@
 "known": 33
 },
 {
-"word": "shellac",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "sibeprenlimab",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "sibutramine",
 "kind": "medicine",
 "known": 32
-},
-{
-"word": "silanetriol",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "sildenafil",
@@ -29557,9 +29060,10 @@
 "known": 18
 },
 {
-"word": "silicon",
+"word": "silicone",
 "kind": "medicine",
-"known": 0
+"known": 58,
+"hi": "सिलिकोन"
 },
 {
 "word": "silodosin",
@@ -29567,19 +29071,9 @@
 "known": 19
 },
 {
-"word": "silodrate",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "siltuximab",
 "kind": "medicine",
 "known": 12
-},
-{
-"word": "silver",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "silver nitrate",
@@ -29595,9 +29089,9 @@
 "bn": "সিলভার সালফাডায়াজিন"
 },
 {
-"word": "simethicone",
+"word": "simeprevir",
 "kind": "medicine",
-"known": 0
+"known": 19
 },
 {
 "word": "simvastatin",
@@ -29615,11 +29109,6 @@
 "known": 0
 },
 {
-"word": "siponimod",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "sipuleucel-t",
 "kind": "medicine",
 "known": 5
@@ -29630,15 +29119,22 @@
 "known": 32
 },
 {
+"word": "sisomicin",
+"kind": "medicine",
+"known": 13
+},
+{
 "word": "sitagliptin",
 "kind": "medicine",
 "known": 30,
 "bn": "সিটাগ্লিপটিন"
 },
 {
-"word": "sodium",
+"word": "smallpox vaccine",
 "kind": "medicine",
-"known": 0
+"known": 31,
+"hi": "चेचक का टीका",
+"bn": "গুটিবসন্ত টিকা"
 },
 {
 "word": "sodium acetate",
@@ -29646,11 +29142,27 @@
 "known": 48
 },
 {
+"word": "sodium aurothiosulfate",
+"kind": "medicine",
+"known": 13
+},
+{
+"word": "sodium benzoate",
+"kind": "medicine",
+"known": 41,
+"hi": "सोडियम बेंज़ोएट"
+},
+{
 "word": "sodium bicarbonate",
 "kind": "medicine",
 "known": 90,
 "hi": "सोडियम बाईकार्बोनेट",
 "bn": "সোডিয়াম বাইকার্বনেট"
+},
+{
+"word": "sodium calcium edetate",
+"kind": "medicine",
+"known": 14
 },
 {
 "word": "sodium chloride",
@@ -29672,6 +29184,24 @@
 "bn": "সোডিয়াম ফ্লুরাইড"
 },
 {
+"word": "sodium hypochlorite",
+"kind": "medicine",
+"known": 49,
+"bn": "সোডিয়াম হাইপোক্লোরাইট"
+},
+{
+"word": "sodium lauryl sulfate",
+"kind": "medicine",
+"known": 38,
+"hi": "सोडियम लॉरेल सल्फ़ेट"
+},
+{
+"word": "sodium monofluorophosphate",
+"kind": "medicine",
+"known": 17,
+"hi": "सोडियम मोनोफ्लोरोफोस्फेट"
+},
+{
 "word": "sodium nitrite",
 "kind": "medicine",
 "known": 50,
@@ -29679,10 +29209,22 @@
 "bn": "সোডিয়াম নাইট্রাইট"
 },
 {
+"word": "sodium oxybate",
+"kind": "medicine",
+"known": 14
+},
+{
 "word": "sodium perborate",
 "kind": "medicine",
 "known": 25,
 "hi": "सोडियम परबोरेट"
+},
+{
+"word": "sodium phosphates",
+"kind": "medicine",
+"known": 17,
+"hi": "सोडियम फोस्फेट",
+"bn": "সোডিয়াম ফসফেট"
 },
 {
 "word": "sodium picosulfate",
@@ -29705,6 +29247,11 @@
 "known": 22
 },
 {
+"word": "sodium selenite",
+"kind": "medicine",
+"known": 24
+},
+{
 "word": "sodium stibogluconate",
 "kind": "medicine",
 "known": 14
@@ -29717,6 +29264,11 @@
 "bn": "সোডিয়াম সালফেট"
 },
 {
+"word": "sodium thiosulfate",
+"kind": "medicine",
+"known": 45
+},
+{
 "word": "sodium zirconium cyclosilicate",
 "kind": "medicine",
 "known": 13
@@ -29727,39 +29279,14 @@
 "known": 28
 },
 {
-"word": "sofpironium",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "solifenacin",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "solriamfetol",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "somapacitan",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "somatostatin",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "somatrogon",
 "kind": "medicine",
 "known": 0
 },
 {
 "word": "somatropin",
 "kind": "medicine",
-"known": 0
+"known": 1
 },
 {
 "word": "sonidegib",
@@ -29767,29 +29294,9 @@
 "known": 8
 },
 {
-"word": "sonrotoclax",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "sorafenib",
 "kind": "medicine",
 "known": 24
-},
-{
-"word": "sorbitan",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "sorbitol",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "sotagliflozin",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "sotalol",
@@ -29797,19 +29304,9 @@
 "known": 29
 },
 {
-"word": "sotatercept",
+"word": "sparfloxacin",
 "kind": "medicine",
-"known": 0
-},
-{
-"word": "sotorasib",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "sparsentan",
-"kind": "medicine",
-"known": 0
+"known": 18
 },
 {
 "word": "spectinomycin",
@@ -29817,14 +29314,14 @@
 "known": 25
 },
 {
-"word": "spesolimab",
+"word": "spiramycin",
 "kind": "medicine",
-"known": 0
+"known": 25
 },
 {
-"word": "spinosad",
+"word": "spirapril",
 "kind": "medicine",
-"known": 0
+"known": 15
 },
 {
 "word": "spironolactone",
@@ -29832,24 +29329,9 @@
 "known": 40
 },
 {
-"word": "spirulina",
+"word": "stanozolol",
 "kind": "medicine",
-"known": 0
-},
-{
-"word": "squalane",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "squalene",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "starch",
-"kind": "medicine",
-"known": 0
+"known": 31
 },
 {
 "word": "stavudine",
@@ -29857,19 +29339,14 @@
 "known": 30
 },
 {
-"word": "steviol",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "stevioside",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "stiripentol",
 "kind": "medicine",
 "known": 15
+},
+{
+"word": "streptogramin",
+"kind": "medicine",
+"known": 12
 },
 {
 "word": "streptokinase",
@@ -29888,24 +29365,14 @@
 "known": 24
 },
 {
-"word": "strontium",
+"word": "strontium ranelate",
 "kind": "medicine",
-"known": 0
+"known": 19
 },
 {
-"word": "styrene",
+"word": "succinimide",
 "kind": "medicine",
-"known": 0
-},
-{
-"word": "succimer",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "succinate",
-"kind": "medicine",
-"known": 0
+"known": 24
 },
 {
 "word": "succinylcholine",
@@ -29918,19 +29385,9 @@
 "known": 22
 },
 {
-"word": "sucralose",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "sucroferric oxyhydroxide",
 "kind": "medicine",
 "known": 6
-},
-{
-"word": "sucrose",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "sufentanil",
@@ -29939,9 +29396,9 @@
 "hi": "सुफेंटानिल"
 },
 {
-"word": "sugammadex",
+"word": "sugammadex sodium",
 "kind": "medicine",
-"known": 0
+"known": 19
 },
 {
 "word": "sulbactam",
@@ -29969,11 +29426,6 @@
 "known": 26
 },
 {
-"word": "sulfachlorpyridazine",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "sulfadiazine",
 "kind": "medicine",
 "known": 29
@@ -29993,6 +29445,16 @@
 "kind": "medicine",
 "known": 16,
 "hi": "सल्फ़िसॉक्साज़ोल"
+},
+{
+"word": "sulfaguanidine",
+"kind": "medicine",
+"known": 14
+},
+{
+"word": "sulfalene",
+"kind": "medicine",
+"known": 12
 },
 {
 "word": "sulfamerazine",
@@ -30031,6 +29493,12 @@
 "known": 9
 },
 {
+"word": "sulfanilamide",
+"kind": "medicine",
+"known": 28,
+"hi": "सल्फानिलामाइड"
+},
+{
 "word": "sulfaperin",
 "kind": "medicine",
 "known": 8
@@ -30067,10 +29535,25 @@
 "known": 15
 },
 {
+"word": "sulfisomidine",
+"kind": "medicine",
+"known": 11
+},
+{
 "word": "sulfisoxazole",
 "kind": "medicine",
 "known": 16,
 "hi": "सल्फ़िसॉक्साज़ोल"
+},
+{
+"word": "sulfonamide drug",
+"kind": "medicine",
+"known": 41
+},
+{
+"word": "sulfonylurea",
+"kind": "medicine",
+"known": 24
 },
 {
 "word": "sulfur",
@@ -30090,16 +29573,6 @@
 "known": 22
 },
 {
-"word": "sulisobenzone",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "sulopenem",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "sulphamethoxydiazine",
 "kind": "medicine",
 "known": 9
@@ -30108,6 +29581,16 @@
 "word": "sulpiride",
 "kind": "medicine",
 "known": 27
+},
+{
+"word": "sultamicillin",
+"kind": "medicine",
+"known": 11
+},
+{
+"word": "sultopride",
+"kind": "medicine",
+"known": 13
 },
 {
 "word": "sumatriptan",
@@ -30121,19 +29604,9 @@
 "known": 21
 },
 {
-"word": "sunvozertinib",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "suprofen",
 "kind": "medicine",
 "known": 8
-},
-{
-"word": "sutimlimab",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "suvorexant",
@@ -30151,9 +29624,25 @@
 "known": 6
 },
 {
-"word": "suzetrigine",
+"word": "sympathomimetic drug",
 "kind": "medicine",
-"known": 0
+"known": 29,
+"hi": "सहानुभूतिमापी दवा"
+},
+{
+"word": "syrup of ipecac",
+"kind": "medicine",
+"known": 16
+},
+{
+"word": "tacalcitol",
+"kind": "medicine",
+"known": 18
+},
+{
+"word": "tacrine",
+"kind": "medicine",
+"known": 20
 },
 {
 "word": "tacrolimus",
@@ -30171,24 +29660,14 @@
 "known": 15
 },
 {
-"word": "tafasitamab",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "tafenoquine",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "tafluprost",
 "kind": "medicine",
 "known": 16
 },
 {
-"word": "tagraxofusp",
+"word": "talampicillin",
 "kind": "medicine",
-"known": 0
+"known": 13
 },
 {
 "word": "talazoparib",
@@ -30196,14 +29675,9 @@
 "known": 7
 },
 {
-"word": "talc",
+"word": "talbutal",
 "kind": "medicine",
-"known": 0
-},
-{
-"word": "taletrectinib",
-"kind": "medicine",
-"known": 0
+"known": 11
 },
 {
 "word": "taliglucerase alfa",
@@ -30216,9 +29690,9 @@
 "known": 8
 },
 {
-"word": "talquetamab",
+"word": "talinolol",
 "kind": "medicine",
-"known": 0
+"known": 17
 },
 {
 "word": "tamoxifen",
@@ -30236,21 +29710,6 @@
 "known": 25
 },
 {
-"word": "tapinarof",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "tarlatamab",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "tartrazine",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "tasimelteon",
 "kind": "medicine",
 "known": 16,
@@ -30260,11 +29719,6 @@
 "word": "tasosartan",
 "kind": "medicine",
 "known": 10
-},
-{
-"word": "taurine",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "taurolidine",
@@ -30277,14 +29731,9 @@
 "known": 11
 },
 {
-"word": "tavapadon",
+"word": "taxane",
 "kind": "medicine",
-"known": 0
-},
-{
-"word": "taxifolin",
-"kind": "medicine",
-"known": 0
+"known": 17
 },
 {
 "word": "tazarotene",
@@ -30292,44 +29741,19 @@
 "known": 18
 },
 {
-"word": "tazemetostat",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "tazobactam",
 "kind": "medicine",
 "known": 21
 },
 {
-"word": "tea-dodecylbenzenesulfonate",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "tebentafusp",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "tebipenem",
 "kind": "medicine",
-"known": 0
+"known": 7
 },
 {
 "word": "tebipenem pivoxil",
 "kind": "medicine",
 "known": 7
-},
-{
-"word": "teclistamab",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "tecovirimat",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "tedizolid",
@@ -30342,11 +29766,6 @@
 "known": 13
 },
 {
-"word": "teferrol",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "tegafur",
 "kind": "medicine",
 "known": 15
@@ -30355,6 +29774,16 @@
 "word": "tegaserod",
 "kind": "medicine",
 "known": 16
+},
+{
+"word": "teicoplanin",
+"kind": "medicine",
+"known": 21
+},
+{
+"word": "telaprevir",
+"kind": "medicine",
+"known": 17
 },
 {
 "word": "telavancin",
@@ -30367,9 +29796,9 @@
 "known": 15
 },
 {
-"word": "telisotuzumab",
+"word": "telithromycin",
 "kind": "medicine",
-"known": 0
+"known": 19
 },
 {
 "word": "telmisartan",
@@ -30382,10 +29811,20 @@
 "known": 2
 },
 {
+"word": "temafloxacin",
+"kind": "medicine",
+"known": 10
+},
+{
 "word": "temazepam",
 "kind": "medicine",
 "known": 32,
 "bn": "তেমাজিপাম"
+},
+{
+"word": "temocapril",
+"kind": "medicine",
+"known": 11
 },
 {
 "word": "temocillin",
@@ -30398,24 +29837,19 @@
 "known": 31
 },
 {
-"word": "temsavir",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "temsirolimus",
 "kind": "medicine",
 "known": 15
 },
 {
-"word": "tenapanor",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "tenecteplase",
 "kind": "medicine",
 "known": 18
+},
+{
+"word": "teniposide",
+"kind": "medicine",
+"known": 20
 },
 {
 "word": "tenofovir",
@@ -30431,21 +29865,6 @@
 "word": "tenoxicam",
 "kind": "medicine",
 "known": 21
-},
-{
-"word": "teplizumab",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "tepotinib",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "teprotumumab",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "terazosin",
@@ -30469,6 +29888,16 @@
 "known": 14
 },
 {
+"word": "terfenadine",
+"kind": "medicine",
+"known": 14
+},
+{
+"word": "terguride",
+"kind": "medicine",
+"known": 10
+},
+{
 "word": "teriflunomide",
 "kind": "medicine",
 "known": 17
@@ -30479,19 +29908,19 @@
 "known": 20
 },
 {
+"word": "terizidone",
+"kind": "medicine",
+"known": 17
+},
+{
 "word": "terlipressin",
 "kind": "medicine",
 "known": 19
 },
 {
-"word": "terpineol",
+"word": "tertatolol",
 "kind": "medicine",
-"known": 0
-},
-{
-"word": "terpinolene",
-"kind": "medicine",
-"known": 0
+"known": 11
 },
 {
 "word": "tesamorelin",
@@ -30504,6 +29933,18 @@
 "known": 91,
 "hi": "टेस्टोस्टेरॉन",
 "bn": "টেস্টোস্টেরন"
+},
+{
+"word": "testosterone undecanoate",
+"kind": "medicine",
+"known": 11,
+"bn": "টেস্টস্টেরন আন্ডেক্যানয়েট"
+},
+{
+"word": "tetanus vaccine",
+"kind": "medicine",
+"known": 34,
+"bn": "ধনুষ্টংকার টিকা"
 },
 {
 "word": "tetrabenazine",
@@ -30529,20 +29970,15 @@
 "bn": "টেট্রাসাইক্লিন"
 },
 {
+"word": "tetracycline antibiotic",
+"kind": "medicine",
+"known": 28
+},
+{
 "word": "tetrahydrocannabinol",
 "kind": "medicine",
 "known": 51,
 "bn": "টেট্রাহাইড্রোকানাবিনল"
-},
-{
-"word": "tetrahydrodiferuloylmethane",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "tetrahydrolinalool",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "tetrahydrozoline",
@@ -30550,24 +29986,20 @@
 "known": 20
 },
 {
-"word": "tetraxetan",
+"word": "tetramethrin",
 "kind": "medicine",
-"known": 0
+"known": 18,
+"hi": "टेट्रामेथ्रिन"
+},
+{
+"word": "tetrazepam",
+"kind": "medicine",
+"known": 17
 },
 {
 "word": "tetryzoline",
 "kind": "medicine",
 "known": 20
-},
-{
-"word": "tezacaftor",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "tezepelumab",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "thalidomide",
@@ -30576,14 +30008,24 @@
 "hi": "थैलियोडोमाइड"
 },
 {
-"word": "theanine",
+"word": "thebacon",
 "kind": "medicine",
-"known": 0
+"known": 12
+},
+{
+"word": "theobromine",
+"kind": "medicine",
+"known": 54
 },
 {
 "word": "theophylline",
 "kind": "medicine",
 "known": 41
+},
+{
+"word": "thiabendazole",
+"kind": "medicine",
+"known": 25
 },
 {
 "word": "thiamazole",
@@ -30594,7 +30036,18 @@
 {
 "word": "thiamine",
 "kind": "medicine",
-"known": 0
+"known": 80
+},
+{
+"word": "thiamphenicol",
+"kind": "medicine",
+"known": 17
+},
+{
+"word": "thiazide",
+"kind": "medicine",
+"known": 28,
+"bn": "থায়াজাইড"
 },
 {
 "word": "thiethylperazine",
@@ -30604,22 +30057,12 @@
 {
 "word": "thimerosal",
 "kind": "medicine",
-"known": 0
-},
-{
-"word": "thioctate",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "thioglycerol",
-"kind": "medicine",
-"known": 0
+"known": 30
 },
 {
 "word": "thioguanine",
 "kind": "medicine",
-"known": 0
+"known": 26
 },
 {
 "word": "thiomersal",
@@ -30642,11 +30085,6 @@
 "known": 23
 },
 {
-"word": "thiosulfate",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "thiotepa",
 "kind": "medicine",
 "known": 20
@@ -30654,7 +30092,7 @@
 {
 "word": "thiothixene",
 "kind": "medicine",
-"known": 0
+"known": 20
 },
 {
 "word": "thiram",
@@ -30663,29 +30101,26 @@
 "hi": "थीरम"
 },
 {
-"word": "thonzonium",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "thonzylamine",
 "kind": "medicine",
 "known": 10
 },
 {
-"word": "threonine",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "thrombin",
 "kind": "medicine",
-"known": 0
+"known": 37
 },
 {
-"word": "thymol",
+"word": "thyroid hormone",
 "kind": "medicine",
-"known": 0
+"known": 39,
+"bn": "থাইরয়েড হরমোন"
+},
+{
+"word": "thyroid-stimulating hormone",
+"kind": "medicine",
+"known": 51,
+"bn": "থাইরয়েড-উদ্দীপক হরমোন"
 },
 {
 "word": "thyrotropin alfa",
@@ -30709,6 +30144,11 @@
 "known": 27
 },
 {
+"word": "tiapride",
+"kind": "medicine",
+"known": 18
+},
+{
 "word": "tiaprofenic acid",
 "kind": "medicine",
 "known": 12
@@ -30724,6 +30164,11 @@
 "known": 5
 },
 {
+"word": "tibolone",
+"kind": "medicine",
+"known": 12
+},
+{
 "word": "ticagrelor",
 "kind": "medicine",
 "known": 22
@@ -30732,6 +30177,11 @@
 "word": "ticarcillin",
 "kind": "medicine",
 "known": 20
+},
+{
+"word": "tick-borne encephalitis vaccine",
+"kind": "medicine",
+"known": 24
 },
 {
 "word": "ticlopidine",
@@ -30757,6 +30207,11 @@
 "word": "tildrakizumab",
 "kind": "medicine",
 "known": 11
+},
+{
+"word": "tiludronic acid",
+"kind": "medicine",
+"known": 12
 },
 {
 "word": "timolol",
@@ -30800,11 +30255,6 @@
 "known": 10
 },
 {
-"word": "tipiracil",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "tipranavir",
 "kind": "medicine",
 "known": 19
@@ -30815,11 +30265,6 @@
 "known": 10
 },
 {
-"word": "tirbanibulin",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "tirofiban",
 "kind": "medicine",
 "known": 17
@@ -30828,26 +30273,6 @@
 "word": "tirzepatide",
 "kind": "medicine",
 "known": 40
-},
-{
-"word": "tisagenlecleucel",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "tislelizumab",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "tisotumab",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "titanium",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "tivozanib",
@@ -30875,34 +30300,19 @@
 "known": 10
 },
 {
-"word": "toceranib",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "tocilizumab",
 "kind": "medicine",
 "known": 30
 },
 {
-"word": "tocopherol",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "tocophersolan",
 "kind": "medicine",
-"known": 0
+"known": 7
 },
 {
 "word": "tofacitinib",
 "kind": "medicine",
 "known": 15
-},
-{
-"word": "tofersen",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "tofisopam",
@@ -30930,6 +30340,11 @@
 "known": 18
 },
 {
+"word": "tolciclate",
+"kind": "medicine",
+"known": 10
+},
+{
 "word": "tolfenamic acid",
 "kind": "medicine",
 "known": 16
@@ -30950,6 +30365,11 @@
 "known": 15
 },
 {
+"word": "tolperisone",
+"kind": "medicine",
+"known": 12
+},
+{
 "word": "tolrestat",
 "kind": "medicine",
 "known": 7
@@ -30958,11 +30378,6 @@
 "word": "tolterodine",
 "kind": "medicine",
 "known": 23
-},
-{
-"word": "toltrazuril",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "tolvaptan",
@@ -30996,14 +30411,9 @@
 "known": 17
 },
 {
-"word": "toripalimab",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "torsemide",
 "kind": "medicine",
-"known": 0
+"known": 22
 },
 {
 "word": "tositumomab",
@@ -31014,16 +30424,6 @@
 "word": "tosylchloramide sodium",
 "kind": "medicine",
 "known": 21
-},
-{
-"word": "totarol",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "tovorafenib",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "tozinameran",
@@ -31038,24 +30438,14 @@
 "hi": "ट्रैबेक्टेडिन"
 },
 {
-"word": "tradipitant",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "tragacanth",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "tralokinumab",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "tramadol",
 "kind": "medicine",
 "known": 54
+},
+{
+"word": "tramazoline",
+"kind": "medicine",
+"known": 12
 },
 {
 "word": "trametinib",
@@ -31066,11 +30456,6 @@
 "word": "trandolapril",
 "kind": "medicine",
 "known": 23
-},
-{
-"word": "trandolaprilat",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "tranexamic acid",
@@ -31105,16 +30490,6 @@
 "hi": "ट्राज़ोडोन"
 },
 {
-"word": "trehalose",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "tremelimumab",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "treosulfan",
 "kind": "medicine",
 "known": 14
@@ -31128,11 +30503,6 @@
 "word": "tretinoin",
 "kind": "medicine",
 "known": 35
-},
-{
-"word": "triacetin",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "triamcinolone",
@@ -31155,35 +30525,10 @@
 "known": 30
 },
 {
-"word": "tribehenin",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "tribenoside",
 "kind": "medicine",
 "known": 8,
 "hi": "ट्राइबेनोसाइड"
-},
-{
-"word": "tricaine",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "tricaprin",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "tricaprylin",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "tricetin",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "trichlormethiazide",
@@ -31191,9 +30536,9 @@
 "known": 12
 },
 {
-"word": "trichloroacetate",
+"word": "trichloroethene",
 "kind": "medicine",
-"known": 0
+"known": 41
 },
 {
 "word": "triclabendazole",
@@ -31202,35 +30547,30 @@
 "hi": "ट्राइक्लाबेंडाजोल"
 },
 {
+"word": "triclofos",
+"kind": "medicine",
+"known": 12
+},
+{
 "word": "triclosan",
 "kind": "medicine",
 "known": 34,
 "hi": "ट्राइक्लोसेन"
 },
 {
-"word": "tridecane",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "trientine",
 "kind": "medicine",
-"known": 0
+"known": 19
 },
 {
 "word": "triethanolamine",
 "kind": "medicine",
-"known": 0
+"known": 23
 },
 {
-"word": "triethylamine",
+"word": "triethylenetetramine",
 "kind": "medicine",
-"known": 0
-},
-{
-"word": "triethylhexanoin",
-"kind": "medicine",
-"known": 0
+"known": 19
 },
 {
 "word": "trifarotene",
@@ -31243,14 +30583,19 @@
 "known": 23
 },
 {
+"word": "trifluperidol",
+"kind": "medicine",
+"known": 13
+},
+{
 "word": "trifluridine",
 "kind": "medicine",
 "known": 21
 },
 {
-"word": "triheptanoin",
+"word": "triflusal",
 "kind": "medicine",
-"known": 0
+"known": 13
 },
 {
 "word": "trihexyphenidyl",
@@ -31258,29 +30603,14 @@
 "known": 23
 },
 {
-"word": "trihydroxystearin",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "triisopropanolamine",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "triisostearin",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "trilaciclib",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "trilostane",
 "kind": "medicine",
 "known": 9
+},
+{
+"word": "trimebutine",
+"kind": "medicine",
+"known": 16
 },
 {
 "word": "trimeprazine",
@@ -31297,6 +30627,11 @@
 "kind": "medicine",
 "known": 22,
 "hi": "ट्राइमेटाज़िडीन"
+},
+{
+"word": "trimethadione",
+"kind": "medicine",
+"known": 16
 },
 {
 "word": "trimethaphan camsylate",
@@ -31319,16 +30654,6 @@
 "known": 25
 },
 {
-"word": "trimyristin",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "triolein",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "trioxsalen",
 "kind": "medicine",
 "known": 13
@@ -31337,11 +30662,6 @@
 "word": "trioxysalen",
 "kind": "medicine",
 "known": 13
-},
-{
-"word": "tripalmitin",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "tripelennamine",
@@ -31364,19 +30684,14 @@
 "known": 15
 },
 {
-"word": "trisiloxane",
+"word": "trisodium phosphate",
 "kind": "medicine",
-"known": 0
+"known": 30
 },
 {
-"word": "tristearin",
+"word": "trolamine",
 "kind": "medicine",
-"known": 0
-},
-{
-"word": "trofinetide",
-"kind": "medicine",
-"known": 0
+"known": 23
 },
 {
 "word": "troleandomycin",
@@ -31384,9 +30699,9 @@
 "known": 15
 },
 {
-"word": "tromethamine",
+"word": "tromantadine",
 "kind": "medicine",
-"known": 0
+"known": 11
 },
 {
 "word": "tropicamide",
@@ -31399,14 +30714,24 @@
 "known": 24
 },
 {
-"word": "tropolone",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "trospium",
 "kind": "medicine",
 "known": 1
+},
+{
+"word": "trovafloxacin",
+"kind": "medicine",
+"known": 15
+},
+{
+"word": "troxerutin",
+"kind": "medicine",
+"known": 13
+},
+{
+"word": "trypsin",
+"kind": "medicine",
+"known": 48
 },
 {
 "word": "tryptophan",
@@ -31415,24 +30740,20 @@
 "bn": "ট্রিপ্টোফ্যান"
 },
 {
-"word": "tucatinib",
+"word": "tuberculin",
 "kind": "medicine",
-"known": 0
+"known": 31,
+"hi": "ट्युबरक्युलिन"
 },
 {
-"word": "tulathromycin",
+"word": "tubocurarine",
 "kind": "medicine",
-"known": 0
+"known": 22
 },
 {
-"word": "turpentine",
+"word": "tulobuterol",
 "kind": "medicine",
-"known": 0
-},
-{
-"word": "tylosin",
-"kind": "medicine",
-"known": 0
+"known": 11
 },
 {
 "word": "tyloxapol",
@@ -31440,9 +30761,15 @@
 "known": 7
 },
 {
-"word": "tyrosine",
+"word": "typhoid vaccine",
 "kind": "medicine",
-"known": 0
+"known": 31,
+"bn": "টাইফয়েড টিকা"
+},
+{
+"word": "tyrothricin",
+"kind": "medicine",
+"known": 15
 },
 {
 "word": "ubidecarenone",
@@ -31452,44 +30779,29 @@
 "bn": "কোঞ্জাইম কিউ-১০"
 },
 {
-"word": "ubiquinol",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "ublituximab",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "ubrogepant",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "ulipristal",
 "kind": "medicine",
 "known": 1
 },
 {
-"word": "umeclidinium",
+"word": "ulipristal acetate",
 "kind": "medicine",
-"known": 0
+"known": 22
 },
 {
-"word": "umirolimus",
+"word": "umeclidinium bromide",
 "kind": "medicine",
-"known": 0
+"known": 14
 },
 {
-"word": "undecane",
+"word": "umifenovir",
 "kind": "medicine",
-"known": 0
+"known": 18
 },
 {
-"word": "undecylenate",
+"word": "undecylenic acid",
 "kind": "medicine",
-"known": 0
+"known": 24
 },
 {
 "word": "unoprostone",
@@ -31497,9 +30809,14 @@
 "known": 11
 },
 {
-"word": "upadacitinib",
+"word": "uracil mustard",
 "kind": "medicine",
-"known": 0
+"known": 11
+},
+{
+"word": "urapidil",
+"kind": "medicine",
+"known": 15
 },
 {
 "word": "urea",
@@ -31509,24 +30826,20 @@
 "bn": "ইউরিয়া"
 },
 {
-"word": "uridine",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "uridine triacetate",
 "kind": "medicine",
 "known": 6
 },
 {
-"word": "ursadiol",
+"word": "urinalysis",
 "kind": "medicine",
-"known": 0
+"known": 39,
+"hi": "मूत्र-परीक्षा"
 },
 {
-"word": "ursodeoxycholate",
+"word": "urofollitropin",
 "kind": "medicine",
-"known": 0
+"known": 10
 },
 {
 "word": "ursodeoxycholic acid",
@@ -31542,16 +30855,6 @@
 "word": "ustekinumab",
 "kind": "medicine",
 "known": 21
-},
-{
-"word": "vaborbactam",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "vadadustat",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "valacyclovir",
@@ -31574,19 +30877,19 @@
 "known": 24
 },
 {
-"word": "valine",
+"word": "validol",
 "kind": "medicine",
-"known": 0
-},
-{
-"word": "valproate",
-"kind": "medicine",
-"known": 0
+"known": 16
 },
 {
 "word": "valproic acid",
 "kind": "medicine",
 "known": 45
+},
+{
+"word": "valpromide",
+"kind": "medicine",
+"known": 15
 },
 {
 "word": "valrubicin",
@@ -31597,16 +30900,6 @@
 "word": "valsartan",
 "kind": "medicine",
 "known": 36
-},
-{
-"word": "vamorolone",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "vanadium",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "vancomycin",
@@ -31620,16 +30913,6 @@
 "hi": "वैंडेटानिब"
 },
 {
-"word": "vanillin",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "vanzacaftor",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "vardenafil",
 "kind": "medicine",
 "known": 32
@@ -31640,9 +30923,9 @@
 "known": 31
 },
 {
-"word": "vasicinone",
+"word": "vasoprotective",
 "kind": "medicine",
-"known": 0
+"known": 11
 },
 {
 "word": "vecuronium",
@@ -31660,19 +30943,9 @@
 "known": 10
 },
 {
-"word": "veligrotug",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "velmanase alfa",
 "kind": "medicine",
 "known": 6
-},
-{
-"word": "velpatasvir",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "vemurafenib",
@@ -31685,20 +30958,15 @@
 "known": 14
 },
 {
-"word": "venglustat",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "venlafaxine",
 "kind": "medicine",
 "known": 37,
 "hi": "भेनलाफेक्सिन"
 },
 {
-"word": "vepdegestrant",
+"word": "veralipride",
 "kind": "medicine",
-"known": 0
+"known": 11
 },
 {
 "word": "verapamil",
@@ -31706,9 +30974,9 @@
 "known": 36
 },
 {
-"word": "vericiguat",
+"word": "vernakalant",
 "kind": "medicine",
-"known": 0
+"known": 11
 },
 {
 "word": "verteporfin",
@@ -31721,11 +30989,6 @@
 "known": 8
 },
 {
-"word": "vibegron",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "vidarabine",
 "kind": "medicine",
 "known": 16
@@ -31734,11 +30997,6 @@
 "word": "vigabatrin",
 "kind": "medicine",
 "known": 20
-},
-{
-"word": "vilanterol",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "vilazodone",
@@ -31751,24 +31009,14 @@
 "known": 21
 },
 {
-"word": "vilobelimab",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "viloxazine",
 "kind": "medicine",
 "known": 19
 },
 {
-"word": "viltolarsen",
+"word": "vinbarbital",
 "kind": "medicine",
-"known": 0
-},
-{
-"word": "vimseltinib",
-"kind": "medicine",
-"known": 0
+"known": 13
 },
 {
 "word": "vinblastine",
@@ -31776,9 +31024,19 @@
 "known": 31
 },
 {
+"word": "vincamine",
+"kind": "medicine",
+"known": 17
+},
+{
 "word": "vincristine",
 "kind": "medicine",
 "known": 36
+},
+{
+"word": "vindesine",
+"kind": "medicine",
+"known": 18
 },
 {
 "word": "vinorelbine",
@@ -31786,9 +31044,14 @@
 "known": 26
 },
 {
-"word": "viridiflorol",
+"word": "vinpocetine",
 "kind": "medicine",
-"known": 0
+"known": 18
+},
+{
+"word": "vinylbital",
+"kind": "medicine",
+"known": 16
 },
 {
 "word": "vismodegib",
@@ -31801,29 +31064,14 @@
 "known": 10
 },
 {
-"word": "volanesorsen",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "von willebrand factor",
 "kind": "medicine",
 "known": 25
 },
 {
-"word": "vonoprazan",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "vorapaxar",
 "kind": "medicine",
 "known": 11
-},
-{
-"word": "vorasidenib",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "voriconazole",
@@ -31841,21 +31089,6 @@
 "known": 32
 },
 {
-"word": "vosoritide",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "voxilaprevir",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "vutrisiran",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "warfarin",
 "kind": "medicine",
 "known": 46,
@@ -31863,19 +31096,16 @@
 "bn": "ওয়ারফারিন"
 },
 {
-"word": "water",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "xaliproden",
 "kind": "medicine",
 "known": 7
 },
 {
-"word": "xanomeline",
+"word": "xenon",
 "kind": "medicine",
-"known": 0
+"known": 153,
+"hi": "ज़ेनान",
+"bn": "জেনন"
 },
 {
 "word": "ximelagatran",
@@ -31883,24 +31113,19 @@
 "known": 10
 },
 {
-"word": "xylazine",
+"word": "xipamide",
 "kind": "medicine",
-"known": 0
-},
-{
-"word": "xylitol",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "xylitylglucoside",
-"kind": "medicine",
-"known": 0
+"known": 14
 },
 {
 "word": "xylometazoline",
 "kind": "medicine",
 "known": 31
+},
+{
+"word": "yellow fever vaccine",
+"kind": "medicine",
+"known": 29
 },
 {
 "word": "yohimbine",
@@ -31928,49 +31153,9 @@
 "known": 29
 },
 {
-"word": "zanidatamab",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "zanubrutinib",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "zavegepant",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "zeaxanthin",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "zein",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "zenocutuzumab",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "ziconotide",
 "kind": "medicine",
 "known": 19
-},
-{
-"word": "zidebactam",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "zidesamtinib",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "zidovudine",
@@ -31979,34 +31164,9 @@
 "bn": "জিডোভুডিন"
 },
 {
-"word": "ziftomenib",
+"word": "zimelidine",
 "kind": "medicine",
-"known": 0
-},
-{
-"word": "zileuton",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "zilganersen",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "zilucoplan",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "zilurgisertib",
-"kind": "medicine",
-"known": 0
-},
-{
-"word": "zinc",
-"kind": "medicine",
-"known": 0
+"known": 16
 },
 {
 "word": "zinc acetate",
@@ -32032,20 +31192,10 @@
 "bn": "জিঙ্ক সালফেট"
 },
 {
-"word": "zinc-dtpa",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "ziprasidone",
 "kind": "medicine",
 "known": 27,
 "hi": "ज़िप्रासिडोन"
-},
-{
-"word": "zirconium",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "zofenopril",
@@ -32058,19 +31208,14 @@
 "known": 17
 },
 {
-"word": "zolbetuximab",
-"kind": "medicine",
-"known": 0
-},
-{
 "word": "zoledronic acid",
 "kind": "medicine",
 "known": 25
 },
 {
-"word": "zoliflodacin",
+"word": "zolimidine",
 "kind": "medicine",
-"known": 0
+"known": 11
 },
 {
 "word": "zolmitriptan",
@@ -32081,11 +31226,6 @@
 "word": "zolpidem",
 "kind": "medicine",
 "known": 37
-},
-{
-"word": "zongertinib",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "zonisamide",
@@ -32106,11 +31246,6 @@
 "word": "zuclopenthixol",
 "kind": "medicine",
 "known": 25
-},
-{
-"word": "zuranolone",
-"kind": "medicine",
-"known": 0
 },
 {
 "word": "Abada",
@@ -32134,9 +31269,9 @@
 {
 "word": "Alipurduar",
 "kind": "place",
-"known": 20,
-"hi": "अलिपुरद्वार जिला",
-"bn": "আলিপুরদুয়ার জেলা"
+"known": 33,
+"hi": "अलीपुर द्वार",
+"bn": "আলিপুরদুয়ার"
 },
 {
 "word": "Amlagora",
@@ -32157,10 +31292,38 @@
 "bn": "আরামবাগ মহকুমা"
 },
 {
+"word": "Arambagh",
+"kind": "place",
+"known": 22,
+"hi": "आरामबाग़",
+"bn": "আরামবাগ"
+},
+{
+"word": "Asansol",
+"kind": "place",
+"known": 67,
+"hi": "आसनसोल",
+"bn": "আসানসোল"
+},
+{
 "word": "Asansol Sadar",
 "kind": "place",
 "known": 4,
 "bn": "আসানসোল সদর মহকুমা"
+},
+{
+"word": "Ashokenagar Kalyangarh",
+"kind": "place",
+"known": 18,
+"hi": "अशोकनगर कल्याणगढ़",
+"bn": "অশোকনগর কল্যাণগড়"
+},
+{
+"word": "Baduria",
+"kind": "place",
+"known": 16,
+"hi": "बादूड़िया",
+"bn": "বাদুড়িয়া"
 },
 {
 "word": "Bahiri",
@@ -32168,6 +31331,13 @@
 "known": 13,
 "hi": "बाहिरग्राम",
 "bn": "বাহিরগ্রাম"
+},
+{
+"word": "Baidyabati",
+"kind": "place",
+"known": 26,
+"hi": "बैद्यबाटी",
+"bn": "বৈদ্যবাটী"
 },
 {
 "word": "Baisguri",
@@ -32198,15 +31368,16 @@
 {
 "word": "Bally",
 "kind": "place",
-"known": 6,
-"bn": "বালি"
+"known": 27,
+"bn": "বালি",
+"hi": "बाली"
 },
 {
 "word": "Balurghat",
 "kind": "place",
 "known": 37,
-"hi": "बालुरघाट",
-"bn": "বালুরঘাট মহকুমা"
+"bn": "বালুরঘাট",
+"hi": "बालुरघाट"
 },
 {
 "word": "Bamanhat",
@@ -32222,10 +31393,18 @@
 "bn": "বামনপুকুর"
 },
 {
+"word": "Bandel",
+"kind": "place",
+"known": 15,
+"hi": "बण्डेल",
+"bn": "ব্যান্ডেল"
+},
+{
 "word": "Bangaon",
 "kind": "place",
-"known": 5,
-"bn": "বনগাঁ মহকুমা"
+"known": 24,
+"bn": "বনগাঁ",
+"hi": "बनगाँव"
 },
 {
 "word": "Bankipur",
@@ -32236,14 +31415,35 @@
 "word": "Bankura",
 "kind": "place",
 "known": 39,
-"hi": "बांकुड़ा जिला",
-"bn": "বাঁকুড়া জেলা"
+"hi": "बाँकुड़ा",
+"bn": "বাঁকুড়া"
 },
 {
 "word": "Bankura Sadar",
 "kind": "place",
 "known": 3,
 "bn": "বাঁকুড়া সদর মহকুমা"
+},
+{
+"word": "Bansberia",
+"kind": "place",
+"known": 26,
+"hi": "बांसबेरिया",
+"bn": "বাঁশবেড়িয়া"
+},
+{
+"word": "Baranagar",
+"kind": "place",
+"known": 36,
+"hi": "बरानगर",
+"bn": "বরাহনগর"
+},
+{
+"word": "Barasat",
+"kind": "place",
+"known": 35,
+"hi": "बारासत",
+"bn": "বারাসত"
 },
 {
 "word": "Barasat Sadar",
@@ -32254,7 +31454,7 @@
 {
 "word": "Bardhaman",
 "kind": "place",
-"known": 32,
+"known": 48,
 "hi": "बर्धमान जिला",
 "bn": "বর্ধমান জেলা"
 },
@@ -32273,20 +31473,30 @@
 {
 "word": "Barrackpore",
 "kind": "place",
-"known": 9,
-"bn": "ব্যারাকপুর মহকুমা"
+"known": 29,
+"bn": "ব্যারাকপুর",
+"hi": "बैरकपुर"
+},
+{
+"word": "Barrackpur Cantonment",
+"kind": "place",
+"known": 15,
+"hi": "बैरकपुर छावनी",
+"bn": "ব্যারাকপুর ক্যান্টনমেন্ট"
 },
 {
 "word": "Baruipur",
 "kind": "place",
-"known": 5,
-"bn": "বারুইপুর মহকুমা"
+"known": 18,
+"bn": "বারুইপুর",
+"hi": "बारुईपुर"
 },
 {
 "word": "Basirhat",
 "kind": "place",
-"known": 7,
-"bn": "বসিরহাট জেলা"
+"known": 24,
+"bn": "বসিরহাট",
+"hi": "बसीरहाट"
 },
 {
 "word": "Basudebpur",
@@ -32306,6 +31516,13 @@
 "hi": "बेलाकोबा"
 },
 {
+"word": "Beldanga",
+"kind": "place",
+"known": 16,
+"hi": "बेलडांगा",
+"bn": "বেলডাঙা"
+},
+{
 "word": "Bengdubi",
 "kind": "place",
 "known": 3,
@@ -32314,14 +31531,27 @@
 {
 "word": "Berhampore",
 "kind": "place",
-"known": 3,
-"bn": "বহরমপুর জেলা"
+"known": 41,
+"bn": "বহরমপুর",
+"hi": "बहरामपुर"
 },
 {
 "word": "Berhampur",
 "kind": "place",
 "known": 4,
 "bn": "বহরমপুর সদর মহকুমা"
+},
+{
+"word": "Bhadreswar",
+"kind": "place",
+"known": 19
+},
+{
+"word": "Bhatpara",
+"kind": "place",
+"known": 37,
+"hi": "भाटपाड़ा",
+"bn": "ভাটপাড়া"
 },
 {
 "word": "Bhetaguri",
@@ -32336,8 +31566,9 @@
 {
 "word": "Bidhannagar",
 "kind": "place",
-"known": 5,
-"bn": "বিধাননগর মহকুমা"
+"known": 24,
+"bn": "বিধাননগর",
+"hi": "बिधाननगर"
 },
 {
 "word": "Bindu",
@@ -32353,21 +31584,50 @@
 "bn": "বীরভূম জেলা"
 },
 {
+"word": "Birnagar",
+"kind": "place",
+"known": 14,
+"bn": "বীরনগর"
+},
+{
 "word": "Bishnupur",
 "kind": "place",
-"known": 4,
-"bn": "বিষ্ণুপুর জেলা"
+"known": 20,
+"bn": "বিষ্ণুপুর জেলা",
+"hi": "विष्णुपुर"
+},
+{
+"word": "Boinchi",
+"kind": "place",
+"known": 6,
+"hi": "बैंची",
+"bn": "বৈঁচি"
 },
 {
 "word": "Bolpur",
 "kind": "place",
-"known": 6,
-"bn": "বোলপুর মহকুমা"
+"known": 21,
+"bn": "বোলপুর",
+"hi": "बोलपुर पश्चिम बंगाल"
 },
 {
 "word": "Boragori",
 "kind": "place",
 "known": 5
+},
+{
+"word": "Budge Budge",
+"kind": "place",
+"known": 19,
+"hi": "बज बज",
+"bn": "বজবজ"
+},
+{
+"word": "Buniadpur",
+"kind": "place",
+"known": 3,
+"hi": "बुनियादपुर",
+"bn": "বুনিয়াদপুর"
 },
 {
 "word": "Canning",
@@ -32393,11 +31653,25 @@
 "bn": "চকচকা"
 },
 {
+"word": "Chakdaha",
+"kind": "place",
+"known": 18,
+"hi": "चाकदहा",
+"bn": "চাকদহ"
+},
+{
 "word": "Chakiabhita",
 "kind": "place",
 "known": 5,
 "hi": "चाकियाभिटा",
 "bn": "চাকিয়াভিটা"
+},
+{
+"word": "Champdani",
+"kind": "place",
+"known": 21,
+"hi": "चाम्पदानी",
+"bn": "চাঁপদানি"
 },
 {
 "word": "Chanchal",
@@ -32408,13 +31682,21 @@
 {
 "word": "Chandannagar",
 "kind": "place",
-"known": 5,
-"bn": "চন্দননগর মহকুমা"
+"known": 46,
+"bn": "চন্দননগর",
+"hi": "चंदननगर"
 },
 {
 "word": "Chandpur",
 "kind": "place",
 "known": 4
+},
+{
+"word": "Chandrakona",
+"kind": "place",
+"known": 18,
+"hi": "चन्द्रकोणा",
+"bn": "চন্দ্রকোণা"
 },
 {
 "word": "Chandrakona Road",
@@ -32466,13 +31748,14 @@
 {
 "word": "Contai",
 "kind": "place",
-"known": 3,
+"known": 19,
+"hi": "काँथि",
 "bn": "কাঁথি মহকুমা"
 },
 {
 "word": "Cooch Behar",
 "kind": "place",
-"known": 39,
+"known": 41,
 "hi": "कूचबिहार",
 "bn": "কোচবিহার  জেলা"
 },
@@ -32481,6 +31764,13 @@
 "kind": "place",
 "known": 4,
 "bn": "কোচবিহার সদর মহকুমা"
+},
+{
+"word": "Dainhat",
+"kind": "place",
+"known": 14,
+"hi": "दाँइहाट",
+"bn": "দাঁইহাট"
 },
 {
 "word": "Dakshin Bagdogra",
@@ -32521,9 +31811,29 @@
 "hi": "दक्षिण रामपुर"
 },
 {
+"word": "Dalkhola",
+"kind": "place",
+"known": 18,
+"hi": "डालखोला",
+"bn": "ডালখোলা"
+},
+{
+"word": "Dam Dim",
+"kind": "place",
+"known": 4,
+"hi": "डामडिम"
+},
+{
+"word": "Dankuni",
+"kind": "place",
+"known": 10,
+"hi": "डानकुनी",
+"bn": "ডানকুনি"
+},
+{
 "word": "Darjeeling",
 "kind": "place",
-"known": 46,
+"known": 93,
 "hi": "दार्जीलिंग जिला",
 "bn": "দার্জিলিং জেলা"
 },
@@ -32550,23 +31860,53 @@
 "known": 5
 },
 {
+"word": "Dhulian",
+"kind": "place",
+"known": 22,
+"hi": "धुलियान",
+"bn": "ধুলিয়ান"
+},
+{
+"word": "Dhupguri",
+"kind": "place",
+"known": 20,
+"hi": "धुपगुड़ी",
+"bn": "ধূপগুড়ি"
+},
+{
 "word": "Diamond Harbour",
 "kind": "place",
-"known": 4,
+"known": 20,
+"hi": "डायमंड हार्बर",
 "bn": "ডায়মন্ড হারবার মহকুমা"
 },
 {
 "word": "Dinhata",
 "kind": "place",
 "known": 19,
-"hi": "दिनहाटा",
-"bn": "দিনহাটা মহকুমা"
+"bn": "দিনহাটা",
+"hi": "दिनहाटा"
 },
 {
 "word": "Domkal",
 "kind": "place",
 "known": 4,
-"bn": "ডোমকল মহকুমা"
+"bn": "ডোমকল মহকুমা",
+"hi": "डोमकल"
+},
+{
+"word": "Dubrajpur",
+"kind": "place",
+"known": 19,
+"hi": "दुबराजपुर",
+"bn": "দুবরাজপুর"
+},
+{
+"word": "Dum Dum",
+"kind": "place",
+"known": 32,
+"hi": "दम दम",
+"bn": "দমদম"
 },
 {
 "word": "Dumriguri",
@@ -32578,7 +31918,8 @@
 {
 "word": "Durgapur",
 "kind": "place",
-"known": 5,
+"known": 50,
+"hi": "दुर्गापुर",
 "bn": "দুর্গাপুর মহকুমা"
 },
 {
@@ -32590,8 +31931,8 @@
 {
 "word": "Egra",
 "kind": "place",
-"known": 4,
-"bn": "এগরা মহকুমা"
+"known": 16,
+"bn": "এগরা"
 },
 {
 "word": "Ekachakra",
@@ -32619,6 +31960,13 @@
 "hi": "गादिगाछा"
 },
 {
+"word": "Gaighata block",
+"kind": "place",
+"known": 3,
+"hi": "गाईघाटा",
+"bn": "গাইঘাটা সমষ্টি উন্নয়ন ব্লক"
+},
+{
 "word": "Gairibans",
 "kind": "place",
 "known": 3
@@ -32638,8 +31986,9 @@
 {
 "word": "Gangarampur",
 "kind": "place",
-"known": 4,
-"bn": "গঙ্গারামপুর মহকুমা"
+"known": 23,
+"bn": "গঙ্গারামপুর",
+"hi": "गंगारामपुर"
 },
 {
 "word": "Gangni",
@@ -32648,9 +31997,24 @@
 "hi": "गांगनी"
 },
 {
+"word": "Garulia",
+"kind": "place",
+"known": 16,
+"hi": "गारुलिया",
+"bn": "গারুলিয়া"
+},
+{
+"word": "Gayespur",
+"kind": "place",
+"known": 15,
+"hi": "गयेशपुर",
+"bn": "গয়েশপুর"
+},
+{
 "word": "Ghatal",
 "kind": "place",
-"known": 4,
+"known": 19,
+"hi": "घाटाल",
 "bn": "ঘাটাল মহকুমা"
 },
 {
@@ -32664,6 +32028,13 @@
 "kind": "place",
 "known": 3,
 "hi": "घुटगोड़िया"
+},
+{
+"word": "Gobardanga",
+"kind": "place",
+"known": 20,
+"hi": "गोबरडांगा",
+"bn": "গোবরডাঙা"
 },
 {
 "word": "Gobindapur",
@@ -32688,6 +32059,13 @@
 "known": 3
 },
 {
+"word": "Guskara",
+"kind": "place",
+"known": 16,
+"hi": "गुसकरा",
+"bn": "গুসকরা"
+},
+{
 "word": "Habra",
 "kind": "place",
 "known": 25,
@@ -32697,14 +32075,36 @@
 {
 "word": "Haldia",
 "kind": "place",
-"known": 4,
-"bn": "হলদিয়া মহকুমা"
+"known": 37,
+"bn": "হলদিয়া",
+"hi": "हल्दिया"
+},
+{
+"word": "Haldibari",
+"kind": "place",
+"known": 16,
+"hi": "हल्दीबाड़ी",
+"bn": "হলদিবাড়ি"
+},
+{
+"word": "Halisahar",
+"kind": "place",
+"known": 21,
+"hi": "हालिशहर",
+"bn": "হালিসহর"
 },
 {
 "word": "Harinadibhastsala",
 "kind": "place",
 "known": 3,
 "hi": "हरिनादिभास्तशाला"
+},
+{
+"word": "Haringhata",
+"kind": "place",
+"known": 7,
+"hi": "हरिणघाटा",
+"bn": "হরিণঘাটা"
 },
 {
 "word": "Hooghly",
@@ -32727,6 +32127,13 @@
 "bn": "হাওড়া সদর মহকুমা"
 },
 {
+"word": "Hugli-Chuchura",
+"kind": "place",
+"known": 34,
+"hi": "हुगली-चुचुरा",
+"bn": "হুগলি-চুঁচুড়া"
+},
+{
 "word": "Ichamati",
 "kind": "place",
 "known": 4,
@@ -32735,8 +32142,8 @@
 {
 "word": "Islampur",
 "kind": "place",
-"known": 4,
-"bn": "ইসলামপুর মহকুমা"
+"known": 18,
+"bn": "ইসলামপুর"
 },
 {
 "word": "Jagijhora Barabak",
@@ -32760,8 +32167,8 @@
 "word": "Jalpaiguri",
 "kind": "place",
 "known": 39,
-"hi": "जलपाईगुड़ी जिला",
-"bn": "জলপাইগুড়ি জেলা"
+"hi": "जलपाईगुड़ी",
+"bn": "জলপাইগুড়ি"
 },
 {
 "word": "Jalpaiguri Sadar",
@@ -32772,8 +32179,9 @@
 {
 "word": "Jangipur",
 "kind": "place",
-"known": 8,
-"bn": "জঙ্গীপুর জেলা"
+"known": 16,
+"hi": "जांगीपुर",
+"bn": "জঙ্গিপুর মহকুমা"
 },
 {
 "word": "Janu Basan",
@@ -32793,6 +32201,13 @@
 "bn": "জয়ন্তী"
 },
 {
+"word": "Jaynagar Majilpur",
+"kind": "place",
+"known": 86,
+"hi": "जयनगर मजिलपुर",
+"bn": "জয়নগর মজিলপুর"
+},
+{
 "word": "Jhalda",
 "kind": "place",
 "known": 15,
@@ -32808,9 +32223,16 @@
 {
 "word": "Jhargram",
 "kind": "place",
-"known": 17,
-"bn": "ঝাড়গ্রাম জেলা",
-"hi": "झाड़ग्राम जिला"
+"known": 30,
+"hi": "झाड़ग्राम जिला",
+"bn": "ঝাড়গ্রাম জেলা"
+},
+{
+"word": "Jiaganj Azimganj",
+"kind": "place",
+"known": 16,
+"hi": "जियागंज-आज़िमगंज",
+"bn": "জিয়াগঞ্জ-আজিমগঞ্জ"
 },
 {
 "word": "Jiudaru",
@@ -32854,21 +32276,36 @@
 {
 "word": "Kalimpong",
 "kind": "place",
+"known": 46,
+"hi": "कालिम्पोंग ज़िला",
+"bn": "কালিম্পং মহকুমা"
+},
+{
+"word": "Kaliyaganj",
+"kind": "place",
 "known": 16,
-"bn": "কালিম্পং জেলা",
-"hi": "कालिम्पोंग ज़िला"
+"hi": "कालियागंज",
+"bn": "কালিয়াগঞ্জ"
 },
 {
 "word": "Kalna",
 "kind": "place",
-"known": 5,
+"known": 18,
+"hi": "कालना",
 "bn": "কালনা মহকুমা"
 },
 {
 "word": "Kalyani",
 "kind": "place",
-"known": 4,
+"known": 21,
 "bn": "কল্যাণী মহকুমা"
+},
+{
+"word": "Kamarhati",
+"kind": "place",
+"known": 31,
+"hi": "कमारहाटी",
+"bn": "কামারহাটি"
 },
 {
 "word": "Kamat Phulbari",
@@ -32884,15 +32321,23 @@
 "hi": "कामगाछी"
 },
 {
+"word": "Kanchrapara",
+"kind": "place",
+"known": 23,
+"hi": "काँचड़ापाड़ा",
+"bn": "কাঁচড়াপাড়া"
+},
+{
 "word": "Kandi",
 "kind": "place",
-"known": 5,
+"known": 18,
 "bn": "কান্দি মহকুমা"
 },
 {
 "word": "Katwa",
 "kind": "place",
-"known": 4,
+"known": 20,
+"hi": "काटोया",
 "bn": "কাটোয়া মহকুমা"
 },
 {
@@ -32904,8 +32349,23 @@
 {
 "word": "Kharagpur",
 "kind": "place",
-"known": 3,
+"known": 41,
+"hi": "खड़गपुर",
 "bn": "খড়্গপুর মহকুমা"
+},
+{
+"word": "Kharar",
+"kind": "place",
+"known": 11,
+"hi": "खड़ार",
+"bn": "খড়ার"
+},
+{
+"word": "Khardah",
+"kind": "place",
+"known": 22,
+"hi": "खड़दहा",
+"bn": "খড়দহ"
 },
 {
 "word": "Kharia",
@@ -32938,10 +32398,31 @@
 "known": 4
 },
 {
+"word": "Konnagar",
+"kind": "place",
+"known": 21,
+"hi": "कोननगर",
+"bn": "কোন্নগর"
+},
+{
+"word": "Krishnanagar",
+"kind": "place",
+"known": 35,
+"hi": "कृष्णानगर",
+"bn": "কৃষ্ণনগর"
+},
+{
 "word": "Krishnanagar Sadar",
 "kind": "place",
 "known": 4,
 "bn": "কৃষ্ণনগর সদর মহকুমা"
+},
+{
+"word": "Kshirpai",
+"kind": "place",
+"known": 15,
+"hi": "खीरपाई",
+"bn": "ক্ষীরপাই"
 },
 {
 "word": "Kuchlibari",
@@ -32957,7 +32438,8 @@
 {
 "word": "Kurseong",
 "kind": "place",
-"known": 4,
+"known": 25,
+"hi": "कुर्सियांग",
 "bn": "কার্শিয়াং মহকুমা"
 },
 {
@@ -33003,11 +32485,25 @@
 "bn": "মাদারিহাট"
 },
 {
+"word": "Madhyamgram",
+"kind": "place",
+"known": 21,
+"hi": "मध्यमग्राम",
+"bn": "মধ্যমগ্রাম"
+},
+{
 "word": "Maharaja Hat",
 "kind": "place",
 "known": 5,
 "hi": "महाराजाहाट",
 "bn": "মহারাজা হাট"
+},
+{
+"word": "Maheshtala",
+"kind": "place",
+"known": 28,
+"hi": "महेशतला",
+"bn": "মহেশতলা"
 },
 {
 "word": "Majna",
@@ -33017,13 +32513,13 @@
 {
 "word": "Malbazar",
 "kind": "place",
-"known": 5,
+"known": 14,
 "bn": "মালবাজার মহকুমা"
 },
 {
 "word": "Malda",
 "kind": "place",
-"known": 35,
+"known": 40,
 "hi": "मालदा जिला",
 "bn": "মালদহ জেলা"
 },
@@ -33047,6 +32543,12 @@
 "bn": "মঙ্গলবাড়ী"
 },
 {
+"word": "Maruganj",
+"kind": "place",
+"known": 3,
+"bn": "মরুগঞ্জ"
+},
+{
 "word": "Masila",
 "kind": "place",
 "known": 3,
@@ -33062,7 +32564,8 @@
 {
 "word": "Mathabhanga",
 "kind": "place",
-"known": 4,
+"known": 19,
+"hi": "माथाभांगा",
 "bn": "মাথাভাঙ্গা মহকুমা"
 },
 {
@@ -33086,6 +32589,13 @@
 "hi": "मेचेदा"
 },
 {
+"word": "Medinipur",
+"kind": "place",
+"known": 41,
+"hi": "मेदिनीपुर",
+"bn": "মেদিনীপুর"
+},
+{
 "word": "Medinipur Sadar",
 "kind": "place",
 "known": 3,
@@ -33100,14 +32610,29 @@
 {
 "word": "Mekhliganj",
 "kind": "place",
-"known": 4,
+"known": 15,
+"hi": "मेखलीगंज",
 "bn": "মেখলিগঞ্জ মহকুমা"
+},
+{
+"word": "Memari",
+"kind": "place",
+"known": 22,
+"hi": "मेमारी",
+"bn": "মেমারী"
 },
 {
 "word": "Midnapore",
 "kind": "place",
 "known": 8,
 "bn": "মেদিনীপুর জেলা"
+},
+{
+"word": "Mirik",
+"kind": "place",
+"known": 22,
+"hi": "मिरिक",
+"bn": "মিরিক"
 },
 {
 "word": "Moudi",
@@ -33117,15 +32642,22 @@
 {
 "word": "Murshidabad",
 "kind": "place",
-"known": 37,
-"hi": "मुर्शिदाबाद जिला",
-"bn": "মুর্শিদাবাদ জেলা"
+"known": 43,
+"hi": "मुर्शिदाबाद",
+"bn": "মুর্শিদাবাদ"
 },
 {
 "word": "Naba Kola",
 "kind": "place",
 "known": 3,
 "hi": "नब कोला"
+},
+{
+"word": "Nabadwip",
+"kind": "place",
+"known": 35,
+"hi": "नवद्वीप",
+"bn": "নবদ্বীপ"
 },
 {
 "word": "Nadia",
@@ -33141,6 +32673,20 @@
 "bn": "রানাঘাট জেলা"
 },
 {
+"word": "Naihati",
+"kind": "place",
+"known": 32,
+"hi": "नैहाटी",
+"bn": "নৈহাটি"
+},
+{
+"word": "Nalhati",
+"kind": "place",
+"known": 12,
+"hi": "नलहाटी",
+"bn": "নলহাটি"
+},
+{
 "word": "Naoda",
 "kind": "place",
 "known": 3,
@@ -33150,6 +32696,20 @@
 "word": "Narma",
 "kind": "place",
 "known": 3
+},
+{
+"word": "New Barrackpore",
+"kind": "place",
+"known": 14,
+"hi": "नया बैरकैपर",
+"bn": "নব বারাকপুর"
+},
+{
+"word": "New Town",
+"kind": "place",
+"known": 4,
+"hi": "न्यू टाउन",
+"bn": "নিউ টাউন"
 },
 {
 "word": "Nigamnagar",
@@ -33167,10 +32727,31 @@
 "known": 3
 },
 {
+"word": "North Barrackpore",
+"kind": "place",
+"known": 18,
+"hi": "उत्तर बैरकपुर",
+"bn": "উত্তর ব্যারাকপুর"
+},
+{
+"word": "North Dum Dum",
+"kind": "place",
+"known": 22,
+"hi": "उत्तरी दमदम",
+"bn": "উত্তর দমদম"
+},
+{
 "word": "Nrisinghapur",
 "kind": "place",
 "known": 3,
 "hi": "नृसिंहपुर"
+},
+{
+"word": "Old Malda",
+"kind": "place",
+"known": 16,
+"hi": "पुराना मालदा",
+"bn": "পুরনো মালদহ"
 },
 {
 "word": "Panchanandapur",
@@ -33190,6 +32771,13 @@
 "bn": "পাণ্ডবেশ্বর"
 },
 {
+"word": "Panihati",
+"kind": "place",
+"known": 32,
+"hi": "पानीहाटी",
+"bn": "পানিহাটি"
+},
+{
 "word": "Panitanki",
 "kind": "place",
 "known": 7,
@@ -33201,6 +32789,13 @@
 "kind": "place",
 "known": 3,
 "hi": "पानपारा"
+},
+{
+"word": "Panskura",
+"kind": "place",
+"known": 10,
+"hi": "पांसकुड़ा",
+"bn": "পাঁশকুড়া"
 },
 {
 "word": "Parangarpar",
@@ -33255,6 +32850,13 @@
 "hi": "प्रियानगर"
 },
 {
+"word": "Pujali",
+"kind": "place",
+"known": 12,
+"hi": "पूजाली",
+"bn": "পূজালি"
+},
+{
 "word": "Pundibari",
 "kind": "place",
 "known": 3,
@@ -33303,25 +32905,42 @@
 {
 "word": "Raghunathpur",
 "kind": "place",
-"known": 4,
+"known": 15,
 "bn": "রঘুনাথপুর মহকুমা"
 },
 {
 "word": "Raiganj",
 "kind": "place",
-"known": 4,
+"known": 32,
+"hi": "रायगंज",
 "bn": "রায়গঞ্জ মহকুমা"
+},
+{
+"word": "Rajpur Sonarpur",
+"kind": "place",
+"known": 29,
+"hi": "राजपुर सोनारपुर",
+"bn": "রাজপুর সোনারপুর"
+},
+{
+"word": "Ramjibanpur",
+"kind": "place",
+"known": 13,
+"hi": "रामजीबनपुर",
+"bn": "রামজীবনপুর"
 },
 {
 "word": "Rampurhat",
 "kind": "place",
-"known": 5,
+"known": 21,
+"hi": "रामपुरहाट",
 "bn": "রামপুরহাট মহকুমা"
 },
 {
 "word": "Ranaghat",
 "kind": "place",
-"known": 4,
+"known": 23,
+"hi": "राणाघाट",
 "bn": "রাণাঘাট মহকুমা"
 },
 {
@@ -33342,6 +32961,20 @@
 "bn": "রিশপ"
 },
 {
+"word": "Rishra",
+"kind": "place",
+"known": 20,
+"hi": "रिषड़ा",
+"bn": "রিষড়া"
+},
+{
+"word": "Sainthia",
+"kind": "place",
+"known": 24,
+"hi": "साँइथिया",
+"bn": "সাঁইথিয়া"
+},
+{
 "word": "Samuktala",
 "kind": "place",
 "known": 3,
@@ -33351,6 +32984,19 @@
 "word": "Sankrail",
 "kind": "place",
 "known": 4
+},
+{
+"word": "Santipur",
+"kind": "place",
+"known": 28,
+"bn": "শান্তিপুর"
+},
+{
+"word": "Serampore",
+"kind": "place",
+"known": 35,
+"hi": "श्रीरामपुर",
+"bn": "শ্রীরামপুর"
 },
 {
 "word": "Sevoke",
@@ -33377,7 +33023,8 @@
 {
 "word": "Siliguri",
 "kind": "place",
-"known": 7,
+"known": 62,
+"hi": "सिलीगुड़ी",
 "bn": "শিলিগুড়ি মহকুমা"
 },
 {
@@ -33394,10 +33041,24 @@
 "bn": "সোদপুর"
 },
 {
+"word": "Sonamukhi",
+"kind": "place",
+"known": 19,
+"hi": "सोनामुखी",
+"bn": "সোনামুখী"
+},
+{
 "word": "Soureni",
 "kind": "place",
 "known": 4,
 "bn": "সৌরেনী"
+},
+{
+"word": "South Dum Dum",
+"kind": "place",
+"known": 23,
+"hi": "दक्षिण दम दम",
+"bn": "দক্ষিণ দমদম"
 },
 {
 "word": "Srirampore",
@@ -33417,10 +33078,24 @@
 "bn": "সুন্দরবন জেলা"
 },
 {
+"word": "Suri",
+"kind": "place",
+"known": 28,
+"hi": "सिउड़ी",
+"bn": "সিউড়ী"
+},
+{
 "word": "Suri Sadar",
 "kind": "place",
 "known": 5,
 "bn": "সিউড়ি সদর মহকুমা"
+},
+{
+"word": "Sutanuti",
+"kind": "place",
+"known": 6,
+"hi": "सुतानुती",
+"bn": "সুতানুটি"
 },
 {
 "word": "Takagachh",
@@ -33430,10 +33105,23 @@
 "bn": "টাকাগাছ"
 },
 {
+"word": "Taki",
+"kind": "place",
+"known": 15,
+"bn": "টাকি"
+},
+{
 "word": "Tamluk",
 "kind": "place",
-"known": 4,
+"known": 32,
+"hi": "तमलुक",
 "bn": "তমলুক সদর মহকুমা"
+},
+{
+"word": "Tarakeswar",
+"kind": "place",
+"known": 22,
+"bn": "তারকেশ্বর"
 },
 {
 "word": "Taraknagar",
@@ -33462,9 +33150,17 @@
 "bn": "ঠাকুরনগর"
 },
 {
+"word": "Titagarh",
+"kind": "place",
+"known": 21,
+"hi": "टीटागढ़",
+"bn": "টিটাগড়"
+},
+{
 "word": "Tufanganj",
 "kind": "place",
-"known": 6,
+"known": 16,
+"hi": "तुफानगंज",
 "bn": "তুফানগঞ্জ মহকুমা"
 },
 {
@@ -33483,7 +33179,8 @@
 {
 "word": "Uluberia",
 "kind": "place",
-"known": 4,
+"known": 30,
+"hi": "उलुबेरिया",
 "bn": "উলুবেড়িয়া মহকুমা"
 },
 {
@@ -33503,6 +33200,13 @@
 "kind": "place",
 "known": 3,
 "hi": "उत्तर साताली"
+},
+{
+"word": "Uttarpara Kotrung",
+"kind": "place",
+"known": 27,
+"hi": "उत्तरपाड़ा",
+"bn": "উত্তরপাড়া কোতরং"
 },
 {
 "word": "West Dinajpur",
