@@ -26,19 +26,20 @@ from pathlib import Path
 AGENT = "JARVIS-Automation vocabulary builder (https://github.com/SONIC445-BYTE/JARVIS-Automation)"
 RXNORM = "https://rxnav.nlm.nih.gov/REST/Prescribe/allconcepts.json?tty=IN"
 WIKIDATA = "https://query.wikidata.org/sparql"
-LABELS = """?item rdfs:label ?en ; wikibase:sitelinks ?known . FILTER(LANG(?en) = "en")
-  OPTIONAL { ?item rdfs:label ?hindi . FILTER(LANG(?hindi) = "hi") } OPTIONAL { ?item rdfs:label ?bengali . FILTER(LANG(?bengali) = "bn") }"""
-#: Kept small on purpose: Wikidata stops any question that takes over a minute.
-QUERIES = {
-    "medicines": [f"""SELECT DISTINCT ?item ?en ?hindi ?bengali ?known ?atc WHERE {{ {{ SELECT ?item (SAMPLE(?a) AS ?atc) WHERE {{ ?item wdt:P267 ?a }} GROUP BY ?item }} {LABELS} }}"""],
-    "who_names": ["""SELECT DISTINCT ?item ?inn WHERE { ?item wdt:P2275 ?inn . FILTER(LANG(?inn) = "en") }"""],
-    "conditions": [f"""SELECT DISTINCT ?item ?en ?hindi ?bengali ?known WHERE {{ {{ SELECT DISTINCT ?item WHERE {{ ?item wdt:P494 ?i ; wikibase:sitelinks ?n . FILTER(?n >= 8) }} }} {LABELS} }}"""],
-    # district, subdivision, block, city, town, municipality, census town, village; one to three steps below West Bengal
-    "places": [f"""SELECT DISTINCT ?item ?en ?hindi ?bengali ?known WHERE {{ {{ SELECT DISTINCT ?item WHERE {{
-  ?item wdt:P131{step} wd:Q1356 ; wikibase:sitelinks ?n . FILTER(?n >= 3) }} }} ?item wdt:P31 ?type .
-  ?type rdfs:label ?what . FILTER(LANG(?what) = "en" && REGEX(?what, "district|subdivision|block|city|town|municipality|village|settlement|metropolis", "i")) {LABELS} }}"""
+#: First only the item numbers, then their names a few hundred at a time:
+#: Wikidata stops any question that takes over a minute.
+ITEMS = {
+    "medicines": ["SELECT DISTINCT ?item WHERE { ?item wdt:P267 ?atc }"],
+    "conditions": ["SELECT DISTINCT ?item WHERE { ?item wdt:P494 ?icd ; wikibase:sitelinks ?n . FILTER(?n >= 8) }"],
+    # one to three steps below West Bengal
+    "places": [f"SELECT DISTINCT ?item WHERE {{ ?item wdt:P131{step} wd:Q1356 ; wikibase:sitelinks ?n . FILTER(?n >= 3) }}"
                for step in ("", "/wdt:P131", "/wdt:P131/wdt:P131")],
 }
+WHO_NAMES = """SELECT DISTINCT ?item ?inn WHERE { ?item wdt:P2275 ?inn . FILTER(LANG(?inn) = "en") }"""
+NAMES = """SELECT ?item ?name ?known (LANG(?name) AS ?lang) WHERE { VALUES ?item { %s } ?item rdfs:label ?name ; wikibase:sitelinks ?known .
+  FILTER(LANG(?name) IN ("en", "hi", "bn")) }"""
+KINDS = """SELECT DISTINCT ?item ?what WHERE { VALUES ?item { %s } ?item wdt:P31/rdfs:label ?what . FILTER(LANG(?what) = "en") }"""
+A_PLACE = re.compile(r"district|subdivision|community development block|\bcity|town|municipality|village|settlement|metropolis|megacity", re.I)
 
 #: One word or a short name in plain letters. Nothing else gets in.
 PLAIN = re.compile(r"[A-Za-z][A-Za-z'\-]{2,29}(?: [A-Za-z][A-Za-z'\-]{1,29}){0,2}")
@@ -48,10 +49,11 @@ MUST_HAVE = {"medicine": ["paracetamol", "acetaminophen", "ceftriaxone", "metfor
              "condition": ["pneumonia", "tuberculosis", "malaria"], "place": ["jhargram", "bankura", "kharagpur"]}
 
 
-def get(url: str, tries: int = 4) -> dict:
+def get(url: str, form: dict | None = None, tries: int = 4) -> dict:
     for n in range(tries):
         try:
-            ask = urllib.request.Request(url, headers={"User-Agent": AGENT, "Accept": "application/json"})
+            ask = urllib.request.Request(url, headers={"User-Agent": AGENT, "Accept": "application/json"},
+                                         data=urllib.parse.urlencode(form).encode() if form else None)
             with urllib.request.urlopen(ask, timeout=120) as r:
                 return json.load(r)
         except Exception as e:
@@ -62,15 +64,27 @@ def get(url: str, tries: int = 4) -> dict:
     raise AssertionError
 
 
+def ask(query: str) -> list[dict]:
+    rows = get(WIKIDATA, {"query": query, "format": "json"})["results"]["bindings"]
+    time.sleep(1)
+    return [{k: v["value"].rsplit("/entity/", 1)[-1] for k, v in r.items()} for r in rows]
+
+
+def batches(query: str, items: list[str], size: int = 300):
+    for i in range(0, len(items), size):
+        yield from ask(query % " ".join(f"wd:{x}" for x in items[i:i + size]))
+
+
 def wikidata(name: str) -> list[dict]:
-    rows = []
-    for query in QUERIES[name]:
-        start = time.time()
-        got = get(WIKIDATA + "?" + urllib.parse.urlencode({"query": query, "format": "json"}))["results"]["bindings"]
-        print(f"WIKIDATA {name}: {len(got)} rows in {time.time() - start:.0f} s", flush=True)
-        rows += [{k: v["value"] for k, v in r.items()} for r in got]
-        time.sleep(3)
-    return rows
+    items = sorted({r["item"] for q in ITEMS[name] for r in ask(q)})
+    if name == "places":
+        items = sorted({r["item"] for r in batches(KINDS, items) if A_PLACE.search(r["what"])})
+    found: dict[str, dict] = {}
+    for r in batches(NAMES, items):
+        row = found.setdefault(r["item"], {"item": r["item"], "known": r["known"]})
+        row[r["lang"]] = r["name"]
+    print(f"WIKIDATA {name}: {len(items)} items, {sum('en' in r for r in found.values())} with an English name", flush=True)
+    return [r for r in found.values() if "en" in r]
 
 
 def clean(name: str) -> str:
@@ -89,14 +103,14 @@ def build(rxnorm: list[str], medicines: list[dict], who_names: dict[str, str], c
         w = words.setdefault((kind, name.lower()), {"word": name, "kind": kind, "known": 0})
         row = row or {}
         w["known"] = max(w["known"], int(row.get("known", 0)))
-        for key, long in (("hi", "hindi"), ("bn", "bengali")):
-            if OWN_SCRIPT[key].fullmatch(row.get(long, "")):
-                w[key] = row[long]
+        for lang, plain in OWN_SCRIPT.items():
+            if plain.fullmatch(row.get(lang, "")):
+                w[lang] = row[lang]
     official = {clean(n).lower() for n in rxnorm} - {""}
     for r in medicines:
         who = who_names.get(r["item"], "")
         for name in {r["en"], who}:
-            if clean(name).lower() in official or (who and r.get("atc")):
+            if clean(name).lower() in official or who:
                 add("medicine", name, r)
     for name in official:
         if " " not in name:  # "grass pollen extract" is not something a doctor dictates
@@ -130,7 +144,8 @@ def main() -> None:
     before = json.loads(Path(args.previous).read_text(encoding="utf-8"))["words"] if args.previous and Path(args.previous).exists() else []
     rx = [c["name"] for c in get(RXNORM)["minConceptGroup"]["minConcept"]]
     print(f"RXNORM: {len(rx)} ingredients", flush=True)
-    who = {r["item"]: r["inn"] for r in wikidata("who_names")}
+    who = {r["item"]: r["inn"] for r in ask(WHO_NAMES)}
+    print(f"WHO NAMES: {len(who)}", flush=True)
     words = build(rx, wikidata("medicines"), who, wikidata("conditions"), wikidata("places"))
     for kind in MUST_HAVE:
         mine = [w for w in words if w["kind"] == kind]
