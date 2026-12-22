@@ -31,7 +31,7 @@ WIKIDATA = "https://query.wikidata.org/sparql"
 #: Wikidata stops any question that takes over a minute.
 ITEMS = {
     "medicines": ["SELECT DISTINCT ?item WHERE { ?item wdt:P267 ?atc }"],
-    "conditions": ["SELECT DISTINCT ?item WHERE { ?item wdt:P494|wdt:P4229|wdt:P7807 ?icd ; wikibase:sitelinks ?n . FILTER(?n >= 8) }"],
+    "conditions": ["SELECT DISTINCT ?item WHERE { ?item wdt:P494|wdt:P4229 ?icd ; wikibase:sitelinks ?n . FILTER(?n >= 8) }"],
     # one to three steps below West Bengal
     "places": [f"SELECT DISTINCT ?item WHERE {{ ?item wdt:P131{step} wd:Q1356 ; wikibase:sitelinks ?n . FILTER(?n >= 3) }}"
                for step in ("", "/wdt:P131", "/wdt:P131/wdt:P131")],

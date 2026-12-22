@@ -16,6 +16,14 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 INDIAN = {"ksp": 3, "slp": 12, "axb": 14, "aup": 15, "gka": 17}
 OTHER = {"slt": 2, "bdl": 6}
+#: So that ordinary speech has somewhere to go other than a medicine's name.
+EVERYDAY = """a about after again all am an and any are as at back be bed before book bring but by call can check close come could
+day did do does down eat eight evening every fever file find first five for forty four from get give go good had has have he her here
+him his home hour how i if in is it last later list look make many me medicine message milligram minutes monday month more morning my
+name need new next night nine no not note notepad now number of off old on one open or our out page patient people play please put
+read ready remind report right room save say search second see send set seven she should show six sleep some start stop syrup tablet
+take tell ten test than that the their them then there they thing this three time to today tomorrow turn twelve twenty two type up
+us volume ward was water we week well what when where which will with work write yes yesterday you your""".split()
 
 
 def say(voice, text: str, speaker: int) -> bytes:
@@ -37,19 +45,35 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--voice", required=True)
     ap.add_argument("--model", required=True)
+    ap.add_argument("--second", help="a model that takes a word list: listen again for just the listed words")
+    ap.add_argument("--words", help="medical_words.json")
     ap.add_argument("--out", default="heard.json")
     args = ap.parse_args()
     voice, model = PiperVoice.load(args.voice), Model(args.model)
     ear = KaldiRecognizer(model, 16000)
+    listed, second = set(), None
+    if args.second:
+        helper = Model(args.second)
+        listed = {w["word"].lower() for w in json.loads(Path(args.words).read_text(encoding="utf-8"))["words"]}
+        usable = sorted(w for w in listed if all(helper.vosk_model_find_word(p) >= 0 for p in w.split()))
+        print(f"SECOND knows {len(usable)} of {len(listed)} listed words")
+        second = KaldiRecognizer(helper, 16000, json.dumps(usable + EVERYDAY + ["[unk]"]))
+        second.SetWords(True)
     sets = json.loads((HERE / "words.json").read_text(encoding="utf-8"))
     rows = []
     for part in ("tune", "test", "ordinary"):
         for item in sets[part]:
             sentence = item if part == "ordinary" else f"type give {item} today in notepad"
             for name, speaker in {**INDIAN, **(OTHER if part != "ordinary" else {})}.items():
+                sound = say(voice, sentence, speaker)
                 ear.Reset()
-                ear.AcceptWaveform(say(voice, sentence, speaker))
+                ear.AcceptWaveform(sound)
                 heard = json.loads(ear.FinalResult()).get("text", "")
+                if second:
+                    second.Reset()
+                    second.AcceptWaveform(sound)
+                    got = json.loads(second.FinalResult()).get("result", [])
+                    print(f"SECOND|{part}|{item}|{name}|" + " ".join(f"{w['word']}:{w['conf']:.2f}" for w in got))
                 rows.append({"part": part, "item": item, "speaker": name, "indian": name in INDIAN, "heard": heard})
                 print(f"HEARD|{part}|{item}|{name}|{heard}", flush=True)
     for part in ("tune", "test"):

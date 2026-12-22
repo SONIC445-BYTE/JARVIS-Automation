@@ -14,16 +14,27 @@ jobs:
   hear:
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: indian-model, model: vosk-model-en-in-0.5}
+          - {name: listen-twice, model: vosk-model-en-us-0.22-lgraph, second: vosk-model-en-us-0.22-lgraph}
+    name: ${{ matrix.name }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
       - uses: actions/cache@v4
-        with: {path: models, key: speech-models-1}
+        with: {path: models, key: "speech-${{ matrix.model }}"}
       - run: |
           pip install -q vosk piper-tts numpy
           mkdir -p models && cd models
-          [ -d vosk-model-en-us-0.22 ] || { curl -fsSLO https://alphacephei.com/vosk/models/vosk-model-en-us-0.22.zip && unzip -q vosk-model-en-us-0.22.zip && rm *.zip; }
+          m=${{ matrix.model }}
+          [ -d $m ] || { curl -fsSLO https://alphacephei.com/vosk/models/$m.zip && unzip -q $m.zip && rm $m.zip; }
           [ -f en_US-arctic-medium.onnx ] || for f in onnx onnx.json; do curl -fsSLO https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/arctic/medium/en_US-arctic-medium.$f; done
-          python -c "import json; print(json.load(open('en_US-arctic-medium.onnx.json'))['speaker_id_map'])"
-      - run: python tools/speech_eval/run.py --voice models/en_US-arctic-medium.onnx --model models/vosk-model-en-us-0.22
+      - run: git fetch -q --depth 1 origin vocabulary && git show origin/vocabulary:medical_words.json > words.json
+        if: matrix.second
+      - run: >
+          python tools/speech_eval/run.py --voice models/en_US-arctic-medium.onnx --model models/${{ matrix.model }}
+          ${{ matrix.second && format('--second models/{0} --words words.json', matrix.second) }}
