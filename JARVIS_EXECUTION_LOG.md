@@ -30,6 +30,21 @@ An item is only ✅ when confirmed from the **actual source of truth**, not from
 
 ## Closed items — with evidence
 
+### First recorded live run on Windows *(2026-12-22, branch `demo/live-run`)*
+Workflow `JARVIS live run (recorded)`, run `50983551661`, on `main` = `16b4cd8a`. Fresh GitHub Windows Server 2025 machine; nothing in JARVIS mocked or patched. `python jarvis.py --convo` was started in a visible console and driven only by speech: Windows' Zira voice played into the VB-CABLE virtual mic (JARVIS's default microphone), JARVIS's replies went to a second cable (VB-Audio Hi-Fi Cable) so it couldn't hear itself. Screen recorded with ffmpeg; video, console log and timeline on branch `demo-recordings/run-50983551661`. No real microphone, speaker or camera: what this proves is the software path, not hardware.
+
+**Worked, on screen:** first-launch onboarding (10 of 14 connectors found), wake word by voice (first try, twice), 18-turn spoken conversation, every command transcribed by the offline recogniser; Notepad and Calculator opened; WhatsApp "not installed → want me to install? → no" honest flow; volume set and read back (40%); speaker check; mic check; camera "no vision model" honest; Rhinal "not configured" honest; image generation "off" honest; local LLM (tinyllama) answered a question; reminder set; JARVIS's voice heard in the recording while asleep at the reminder's due time (not written to the log, so not proven from text).
+
+**Found (new defects):**
+- **D33 (High):** with Windows' "Let desktop apps access your microphone" off (as on this server), every way of opening the mic fails; JARVIS prints a stream error once but its status box still says "Wake word: listening" and it never speaks the problem — silently deaf. Proved by a probe run before/after switching the setting on.
+- **D34 (High, fake success):** "type … in notepad" typed only the first word ("patient") yet JARVIS said "Completed 2 steps successfully" (ODAV steps had target `None`).
+- **D35 (High, fake success):** "calculate twelve times eight" → expression `twelve*eight` (number words not converted); calculator shows 0; JARVIS said "calculate on calculator: OK".
+- **D36 (High, fake success):** "play … on youtube" opened the Windows Start menu, YouTube never visibly loaded; JARVIS said "play on youtube: OK". The Start menu stayed open for the rest of the run.
+- **D37 (Medium):** "search google for …" failed with a meaningless message ("Error code from Windows: 0 - The operation completed successfully").
+- **D38 (Medium):** offline recogniser mishears local names ("Jhargram" → "johar graham", "ceftriaxone" → "triax one"), so weather and clinical logging get wrong words; needs a custom vocabulary/grammar.
+- **D39 (Low):** a factual question ("normal blood pressure range") took ~60 s because RAG tried a Selenium web scrape first (no search key configured), which timed out.
+- **D40 (Low):** reminders/alarms spoken by the scheduler are not written to the console log, so a run can't prove they fired.
+
 ### Phase 5a re-review — PASS WITH NOTES; P1 and C1 fixed *(v3.24)*
 Re-review of `b0a912ed` (CI `50962864855`, 816/0/3): F1–F8 and L2 confirmed closed; the reviewer's 300-reminder race now keeps 300/300 in 5 of 5 runs; 22 reminder phrasings and the time edge cases behave; no router or connector regression (same 61 environment failures on Linux before and after).
 - **P1 (Medium), fixed:** `requests` sends even `http://localhost` through an `HTTP_PROXY` set in the environment unless `NO_PROXY` lists localhost, so a camera photo (and every LLM prompt, i.e. dictation) could reach a hospital proxy server. New `AgentCore/local_http.py` (`local_post`/`local_get`, explicit `None` proxies); all 5 Ollama calls in `llm_engine.py` and both in `skills/vision.py` use it. First version (`5463d54a`) failed the narrow re-check: explicit `None` for http/https still let `ALL_PROXY` through, and requests rebuilds proxies from the environment on a redirect (a 307 would re-send a photo). Fixed: `"all": None` added and redirects not followed. Test: a real local server plus a counting fake proxy, for HTTP_PROXY / HTTPS_PROXY / ALL_PROXY × direct / 302 / 307 — 0 proxy hits in all 9; against the first version 7 of 9 fail.
