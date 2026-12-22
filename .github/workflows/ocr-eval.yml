@@ -2,16 +2,27 @@ name: ocr-eval
 
 # Track A document-reading test (Stage 1 item 3): invented documents only,
 # no patient data. Preliminary; not the plan's 3.3 test on real documents.
+# Every engine reads the same pages, without a graphics card, and is scored
+# the same way.
 
 on:
   workflow_dispatch:
   push:
     paths: ["tools/ocr_eval/**", ".github/workflows/ocr-eval.yml"]
 
+permissions: {contents: read}
+
 jobs:
-  tesseract:
+  read:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {engine: tesseract, install: ""}
+          - {engine: paddle, install: "paddlepaddle paddleocr"}
+          - {engine: easyocr, install: "easyocr --extra-index-url https://download.pytorch.org/whl/cpu"}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -19,9 +30,10 @@ jobs:
       - run: |
           sudo apt-get update -q
           sudo apt-get install -y -q tesseract-ocr tesseract-ocr-hin tesseract-ocr-ben fonts-noto-core pango1.0-tools
-          pip install numpy pillow
+          pip install -q numpy pillow ${{ matrix.install }}
           tesseract --version | head -1
           fc-match "Noto Sans Bengali"; fc-match "Noto Sans Devanagari"
-      - run: python tools/ocr_eval/run.py --out results.json
+          pip list 2>/dev/null | grep -i "paddle\|easyocr\|^torch " || true
+      - run: python tools/ocr_eval/run.py --engine ${{ matrix.engine }} --out results.json
       - uses: actions/upload-artifact@v4
-        with: {name: ocr-results, path: results.json}
+        with: {name: "ocr-results-${{ matrix.engine }}", path: results.json}

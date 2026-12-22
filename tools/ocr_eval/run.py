@@ -1,7 +1,7 @@
 """Track A document-reading test: render invented documents, read them with an
 engine, score them.
 
-  python tools/ocr_eval/run.py --out results.json
+  python tools/ocr_eval/run.py --engine tesseract|paddle|easyocr --out results.json
 
 Two versions of each page, always reported separately:
   clean      rendered page, better than any real scan
@@ -19,6 +19,7 @@ import json
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -53,7 +54,55 @@ def tesseract(image: Path, script: str) -> str:
                           check=True, capture_output=True, text=True, encoding="utf-8").stdout
 
 
-ENGINES = {"tesseract": tesseract}
+def as_lines(pieces) -> str:
+    """Pieces of text with their boxes -> lines, top to bottom, left to right.
+    pieces: [(x0, y0, x1, y1, text)]. Two pieces share a line when the middle
+    of one lies inside the height of the other."""
+    lines = []
+    for p in sorted(pieces, key=lambda p: (p[1] + p[3]) / 2):
+        mid = (p[1] + p[3]) / 2
+        for line in lines:
+            q = line[0]
+            if q[1] <= mid <= q[3] or p[1] <= (q[1] + q[3]) / 2 <= p[3]:
+                line.append(p)
+                break
+        else:
+            lines.append([p])
+    return "\n".join(" ".join(p[4] for p in sorted(line)) for line in lines)
+
+
+_loaded = {}
+
+
+def paddle(image: Path, script: str):
+    """PP-OCRv5 mobile, the plan's choice for ordinary PCs. No Bengali model."""
+    if script not in ("english", "hindi"):
+        return None
+    if script not in _loaded:
+        from paddleocr import PaddleOCR
+        _loaded[script] = PaddleOCR(
+            text_detection_model_name="PP-OCRv5_mobile_det",
+            text_recognition_model_name={"english": "en_PP-OCRv5_mobile_rec",
+                                         "hindi": "devanagari_PP-OCRv5_mobile_rec"}[script],
+            use_doc_orientation_classify=False, use_doc_unwarping=False, use_textline_orientation=False,
+            enable_mkldnn=False)
+    r = _loaded[script].predict(str(image))[0]
+    return as_lines([(*map(float, b), t) for b, t in zip(r["rec_boxes"], r["rec_texts"])])
+
+
+def easyocr(image: Path, script: str):
+    if script not in _loaded:
+        import easyocr as lib
+        _loaded[script] = lib.Reader({"english": ["en"], "hindi": ["hi", "en"], "bengali": ["bn", "en"]}[script],
+                                     gpu=False, verbose=False)
+    out = []
+    for box, text, _sure in _loaded[script].readtext(str(image)):
+        xs, ys = [float(p[0]) for p in box], [float(p[1]) for p in box]
+        out.append((min(xs), min(ys), max(xs), max(ys), text))
+    return as_lines(out)
+
+
+ENGINES = {"tesseract": tesseract, "paddle": paddle, "easyocr": easyocr}
 
 
 def main() -> None:
@@ -62,28 +111,39 @@ def main() -> None:
     ap.add_argument("--out", default="results.json")
     args = ap.parse_args()
     docs = json.loads((HERE / "documents.json").read_text(encoding="utf-8"))["documents"]
-    rows = []
+    rows, warm = [], set()
     with tempfile.TemporaryDirectory() as tmp:
         for n, doc in enumerate(docs):
             clean, photo = Path(tmp) / f"{doc['id']}.png", Path(tmp) / f"{doc['id']}.jpg"
             render(doc, clean)
             simulate_photo(clean, photo, seed=n)
             for version, image in (("clean", clean), ("simulated", photo)):
+                if doc["script"] not in warm:  # loading the model is not reading time
+                    ENGINES[args.engine](image, doc["script"])
+                    warm.add(doc["script"])
+                start = time.perf_counter()
                 read = ENGINES[args.engine](image, doc["script"])
+                seconds = time.perf_counter() - start
+                if read is None:
+                    continue  # this engine has no model for this script
                 err, chars = char_errors("\n".join(doc["lines"]), read)
                 ok, want = critical_found(doc["critical"], doc["lines"], read)
                 rows.append({"id": doc["id"], "script": doc["script"], "version": version, "errors": err,
-                             "chars": chars, "critical_ok": ok, "critical": want, "read": read})
+                             "chars": chars, "critical_ok": ok, "critical": want, "seconds": round(seconds, 2),
+                             "read": read})
     Path(args.out).write_text(json.dumps({"engine": args.engine, "rows": rows}, ensure_ascii=False, indent=1),
                               encoding="utf-8")
     print(f"ENGINE {args.engine}")
     for script in FONT:
         for version in ("clean", "simulated"):
             r = [x for x in rows if x["script"] == script and x["version"] == version]
+            if not r:
+                print(f"RESULT {script:8} {version:9} no model")
+                continue
             e, c = sum(x["errors"] for x in r), sum(x["chars"] for x in r)
             ok, w = sum(x["critical_ok"] for x in r), sum(x["critical"] for x in r)
             print(f"RESULT {script:8} {version:9} docs={len(r)} char_error={100 * e / c:.1f}% "
-                  f"drug_names_and_numbers={ok}/{w}")
+                  f"drug_names_and_numbers={ok}/{w} seconds_per_page={sum(x['seconds'] for x in r) / len(r):.1f}")
     for x in rows:
         print(f"DOC {x['id']:16} {x['version']:9} char_error={100 * x['errors'] / x['chars']:.1f}% {x['critical_ok']}/{x['critical']}")
     for x in rows:
