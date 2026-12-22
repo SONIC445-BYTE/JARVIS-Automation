@@ -14,7 +14,7 @@ permissions:
 jobs:
   probe:
     runs-on: windows-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - uses: actions/setup-python@v5
         with:
@@ -43,20 +43,24 @@ jobs:
           $p = Start-Process -FilePath vb\VBCABLE_Setup_x64.exe -ArgumentList "-i","-h" -PassThru -Wait
           "setup exit: $($p.ExitCode)"
 
-      - name: Install Scream (virtual speaker)
+      - name: Install VB-Audio Hi-Fi Cable (virtual speaker for JARVIS's voice)
         shell: pwsh
         continue-on-error: true
+        timeout-minutes: 4
         run: |
-          Invoke-WebRequest https://github.com/duncanthrax/scream/releases/download/4.0/Scream4.0.zip -OutFile scream.zip
-          Expand-Archive scream.zip -DestinationPath scream
-          $cat = Get-ChildItem scream -Recurse -Filter *.cat | Where-Object { $_.FullName -match "x64" } | Select-Object -First 1
+          foreach ($v in "v1007","v1006","v1005") {
+            try { Invoke-WebRequest "https://download.vb-audio.com/Download_CABLE/HiFiCableAsioBridgeSetup_$v.zip" -OutFile hifi.zip; "got $v"; break } catch { "no $v" }
+          }
+          Expand-Archive hifi.zip -DestinationPath hifi
+          Get-ChildItem hifi -Recurse | Format-Table FullName -Auto
+          $cat = Get-ChildItem hifi -Recurse -Filter *.cat | Select-Object -First 1
           $cert = (Get-AuthenticodeSignature $cat.FullName).SignerCertificate
-          $store = New-Object System.Security.Cryptography.X509Certificates.X509Store("TrustedPublisher","LocalMachine")
-          $store.Open("ReadWrite"); $store.Add($cert); $store.Close()
-          $devcon = Get-ChildItem scream -Recurse -Filter devcon*.exe | Where-Object { $_.FullName -match "x64" } | Select-Object -First 1
-          $inf = Get-ChildItem scream -Recurse -Filter Scream.inf | Where-Object { $_.FullName -match "x64" } | Select-Object -First 1
-          & $devcon.FullName install $inf.FullName '*Scream'
-          "devcon exit: $LASTEXITCODE"
+          if ($cert) { $st = New-Object System.Security.Cryptography.X509Certificates.X509Store("TrustedPublisher","LocalMachine"); $st.Open("ReadWrite"); $st.Add($cert); $st.Close() }
+          $exe = Get-ChildItem hifi -Recurse -Filter *Setup*x64*.exe | Select-Object -First 1
+          if (-not $exe) { $exe = Get-ChildItem hifi -Recurse -Filter *Setup*.exe | Select-Object -First 1 }
+          "running $($exe.Name)"
+          $p = Start-Process -FilePath $exe.FullName -ArgumentList "-i","-h" -PassThru
+          if (-not $p.WaitForExit(150000)) { "setup still running after 150 s; killing"; $p.Kill() } else { "setup exit: $($p.ExitCode)" }
 
       - name: Start audio service and list devices
         shell: pwsh
@@ -69,6 +73,9 @@ jobs:
           pip install sounddevice numpy soundcard
           python -c "import sounddevice as sd; print(sd.query_devices()); print('default', sd.default.device)"
           python -c "import soundcard as sc; print('speakers', [s.name for s in sc.all_speakers()]); print('mics', [m.name for m in sc.all_microphones(include_loopback=True)])"
+          Install-Module AudioDeviceCmdlets -Force -Scope CurrentUser -AllowClobber
+          Get-AudioDevice -List | Format-Table Index, Default, Type, Name -Auto
+          ffmpeg -hide_banner -list_devices true -f dshow -i dummy 2>&1 | Select-String "audio"
 
       - name: Loopback test (play into cable, record from cable)
         shell: pwsh
