@@ -43,6 +43,8 @@ KINDS = """SELECT DISTINCT ?item ?what WHERE { VALUES ?item { %s } ?item wdt:P31
 #: Gliclazide isn't sold in America and Wikidata lacks its WHO name. An ATC code
 #: and pages in this many languages also count: that many people would see a prank.
 WELL_KNOWN = 10
+#: On the lists, but too ordinary to ask about.
+EVERYDAY = {"water", "honey", "charcoal", "salt", "sugar", "oil", "air", "war", "vaccine", "amino acid", "protein", "starch", "lactose", "pectin"}
 A_PLACE = re.compile(r"district|subdivision|community development block|\bcity|town|municipality|village|settlement|metropolis|megacity", re.I)
 
 #: One word or a short name in plain letters. Nothing else gets in.
@@ -101,7 +103,7 @@ def build(rxnorm: list[str], medicines: list[dict], who_names: dict[str, str], c
 
     def add(kind: str, name: str, row: dict | None = None):
         name = clean(name)
-        if not name:
+        if not name or name.lower() in EVERYDAY:
             return
         name = name if kind == "place" else name.lower()
         w = words.setdefault((kind, name.lower()), {"word": name, "kind": kind, "known": 0})
@@ -116,9 +118,8 @@ def build(rxnorm: list[str], medicines: list[dict], who_names: dict[str, str], c
         for name in {r["en"], who}:
             if clean(name).lower() in official or who or int(r["known"]) >= WELL_KNOWN:
                 add("medicine", name, r)
-    for name in official:
-        if " " not in name:  # "grass pollen extract" is not something a doctor dictates
-            add("medicine", name)
+    # RxNorm alone is not enough: it also lists zein, mica and bran, and those
+    # were "heard" in ordinary sentences (hearing test 51178201658).
     for r in conditions:
         add("condition", r["en"], r)
     for r in places:
@@ -144,6 +145,7 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--previous")
     ap.add_argument("--out", required=True)
+    ap.add_argument("--rules-changed", action="store_true", help="a person changed this script, so a big change is expected")
     args = ap.parse_args()
     before = json.loads(Path(args.previous).read_text(encoding="utf-8"))["words"] if args.previous and Path(args.previous).exists() else []
     rx = [c["name"] for c in get(RXNORM)["minConceptGroup"]["minConcept"]]
@@ -155,7 +157,7 @@ def main() -> None:
         mine = [w for w in words if w["kind"] == kind]
         print(f"LIST {kind}: {len(mine)} words, {sum('hi' in w for w in mine)} in Hindi, {sum('bn' in w for w in mine)} in Bengali, e.g. "
               + ", ".join(w["word"] for w in sorted(mine, key=lambda w: -w["known"])[:12]))
-    bad = problems(words, before)
+    bad = problems(words, [] if args.rules_changed else before)
     if bad:
         sys.exit("NOT UPDATED. " + "; ".join(bad))
     old, new = ({(w["kind"], w["word"]) for w in x} for x in (before, words))

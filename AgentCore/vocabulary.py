@@ -1,0 +1,148 @@
+"""JARVIS's own list of medicines, conditions, tests and local places.
+
+It lives on this PC and works without the internet. Once a week JARVIS looks for
+a newer list and, if it passes the checks here, uses it from then on. The request
+is always the same address and carries nothing about anyone.
+
+The list holds SPELLINGS ONLY: no dose, no use, no warning. It exists so that
+JARVIS can ask "did you say ceftriaxone?". It never changes a word by itself.
+
+Kept in ~/.jarvis/words (or JARVIS_WORDS_DIR):
+  medical_words.json   the newest list that passed the checks
+  previous.json        the one before it, used if the newest is damaged
+  my_words.txt         your own words, one per line; never touched by an update
+Set JARVIS_WORDS_UPDATE=0 to never look online.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import re
+import threading
+import time
+from pathlib import Path
+from typing import Dict, List, Optional
+
+ADDRESS = "https://raw.githubusercontent.com/SONIC445-BYTE/JARVIS-Automation/vocabulary/"
+BUILT_IN = Path(__file__).resolve().parent / "data"
+EVERY = 7 * 24 * 3600
+_MAX_BYTES = 5_000_000
+_KINDS = {"medicine", "condition", "place"}
+_PLAIN = re.compile(r"[A-Za-z][A-Za-z0-9'\- ]{1,79}")
+_MUST_HAVE = ("paracetamol", "ceftriaxone", "metformin", "tuberculosis", "jhargram")
+
+
+def folder() -> Path:
+    return Path(os.environ.get("JARVIS_WORDS_DIR") or Path.home() / ".jarvis" / "words")
+
+
+def check(raw: bytes) -> Optional[dict]:
+    """The list, or None if it isn't one we would use."""
+    try:
+        data = json.loads(raw)
+        words = data["words"]
+        good = (isinstance(data["made"], str) and re.fullmatch(r"\d{4}-\d\d-\d\d", data["made"]) and 1000 <= len(words) <= 50_000
+                and all(w["kind"] in _KINDS and _PLAIN.fullmatch(w["word"]) for w in words))
+    except (ValueError, KeyError, TypeError):
+        return None
+    if not good:
+        return None
+    have = {w["word"].lower() for w in words}
+    return data if all(m in have for m in _MUST_HAVE) else None
+
+
+def _read(path: Path) -> Optional[dict]:
+    try:
+        return check(path.read_bytes())
+    except OSError:
+        return None
+
+
+def current() -> dict:
+    """The newest usable list on this PC. The one shipped with JARVIS is always there."""
+    lists = [_read(p) for p in (folder() / "medical_words.json", folder() / "previous.json", BUILT_IN / "medical_words.json")]
+    return max((x for x in lists if x), key=lambda x: x["made"], default={"made": "", "words": []})
+
+
+def _lines(path: Path) -> Dict[str, str]:
+    kind, out = "place", {}
+    try:
+        text = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return out
+    for line in text.splitlines():
+        line = line.split("#", 1)[0].strip()
+        if re.fullmatch(r"\[\w+\]", line):
+            kind = line[1:-1].lower()
+        elif _PLAIN.fullmatch(line):
+            out[line.lower()] = kind
+    return out
+
+
+def words() -> Dict[str, str]:
+    """{spelling in small letters: kind}. Your own words win."""
+    out = {w["word"].lower(): w["kind"] for w in current()["words"]}
+    out.update(_lines(BUILT_IN / "local_words.txt"))
+    out.update(_lines(folder() / "my_words.txt"))
+    return out
+
+
+def _fetch(name: str, limit: int) -> bytes:
+    import requests
+    with requests.get(ADDRESS + name, timeout=30, stream=True, allow_redirects=False) as r:
+        if r.status_code != 200:
+            raise OSError(f"answer {r.status_code}")
+        body = b""
+        for piece in r.iter_content(65536):
+            body += piece
+            if len(body) > limit:
+                raise OSError("too large")
+        return body
+
+
+def _put(path: Path, raw: bytes) -> None:
+    part = path.with_suffix(".part")
+    part.write_bytes(raw)
+    os.replace(part, path)  # never a half-written list
+
+
+def refresh(now: Optional[float] = None) -> str:
+    """Look for a newer list. Returns what happened, in plain words. Any trouble
+    leaves the present list in use."""
+    if os.environ.get("JARVIS_WORDS_UPDATE", "1").strip() == "0":
+        return "off"
+    home, now = folder(), now if now is not None else time.time()
+    looked = home / "last_look.txt"
+    try:
+        if now - float(looked.read_text()) < EVERY:
+            return "looked this week"
+    except (OSError, ValueError):
+        pass
+    try:
+        latest = json.loads(_fetch("latest.json", 2000))
+        have = current()["made"]
+        if not isinstance(latest.get("made"), str) or latest["made"] <= have:
+            result = f"already the newest ({have})"
+        else:
+            raw = _fetch("medical_words.json", _MAX_BYTES)
+            new = check(raw) if hashlib.sha256(raw).hexdigest() == latest.get("sha256") else None
+            if new is None or new["made"] != latest["made"]:
+                return "the new list is damaged, so I kept the old one"
+            home.mkdir(parents=True, exist_ok=True)
+            old = home / "medical_words.json"
+            if _read(old):
+                os.replace(old, home / "previous.json")
+            _put(old, raw)
+            result = f"new list from {new['made']}: {len(new['words'])} words"
+        home.mkdir(parents=True, exist_ok=True)
+        looked.write_text(str(now))
+        return result
+    except Exception as e:  # no internet, GitHub down, disk full: try again next start
+        return f"couldn't look ({type(e).__name__}), so I kept the present list"
+
+
+def refresh_in_background() -> threading.Thread:
+    t = threading.Thread(target=lambda: print(f"[Words] {refresh()}"), name="jarvis-words", daemon=True)
+    t.start()
+    return t

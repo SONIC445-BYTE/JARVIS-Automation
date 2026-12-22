@@ -29,7 +29,7 @@ jobs:
             git worktree add -q --orphan -b vocabulary out
           fi
       - name: Collect and check
-        run: python tools/vocabulary/collect.py --previous out/medical_words.json --out out/medical_words.json
+        run: python tools/vocabulary/collect.py --previous out/medical_words.json --out out/medical_words.json ${{ github.event_name == 'push' && '--rules-changed' || '' }}
       - name: Put the new list where JARVIS looks
         run: |
           cd out
