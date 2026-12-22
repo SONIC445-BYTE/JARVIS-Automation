@@ -7,7 +7,6 @@ name: JARVIS live run (recorded)
 on:
   push:
     branches: [demo/live-run]
-    paths: [.github/workflows/live-demo.yml, tools/demo/live_run.py, tools/demo/mux.py, tools/demo/prefetch_models.py]
   workflow_dispatch:
 
 permissions:
