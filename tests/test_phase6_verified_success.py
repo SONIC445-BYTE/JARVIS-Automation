@@ -51,12 +51,14 @@ def test_dictated_text_keeps_inner_words(said, msg):
     assert CommandRouter().resolve(said).message == msg
 
 
-def _editor(seen, platform="win32"):
+def _editor(before, after, focus=True, platform="win32"):
     b = Backend()
+    b.activate_window = lambda *a, **k: focus
     a = TextEditorAdapter(logger=Log(), backend=b)
+    docs = iter([before, after])
     p = [mock.patch("platform_adapters.text_editor_adapter.sys.platform", platform),
          mock.patch.object(verify, "wait_for_title", return_value="Untitled - Notepad"),
-         mock.patch.object(verify, "window_text", return_value=seen),
+         mock.patch.object(verify, "document_text", side_effect=lambda *x: next(docs)),
          mock.patch("platform_adapters.text_editor_adapter.time.sleep")]
     return a, b, p
 
@@ -72,21 +74,32 @@ def run_with(patches, fn):
 
 
 def test_notepad_success_only_when_text_is_on_screen():
-    a, b, p = _editor("Untitled - Notepad\npatient in bed four is stable\n")
+    a, b, p = _editor("", "patient in bed four is stable\r\n")
     assert run_with(p, lambda: a.send_message("notepad", "patient in bed four is stable")) is True
-    assert a.last_report.startswith("Typed in Notepad")
+    assert a.last_report.startswith("Typed in Notepad") and a.last_verified is True
 
 
 def test_notepad_half_typed_is_a_failure():
-    a, b, p = _editor("Untitled - Notepad\npatient\n")
+    a, b, p = _editor("", "patient\r\n")
     assert run_with(p, lambda: a.send_message("notepad", "patient in bed four is stable")) is False
-    assert "doesn't show it" in a.last_report
+    assert "doesn't show it" in a.last_report and a.last_verified is False
 
 
-def test_notepad_unreadable_screen_says_so():
-    a, b, p = _editor(None)
+def test_notepad_text_that_was_already_there_doesnt_count():   # review F6
+    a, b, p = _editor("view\r\n", "view\r\n")
+    assert run_with(p, lambda: a.send_message("notepad", "view")) is False
+
+
+def test_notepad_unreadable_document_says_so():
+    a, b, p = _editor(None, None)
     assert run_with(p, lambda: a.send_message("notepad", "x y")) is True
-    assert "couldn't read Notepad back" in a.last_report
+    assert "couldn't read Notepad back" in a.last_report and a.last_verified is None
+
+
+def test_notepad_never_types_without_focus():                    # review F4
+    a, b, p = _editor("", "x", focus=False)
+    assert run_with(p, lambda: a.send_message("notepad", "hello")) is False
+    assert b.typed == [] and "front" in a.last_report
 
 
 def test_notepad_never_types_when_it_did_not_open():
@@ -104,25 +117,42 @@ def test_calculator_gets_numbers_and_the_right_answer():
     assert evaluate("12*8") == 96 and evaluate("__import__('os')") is None
 
 
-def _calc(display):
+def _calc(display, focus=True):
     b = Backend()
+    b.activate_window = lambda *a, **k: focus
     a = CalculatorAdapter(logger=Log(), backend=b)
     with mock.patch("sys.platform", "win32"), \
             mock.patch.object(verify, "wait_for_title", return_value="Calculator"), \
-            mock.patch.object(verify, "window_text", return_value=display), \
+            mock.patch.object(verify, "calculator_display", return_value=display), \
             mock.patch("platform_adapters.calculator_adapter.time.sleep"):
         ok = a.calculate(message="twelve times eight")
     return ok, a, b
 
 
 def test_calculator_confirms_display():
-    ok, a, b = _calc("Calculator\nDisplay is 96")
+    ok, a, b = _calc(96.0)
     assert ok and b.typed == ["12*8"] and a.last_report == "twelve times eight is 96. Calculator shows the same."
 
 
-def test_calculator_wrong_display_is_a_failure():
-    ok, a, _ = _calc("Calculator\n0")
+@pytest.mark.parametrize("shown", [0.0, 960.0, 9.6])                # review F2
+def test_calculator_wrong_display_is_a_failure(shown):
+    ok, a, _ = _calc(shown)
     assert not ok and "should be 96" in a.last_report
+
+
+def test_calculator_unreadable_display_is_not_success_or_failure():
+    ok, a, _ = _calc(None)
+    assert ok and "couldn't read its display" in a.last_report and a.last_verified is None
+
+
+def test_calculator_no_focus_no_typing():                           # review F4
+    ok, a, b = _calc(96.0, focus=False)
+    assert not ok and b.typed == []
+
+
+def test_calculator_display_parsing():
+    assert verify._num("Display is 96") == 96 and verify._num("1,234.5") == 1234.5
+    assert verify.same_number(96.0, 96) and not verify.same_number(960.0, 96)
 
 
 def test_calculator_refuses_non_arithmetic():
@@ -143,29 +173,68 @@ def test_youtube_play_opens_video_and_checks_title():
     titles = iter(["lofi music - YouTube", "Lofi Girl - beats to relax - YouTube"])
     with mock.patch("platform_adapters.youtube_adapter.first_video_id", return_value="dQw4w9WgXcQ"), \
             mock.patch.object(a, "open_url_verified", return_value=True) as opened, \
-            mock.patch.object(verify, "wait_for_title", side_effect=lambda *x, **k: next(titles)), \
+            mock.patch.object(verify, "wait_for_active_page", side_effect=lambda *x, **k: next(titles)), \
             mock.patch("platform_adapters.youtube_adapter.time.sleep"):
         assert a.play(message="lofi music") is True
-    opened.assert_called_with("https://www.youtube.com/watch?v=dQw4w9WgXcQ")
-    assert a.last_report == "Playing on YouTube: Lofi Girl - beats to relax."
+    opened.assert_called_with("https://www.youtube.com/watch?v=dQw4w9WgXcQ", expect=r".+ - YouTube$")
+    assert a.last_report == "Playing on YouTube: Lofi Girl - beats to relax." and a.last_verified is True
 
 
-# D36/D37 -- web pages: open directly in Chrome, confirm the page title
+# Review F1/F3: real Chrome titles; the browser's own name never counts
+def test_page_part_strips_the_browser_name():
+    assert verify.page_part("Google Chrome") == ""
+    assert verify.page_part("New Tab - Google Chrome") == "New Tab"
+    assert verify.page_part("Lofi Girl - YouTube - Google Chrome") == "Lofi Girl - YouTube"
+    assert verify.page_part("lofi - Google Search - Google Chrome") == "lofi - Google Search"
+
+
+@pytest.mark.parametrize("active,ok", [
+    ("Google Chrome", False), ("New Tab - Google Chrome", False), ("Sign in to Chrome - Google Chrome", False),
+    ("jhargram - Google Search - Google Chrome", True), ("Google - Google Chrome", True),
+    ("google_notes.txt - Notepad", False),
+])
+def test_google_check_needs_a_google_page_in_front(active, ok):
+    from platform_adapters.google_adapter import GoogleAdapter
+    with mock.patch.object(verify, "active_title", return_value=active), \
+            mock.patch("platform_adapters.verify.time.sleep"):
+        got = verify.wait_for_active_page(GoogleAdapter.PAGE_TITLE_PATTERN, timeout=0)
+    assert bool(got) is ok
+
+
+# D36/D37 -- web pages: handed to Chrome, never typed; the foreground page must match
+class WebBackend(Backend):
+    def __init__(self, ok=True):
+        super().__init__()
+        self.urls, self.ok = [], ok
+
+    def open_url_in_chrome(self, url):
+        self.urls.append(url)
+        return self.ok
+
+
 def test_page_open_failure_is_reported():
-    b = Backend()
+    b = WebBackend()
     a = YouTubeAdapter(logger=Log(), backend=b)
-    b.activate_window = lambda *x, **k: False
-    with mock.patch.object(verify, "wait_for_title", return_value=""):
+    with mock.patch.object(verify, "wait_for_active_page", return_value=""), \
+            mock.patch.object(verify, "window_titles", return_value=["Google Chrome"]):
         assert a.open_url_verified("https://www.youtube.com") is False
-    assert b.commands == ['start "" chrome "https://www.youtube.com"']
-    assert "no YouTube window appeared" in a.last_report
+    assert b.urls == ["https://www.youtube.com"] and b.typed == [] and b.keys == []
+    assert "didn't appear" in a.last_report
+
+
+def test_chrome_first_run_screen_is_named():
+    a = YouTubeAdapter(logger=Log(), backend=WebBackend())
+    with mock.patch.object(verify, "wait_for_active_page", return_value=""), \
+            mock.patch.object(verify, "window_titles", return_value=["Sign in to Chrome - Google Chrome"]):
+        assert a.open_url_verified("https://www.youtube.com") is False
+    assert "first-time setup" in a.last_report
 
 
 def test_page_open_success_names_the_page():
-    a = YouTubeAdapter(logger=Log(), backend=Backend())
-    with mock.patch.object(verify, "wait_for_title", return_value="YouTube"):
+    a = YouTubeAdapter(logger=Log(), backend=WebBackend())
+    with mock.patch.object(verify, "wait_for_active_page", return_value="YouTube"):
         assert a.open_url_verified("https://www.youtube.com") is True
-    assert a.last_report == "YouTube is open: YouTube."
+    assert a.last_report == "YouTube is open: YouTube." and a.last_verified is True
 
 
 # D37 -- focus refused by Windows must not surface as "Error code 0"
@@ -194,6 +263,15 @@ def test_bring_to_front_never_raises():
     with mock.patch("platform_adapters.gui_backend.time.sleep"):
         assert g._bring_to_front(Win(), "Chrome") is True
 
+    class Unreadable:
+        @staticmethod
+        def getActiveWindow():
+            raise RuntimeError("no access")
+
+    g.pyautogui = Unreadable                                  # review F4: unsure = not focused
+    with mock.patch("platform_adapters.gui_backend.time.sleep"):
+        assert g._bring_to_front(Win(), "Chrome") is False
+
 
 # The connector's checked sentence reaches what JARVIS says
 def test_report_flows_into_result():
@@ -216,3 +294,60 @@ def test_report_flows_into_result():
     with mock.patch.object(UIExecutor, "_invoke_adapter_action", staticmethod(lambda ad, i: ad.calculate(message=i.message))):
         r = ex._execute_intent_inner(intent)
     assert r.ok and r.metadata["report"].endswith("Calculator shows the same.")
+
+
+def test_unchecked_action_is_not_ok_and_is_audited_unverified():   # review F5
+    from AgentCore.ui_executor import UIExecutor
+
+    class A:
+        last_report = ""
+
+        def supports(self, action):
+            return True
+
+    ex = UIExecutor.__new__(UIExecutor)
+    ex._adapters = {"explorer": A()}
+    intent = mock.Mock(adapter="explorer", action="open_app", target="explorer", message="",
+                       message_required_but_missing=False, source_text="open explorer")
+    with mock.patch.object(UIExecutor, "_invoke_adapter_action", staticmethod(lambda ad, i: True)):
+        r = ex._execute_intent_inner(intent)
+    assert r.ok and r.metadata["verified"] is None
+    seen = {}
+    with mock.patch("AgentCore.audit_trail.emit_clinical_action",
+                    side_effect=lambda **k: seen.update(k) or mock.Mock(ok=True)):
+        ex._emit_audit_for_intent(intent, r)
+    assert seen["outcome_status"] == "unverified"
+
+
+# D41: phantom words and false wake-ups on a silent microphone
+def test_stt_ignores_silence_and_lone_fillers():
+    from WakeService.local_stt import is_real_speech
+    assert not is_real_speech("the", 0.5)
+    assert not is_real_speech("open notepad", 0.001)
+    assert is_real_speech("open notepad", 0.3)
+
+
+def test_wake_word_needs_real_sound():
+    import time as _t
+    from WakeService.wake_detector import WakeDetector
+    w = WakeDetector.__new__(WakeDetector)
+    w._WAKE_FIRE_COOLDOWN_S, w._last_fire_time, w._LOUD_WINDOW_S = 1.5, 0.0, 2.0
+    w.callback = None
+    w._last_loud_time = 0.0
+    w._listen_thread, w._stop_event, w.is_listening = None, __import__("threading").Event(), False
+    assert w._try_fire() is False            # silence: the recogniser alone doesn't count
+    w._last_loud_time = _t.time()
+    assert w._try_fire() is True
+
+
+def test_held_reminder_is_spoken_after_max_hold(tmp_path):        # review R1
+    from datetime import datetime, timedelta
+    from AgentCore.skills.reminders import ReminderScheduler, ReminderStore
+    store = ReminderStore(tmp_path / "r.json")
+    store.add("reminder", datetime(2026, 12, 22, 6, 0), "check the drip")
+    now = [datetime(2026, 12, 22, 6, 0)]
+    said = []
+    s = ReminderScheduler(said.append, store, clock=lambda: now[0], can_speak=lambda: False, max_hold_s=300)
+    assert s.tick() == []
+    now[0] += timedelta(minutes=6)
+    assert len(s.tick()) == 1 and said[0].startswith("Missed reminder")

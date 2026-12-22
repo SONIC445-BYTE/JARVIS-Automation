@@ -42,7 +42,7 @@ class YouTubeAdapter(AdapterBase):
     WINDOW_TITLE = "YouTube"
     PLATFORM_ALIASES = ["youtube"]
     SITE_NAME = "YouTube"
-    PAGE_TITLE_PATTERN = r"YouTube"
+    PAGE_TITLE_PATTERN = r"(^| - )YouTube$"
     INSTALL_REQUIREMENT = REQUIRES_CHROME
     ACTIONS = [
         ActionSpec("open_app", verbs=["open", "launch", "start"]),
@@ -95,20 +95,19 @@ class YouTubeAdapter(AdapterBase):
         if not video_id:
             opened = self.open_url_verified(SEARCH_URL + urllib.parse.quote(query))
             self.report(f"I opened YouTube results for {query}, but couldn't pick a video to play."
-                        if opened else self.last_report)
+                        if opened else self.last_report, verified=False)
             return False
-        if not self.open_url_verified(WATCH_URL + video_id):
+        if not self.open_url_verified(WATCH_URL + video_id, expect=r".+ - YouTube$"):
             return False
         from . import verify
         results_title = f"{query} - YouTube".lower()
         end = time.time() + 12
-        title = None
         while time.time() < end:
-            title = verify.wait_for_title(r".+ - YouTube$", timeout=1)
+            title = verify.wait_for_active_page(r".+ - YouTube$", timeout=1)
             if title is None:
                 break
             if title and title.lower() != results_title:
-                self.report(f"Playing on YouTube: {title.rsplit(' - YouTube', 1)[0][:70]}.")
+                self.report(f"Playing on YouTube: {title.rsplit(' - YouTube', 1)[0][:70]}.", verified=True)
                 return True
             time.sleep(0.5)
         self.report(f"I opened a {query} video on YouTube, but couldn't confirm from the screen that it's playing.")

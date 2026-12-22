@@ -19,7 +19,7 @@ class GoogleAdapter(AdapterBase):
     WINDOW_TITLE = "Google"
     PLATFORM_ALIASES = ["google search", "google"]
     SITE_NAME = "Google"
-    PAGE_TITLE_PATTERN = r"Google"
+    PAGE_TITLE_PATTERN = r"^Google$| - Google Search$"
     INSTALL_REQUIREMENT = REQUIRES_CHROME
     ACTIONS = [
         ActionSpec("open_app", verbs=["open", "launch", "start"]),

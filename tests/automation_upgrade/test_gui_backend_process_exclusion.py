@@ -30,6 +30,9 @@ class TestExcludeProcessNames(unittest.TestCase):
         backend = GUIBackend.__new__(GUIBackend)
         backend.pyautogui = mock.Mock()
         backend.pyautogui.getWindowsWithTitle.return_value = windows
+        # v3.25 (review F4): activation is now confirmed against the real
+        # foreground window; the fake reports the requested app in front.
+        backend.pyautogui.getActiveWindow.return_value = mock.Mock(title="Amazon WhatsApp native app")
         backend.keyboard = None
         return backend
 

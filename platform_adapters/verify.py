@@ -43,10 +43,28 @@ def window_titles() -> Optional[List[str]]:
             return None
 
 
+_BROWSER_SUFFIX = re.compile(r"\s+[-\u2013\u2014]\s+(Google Chrome|Microsoft\u200b? Edge|Microsoft Edge|Mozilla Firefox|Brave|Opera)$",
+                             re.IGNORECASE)
+_BROWSER_ONLY = re.compile(r"^(Google Chrome|Microsoft Edge|Mozilla Firefox|Brave|Opera|New Tab)$", re.IGNORECASE)
+CHROME_SETUP = re.compile(r"Sign in to Chrome|Welcome to Chrome|Make Chrome your own|Turn on sync", re.IGNORECASE)
+
+
+def page_part(title: str) -> str:
+    """The page's own title, without the browser's name: "X - Google
+    Chrome" -> "X"; a bare "Google Chrome" window -> "". (2nd live run:
+    the pattern "Google" matched the browser's own name and JARVIS said
+    "Google is open: Google Chrome" for a blank Chrome window.)"""
+    t = (title or "").strip()
+    if _BROWSER_ONLY.match(t):
+        return ""
+    return _BROWSER_SUFFIX.sub("", t)
+
+
 def wait_for_title(pattern: str, timeout: float = 10.0, poll: float = 0.5) -> Optional[str]:
-    """First window title matching `pattern` (regex, case-insensitive)
-    within timeout. Returns "" if titles are readable but none matched,
-    None if titles can't be read at all."""
+    """First window whose PAGE title (browser name removed) matches
+    `pattern` (regex, case-insensitive) within timeout; returns that page
+    title. Returns "" if titles are readable but none matched, None if
+    titles can't be read at all."""
     rx = re.compile(pattern, re.IGNORECASE)
     end = time.time() + timeout
     seen_any = False
@@ -55,8 +73,9 @@ def wait_for_title(pattern: str, timeout: float = 10.0, poll: float = 0.5) -> Op
         if titles is not None:
             seen_any = True
             for t in titles:
-                if rx.search(t):
-                    return t
+                p = page_part(t)
+                if p and rx.search(p):
+                    return p
         if time.time() >= end:
             return "" if seen_any else None
         time.sleep(poll)
@@ -93,3 +112,116 @@ def window_text(title_pattern: str, timeout: float = 3.0) -> Optional[str]:
 
 def normalize_space(s: str) -> str:
     return re.sub(r"\s+", " ", s or "").strip().lower()
+
+
+# ---------------- review F1-F6 (2026-12-22) ----------------
+
+def active_title() -> Optional[str]:
+    """Title of the window that really has focus, or None if unreadable."""
+    try:
+        import pygetwindow
+        w = pygetwindow.getActiveWindow()
+        return (w.title or "") if w is not None else ""
+    except Exception:
+        return None
+
+
+def wait_for_active_page(pattern: str, timeout: float = 20.0, poll: float = 0.5) -> Optional[str]:
+    """F1: the page title of the FOREGROUND window (browser name removed)
+    must match -- not any window anywhere, and never the browser's own
+    name. Returns the page title, "" if it never matched, None if the
+    foreground window can't be read."""
+    rx = re.compile(pattern, re.IGNORECASE)
+    end = time.time() + timeout
+    readable = False
+    while True:
+        t = active_title()
+        if t is not None:
+            readable = True
+            p = page_part(t)
+            if p and rx.search(p):
+                return p
+        if time.time() >= end:
+            return "" if readable else None
+        time.sleep(poll)
+
+
+def _num(s: str) -> Optional[float]:
+    s = (s or "").replace(",", "").replace("\u202f", "").replace(" ", "").rstrip(".")
+    s = re.sub(r"^Displayis", "", s, flags=re.IGNORECASE)
+    try:
+        return float(s)
+    except ValueError:
+        return None
+
+
+def calculator_display() -> Optional[float]:
+    """F2: the number on Calculator's result display ONLY -- not the
+    expression line, not history, not memory. Windows 10/11 Calculator:
+    the element with AutomationId "CalculatorResults" ("Display is 96").
+    Classic calc: the single numeric Static control. None if it can't be
+    read or is ambiguous."""
+    d = _uia_desktop()
+    if d is None:
+        return None
+    try:
+        for w in d.windows():
+            if not re.search(r"^Calculator$", w.window_text() or "", re.IGNORECASE):
+                continue
+            nums = []
+            for el in w.descendants():
+                try:
+                    if (el.element_info.automation_id or "") == "CalculatorResults":
+                        return _num(el.window_text())
+                    if (el.element_info.class_name or "") == "Static":
+                        v = _num(el.window_text())
+                        if v is not None:
+                            nums.append(v)
+                except Exception:
+                    continue
+            return nums[0] if len(nums) == 1 else None
+    except Exception:
+        return None
+    return None
+
+
+def same_number(shown: Optional[float], expected: float) -> bool:
+    if shown is None:
+        return False
+    return abs(shown - expected) <= max(1e-9, abs(expected) * 1e-9)
+
+
+def document_text(title_pattern: str) -> Optional[str]:
+    """F6: the text of the editor's DOCUMENT only (classic Notepad's Edit
+    box via ValuePattern; Windows 11 Notepad's RichEdit via TextPattern),
+    never the title bar or menus. None if no document can be read."""
+    d = _uia_desktop()
+    if d is None:
+        return None
+    rx = re.compile(title_pattern, re.IGNORECASE)
+    try:
+        for w in d.windows():
+            if not rx.search(w.window_text() or ""):
+                continue
+            best = None
+            for el in w.descendants():
+                try:
+                    ctype = el.element_info.control_type
+                    if ctype not in ("Document", "Edit"):
+                        continue
+                    text = None
+                    try:
+                        text = el.iface_text.DocumentRange.GetText(-1)
+                    except Exception:
+                        try:
+                            text = el.iface_value.CurrentValue
+                        except Exception:
+                            text = None
+                    if text is not None and (best is None or len(text) > len(best)):
+                        best = text
+                except Exception:
+                    continue
+            return best
+    except Exception:
+        return None
+    return None

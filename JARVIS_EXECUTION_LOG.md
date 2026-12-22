@@ -30,6 +30,19 @@ An item is only ✅ when confirmed from the **actual source of truth**, not from
 
 ## Closed items — with evidence
 
+### Phase 6 review — FAIL, then fixed; 2nd live run findings *(v3.25)*
+Independent review of `b6388d49` (Windows CI `50990665281`: 844/0/3, reproduced): **FAIL** — the structure was right but several new checks could still say "seen" when the action hadn't happened. Second recorded live run `50990706031` (same code) confirmed some of it and found more. All fixed:
+- **F1 (High):** page checks searched every window title, unanchored; Google's pattern `Google` matched Chrome's own name (live: *"Google is open: Google Chrome"* for a blank window). Now only the **foreground** window counts, with the browser's name stripped first (`verify.page_part`), and per-site anchored patterns (`^Google$| - Google Search$`, `(^| - )YouTube$`).
+- **F2 (High):** calculator check matched 96 inside 960 and inside history. Now reads **only** the result display (UWP `CalculatorResults`, or the single numeric Static in classic calc) and compares as numbers; ambiguous → "couldn't read".
+- **F3 (Medium):** YouTube's "playing" check could never pass on real Chrome titles (`… - YouTube - Google Chrome`); fixed by the same browser-name stripping, foreground only.
+- **F4 (High):** keystrokes could still land in the wrong window: `_bring_to_front` now returns **False** when focus can't be confirmed; Notepad and Calculator refuse to type without confirmed focus; web pages are never opened by typing — `GUIBackend.open_url_in_chrome()` finds chrome.exe via App Paths and passes the URL as a plain argument (no shell, so no `%VAR%`/`&` interpretation — also closes L1).
+- **F5 (Medium):** actions with no check of their own said "OK". Now: *"I did that (…), but I couldn't check it on screen."*; each report carries `verified` True/False/None; the audit records `unverified` separately from `success`. Notepad and Calculator `open_app` now check their window and say so.
+- **F6 (Medium):** Notepad read-back now reads only the **document** (ValuePattern for classic Notepad, TextPattern for Windows 11's RichEdit) and counts only text **added** by this action.
+- **R1 / D41 (live, Medium):** after "goodbye" JARVIS woke itself, then "heard" the word *"the"* eight times on a silent mic and answered each with LLM nonsense, so it never went back to sleep and the reminder's voice was held. Root cause: both listeners kept an audio queue that was never emptied and a recogniser never reset between listens. Now each listen starts clean; the wake word needs real sound in the last 2 s (peak ≥ ~1 % full scale); a transcript needs real sound and isn't a lone filler word; a held reminder is spoken anyway after 5 minutes.
+- **Live, new:** on a fresh PC Chrome opens on its "Sign in to Chrome" first-run screen and no page loads; JARVIS now names that instead of a generic failure. The recorded-run machine is prepared like a used PC (Chrome's first-run marked done), recorded in the demo workflow.
+- **L2:** targetless-step refusal extended to scroll/press_key/hotkey. Logged, not fixed: router edge cases "post X on twitter about twitter", "in notepad type X", "send hi to mom on whatsapp" (last two pre-existing).
+Tests: Phase 6 file now 34 tests (real Chrome title formats, 960/9.6 vs 96, no-focus no-typing, unverified audit, filler/silence, wake needs sound, reminder max hold); 3 older tests' fakes given a foreground window / recent sound (rules unchanged). Linux: no new failures vs main.
+
 ### Phase 6 — verified success: no "done" without checking *(v3.25)*
 **Status: built, Linux suite green (no new failures), Windows CI + review pending.** Branch `fix/phase-6-verified-success` from `main` `a3bba585`. Owner decision same day: fix the false successes before any new feature.
 

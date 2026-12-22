@@ -145,8 +145,12 @@ class ODAVLoop:
                         )
 
                     report = (exec_result.metadata or {}).get("report") or ""
+                    # Review F5: no bare "OK" -- an action with no check of
+                    # its own says so.
                     message = (exec_result.error or report
-                               or f"{resolved_intent.action} on {resolved_intent.adapter}: {'OK' if exec_result.ok else 'FAILED'}")
+                               or (f"I did that ({resolved_intent.action} on {resolved_intent.adapter}), "
+                                   f"but I couldn't check it on screen." if exec_result.ok
+                                   else f"{resolved_intent.action} on {resolved_intent.adapter} failed."))
                     # DEC-002: an audit-write failure never blocks the
                     # action (see UIExecutor.execute_intent()), but it
                     # must not be silently lost in a log file either --
@@ -192,7 +196,7 @@ class ODAVLoop:
             # said "Completed 2 steps successfully" after typing one word.
             # A step that doesn't say what it acts on can't be done honestly.
             if plan and plan.steps and any(
-                    step.action_type.value in ("click", "type", "type_text", "select")
+                    step.action_type.value in ("click", "type", "type_text", "select", "scroll", "press_key", "hotkey")
                     and not getattr(step, "target", None) for step in plan.steps):
                 return ODAVResult(
                     success=False,

@@ -246,7 +246,8 @@ class UIExecutor:
                 what_action=getattr(intent, "action", ""),
                 what_target=getattr(intent, "target", ""),
                 why=getattr(intent, "source_text", ""),
-                outcome_status=result.status.value,
+                outcome_status=("unverified" if result.ok and (result.metadata or {}).get("verified") is None
+                                and intent.action != "read_unread" else result.status.value),
                 outcome_ok=result.ok,
                 outcome_error=result.error,
             )
@@ -295,11 +296,15 @@ class UIExecutor:
             try:
                 if hasattr(adapter, "last_report"):
                     adapter.last_report = ""
+                    adapter.last_verified = None
                 value = self._invoke_adapter_action(adapter, intent)
                 # read_unread returning an empty list is a normal outcome
                 # (no unread messages), not a failure.
                 ok = True if intent.action == "read_unread" else bool(value)
                 report = getattr(adapter, "last_report", "") or ""
+                # Review F5: True = seen on screen, False = check failed,
+                # None = done but not checked. No report means not checked.
+                verified = getattr(adapter, "last_verified", None) if report else None
                 return ExecutionResult(
                     status=ExecutionStatus.SUCCESS if ok else ExecutionStatus.FAILED,
                     step_id=0,
@@ -307,7 +312,8 @@ class UIExecutor:
                     target=intent.target,
                     error=None if ok else (report or None),
                     duration_ms=(time.time() - start_time) * 1000,
-                    metadata={"adapter": intent.adapter, "value": value, "report": report},
+                    metadata={"adapter": intent.adapter, "value": value, "report": report,
+                              "verified": verified},
                 )
             except Exception as e:
                 # Phase 2g: a CAPTCHA/login-wall is a pause, not a

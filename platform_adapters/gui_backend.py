@@ -69,8 +69,38 @@ class GUIBackend:
                 if active is not None and title.lower() in (active.title or "").lower():
                     return True
             except Exception:
-                return True  # focus can't be read; the activate call itself didn't fail outright
+                return False  # review F4: unsure means NOT focused; callers must not type
         return False
+
+    def open_url_in_chrome(self, url: str) -> bool:
+        """Open url in Chrome without a shell and without typing anything
+        (review F4/L1): the Chrome executable is found the way Windows'
+        "start chrome" finds it (App Paths in the registry) and gets the URL
+        as a plain argument, so nothing in it can be read as a command or
+        a %VARIABLE%."""
+        exe = None
+        if os.name == "nt":
+            try:
+                import winreg
+                for hive in (winreg.HKEY_LOCAL_MACHINE, winreg.HKEY_CURRENT_USER):
+                    try:
+                        with winreg.OpenKey(hive, r"SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\chrome.exe") as k:
+                            exe = winreg.QueryValue(k, None)
+                            break
+                    except OSError:
+                        continue
+            except Exception:
+                exe = None
+        if not exe:
+            import shutil
+            exe = shutil.which("chrome") or shutil.which("google-chrome") or shutil.which("chromium")
+        if not exe:
+            return False
+        try:
+            subprocess.Popen([exe, url])
+            return True
+        except Exception:
+            return False
 
     @staticmethod
     def _window_process_in(window, process_names: set) -> bool:
