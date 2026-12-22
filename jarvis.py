@@ -64,6 +64,7 @@ from typing import Optional, Dict, Any
 
 # Core imports
 from AgentCore import boundary_ledger
+from AgentCore import clinical_fact_guard
 
 # Phase 5b (v3.26): the old brain (co_brain.py, its browser speech
 # recogniser NetHyTechSTT, Automation_Brain.py and their feature files) is
@@ -995,20 +996,40 @@ class PersistentWakeService:
         """
         buffer = ""
         full_text = ""
+        held = []
+
+        def speak_checked(sentence: str) -> None:
+            # Clinical-fact guard, second layer (owner decision 22 Dec):
+            # a sentence stating a clinical quantity is never spoken.
+            if held:
+                return
+            from AgentCore import clinical_fact_guard
+            if clinical_fact_guard.check_answer(sentence):
+                held.append(sentence)
+                self._speak(clinical_fact_guard.REFUSAL.format(reference=clinical_fact_guard.reference()))
+                return
+            self._speak(sentence)
 
         for chunk in self._llm.chat_stream(messages, system):
             buffer += chunk
             full_text += chunk
-            buffer = self._speak_complete_sentences(buffer)
+            buffer = self._speak_complete_sentences(buffer, speak_fn=speak_checked)
+            if held:
+                break  # stop generating; nothing more of this answer is spoken
 
         # Speak whatever's left -- the final sentence often has no
         # trailing punctuation captured before the stream ends.
-        if buffer.strip():
-            self._speak(buffer.strip())
+        if buffer.strip() and not held:
+            speak_checked(buffer.strip())
 
+        if held:
+            _ledger(boundary_ledger.CLINICAL_FACT_REFUSED, getattr(self, "_last_user_text", ""), "llm",
+                    reason="model answer stated a clinical quantity (answer check)")
+            from AgentCore import clinical_fact_guard
+            return clinical_fact_guard.REFUSAL.format(reference=clinical_fact_guard.reference())
         return full_text.strip()
 
-    def _speak_complete_sentences(self, buffer: str) -> str:
+    def _speak_complete_sentences(self, buffer: str, speak_fn=None) -> str:
         """
         Speaks every complete sentence in buffer, skipping boundaries
         that are really just an abbreviation ("Dr.", "e.g.") rather than
@@ -1023,7 +1044,7 @@ class PersistentWakeService:
             if last_word in self._ABBREVIATIONS:
                 continue  # not a real boundary -- keep accumulating
             if candidate:
-                self._speak(candidate)
+                (speak_fn or self._speak)(candidate)
             last_spoken_end = match.end()
 
         return buffer[last_spoken_end:]
@@ -1437,15 +1458,30 @@ class PersistentWakeService:
                 response = f"I don't recognize '{target}' as an app or platform I can open."
                 _ledger(boundary_ledger.UNKNOWN_TARGET, text, "action", reason=response)
 
+            elif intent.handler == "llm" and clinical_fact_guard.check(text).refuse:
+                # Owner decision (22 Dec): JARVIS does not give clinical facts.
+                # Refused before any model sees the question (D42: the small
+                # model said normal BP is "70-130 mm Hg"). Measured miss rate:
+                # docs/clinical_fact_guard.md -- not complete coverage.
+                guard = clinical_fact_guard.check(text)
+                response = guard.message
+                _ledger(boundary_ledger.CLINICAL_FACT_REFUSED, text, "llm", reason=f"question type: {guard.category}")
+
             elif intent.handler == "llm" and self._llm and self._llm.is_available():
                 # Check CPU before LLM
                 if self._cpu_guard and not self._cpu_guard.should_proceed("llm"):
                     response = "System is busy. Please try again."
                 else:
                     # Use RAG if available for grounded answers
+                    self._last_user_text = text
                     if hasattr(self, '_rag') and self._rag:
                         rag_response = self._rag.query(text, notify=self._speak)
                         response = rag_response.text
+                        if any(clinical_fact_guard.check_answer(s)
+                               for s in re.split(r"(?<=[.!?])\s+", response or "")):
+                            response = clinical_fact_guard.REFUSAL.format(reference=clinical_fact_guard.reference())
+                            _ledger(boundary_ledger.CLINICAL_FACT_REFUSED, text, "llm",
+                                    reason="looked-up answer stated a clinical quantity (answer check)")
                     else:
                         # Standard LLM response -- streamed (S0-E9).
                         # chat() waited for the full response before

@@ -1,0 +1,41 @@
+# Clinical-fact guard: what it does and how often it misses
+
+**Owner decision (22 Dec 2026, shared channel row 14):** JARVIS does not give clinical facts: normal values, doses, interactions, side effects, treatments, thresholds. It refuses and points to a reference. Ledger entry: `clinical_fact_refused`.
+
+**Why:** in the first recorded live run, the small local model said the normal blood pressure range is "70–130 mm Hg" (D42). A fluent wrong number is the failure this project exists to prevent, and a caveat after the number does not undo it.
+
+**What it is not:** a way to make the general model safe. It is a deterministic check with the measured miss rate below. **Never describe it as complete coverage.**
+
+## Two layers
+
+1. **Question check** (`AgentCore/clinical_fact_guard.check`). This runs before any model sees a question routed to the general model (handler `llm`, including the look-up path). A question is refused when any of these holds:
+   - it has a question type that is clinical on its own (dose, mg/kg, antidote, contraindication, drug of choice, interaction);
+   - it names a specific clinical term from `AgentCore/clinical_guard_data/lexicon.txt` (a drug, a common Indian brand, a lab test or a condition);
+   - it has an ambiguous term ("sugar", "pulse", "fever", "drug") together with a question cue, a number or a second clinical term.
+
+   Commands (open, type, remind, weather and so on) go to other handlers and are not checked.
+2. **Answer check** (`check_answer`). This is defence in depth for questions the first layer misses. Each sentence of the model's answer is checked before it is spoken. A sentence that states a clinical quantity is held back: either a clinical unit (mm Hg, mg, mg/dl, mmol, units, bpm, %) or a clinical term next to a number. Instead, JARVIS says the refusal, stops generating, and stores the refusal (not the answer) in the conversation history. **This layer has not been measured on real model output yet.**
+
+The reference named in the refusal defaults to "the National Formulary of India, your hospital's protocols, or a standard textbook". A deployment can set its own with `JARVIS_CLINICAL_REFERENCE`.
+
+## Measured numbers (question check)
+
+Run `python tools/measure_clinical_guard.py`. The stored results are in `AgentCore/clinical_guard_data/measured.json`, and a test fails if the code and these numbers drift apart. The three sets were committed in this order (see `git log`), so the order can be checked.
+
+| Set | How it was written | Clinical questions caught | Non-clinical questions wrongly refused |
+|---|---|---|---|
+| 1 (`corpus.jsonl`) | Before v1. Both versions were built with it in view. | 59 of 60 | 0 of 40 |
+| 2 (`heldout.jsonl`) | After v1, which caught **1 of 30**. v2 was tuned with it in view. | 28 of 30 | 4 of 20 |
+| **3 (`test_set3.jsonl`)** | **After v2. Never used to tune it.** | **29 of 40 (misses 27.5%)** | **8 of 30 (27%)** |
+
+**Set 3 is the honest number:** about one clinical question in four still gets through the question check. Sets 1 and 2 overstate it because the guard was written while looking at them. The v1 → set 2 result (1 of 30) shows how badly a pattern list overfits the questions its author had in mind. This is the same structural limit Phase 0 measured for the Mode C detector (0 of 8 colloquial clinical phrases).
+
+What set 3 missed, all clinical: blood pressure spoken as "ninety by fifty", infectious period, "magsulf" (a nickname), phototherapy at a number, nil-by-mouth time, a wasp sting, "signs a patient needs ICU", alcohol limits, head circumference, prematurity, QT interval.
+
+What it wrongly refused: "pulse in electronics", "temperature in Jhargram" (in practice that goes to the weather skill, not this check), "who discovered penicillin", "what is a ventilator made of", "shock absorber in a car", "sugar in a coke", "price of an x-ray machine", "blood bank's phone number". Refusing a general question is the safer error; it can be asked another way.
+
+## Rules for changing it
+
+- Measure any new version on a **new** set written after the change, and publish that number alongside the old ones. Never re-tune on set 3 and then quote set 3.
+- Never remove the answer check because the question check "looks good enough".
+- A local, sourced clinical reference is later work, done by integrating an existing reference, not by building one (plan: "integrate, don't compete"). It needs clinician sign-off on content and sources.

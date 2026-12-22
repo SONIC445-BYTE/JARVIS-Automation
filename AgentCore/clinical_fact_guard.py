@@ -112,3 +112,23 @@ def check(text: str) -> GuardResult:
     if ambiguous and (_CUES.search(lower) or _NUMBER.search(lower) or len(set(ambiguous)) > 1):
         return GuardResult(True, "clinical_term_in_question", msg)
     return GuardResult(False)
+
+
+# Second layer, on what the general model SAYS (defence in depth for the
+# questions the first layer misses). A sentence is held back if it states a
+# clinical quantity: a clinical unit, or a clinical term next to a number.
+# Not measured on real model output yet; never rely on it alone.
+_CLINICAL_UNITS = re.compile(
+    r"\b\d+(\.\d+)?\s*(-|to|–)?\s*(\d+(\.\d+)?)?\s*(mm ?hg|mg|mcg|µg|g/dl|mg/dl|mmol|meq|iu|units?|bpm|"
+    r"breaths|beats|ml/kg|mg/kg|mcg/kg|%)(?![a-z])",
+)
+
+
+def check_answer(sentence: str) -> bool:
+    """True if this sentence of a model answer states a clinical fact."""
+    lower = " ".join((sentence or "").lower().split())
+    if not lower:
+        return False
+    if _CLINICAL_UNITS.search(lower):
+        return True
+    return bool(re.search(r"\d", lower)) and check(lower).refuse
