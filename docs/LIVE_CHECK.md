@@ -2,6 +2,8 @@
 
 Run `51049828062` on a fresh Windows PC (GitHub, Windows Server), after the independent review failed the first version. Commands were given as text, so this checks the actions, not the microphone. App presses went through the real path: the sentence, JARVIS's question, then a yes. Rerun: workflow `live-check`.
 
+> **Rerun `51054317601` at `7e32d0b9`:** 13 apps pressed and the change seen (Edge and Event Viewer now included), 3 can't tell (Task Manager, Resource Monitor, Chrome), Services still too slow. "New tab", "close tab" and "go to example.com" failed honestly: Chrome never came to the front on that PC. One **false success**: a second "close notepad" said "closed" when only the save prompt had gone. Fixed after that run, with a test. The tables below are from the earlier run.
+
 ## Any app: 17 tried
 
 | Result | Apps |

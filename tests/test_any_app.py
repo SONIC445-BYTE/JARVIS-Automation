@@ -413,3 +413,29 @@ def test_real_titles_with_a_dot_count_as_loaded(title):
     from platform_adapters import verify
     with mock.patch.object(verify, "active_title", return_value=title + " - Google Chrome"):
         assert verify.wait_for_active_page(".", timeout=0, browser_only=True) == title
+
+
+def _notepad(window):
+    from platform_adapters.text_editor_adapter import TextEditorAdapter
+    t = TextEditorAdapter.__new__(TextEditorAdapter)
+    t.dry_run, t.backend, t.log_action = False, mock.Mock(), mock.Mock()
+    t.backend.close_window.return_value = True
+    return t
+
+
+def test_a_dismissed_save_prompt_is_not_a_closed_app():
+    # Live run 51054317601: only the prompt (titled "Notepad") went away.
+    t = _notepad(None)
+    seen = iter([["*note - Notepad", "Notepad"]])
+    with mock.patch("platform_adapters.verify.window_titles", side_effect=lambda: next(seen, ["*note - Notepad"])), \
+            mock.patch("time.sleep"), mock.patch("time.time", side_effect=iter(range(0, 1000, 3)).__next__):
+        assert t.close_app() is False
+
+
+def test_closing_while_it_asks_to_save_presses_nothing_and_offers_the_choice():
+    t = _notepad(None)
+    w = Win("*note - Notepad", [El("Button", "Don't Save")])
+    with mock.patch("platform_adapters.verify._uia_desktop", return_value=desk(w)):
+        assert t.close_app() is False
+    t.backend.close_window.assert_not_called()
+    assert "press don't save in Notepad" in t.last_report

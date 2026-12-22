@@ -225,24 +225,38 @@ class AdapterBase(ABC):
         import time as _t
         from platform_adapters import verify
 
-        def count():
+        def open_now():
+            """The app's own windows. A save prompt is titled plain "Notepad";
+            when a document window is there, only that one counts."""
             titles = verify.window_titles()
             if titles is None:
                 return None
-            return sum(1 for t in titles if t == self.WINDOW_TITLE or t.endswith((f"- {self.WINDOW_TITLE}",)))
-        before = count()
+            docs = [t for t in titles if t.endswith(f"- {self.WINDOW_TITLE}")]
+            return docs or [t for t in titles if t == self.WINDOW_TITLE]
+        if self.asking_to_save(name):
+            return self.outcome(f"{name} is asking whether to save. Say 'press save in {name}' or "
+                                f"'press don't save in {name}'.", False)
+        before = open_now()
         if not self.backend.close_window(self.WINDOW_TITLE):
             return self.outcome(f"I couldn't find {name} to close it.", False)
         if not before:
             return self.outcome(f"I told {name} to close, but I couldn't check it.", None)
         end = _t.time() + wait
         while True:
-            now = count()
-            if now is not None and now < before:
+            now = open_now()
+            if now is not None and len(now) < len(before) and not self.asking_to_save(name):
                 return self.outcome(f"{name} is closed.", True)
             if _t.time() >= end:
                 return self.outcome(f"{name} is still open. It may be asking whether to save.", False)
             _t.sleep(0.3)
+
+    def asking_to_save(self, name: str) -> bool:
+        from platform_adapters import any_app
+        window, _ = any_app.find_window(name)
+        if window is None:
+            return False
+        return any(any_app.clean(any_app._name(b)) in ("don't save", "dont save")
+                   for b in any_app.controls(window, ("Button",)))
 
     @abstractmethod
     def send_message(self, target: str, message: str) -> bool:
