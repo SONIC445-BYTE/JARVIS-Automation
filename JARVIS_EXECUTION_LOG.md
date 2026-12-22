@@ -30,6 +30,14 @@ An item is only ✅ when confirmed from the **actual source of truth**, not from
 
 ## Closed items — with evidence
 
+### Messages are never sent by JARVIS; review of the save-prompt branch; first Windows 11 run *(22 Dec 2026)*
+Branch `fix/ask-before-sending`, on top of `fix/save-prompt` (`81ada6c5`, reviewer **FAIL**, never merged by itself).
+- **Found by reading the connectors, not by a test:** WhatsApp, Telegram, Gmail and X sent on one sentence with blind keys and no question. Now: WhatsApp's own link opens with the text and a contact list; Gmail's compose page opens and the text goes into the box named "Message Body" (never into the web address); X opens a filled post; Telegram is only opened, because its share link needs a web link and its window can't be read. None of these connectors can press a key (test).
+- **Not proven live:** WhatsApp and Telegram (not on the test PCs) and Gmail signed in. Signed out, Gmail said nothing was sent.
+- **Reviewer blockers, both fixed:** an ordinary Windows 10/11 app window was taken for a dialog, so Calculator would never close (layout confirmed on Windows 11 in run `51084607226`); "Top-up", "Rs 500" and "Confirm bid" could be pressed. Also fixed: N1 typing only when Notepad itself has the cursor; N2 a failed read stops the press; N3 "close" with "tab" never closes an app; N4 "can't tell" counts as a question open; N5 saving types the name only into the save box; N6 wording.
+- **Windows 11, first run** `51084607226` (at `8136f3c2`): Calculator was typed into before it took keys and showed 0, reported honestly. Fixed by waiting for its display. Notepad failures were caused by that machine's full-screen "Microsoft account" page. That machine has the OLD Notepad, so **Windows 11's new Notepad is still unproven**.
+- A press that ends in a Windows error is now "can't tell", not "not done".
+
 ### Merged: chat off, OCR test, any-app connector *(22 Dec 2026)*
 `main` fast-forwarded aa7b0aab -> `8e98218b` (branch `feat/any-app-control`, containing `feat/open-chat-off` and `feat/indic-ocr-harness`). Windows CI `51056215202` 1095/0. Reviewer: PASS at that exact SHA, with follow-ups F1-F5 and S4 (branch `fix/save-prompt`): any open dialog in any Notepad window stops typing and closing; typing needs the cursor in the text; front window re-checked right before a tab key; an unreadable screen is not "unchanged"; INR and BID are not money; "close tab in notepad" no longer closes Notepad. Still open: L3 (any new window counts as "open"), L4 (names spoken from web-page buttons and Notepad tabs), S3, L6.
 

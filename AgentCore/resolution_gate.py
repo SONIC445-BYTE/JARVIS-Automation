@@ -62,6 +62,16 @@ WINGET_IDS: Dict[str, Optional[Tuple[str, str]]] = {
 }
 
 
+def _and(items: List[str]) -> str:
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+
+_WEBSITES = {"whatsapp_web": "web.whatsapp.com", "telegram_web": "web.telegram.org"}
+_IN_WORDS = {"open_app": "open it", "close_app": "close it", "play": "play things in it"}
+_ITS_MESSAGES = {"whatsapp_desktop": "prepare messages for you to send", "spotify": "search in it",
+                 "browser": "search the web"}
+
+
 class GateOutcome(Enum):
     RESOLVED = "resolved"
     NO_ADAPTER = "no_adapter"
@@ -96,10 +106,18 @@ class GateResult:
         if self.outcome == GateOutcome.NO_ADAPTER:
             return f"I don't know how to control {self.platform_display_name} yet."
         if self.outcome == GateOutcome.NOT_INSTALLED:
-            actions = ", ".join(self.real_actions or [])
+            if self.winget_id is None:
+                # Nothing to install: offering would be a false promise (live
+                # run 51084607226 offered to install the WhatsApp website).
+                site = _WEBSITES.get(self.adapter_key or "")
+                return (f"I can't use {self.platform_display_name} by name yet. Say \"go to {site}\" and I'll open it "
+                        f"in Chrome." if site else f"{self.platform_display_name} needs a web browser I can use, and I can't find one on "
+                        f"this PC.")
+            words = {**_IN_WORDS, "send_message": _ITS_MESSAGES.get(self.adapter_key or "")}
+            can = [w for w in (words.get(a) for a in self.real_actions or []) if w]
             return (
-                f"{self.platform_display_name} isn't installed. Want me to install it? "
-                f"Once installed, I can: {actions}."
+                f"{self.platform_display_name} isn't installed. Want me to install it?"
+                + (f" Then I can {_and(can)}." if can else "")
             )
         if self.outcome == GateOutcome.RESOLVED:
             return ""  # caller proceeds to execute; no gate message needed

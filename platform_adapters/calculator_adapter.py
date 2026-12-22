@@ -162,6 +162,17 @@ class CalculatorAdapter(AdapterBase):
                         verified=False)
             return False
         time.sleep(0.3)
+        if sys.platform.startswith("win"):
+            # Windows 11's Calculator shows its window seconds before it takes
+            # keys (probe run 51087925297: 5.5 s). Its display tells when.
+            for _ in range(24):
+                if verify.calculator_display() is not None:
+                    break
+                time.sleep(0.5)
+            if not self.backend.activate_window(self.WINDOW_TITLE):
+                self.report(f"{expression} is {shown}. Calculator isn't in front any more, so I didn't type into it.",
+                            verified=False)
+                return False
         self.backend.press("escape")          # clear anything already entered
         self.backend.type_text(normalized)
         self.backend.press("enter")
@@ -170,6 +181,11 @@ class CalculatorAdapter(AdapterBase):
             self.report(f"{expression} is {shown}. I typed it into the calculator but couldn't read its display.")
             return True
         display = verify.calculator_display()
+        for _ in range(6):
+            if display is not None and verify.same_number(display, float(answer)):
+                break
+            time.sleep(0.4)
+            display = verify.calculator_display()
         if display is None:
             self.report(f"{expression} is {shown}. I typed it into Calculator but couldn't read its display.")
             return True

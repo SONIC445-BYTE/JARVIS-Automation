@@ -281,6 +281,15 @@ class TestOneLoopForBothModes(unittest.TestCase):
         self.assertEqual(service._stt.calls, 2)  # "open calculator" was NOT consumed
         self.assertIsNone(service._pending_install)
 
+    def test_nothing_to_install_means_no_question_is_left_open(self):
+        service = self._service(["open whatsapp web", "open calculator"])
+        gate = SimpleNamespace(message="I can't use Whatsapp Web by name yet.", platform_display_name="Whatsapp Web",
+                               adapter_key="whatsapp_web", winget_id=None)
+        service._router.classify.return_value = _intent("action_not_installed", gate_result=gate)
+        service._conversation_loop(single_command=True)
+        self.assertIsNone(service._pending_install)
+        self.assertEqual(service._stt.calls, 1)
+
     def test_service_mode_drops_an_unanswered_question_before_sleeping(self):
         service = self._service(["open whatsapp"])
         service.COMMAND_TIMEOUT = 0.2

@@ -1,6 +1,6 @@
 # JARVIS Blueprint — Canonical Reference
 
-**Version:** 3.29 · **Date:** 2026-12-22
+**Version:** 3.30 · **Date:** 2026-12-22
 
 > ## ⚠ READ FIRST — custody and companion file
 >
@@ -12,6 +12,8 @@
 **Verified against:** commit `e63d86dc` on `phase-2-adapter-wiring` (JARVIS-Automation). Test baseline re-established at `e813ecb8` on `fix/phase-1-baseline` (v3.20).
 
 > **Open items noted 22 Dec (Planner rows 26–28):** (1) the Boundary Ledger will be the evidence for widening autonomy, so it should become tamper-evident (hash-chained like the audit trail) — not built; (2) the Ledger's hash key is per PC, so counts from several PCs can't be merged — fine for now; (3) the clinical-fact answer check must be measured on real output of the local model before any claim about it; (4) the FHIR harness has only been tested against OpenMRS demo data in a container — a harness test, not validation against a real hospital; findings on that data (no ICD-10 codes, no discharge disposition) describe the demo data, not hospitals; test against Bahmni's own distribution when possible; any real hospital connection stays BLOCKED pending Ayan, and everything it returns is clinical-class data (local only, never cloud); (5) messages read from WhatsApp/Telegram/Gmail are clinical-class by default (local only, never sent to a cloud model) and reading them always asks.
+
+> **What changed in v3.30.** **Messages to other people are prepared, never sent.** One spoken sentence used to make JARVIS type a name, press Enter, type the message and press Enter again in WhatsApp, Telegram, Gmail or X, with no question, although the owner rule is that messages always ask. Now the person picks who gets it and presses Send ("press send in WhatsApp" works by voice and asks first). Connectors that reach people are marked `REACHES_PEOPLE`; the action engine reports anything they do that is not a draft as a failure, and the audit says `drafted_not_sent`. **Reading aloud** from apps is not built; it used to say "I did that". The live check now also runs on Windows 11. Design for online services: `docs/ONLINE_CONNECTIONS.md` (DRAFT, needs the owner's answers).
 
 > **What changed in v3.29.** **Stage 1 item 2 started: read-only hospital-system harness + flag-only discharge-summary check** (working order, channel row 13; defaults Q9–Q11, row 22). `AgentCore/hospital/fhir_reader.py` reads FHIR R4 (OpenMRS FHIR2 module, the plan's Bahmni/OpenMRS learning target) and can only GET: one request path, any other verb refused, only hosts on this PC's allowed list (default: this PC), environment proxies ignored, no redirects, credentials only from the environment, no patient data logged. `discharge_validator.py` lists what a discharge summary would be missing for the latest stay against a **DRAFT** field list (not yet reviewed by a physician or TPA); it never fills or edits anything. Voice: "check the discharge summary for <name>" says only which fields need attention, never patient details; an ambiguous name stops; each read is in the audit trail by record ID. Tested against synthetic data, and live against the official OpenMRS 3 reference backend with its demo data in Docker (workflow `openmrs-harness`). ABDM/FHIR exchange remains Stage 2.
 
