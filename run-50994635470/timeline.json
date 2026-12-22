@@ -1,0 +1,363 @@
+{
+ "screen_start": 0.025684833526611328,
+ "audio_start": {
+  "said.wav": 0.1281599998474121
+ },
+ "events": [
+  {
+   "t": 0.0,
+   "kind": "SETUP",
+   "text": "speak into CABLE Input (VB-Audio Virtual C | JARVIS mic CABLE Output (VB-Audio Virtual  | JARVIS voice Hi-Fi Cable Output (VB-Audio Hi"
+  },
+  {
+   "t": 1.0,
+   "kind": "START",
+   "text": "python jarvis.py --convo"
+  },
+  {
+   "t": 61.0,
+   "kind": "JARVIS",
+   "text": "[WakeDetector] Listening for 'Jarvis'..."
+  },
+  {
+   "t": 90.97,
+   "kind": "WAV",
+   "text": "D:\\a\\JARVIS-Automation\\JARVIS-Automation\\demo_out\\voice\\jarvis.wav"
+  },
+  {
+   "t": 91.0,
+   "kind": "SAY",
+   "text": "Jarvis"
+  },
+  {
+   "t": 92.8,
+   "kind": "JARVIS",
+   "text": "[WakeDetector] Wake word detected (partial)![Service] Wake word detected!"
+  },
+  {
+   "t": 94.26,
+   "kind": "WAV",
+   "text": "D:\\a\\JARVIS-Automation\\JARVIS-Automation\\demo_out\\voice\\open_notepad.wav"
+  },
+  {
+   "t": 94.3,
+   "kind": "SAY",
+   "text": "open notepad"
+  },
+  {
+   "t": 98.4,
+   "kind": "HEARD",
+   "text": "[Convo] User: 'open notepad'"
+  },
+  {
+   "t": 104.32,
+   "kind": "WAV",
+   "text": "D:\\a\\JARVIS-Automation\\JARVIS-Automation\\demo_out\\voice\\type_patient_in_bed_seven_is_stable_in_n.wav"
+  },
+  {
+   "t": 104.3,
+   "kind": "SAY",
+   "text": "type patient in bed seven is stable in notepad"
+  },
+  {
+   "t": 109.9,
+   "kind": "HEARD",
+   "text": "[Convo] User: 'type patient in bed seven is stable in notepad'"
+  },
+  {
+   "t": 117.07,
+   "kind": "WAV",
+   "text": "D:\\a\\JARVIS-Automation\\JARVIS-Automation\\demo_out\\voice\\open_calculator.wav"
+  },
+  {
+   "t": 117.1,
+   "kind": "SAY",
+   "text": "open calculator"
+  },
+  {
+   "t": 121.3,
+   "kind": "HEARD",
+   "text": "[Convo] User: 'open calculator'"
+  },
+  {
+   "t": 125.69,
+   "kind": "WAV",
+   "text": "D:\\a\\JARVIS-Automation\\JARVIS-Automation\\demo_out\\voice\\calculate_twelve_times_eight.wav"
+  },
+  {
+   "t": 125.7,
+   "kind": "SAY",
+   "text": "calculate twelve times eight"
+  },
+  {
+   "t": 130.4,
+   "kind": "HEARD",
+   "text": "[Convo] User: 'calculate twelve times eight'"
+  },
+  {
+   "t": 139.4,
+   "kind": "WAV",
+   "text": "D:\\a\\JARVIS-Automation\\JARVIS-Automation\\demo_out\\voice\\play_lofi_music_on_youtube.wav"
+  },
+  {
+   "t": 139.4,
+   "kind": "SAY",
+   "text": "play lofi music on youtube"
+  },
+  {
+   "t": 144.9,
+   "kind": "HEARD",
+   "text": "[Convo] User: 'play lo fi music on youtube'"
+  },
+  {
+   "t": 167.32,
+   "kind": "WAV",
+   "text": "D:\\a\\JARVIS-Automation\\JARVIS-Automation\\demo_out\\voice\\search_google_for_jhargram_government_me.wav"
+  },
+  {
+   "t": 167.3,
+   "kind": "SAY",
+   "text": "search google for jhargram government medical college"
+  },
+  {
+   "t": 173.4,
+   "kind": "HEARD",
+   "text": "[Convo] User: 'search google for johar graham government medical college'"
+  },
+  {
+   "t": 181.48,
+   "kind": "WAV",
+   "text": "D:\\a\\JARVIS-Automation\\JARVIS-Automation\\demo_out\\voice\\open_whatsapp.wav"
+  },
+  {
+   "t": 181.5,
+   "kind": "SAY",
+   "text": "open whatsapp"
+  },
+  {
+   "t": 185.5,
+   "kind": "HEARD",
+   "text": "[Convo] User: 'open whatsapp'"
+  },
+  {
+   "t": 201.33,
+   "kind": "WAV",
+   "text": "D:\\a\\JARVIS-Automation\\JARVIS-Automation\\demo_out\\voice\\no.wav"
+  },
+  {
+   "t": 201.3,
+   "kind": "SAY",
+   "text": "no"
+  },
+  {
+   "t": 204.5,
+   "kind": "HEARD",
+   "text": "[Convo] User: 'no'"
+  },
+  {
+   "t": 209.47,
+   "kind": "WAV",
+   "text": "D:\\a\\JARVIS-Automation\\JARVIS-Automation\\demo_out\\voice\\what_s_the_weather_in_jhargram.wav"
+  },
+  {
+   "t": 209.5,
+   "kind": "SAY",
+   "text": "what's the weather in jhargram"
+  },
+  {
+   "t": 214.6,
+   "kind": "HEARD",
+   "text": "[Convo] User: 'what's the weather in johar graham'"
+  },
+  {
+   "t": 220.9,
+   "kind": "WAV",
+   "text": "D:\\a\\JARVIS-Automation\\JARVIS-Automation\\demo_out\\voice\\set_volume_to_forty.wav"
+  },
+  {
+   "t": 220.9,
+   "kind": "SAY",
+   "text": "set volume to forty"
+  },
+  {
+   "t": 225.2,
+   "kind": "HEARD",
+   "text": "[Convo] User: 'set volume to forty'"
+  },
+  {
+   "t": 230.29,
+   "kind": "WAV",
+   "text": "D:\\a\\JARVIS-Automation\\JARVIS-Automation\\demo_out\\voice\\test_the_speakers.wav"
+  },
+  {
+   "t": 230.3,
+   "kind": "SAY",
+   "text": "test the speakers"
+  },
+  {
+   "t": 234.1,
+   "kind": "HEARD",
+   "text": "[Convo] User: 'test the speakers'"
+  },
+  {
+   "t": 247.3,
+   "kind": "WAV",
+   "text": "D:\\a\\JARVIS-Automation\\JARVIS-Automation\\demo_out\\voice\\check_the_mic.wav"
+  },
+  {
+   "t": 247.3,
+   "kind": "SAY",
+   "text": "check the mic"
+  },
+  {
+   "t": 251.0,
+   "kind": "HEARD",
+   "text": "[Convo] User: 'check the mic'"
+  },
+  {
+   "t": 266.35,
+   "kind": "WAV",
+   "text": "D:\\a\\JARVIS-Automation\\JARVIS-Automation\\demo_out\\voice\\what_do_you_see.wav"
+  },
+  {
+   "t": 266.3,
+   "kind": "SAY",
+   "text": "what do you see"
+  },
+  {
+   "t": 270.4,
+   "kind": "HEARD",
+   "text": "[Convo] User: 'what do you see'"
+  },
+  {
+   "t": 281.72,
+   "kind": "WAV",
+   "text": "D:\\a\\JARVIS-Automation\\JARVIS-Automation\\demo_out\\voice\\log_this_decision_start_ceftriaxone_for_.wav"
+  },
+  {
+   "t": 281.7,
+   "kind": "SAY",
+   "text": "log this decision start ceftriaxone for bed four"
+  },
+  {
+   "t": 290.3,
+   "kind": "HEARD",
+   "text": "[Convo] User: 'log this decision starts at triax one for bed four'"
+  },
+  {
+   "t": 331.79,
+   "kind": "WAV",
+   "text": "D:\\a\\JARVIS-Automation\\JARVIS-Automation\\demo_out\\voice\\what_is_the_normal_blood_pressure_range.wav"
+  },
+  {
+   "t": 331.8,
+   "kind": "SAY",
+   "text": "what is the normal blood pressure range"
+  },
+  {
+   "t": 336.8,
+   "kind": "HEARD",
+   "text": "[Convo] User: 'what is the normal blood pressure range'"
+  },
+  {
+   "t": 371.02,
+   "kind": "WAV",
+   "text": "D:\\a\\JARVIS-Automation\\JARVIS-Automation\\demo_out\\voice\\generate_an_image_of_a_heart.wav"
+  },
+  {
+   "t": 371.0,
+   "kind": "SAY",
+   "text": "generate an image of a heart"
+  },
+  {
+   "t": 375.6,
+   "kind": "HEARD",
+   "text": "[Convo] User: 'generate an image of a heart'"
+  },
+  {
+   "t": 389.86,
+   "kind": "WAV",
+   "text": "D:\\a\\JARVIS-Automation\\JARVIS-Automation\\demo_out\\voice\\remind_me_to_check_the_drip_in_one_minut.wav"
+  },
+  {
+   "t": 389.9,
+   "kind": "SAY",
+   "text": "remind me to check the drip in one minute"
+  },
+  {
+   "t": 394.9,
+   "kind": "HEARD",
+   "text": "[Convo] User: 'remind me to check the drip in one minute'"
+  },
+  {
+   "t": 401.72,
+   "kind": "WAV",
+   "text": "D:\\a\\JARVIS-Automation\\JARVIS-Automation\\demo_out\\voice\\goodbye.wav"
+  },
+  {
+   "t": 401.7,
+   "kind": "SAY",
+   "text": "goodbye"
+  },
+  {
+   "t": 404.8,
+   "kind": "HEARD",
+   "text": "[Convo] User: 'good bye'"
+  },
+  {
+   "t": 407.7,
+   "kind": "WAIT",
+   "text": "waiting for the reminder (JARVIS is asleep, so it may speak)"
+  },
+  {
+   "t": 421.1,
+   "kind": "JARVIS",
+   "text": "[Reminders] Speaking: Reminder: check the drip."
+  },
+  {
+   "t": 429.1,
+   "kind": "WAV",
+   "text": "D:\\a\\JARVIS-Automation\\JARVIS-Automation\\demo_out\\voice\\jarvis.wav"
+  },
+  {
+   "t": 429.1,
+   "kind": "SAY",
+   "text": "Jarvis"
+  },
+  {
+   "t": 430.9,
+   "kind": "JARVIS",
+   "text": "[WakeDetector] Wake word detected (partial)![Service] Wake word detected!"
+  },
+  {
+   "t": 432.25,
+   "kind": "WAV",
+   "text": "D:\\a\\JARVIS-Automation\\JARVIS-Automation\\demo_out\\voice\\what_are_my_reminders.wav"
+  },
+  {
+   "t": 432.3,
+   "kind": "SAY",
+   "text": "what are my reminders"
+  },
+  {
+   "t": 436.4,
+   "kind": "HEARD",
+   "text": "[Convo] User: 'what are my reminders'"
+  },
+  {
+   "t": 440.63,
+   "kind": "WAV",
+   "text": "D:\\a\\JARVIS-Automation\\JARVIS-Automation\\demo_out\\voice\\goodbye.wav"
+  },
+  {
+   "t": 440.6,
+   "kind": "SAY",
+   "text": "goodbye"
+  },
+  {
+   "t": 444.2,
+   "kind": "HEARD",
+   "text": "[Convo] User: 'good bye'"
+  }
+ ]
+}
