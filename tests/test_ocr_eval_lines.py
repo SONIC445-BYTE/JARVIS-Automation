@@ -4,7 +4,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools" / "ocr_eval"))
-from run import as_lines  # noqa: E402
+from run import as_lines, compare  # noqa: E402
 
 
 def test_pieces_are_put_in_reading_order():
@@ -36,5 +36,5 @@ def test_right_value_in_other_digits_is_told_apart_from_a_wrong_value():
 
 def test_a_number_is_believed_only_when_both_readers_saw_it():
     doc = {"lines": ["মূল্য ১৮.৬০ টাকা", "ব্যাচ ৪৪৭১"]}
-    assert run.compare(doc, "১৮.৬০ ৪৪৭১", "1860 4471") == {"real": 2, "believed": 1, "wrong": 0, "to_check": 1}
-    assert run.compare(doc, "7 18.60", "7 18.60")["wrong"] == 1  # the case that matters
+    assert compare(doc, "১৮.৬০ ৪৪৭১", "1860 4471") == {"real": 2, "believed": 1, "wrong": 0, "to_check": 1}
+    assert compare(doc, "7 18.60", "7 18.60")["wrong"] == 1  # the case that matters
