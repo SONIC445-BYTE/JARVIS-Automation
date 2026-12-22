@@ -1,0 +1,144 @@
+name: JARVIS live run (recorded)
+
+# A recorded, unmocked run of JARVIS on a fresh Windows machine. Voice goes
+# in through a virtual microphone cable and out through a second cable;
+# see tools/demo/live_run.py. The finished video, JARVIS's console log and
+# the timeline are committed to the `demo-recordings` branch.
+on:
+  push:
+    branches: [demo/live-run]
+    paths: [.github/workflows/live-demo.yml, tools/demo/**]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: live-demo
+  cancel-in-progress: true
+
+jobs:
+  live-run:
+    runs-on: windows-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install JARVIS's requirements
+        run: pip install -r requirements.txt
+
+      - name: Virtual microphone (VB-CABLE)
+        shell: pwsh
+        run: |
+          Invoke-WebRequest https://download.vb-audio.com/Download_CABLE/VBCABLE_Driver_Pack45.zip -OutFile vb.zip
+          Expand-Archive vb.zip -DestinationPath vb
+          $cat = Get-ChildItem vb -Filter *.cat | Select-Object -First 1
+          $cert = (Get-AuthenticodeSignature $cat.FullName).SignerCertificate
+          $st = New-Object System.Security.Cryptography.X509Certificates.X509Store("TrustedPublisher","LocalMachine")
+          $st.Open("ReadWrite"); $st.Add($cert); $st.Close()
+          $p = Start-Process vb\VBCABLE_Setup_x64.exe -ArgumentList "-i","-h" -PassThru -Wait
+          "VB-CABLE setup exit: $($p.ExitCode)"
+
+      - name: Virtual speaker for JARVIS's voice (Hi-Fi Cable)
+        shell: pwsh
+        timeout-minutes: 4
+        continue-on-error: true
+        run: |
+          Invoke-WebRequest https://download.vb-audio.com/Download_CABLE/HiFiCableAsioBridgeSetup_v1007.zip -OutFile hifi.zip
+          Expand-Archive hifi.zip -DestinationPath hifi
+          $exe = Get-ChildItem hifi -Recurse -Filter *Setup*.exe | Select-Object -First 1
+          $p = Start-Process $exe.FullName -ArgumentList "-i","-h" -PassThru
+          if (-not $p.WaitForExit(150000)) { $p.Kill(); "Hi-Fi setup killed after 150 s" } else { "Hi-Fi setup exit: $($p.ExitCode)" }
+
+      - name: Audio service and default devices
+        shell: pwsh
+        run: |
+          Set-Service Audiosrv -StartupType Automatic
+          Start-Service Audiosrv
+          Start-Sleep 5
+          Install-Module AudioDeviceCmdlets -Force -Scope CurrentUser -AllowClobber
+          Import-Module AudioDeviceCmdlets
+          $all = Get-AudioDevice -List
+          $all | Format-Table Index, Default, Type, Name -Auto
+          $mic = $all | Where-Object { $_.Type -eq "Recording" -and $_.Name -like "CABLE Output*" } | Select-Object -First 1
+          $spk = $all | Where-Object { $_.Type -eq "Playback" -and $_.Name -like "*Hi-Fi Cable Input*" } | Select-Object -First 1
+          if ($mic) { Set-AudioDevice -ID $mic.ID | Out-Null; "JARVIS microphone: $($mic.Name)" }
+          if ($spk) { Set-AudioDevice -ID $spk.ID | Out-Null; "JARVIS speaker: $($spk.Name)" } else { "WARNING: no Hi-Fi cable, JARVIS will hear its own voice" }
+          Get-AudioDevice -List | Format-Table Index, Default, Type, Name -Auto
+          python -c "import sounddevice as sd; print(sd.query_devices()); print('default', sd.default.device)"
+
+      - name: ffmpeg
+        shell: pwsh
+        run: |
+          if (-not (Get-Command ffmpeg -ErrorAction SilentlyContinue)) { choco install ffmpeg -y --no-progress | Out-Null }
+          ffmpeg -version | Select-Object -First 1
+
+      - name: Cache models
+        uses: actions/cache@v4
+        with:
+          path: |
+            WakeService/models
+            ~/.ollama/models
+          key: jarvis-demo-models-v1
+
+      - name: Local AI (Ollama, standalone) and its small model
+        shell: pwsh
+        timeout-minutes: 15
+        run: |
+          Invoke-WebRequest https://github.com/ollama/ollama/releases/latest/download/ollama-windows-amd64.zip -OutFile ollama.zip
+          Expand-Archive ollama.zip -DestinationPath C:\ollama
+          "C:\ollama" | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+          $env:Path = "C:\ollama;$env:Path"
+          Start-Process C:\ollama\ollama.exe -ArgumentList "serve" -WindowStyle Hidden
+          Start-Sleep 8
+          ollama pull tinyllama
+          ollama list
+
+      - name: JARVIS's offline speech models (JARVIS's own downloader)
+        timeout-minutes: 15
+        run: python tools/demo/prefetch_models.py
+
+      - name: Recorded live run
+        timeout-minutes: 40
+        shell: pwsh
+        run: |
+          $env:Path = "C:\ollama;$env:Path"
+          if (-not (Get-Process ollama -ErrorAction SilentlyContinue)) { Start-Process C:\ollama\ollama.exe -ArgumentList "serve" -WindowStyle Hidden; Start-Sleep 5 }
+          $env:JARVIS_HOME_CITY = "Jhargram"
+          python -u tools/demo/live_run.py demo_out
+
+      - name: Put the video together
+        if: always()
+        run: python tools/demo/mux.py demo_out
+
+      - name: Keep as a build artifact too
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jarvis-live-run
+          path: |
+            demo_out/jarvis_live_run.mp4
+            demo_out/jarvis_console.log
+            demo_out/timeline.json
+
+      - name: Publish to the demo-recordings branch
+        if: always()
+        shell: bash
+        run: |
+          set -e
+          ls -la demo_out || exit 0
+          dest="run-${GITHUB_RUN_ID}"
+          git config user.name "jarvis-demo-bot"; git config user.email "jarvis-demo-bot@users.noreply.github.com"
+          git fetch origin demo-recordings || true
+          if git rev-parse --verify origin/demo-recordings >/dev/null 2>&1; then
+            git worktree add rec origin/demo-recordings && (cd rec && git checkout -B demo-recordings)
+          else
+            git worktree add --orphan -b demo-recordings rec
+          fi
+          mkdir -p "rec/$dest"
+          for f in jarvis_live_run.mp4 jarvis_console.log timeline.json captions.srt; do [ -f "demo_out/$f" ] && cp "demo_out/$f" "rec/$dest/"; done
+          cd rec && git add -A && git commit -m "Recorded live run ${GITHUB_RUN_ID} of ${GITHUB_SHA}" && git push origin demo-recordings
