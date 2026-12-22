@@ -26,17 +26,19 @@ from pathlib import Path
 AGENT = "JARVIS-Automation vocabulary builder (https://github.com/SONIC445-BYTE/JARVIS-Automation)"
 RXNORM = "https://rxnav.nlm.nih.gov/REST/Prescribe/allconcepts.json?tty=IN"
 WIKIDATA = "https://query.wikidata.org/sparql"
-NAMES = """OPTIONAL { ?item rdfs:label ?hi FILTER(LANG(?hi) = "hi") } OPTIONAL { ?item rdfs:label ?bn FILTER(LANG(?bn) = "bn") }"""
-MEDICINES = f"""SELECT ?en (SAMPLE(?inn_) AS ?inn) (SAMPLE(?atc_) AS ?atc) (SAMPLE(?hi) AS ?hindi) (SAMPLE(?bn) AS ?bengali) (MAX(?n) AS ?known) WHERE {{
-  ?item wdt:P267 ?atc_ ; rdfs:label ?en ; wikibase:sitelinks ?n . FILTER(LANG(?en) = "en")
-  OPTIONAL {{ ?item wdt:P2275 ?inn_ FILTER(LANG(?inn_) = "en") }} {NAMES} }} GROUP BY ?item ?en"""
-CONDITIONS = f"""SELECT ?en (SAMPLE(?hi) AS ?hindi) (SAMPLE(?bn) AS ?bengali) (MAX(?n) AS ?known) WHERE {{
-  ?item wdt:P494 ?icd ; rdfs:label ?en ; wikibase:sitelinks ?n . FILTER(LANG(?en) = "en" && ?n >= 8) {NAMES} }} GROUP BY ?item ?en"""
-PLACES = f"""SELECT ?en (SAMPLE(?hi) AS ?hindi) (SAMPLE(?bn) AS ?bengali) (MAX(?n) AS ?known) WHERE {{
-  ?item wdt:P131+ wd:Q1356 ; wdt:P31/wdt:P279* wd:Q486972 ; rdfs:label ?en ; wikibase:sitelinks ?n .
-  FILTER(LANG(?en) = "en" && ?n >= 3) {NAMES} }} GROUP BY ?item ?en"""
-DISTRICTS = f"""SELECT ?en (SAMPLE(?hi) AS ?hindi) (SAMPLE(?bn) AS ?bengali) (MAX(?n) AS ?known) WHERE {{
-  ?item wdt:P131 wd:Q1356 ; rdfs:label ?en ; wikibase:sitelinks ?n . FILTER(LANG(?en) = "en" && ?n >= 5) {NAMES} }} GROUP BY ?item ?en"""
+LABELS = """?item rdfs:label ?en ; wikibase:sitelinks ?known . FILTER(LANG(?en) = "en")
+  OPTIONAL { ?item rdfs:label ?hindi . FILTER(LANG(?hindi) = "hi") } OPTIONAL { ?item rdfs:label ?bengali . FILTER(LANG(?bengali) = "bn") }"""
+#: Kept small on purpose: Wikidata stops any question that takes over a minute.
+QUERIES = {
+    "medicines": [f"""SELECT DISTINCT ?item ?en ?hindi ?bengali ?known ?atc WHERE {{ {{ SELECT ?item (SAMPLE(?a) AS ?atc) WHERE {{ ?item wdt:P267 ?a }} GROUP BY ?item }} {LABELS} }}"""],
+    "who_names": ["""SELECT DISTINCT ?item ?inn WHERE { ?item wdt:P2275 ?inn . FILTER(LANG(?inn) = "en") }"""],
+    "conditions": [f"""SELECT DISTINCT ?item ?en ?hindi ?bengali ?known WHERE {{ {{ SELECT DISTINCT ?item WHERE {{ ?item wdt:P494 ?i ; wikibase:sitelinks ?n . FILTER(?n >= 8) }} }} {LABELS} }}"""],
+    # district, subdivision, block, city, town, municipality, census town, village; one to three steps below West Bengal
+    "places": [f"""SELECT DISTINCT ?item ?en ?hindi ?bengali ?known WHERE {{ {{ SELECT DISTINCT ?item WHERE {{
+  ?item wdt:P131{step} wd:Q1356 ; wikibase:sitelinks ?n . FILTER(?n >= 3) }} }} ?item wdt:P31 ?type .
+  ?type rdfs:label ?what . FILTER(LANG(?what) = "en" && REGEX(?what, "district|subdivision|block|city|town|municipality|village|settlement|metropolis", "i")) {LABELS} }}"""
+               for step in ("", "/wdt:P131", "/wdt:P131/wdt:P131")],
+}
 
 #: One word or a short name in plain letters. Nothing else gets in.
 PLAIN = re.compile(r"[A-Za-z][A-Za-z'\-]{2,29}(?: [A-Za-z][A-Za-z'\-]{1,29}){0,2}")
@@ -55,15 +57,20 @@ def get(url: str, tries: int = 4) -> dict:
         except Exception as e:
             if n == tries - 1:
                 raise
-            print(f"retry after {type(e).__name__}", file=sys.stderr)
+            print(f"retry after {type(e).__name__} {getattr(e, 'code', '')} from {url[:40]}", file=sys.stderr, flush=True)
             time.sleep(20 * (n + 1))
     raise AssertionError
 
 
-def wikidata(query: str) -> list[dict]:
-    rows = get(WIKIDATA + "?" + urllib.parse.urlencode({"query": query, "format": "json"}))["results"]["bindings"]
-    time.sleep(3)
-    return [{k: v["value"] for k, v in r.items()} for r in rows]
+def wikidata(name: str) -> list[dict]:
+    rows = []
+    for query in QUERIES[name]:
+        start = time.time()
+        got = get(WIKIDATA + "?" + urllib.parse.urlencode({"query": query, "format": "json"}))["results"]["bindings"]
+        print(f"WIKIDATA {name}: {len(got)} rows in {time.time() - start:.0f} s", flush=True)
+        rows += [{k: v["value"] for k, v in r.items()} for r in got]
+        time.sleep(3)
+    return rows
 
 
 def clean(name: str) -> str:
@@ -71,7 +78,7 @@ def clean(name: str) -> str:
     return name if PLAIN.fullmatch(name) else ""
 
 
-def build(rxnorm: list[str], medicines: list[dict], conditions: list[dict], places: list[dict]) -> list[dict]:
+def build(rxnorm: list[str], medicines: list[dict], who_names: dict[str, str], conditions: list[dict], places: list[dict]) -> list[dict]:
     words: dict[tuple[str, str], dict] = {}
 
     def add(kind: str, name: str, row: dict | None = None):
@@ -87,8 +94,9 @@ def build(rxnorm: list[str], medicines: list[dict], conditions: list[dict], plac
                 w[key] = row[long]
     official = {clean(n).lower() for n in rxnorm} - {""}
     for r in medicines:
-        for name in {r["en"], r.get("inn", "")}:
-            if clean(name).lower() in official or (r.get("inn") and r.get("atc")):
+        who = who_names.get(r["item"], "")
+        for name in {r["en"], who}:
+            if clean(name).lower() in official or (who and r.get("atc")):
                 add("medicine", name, r)
     for name in official:
         if " " not in name:  # "grass pollen extract" is not something a doctor dictates
@@ -121,10 +129,9 @@ def main() -> None:
     args = ap.parse_args()
     before = json.loads(Path(args.previous).read_text(encoding="utf-8"))["words"] if args.previous and Path(args.previous).exists() else []
     rx = [c["name"] for c in get(RXNORM)["minConceptGroup"]["minConcept"]]
-    found = {"rxnorm": rx, "medicines": wikidata(MEDICINES), "conditions": wikidata(CONDITIONS), "places": wikidata(PLACES) + wikidata(DISTRICTS)}
-    for k, v in found.items():
-        print(f"SOURCE {k}: {len(v)}")
-    words = build(rx, found["medicines"], found["conditions"], found["places"])
+    print(f"RXNORM: {len(rx)} ingredients", flush=True)
+    who = {r["item"]: r["inn"] for r in wikidata("who_names")}
+    words = build(rx, wikidata("medicines"), who, wikidata("conditions"), wikidata("places"))
     for kind in MUST_HAVE:
         mine = [w for w in words if w["kind"] == kind]
         print(f"LIST {kind}: {len(mine)} words, {sum('hi' in w for w in mine)} in Hindi, {sum('bn' in w for w in mine)} in Bengali, e.g. "

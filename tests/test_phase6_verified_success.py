@@ -128,6 +128,24 @@ def test_two_notepads_open_is_a_question_not_a_guess():  # review N1
     assert b["added"] == [] and "2 Notepad windows" in a.last_report
 
 
+def test_with_notepad_closed_it_waits_for_the_text_box():  # review F1
+    a, b, p = _editor("", "x\r\n")
+    answers = iter([(None, notepad_box.NOT_RUNNING), (None, "I can't tell which box"), (None, "I can't tell which box"), (7, "")])
+    p[2] = mock.patch.object(notepad_box, "find", side_effect=lambda: next(answers))
+    a.open_app = mock.Mock()
+    assert run_with(p, lambda: a.send_message("notepad", "x")) is True
+    a.open_app.assert_called_once()
+    assert a.last_verified is True
+
+
+def test_a_notepad_behind_is_shown_never_opened_twice():  # review F2
+    a, b, p = _editor("", "x\r\n")
+    p[3] = mock.patch.object(notepad_box, "is_in_front", return_value=False)
+    a.open_app = mock.Mock()
+    assert run_with(p, lambda: a.send_message("notepad", "x")) is True
+    a.open_app.assert_not_called()
+
+
 def test_a_slow_notepad_is_not_called_a_failure():  # review N3
     a, b, p = _editor("", "")
     p[6] = mock.patch.object(notepad_box, "add_at_end", return_value=False)

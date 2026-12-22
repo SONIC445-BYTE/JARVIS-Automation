@@ -39,7 +39,7 @@ APPS = [
 ]
 
 COMMANDS = [
-    "open notepad", "type hello from jarvis in notepad", "save notepad to jarvislive.txt", "close notepad",
+    "type first words in notepad", "type hello from jarvis in notepad", "save notepad to jarvislive.txt", "close notepad",
     "open calculator", "calculate twelve times eight", "close calculator",
     "open file explorer", "close file explorer", "close file explorer",
     "open chrome", "go to example.com", "open new tab", "close tab",
