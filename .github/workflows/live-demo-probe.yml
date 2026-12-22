@@ -53,9 +53,6 @@ jobs:
           }
           Expand-Archive hifi.zip -DestinationPath hifi
           Get-ChildItem hifi -Recurse | Format-Table FullName -Auto
-          $cat = Get-ChildItem hifi -Recurse -Filter *.cat | Select-Object -First 1
-          $cert = (Get-AuthenticodeSignature $cat.FullName).SignerCertificate
-          if ($cert) { $st = New-Object System.Security.Cryptography.X509Certificates.X509Store("TrustedPublisher","LocalMachine"); $st.Open("ReadWrite"); $st.Add($cert); $st.Close() }
           $exe = Get-ChildItem hifi -Recurse -Filter *Setup*x64*.exe | Select-Object -First 1
           if (-not $exe) { $exe = Get-ChildItem hifi -Recurse -Filter *Setup*.exe | Select-Object -First 1 }
           "running $($exe.Name)"
@@ -65,6 +62,7 @@ jobs:
       - name: Start audio service and list devices
         shell: pwsh
         run: |
+          if (-not (Get-Command ffmpeg -ErrorAction SilentlyContinue)) { choco install ffmpeg -y --no-progress | Out-Null; $env:Path += ";C:\ProgramData\chocolatey\bin" }
           Set-Service Audiosrv -StartupType Automatic
           Start-Service Audiosrv
           Start-Sleep 5
@@ -75,7 +73,7 @@ jobs:
           python -c "import soundcard as sc; print('speakers', [s.name for s in sc.all_speakers()]); print('mics', [m.name for m in sc.all_microphones(include_loopback=True)])"
           Install-Module AudioDeviceCmdlets -Force -Scope CurrentUser -AllowClobber
           Get-AudioDevice -List | Format-Table Index, Default, Type, Name -Auto
-          ffmpeg -hide_banner -list_devices true -f dshow -i dummy 2>&1 | Select-String "audio"
+          ffmpeg -hide_banner -list_devices true -f dshow -i dummy 2>&1 | Select-String "audio"; $global:LASTEXITCODE = 0
 
       - name: Loopback test (play into cable, record from cable)
         shell: pwsh
