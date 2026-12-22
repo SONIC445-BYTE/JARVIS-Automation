@@ -153,6 +153,9 @@ def commands():
                 status, detail = "NOT DONE", f"{intent.handler}: {getattr(gate, 'message', '')}"
         except Exception as e:
             status, detail = "CRASHED", f"{type(e).__name__}: {e}"
+        if "notepad" in text and status == "FAILED":  # what stopped it (review W5)
+            from platform_adapters import verify
+            detail += f" [in front: {verify.front_process()}; question: {ui.dialog_found('Notepad')}]"
         row("cmd", text, status, detail)
         time.sleep(1)
 

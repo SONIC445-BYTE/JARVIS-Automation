@@ -376,6 +376,15 @@ class IntentRouter:
             for handler, patterns, mode in self._rhinal_other_groups
         ]
 
+    @staticmethod
+    def _no_tab_closed(text: str) -> RoutedIntent:
+        return RoutedIntent(
+            intent_type=IntentType.ACTION, confidence=0.95, original_text=text, processed_text=text.lower(),
+            handler="action_no_adapter",
+            extracted_entities={"gate_result": SimpleNamespace(
+                message="I can close one tab at a time, and only in Chrome. I didn't close anything.",
+                adapter_key="")})
+
     def classify(self, text: str, context: Dict = None) -> RoutedIntent:
         """
         Classify user intent and determine handler.
@@ -396,12 +405,7 @@ class IntentRouter:
             # Notepad (review S4, N3), and "all tabs" is not one tab.
             where = _CLOSE_ONE_TAB.fullmatch(said)
             if where is None or (where.group(1) and not re.fullmatch(r"(?:google )?chrome|(?:the |my )?browser", where.group(1))):
-                return RoutedIntent(
-                    intent_type=IntentType.ACTION, confidence=0.95, original_text=text, processed_text=text.lower(),
-                    handler="action_no_adapter",
-                    extracted_entities={"gate_result": SimpleNamespace(
-                        message="I can close one tab at a time, and only in Chrome. I didn't close anything.",
-                        adapter_key="")})
+                return self._no_tab_closed(text)
             text = "close tab in chrome"
         site = re.fullmatch(r"(?:please )?go to ((?:https?://)?[\w-]+(?:\.[\w-]+)+(?:/\S*)?)", text, re.I)
         if site:
@@ -457,6 +461,9 @@ class IntentRouter:
         if self._resolution_gate:
             from .resolution_gate import GateOutcome
             gate_result = self._resolution_gate.check(text)
+            if (gate_result.outcome == GateOutcome.RESOLVED and gate_result.intent.action == "close_app"
+                    and re.search(r"\btabs?\b", text_lower)):
+                return self._no_tab_closed(text)  # however it was worded (review W7)
             if gate_result.outcome == GateOutcome.RESOLVED:
                 return RoutedIntent(
                     intent_type=IntentType.ACTION,

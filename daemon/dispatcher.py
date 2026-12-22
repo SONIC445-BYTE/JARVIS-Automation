@@ -6,6 +6,7 @@ from typing import Dict, Optional
 
 from daemon.config import DaemonConfig
 from daemon.intent_parser import Intent, parse_command
+from platform_adapters.adapter_base import send_or_draft
 from platform_adapters.registry import create_default_adapters
 
 
@@ -50,25 +51,31 @@ class CommandDispatcher:
             )
             return DispatchResult(False, f"adapter '{intent.adapter}' not found", latency)
 
-        ok = self._invoke_adapter(adapter, intent)
+        if intent.action == "read_unread":
+            # It read the screen, threw the text away and logged "success".
+            latency = (time.perf_counter() - start) * 1000
+            self.logger.log_action(action=intent.action, target=intent.adapter, result="refused_not_built",
+                                   dry_run_flag=self.config.dry_run)
+            return DispatchResult(False, "reading aloud isn't built; nothing was read", latency)
+
+        drafted = False
+        if intent.action == "send_message":
+            ok, drafted = send_or_draft(adapter, intent.target, intent.message)
+        else:
+            ok = self._invoke_adapter(adapter, intent)
         latency = (time.perf_counter() - start) * 1000
         self.logger.log_action(
             action=intent.action,
             target=intent.target or intent.adapter,
-            result="success" if ok else "failed",
+            result="drafted_not_sent" if drafted else "success" if ok else "failed",
             dry_run_flag=self.config.dry_run,
             meta={"adapter": intent.adapter, "latency_ms": round(latency, 3)},
         )
-        return DispatchResult(ok, "ok" if ok else "adapter returned false", latency)
+        return DispatchResult(ok, "prepared, not sent" if drafted else "ok" if ok else "adapter returned false", latency)
 
     def _invoke_adapter(self, adapter: object, intent: Intent) -> bool:
         if intent.action == "open_app":
             return bool(adapter.open_app())
         if intent.action == "close_app":
             return bool(adapter.close_app())
-        if intent.action == "send_message":
-            return bool(adapter.send_message(intent.target, intent.message))
-        if intent.action == "read_unread":
-            adapter.read_unread(limit=10)
-            return True
         return False

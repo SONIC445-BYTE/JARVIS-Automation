@@ -52,7 +52,7 @@ _HUMAN_ONLY = re.compile(
 #: test), BID (twice a day), top up (fluids).
 _MONEY = re.compile(
     r"[\u20b9$\u20ac\u00a3]|\b(?:rs|inr|rupees?)\W{0,2}\d|\d\s*(?:rs|inr|rupees?)\b|"
-    r"\b(?:place|confirm|submit|increase|raise|enter|make|review|my|your|new|max(?:imum)?) (?:an? |my |your |the )?bids?\b|"
+    r"\b(?:place|confirm|submit|increase|raise|enter|make|review|my|your|new|max(?:imum)?|auto|quick|swift|instant|fast|proxy) (?:an? |my |your |the )?bids?\b|"
     r"\bbids? (?:now|again|higher|more|amount|\d)|\bbidding\b|"
     r"\btop ups?\b(?! (?:the |iv |with )?(?:fluids?|feeds?|dose|saline|insulin|epidural|infusion|analgesia)\b)", re.I)
 _HUMAN_WINDOW = re.compile(r"\b(checkout|payment|pay|billing|sign in|log in|login|signin|password|verification|"
@@ -152,6 +152,13 @@ def _class(el) -> str:
 def dialog_open(app: str, desktop=None) -> Optional[bool]:
     """Does ANY window of the app have a dialog up (save prompt, Save As...),
     whatever its buttons say or in what language? None: can't tell."""
+    found = dialog_found(app, desktop)
+    return None if found is None else bool(found)
+
+
+def dialog_found(app: str, desktop=None) -> Optional[str]:
+    """What dialog_open saw, as "type class", for the live check. Never its
+    text, which can hold a file or patient name. "" if none, None: can't tell."""
     desktop = _desktop(desktop)
     if desktop is None:
         return None
@@ -160,8 +167,8 @@ def dialog_open(app: str, desktop=None) -> Optional[bool]:
         for w in mine:
             for e in w.descendants():
                 if (_type(e) == "Window" and _class(e) not in _FRAME_PARTS) or (_type(e) == "Button" and clean(_name(e)) in ("don't save", "dont save")):
-                    return True
-        return False
+                    return f"{_type(e)} {_class(e) or '(no class)'}"
+        return ""
     except Exception:
         return None
 
@@ -249,7 +256,7 @@ def find_control(window, name: str, types):
         return None, f"There are {len(hits)} called '{name}', so I can't tell which one."
     # What the button really says, not only how it was spoken: "Bid" is an
     # auction, "BID" is twice a day.
-    if _for_a_person(_name(hits[0])) or _plain(_name(hits[0])) == "Bid":
+    if _for_a_person(_name(hits[0])) or re.search(r"\b(?:[Bb]ids?|BIDS)\b", _plain(_name(hits[0]))):
         return None, _REFUSED
     return hits[0], ""
 

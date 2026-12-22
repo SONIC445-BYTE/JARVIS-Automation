@@ -322,22 +322,25 @@ class UIExecutor:
             try:
                 reaches_people = (getattr(adapter, "REACHES_PEOPLE", False) is True
                                   and intent.action == "send_message")
-                if reaches_people:
-                    adapter.drafted = False
                 if hasattr(adapter, "last_report"):
                     adapter.last_report = ""
                     adapter.last_verified = None
-                value = self._invoke_adapter_action(adapter, intent)
+                drafted = False
+                if reaches_people:
+                    from platform_adapters.adapter_base import send_or_draft
+                    value, drafted = send_or_draft(adapter, intent.target, intent.message)
+                else:
+                    value = self._invoke_adapter_action(adapter, intent)
                 ok = bool(value)
                 report = getattr(adapter, "last_report", "") or ""
-                drafted = reaches_people and getattr(adapter, "drafted", False) is True
-                if reaches_people and ok and not drafted:
-                    # Connectors that reach people only prepare a message.
-                    ok, report = False, ("I can't tell whether that message went out. "
-                                         "Please check the app before trying again.")
+                unsure = reaches_people and not ok and getattr(adapter, "last_verified", None) is not False
+                if unsure:
+                    # It didn't say "prepared" and didn't say "not done".
+                    report = ("I can't tell whether that message went out. "
+                              "Please check the app before trying again.")
                 # Review F5: True = seen on screen, False = check failed,
                 # None = done but not checked. No report means not checked.
-                verified = getattr(adapter, "last_verified", None) if report else None
+                verified = getattr(adapter, "last_verified", None) if report and not unsure else None
                 return ExecutionResult(
                     status=ExecutionStatus.SUCCESS if ok else ExecutionStatus.FAILED,
                     step_id=0,

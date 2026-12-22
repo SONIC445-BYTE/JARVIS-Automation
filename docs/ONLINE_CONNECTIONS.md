@@ -38,6 +38,8 @@ No program can reliably recognise every patient detail in a spoken sentence, so 
 2. **Pattern check (weak).** Record numbers, phone numbers, bed numbers, and the drug and lab words from the clinical-fact guard refuse the call.
 3. **The question.** What will be sent is read out in full before the yes.
 
+The lock does not cover patient details that Ayan says himself, or that are visible in a message or another app; only layers 2 and 3 stand there. "Clear the patient" must ask for a yes, since it could be misheard.
+
 Layers 2 and 3 depend on people noticing. That is why real patient use stays off until the pre-launch gate (Stage 0.5).
 
 ## What picks the tool

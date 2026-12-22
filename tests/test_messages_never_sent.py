@@ -73,6 +73,15 @@ def test_whatsapp_prepares_the_exact_text_and_sends_nothing():
     assert uri.startswith("whatsapp://send?text=") and "&" not in uri and " " not in uri
     assert urllib.parse.unquote(uri.split("text=", 1)[1]) == HINDI
     assert "not sent" in a.last_report and "mom" in a.last_report
+    assert "If you see it" in a.last_report  # being in front proves nothing (review W2)
+    assert "ready" not in a.last_report
+
+
+def test_a_long_whatsapp_message_asks_to_check_the_end():
+    a = WhatsappDesktopAdapter(logger=mock.Mock(), backend=Backend())
+    with mock.patch("os.startfile", mock.Mock(), create=True), mock.patch.object(verify, "wait_for_front", return_value=True):
+        a.send_message("mom", "\u0915" * 400)
+    assert "check that the end is there" in a.last_report
 
 
 def test_whatsapp_says_so_when_it_does_not_appear():
@@ -152,6 +161,58 @@ def test_web_versions_type_but_never_press_enter(key):
     session.page.keyboard.press.assert_not_called()
     assert session.page.get_by_role.return_value.type.call_args[0][0] == "line one line two"
     assert a.drafted and "not sent" in a.last_report
+
+
+@pytest.mark.parametrize("key", ["whatsapp_web", "telegram_web"])
+def test_a_line_break_in_the_name_is_not_an_enter(key):
+    # Review W1: "mom\\nhello\\nx" typed Enter twice and sent "hello".
+    session = mock.Mock()
+    a = type(ADAPTERS[key])(logger=mock.Mock(), session=session)
+    with mock.patch("time.sleep"):
+        a.send_message("mom\nhello\r\nx\ty", "hi")
+    typed = session.page.keyboard.type.call_args[0][0]
+    assert typed == "mom hello x y"
+    session.press.assert_not_called()
+
+
+@pytest.mark.parametrize("key", ["whatsapp_web", "telegram_web"])
+def test_web_versions_say_nothing_was_sent_when_they_stop_early(key):
+    session = mock.Mock()
+    session.click_role.return_value = False
+    a = type(ADAPTERS[key])(logger=mock.Mock(), session=session)
+    with mock.patch("time.sleep"):
+        r, _, _ = _run(a, key=key)
+    assert r.status is ExecutionStatus.FAILED and "Nothing was sent" in r.error
+
+
+def test_a_post_is_not_in_the_console_line():
+    log = mock.Mock()
+    a = TwitterAdapter(logger=log, backend=Backend())
+    with mock.patch.object(verify, "wait_for_active_page", return_value="X"), \
+            mock.patch.object(verify, "active_title", return_value=""):
+        a.send_message("twitter", "secretword today")
+    assert "secretword" not in repr(log.mock_calls)
+
+
+def _dispatch(adapter, action, key="whatsapp_desktop"):
+    from daemon.dispatcher import CommandDispatcher
+    log = mock.Mock()
+    d = CommandDispatcher(logger=log, config=SimpleNamespace(dry_run=False, allow_destructive=False), adapters={key: adapter})
+    return d.dispatch(Intent(adapter=key, action=action, target="mom", message="hi")), log.log_action.call_args.kwargs
+
+
+def test_the_older_background_program_has_the_same_guard():
+    # Review W3: it ran connectors itself and logged "success".
+    class Good(Rogue):
+        def send_message(self, target, message):
+            self.drafted = True
+            return True
+    r, logged = _dispatch(Good(), "send_message")
+    assert r.ok and r.reason == "prepared, not sent" and logged["result"] == "drafted_not_sent"
+    r, logged = _dispatch(Rogue(), "send_message")
+    assert not r.ok and logged["result"] == "failed"
+    r, logged = _dispatch(Rogue(), "read_unread")  # Rogue raises if anything is read
+    assert not r.ok and logged["result"] == "refused_not_built"
 
 
 # ---- the engine's own guard ----

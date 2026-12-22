@@ -39,6 +39,7 @@ jobs:
             Set-ItemProperty $pol -Name $n -Value 0 -Type DWord }
           # The Windows 11 machine starts with a full-screen "Microsoft account"
           # setup page in front of everything (probe run 51087925297).
-          Stop-Process -Name wwahost -Force -ErrorAction SilentlyContinue
+          # It also opens its own Search window over other apps (run 51092064772).
+          Stop-Process -Name wwahost, SearchHost, StartMenuExperienceHost -Force -ErrorAction SilentlyContinue
           $env:JARVIS_HMAC_KEY = [guid]::NewGuid().ToString("N") + [guid]::NewGuid().ToString("N")
           python tools/live_check.py ${{ matrix.part }}

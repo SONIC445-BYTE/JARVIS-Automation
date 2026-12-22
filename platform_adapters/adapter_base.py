@@ -1,9 +1,24 @@
 import sys
 import time
+import urllib.parse
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 import re
 from typing import Any, Dict, List, Optional
+
+
+def send_or_draft(adapter, target: str, message: str) -> tuple:
+    """(ok, drafted) for a send_message. A connector that reaches people may
+    only prepare a message; anything else it claims is a failure. Every engine
+    that runs connectors goes through here (review W3)."""
+    people = getattr(adapter, "REACHES_PEOPLE", False) is True
+    if people:
+        adapter.drafted = False
+    ok = bool(adapter.send_message(target, message))
+    if not people:
+        return ok, False
+    drafted = ok and getattr(adapter, "drafted", False) is True
+    return drafted, drafted
 
 
 @dataclass
@@ -36,8 +51,9 @@ class ActionSpec:
 
 
 def clean_recipient(target: str, platform_aliases: List[str]) -> str:
-    """The person's name as said, or "" when the router only had the app's name."""
-    t = (target or "").strip()
+    """The person's name as said, on one line, or "" when the router only had
+    the app's name. A line break in a name was typed as Enter (review W1)."""
+    t = " ".join((target or "").split())
     return "" if t.lower() in {a.lower() for a in platform_aliases} else t
 
 
@@ -181,7 +197,8 @@ class AdapterBase(ABC):
         typed: the URL goes to Chrome as a plain argument. Returns False
         only when the check ran and the page is not there."""
         from . import verify
-        self.log_action("navigate", {"url": url, "dry_run": self.dry_run})
+        # The host only: an address can hold a post or a search (review W6).
+        self.log_action("navigate", {"site": urllib.parse.urlsplit(url).netloc, "dry_run": self.dry_run})
         if self.dry_run:
             return True
         backend = getattr(self, "backend", None)
