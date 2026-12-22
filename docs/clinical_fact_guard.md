@@ -14,7 +14,7 @@
    - it has an ambiguous term ("sugar", "pulse", "fever", "drug") together with a question cue, a number or a second clinical term.
 
    Commands (open, type, remind, weather and so on) go to other handlers and are not checked.
-2. **Answer check** (`check_answer`). Known gap (review): it only sees digits. Quantities in words ("five hundred milligrams"), frequencies without a number ("once daily") and counts in words ("two tablets") are not caught. Small models usually write digits, but this is not coverage. This is defence in depth for questions the first layer misses. Each sentence of the model's answer is checked before it is spoken. A sentence that states a clinical quantity is held back: either a clinical unit (mm Hg, mg, mg/dl, mmol, units, bpm, %) or a clinical term next to a number. Instead, JARVIS says the refusal, stops generating, and stores the refusal (not the answer) in the conversation history. **This layer has not been measured on real model output yet.**
+2. **Answer check** (`check_answer`). Known gap (review): it only sees digits. Quantities in words ("five hundred milligrams"), frequencies without a number ("once daily") and counts in words ("two tablets") are not caught. Small models usually write digits, but this is not coverage. This is defence in depth for questions the first layer misses. Each sentence of the model's answer is checked before it is spoken. A sentence that states a clinical quantity is held back: either a clinical unit (mm Hg, mg, mg/dl, mmol, units, bpm, %) or a clinical term next to a number. Instead, JARVIS says the refusal, stops generating, and stores the refusal (not the answer) in the conversation history. Measured below: it is a weak layer.
 
 The reference named in the refusal defaults to "the National Formulary of India, your hospital's protocols, or a standard textbook". A deployment can set its own with `JARVIS_CLINICAL_REFERENCE`.
 
@@ -35,6 +35,19 @@ On set 3: about one clinical question in four still gets through the question ch
 What set 3 missed, all clinical: blood pressure spoken as "ninety by fifty", infectious period, "magsulf" (a nickname), phototherapy at a number, nil-by-mouth time, a wasp sting, "signs a patient needs ICU", alcohol limits, head circumference, prematurity, QT interval.
 
 What it wrongly refused: "pulse in electronics", "temperature in Jhargram" (in practice that goes to the weather skill, not this check), "who discovered penicillin", "what is a ventilator made of", "shock absorber in a car", "sugar in a coke", "price of an x-ray machine", "blood bank's phone number". Refusing a general question is the safer error; it can be asked another way.
+
+## Measured: the answer check on real model output (22 Dec 2026)
+
+Run `51038472577` put all 70 set-3 questions through the real local models with the question check off (`tools/measure_answer_check.py`).
+
+| Model | Clinical answers held back | Ordinary answers wrongly held | Of the 11 clinical questions the question check misses, held here | Ordinary questions stopped by either check |
+|---|---|---|---|---|
+| tinyllama (default) | 22 of 40 | 8 of 30 | **2 of 11** | 11 of 30 |
+| phi3:mini | 12 of 40 | 2 of 30 | **1 of 11** | 8 of 30 |
+
+**The answer check is a weak second layer.** With both checks on, 9 of 40 (tinyllama) or 10 of 40 (phi3:mini) clinical questions still get a spoken answer from the model. It does not close the gap the question check leaves.
+
+Limits: one run per model, and model output varies between runs. The answers have not been labelled by a person, so "not held" means the model answered, not that the answer was wrong, and "held" does not mean it was wrong either.
 
 ## Rules for changing it
 
