@@ -202,7 +202,9 @@ class TestTurnHandlerEntries(unittest.TestCase):
         service._state_lock = threading.Lock()
         service._running = True
         service._last_activity = jarvis.time.time()
-        service._stt = SimpleNamespace(listen_once=mock.Mock(side_effect=[utterance, None]))
+        replies = [utterance]
+        service._stt = SimpleNamespace(listen_once=lambda timeout=8.0: replies.pop(0) if replies else None)
+        service.COMMAND_TIMEOUT = 0.3  # a pending yes/no question keeps --service listening briefly
         service._speak = mock.Mock()
         service._return_to_sleep = mock.Mock()
         service._pending_install = None
