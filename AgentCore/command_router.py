@@ -182,7 +182,8 @@ class CommandRouter:
             # Review B1: an explicitly dictated payload ("search chrome FOR
             # sepsis guidelines") is kept even for actions that don't
             # require one; without a marker nothing leaks in.
-            message=message if (matched_action.requires_message or message_marker_found) else "",
+            message=message if (matched_action.requires_message
+                                 or (message_marker_found and matched_action.requires_target)) else "",
             message_required_but_missing=message_required_but_missing,
             source_text=text,
         )

@@ -422,3 +422,41 @@ def test_wait_for_active_page_skips_excluded_title():
             mock.patch("platform_adapters.verify.time.sleep"):
         assert verify.wait_for_active_page(r"YouTube$", timeout=0, exclude="X - YouTube") == ""
         assert verify.wait_for_active_page(r"YouTube$", timeout=0) == "X - YouTube"
+
+
+# Re-review: "go to <site>" must see a real web page, in a browser window
+@pytest.mark.parametrize("active,ok", [
+    ("Untitled - Notepad", False),
+    ("wikipedia.org - Google Chrome", False),               # Chrome's error page title
+    ("This site can't be reached - Google Chrome", False),
+    ("New Tab - Google Chrome", False),
+    ("Wikipedia, the free encyclopedia - Google Chrome", True),
+])
+def test_go_to_site_needs_a_real_browser_page(active, ok):
+    from platform_adapters.browser_adapter import BrowserAdapter
+    b = WebBackend()
+    a = BrowserAdapter(logger=Log(), backend=b)
+    seq = iter(["", active] + [active] * 200)
+    with mock.patch.object(verify, "active_title", side_effect=lambda: next(seq)), \
+            mock.patch.object(verify, "window_titles", return_value=[active]), \
+            mock.patch("platform_adapters.verify.time.sleep"), \
+            mock.patch("platform_adapters.verify.time.time", side_effect=iter(range(0, 10**6, 30))):
+        a.send_message("wikipedia.org", "")
+    assert (a.last_verified is True) is ok
+
+
+def test_router_payload_only_for_send_actions():
+    r = CommandRouter()
+    assert r.resolve("open notepad for my notes").message == ""
+    assert r.resolve("search chrome for sepsis guidelines").message == "sepsis guidelines"
+
+
+def test_google_slightly_different_query_is_unverified_not_failed():
+    from platform_adapters.google_adapter import GoogleAdapter
+    a = GoogleAdapter(logger=Log(), backend=WebBackend())
+    with mock.patch.object(verify, "wait_for_active_page", return_value=""), \
+            mock.patch.object(verify, "active_title", side_effect=["", "sepsis  guideline - Google Search - Google Chrome",
+                                                                   "sepsis  guideline - Google Search - Google Chrome"]), \
+            mock.patch.object(verify, "window_titles", return_value=["sepsis  guideline - Google Search - Google Chrome"]):
+        assert a.send_message("google", "sepsis guidelines") is True
+    assert a.last_verified is None and "isn't exactly what I expected" in a.last_report

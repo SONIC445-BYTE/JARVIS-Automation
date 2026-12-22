@@ -60,10 +60,14 @@ class BrowserAdapter(AdapterBase):
         focus, sent the search text un-encoded, and never checked."""
         self.log_action("send_message_start", {"target": target, "message": message, "dry_run": self.dry_run})
         t = (target or "").strip()
-        if t.lower().startswith(("http://", "https://")):
-            url, expect = t, r"^(?!New Tab$).+"
-        elif re.fullmatch(r"[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+(/\S*)?", t):
-            url, expect = "https://" + t, r"^(?!New Tab$).+"
+        if t.lower().startswith(("http://", "https://")) or re.fullmatch(r"[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+(/\S*)?", t):
+            url = t if t.lower().startswith(("http://", "https://")) else "https://" + t
+            host = urllib.parse.urlsplit(url).netloc.lower()
+            # Re-review: a real page title, in a browser window -- not New Tab,
+            # and not the bare address Chrome shows as the title of its
+            # "can't be reached" error page.
+            expect = (rf"^(?!New Tab$)(?!(www\.)?{re.escape(host.removeprefix('www.'))}(/.*)?$)"
+                      rf"(?!.*(can.t be reached|no internet|took too long|ERR_)).+")
         else:
             query = (message or ("" if t.lower() in self.PLATFORM_ALIASES else t)).strip()
             if not query:

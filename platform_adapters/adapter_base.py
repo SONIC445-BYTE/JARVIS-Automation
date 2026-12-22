@@ -164,7 +164,7 @@ class AdapterBase(ABC):
         if not pattern:
             self.report(f"I opened {site}, but I couldn't check that it loaded.")
             return True
-        title = verify.wait_for_active_page(pattern, timeout=20, exclude=before or None)
+        title = verify.wait_for_active_page(pattern, timeout=20, exclude=before or None, browser_only=True)
         if title is None:
             self.report(f"I opened {site}, but I couldn't read the screen to check it loaded.")
             return True
@@ -176,9 +176,20 @@ class AdapterBase(ABC):
                 # Review M2: same page as before; can't tell it reloaded.
                 self.report(f"{site} is showing {before[:80]}, the same as before, so I couldn't confirm it loaded again.")
                 return True
-            if any(rx.search(verify.page_part(t) or "") and verify.page_part(t) != before for t in titles):
+            if any(verify.is_browser_title(t) and rx.search(verify.page_part(t) or "")
+                   and verify.page_part(t) != before for t in titles):
                 # Review M1: it opened, just not in front -- not a failure.
                 self.report(f"I opened {site}, but it isn't the window in front, so I couldn't check it.")
+                return True
+            active = verify.active_title() or ""
+            general = re.compile(self.PAGE_TITLE_PATTERN, re.IGNORECASE) if self.PAGE_TITLE_PATTERN else None
+            if (general and verify.is_browser_title(active) and verify.page_part(active) != before
+                    and general.search(verify.page_part(active))):
+                # Re-review: the site opened but shows something slightly
+                # different (e.g. Google rewrote the query): can't confirm,
+                # but not a failure either.
+                self.report(f"{site} opened, showing {verify.page_part(active)[:80]}, which isn't exactly what "
+                            f"I expected, so I couldn't confirm it.")
                 return True
             if any(verify.CHROME_SETUP.search(verify.page_part(t) or t) for t in titles):
                 self.report(f"I couldn't open {site}: Chrome is showing its first-time setup screen. "
