@@ -501,9 +501,7 @@ def test_close_tab_in_another_app_does_not_close_the_app():
                  "kindly close the tab in notepad", "just close the tab in notepad", "in notepad close the tab",
                  "quit the tab in notepad", "close all tabs", "close all chrome tabs", "close tab in edge"):
         got = r.classify(said)
-        assert got.handler != "action", (said, got.extracted_entities)
-        if got.handler != "action_no_adapter":
-            continue
+        assert got.handler == "action_no_adapter", said
         assert "didn't close anything" in got.extracted_entities["gate_result"].message
 
 
