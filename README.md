@@ -105,6 +105,8 @@ graph TD
 
 ### Start with Windows
 - `python WakeService/service_installer.py install` starts `jarvis.py --service` at login; `uninstall` removes it.
+- If you ever ran the old `tools/installer.ps1`, remove its task once, in PowerShell:
+  `Unregister-ScheduledTask -TaskName JarvisAutomationDaemon -Confirm:$false`
 
 ---
 

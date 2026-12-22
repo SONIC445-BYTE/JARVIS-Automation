@@ -89,54 +89,8 @@ class ODAVLoop:
 
                 resolved_intent = intent_result.extracted_entities.get("resolved_intent")
                 if resolved_intent is not None and self._executor is not None:
-                    # Phase 2a: a platform+action adapter command was
-                    # resolved (e.g. "send a whatsapp message to X saying
-                    # Y") -- dispatch it directly through the adapter
-                    # registry instead of the OBSERVE/DECIDE plan pipeline,
-                    # which has no concept of send_message/read_unread.
-                    print(f"\n[ODAV] Resolved adapter command: {resolved_intent.adapter}.{resolved_intent.action}")
-                    exec_result = self._executor.execute_intent(resolved_intent)
+                    return self.run_intent(resolved_intent, start_time)
 
-                    from AgentCore.ui_executor import ExecutionStatus
-                    if exec_result.status == ExecutionStatus.BLOCKED:
-                        # Phase 2g: a CAPTCHA/login-wall, not a failure --
-                        # message is the honest, physician-facing reason;
-                        # blocked=True tells the caller (jarvis.py) to
-                        # start the pending-resume flow instead of
-                        # reporting an error.
-                        return ODAVResult(
-                            success=False,
-                            message=exec_result.error or "Blocked, waiting for you to complete a step manually.",
-                            phase_reached=ODAVPhase.VERIFY,
-                            steps_executed=0,
-                            execution_time_ms=int((time.time() - start_time) * 1000),
-                            blocked=True,
-                        )
-
-                    report = (exec_result.metadata or {}).get("report") or ""
-                    # Review F5: no bare "OK" -- an action with no check of
-                    # its own says so.
-                    message = (exec_result.error or report
-                               or (f"I did that ({resolved_intent.action} on {resolved_intent.adapter}), "
-                                   f"but I couldn't check it on screen." if exec_result.ok
-                                   else f"{resolved_intent.action} on {resolved_intent.adapter} failed."))
-                    # DEC-002: an audit-write failure never blocks the
-                    # action (see UIExecutor.execute_intent()), but it
-                    # must not be silently lost in a log file either --
-                    # surfaced here so it actually reaches the
-                    # physician-facing response, not just a print().
-                    audit_warning = exec_result.metadata.get("audit_write_warning")
-                    if audit_warning:
-                        message = f"{message} ({audit_warning})"
-
-                    return ODAVResult(
-                        success=exec_result.ok,
-                        message=message,
-                        phase_reached=ODAVPhase.VERIFY,
-                        steps_executed=1 if exec_result.ok else 0,
-                        execution_time_ms=int((time.time() - start_time) * 1000)
-                    )
-            
             # Nothing registered fits. There used to be a second engine here that
             # guessed steps and ran them blind: it typed into whatever window was
             # in front and pressed Enter ("search for hello mom in whatsapp and
@@ -154,11 +108,69 @@ class ODAVLoop:
             )
 
         except Exception as e:
-            _ledger("failed", command, f"exception:{type(e).__name__.lower()}")
+            return self._crashed(command, e, start_time)
+
+    @staticmethod
+    def _crashed(command: str, e: Exception, start_time: float) -> ODAVResult:
+        _ledger("failed", command, f"exception:{type(e).__name__.lower()}")
+        return ODAVResult(
+            success=False,
+            message=f"Execution error: {str(e)}",
+            phase_reached=ODAVPhase.ACT,
+            steps_executed=0,
+            execution_time_ms=int((time.time() - start_time) * 1000)
+        )
+
+    def run_intent(self, resolved_intent, start_time: Optional[float] = None) -> ODAVResult:
+        """Run one already understood action. Its words are never read as a
+        command again (review M1)."""
+        start_time = start_time or time.time()
+        try:
+            self._init_modules()
+            return self._run_intent(resolved_intent, start_time)
+        except Exception as e:
+            return self._crashed(resolved_intent.source_text, e, start_time)
+
+    def _run_intent(self, resolved_intent, start_time: float) -> ODAVResult:
+        print(f"\n[ODAV] Resolved adapter command: {resolved_intent.adapter}.{resolved_intent.action}")
+        exec_result = self._executor.execute_intent(resolved_intent)
+
+        from AgentCore.ui_executor import ExecutionStatus
+        if exec_result.status == ExecutionStatus.BLOCKED:
+            # Phase 2g: a CAPTCHA/login-wall, not a failure --
+            # message is the honest, physician-facing reason;
+            # blocked=True tells the caller (jarvis.py) to
+            # start the pending-resume flow instead of
+            # reporting an error.
             return ODAVResult(
                 success=False,
-                message=f"Execution error: {str(e)}",
-                phase_reached=ODAVPhase.ACT,
+                message=exec_result.error or "Blocked, waiting for you to complete a step manually.",
+                phase_reached=ODAVPhase.VERIFY,
                 steps_executed=0,
-                execution_time_ms=int((time.time() - start_time) * 1000)
+                execution_time_ms=int((time.time() - start_time) * 1000),
+                blocked=True,
             )
+
+        report = (exec_result.metadata or {}).get("report") or ""
+        # Review F5: no bare "OK" -- an action with no check of
+        # its own says so.
+        message = (exec_result.error or report
+                   or (f"I did that ({resolved_intent.action} on {resolved_intent.adapter}), "
+                       f"but I couldn't check it on screen." if exec_result.ok
+                       else f"{resolved_intent.action} on {resolved_intent.adapter} failed."))
+        # DEC-002: an audit-write failure never blocks the
+        # action (see UIExecutor.execute_intent()), but it
+        # must not be silently lost in a log file either --
+        # surfaced here so it actually reaches the
+        # physician-facing response, not just a print().
+        audit_warning = exec_result.metadata.get("audit_write_warning")
+        if audit_warning:
+            message = f"{message} ({audit_warning})"
+
+        return ODAVResult(
+            success=exec_result.ok,
+            message=message,
+            phase_reached=ODAVPhase.VERIFY,
+            steps_executed=1 if exec_result.ok else 0,
+            execution_time_ms=int((time.time() - start_time) * 1000)
+        )

@@ -14,6 +14,9 @@ from types import SimpleNamespace
 
 
 _POLITE = r"(?:(?:please|can you|could you|would you|jarvis|hey|ok|okay|now)[\s,]+)*"
+_PLAY = re.compile(_POLITE + r"play\s+(\S.*)", re.IGNORECASE | re.DOTALL)
+_PLAY_WHERE = re.compile(r"(\S.*?)\s+(?:on|in|from|using|with|through|via)\s+(?:the\s+|my\s+)?((?:(?!\b(?:on|in|from|using|with|through|via)\b).)+)$",
+                         re.IGNORECASE | re.DOTALL)
 _CLOSE_A_TAB = re.compile(_POLITE + r"(?:close|quit|exit|shut)\b.*\btabs?\b")
 _CLOSE_ONE_TAB = re.compile(_POLITE + r"close (?:(?:this|the|that|my|current|open|one|a)\s+)*(?:(?:google )?chrome\s+|browser\s+)?tab"
                             r"(?:\s+(?:in|on|of)\s+(.+?))?(?:\s+please)?")
@@ -368,6 +371,48 @@ class IntentRouter:
             for handler, patterns, mode in self._rhinal_other_groups
         ]
 
+    def _play(self, text: str):
+        """Everything after "play" is a title, never a command: "play close to
+        you" closed the tab, "play tweet asha is sick" opened a new post (review
+        M1, F1). Runs at once only when the app is named at the end ("on
+        YouTube"). Otherwise YouTube is a guess, and the words may hold a
+        person's name, so it asks before they leave the PC (review S1).
+        None: not a "play" sentence. A gate result: that app can't be used."""
+        said = _PLAY.match(text.strip())
+        if not said:
+            return None
+        from .intent import Intent
+        from .resolution_gate import GateOutcome
+        words = re.sub(r"(?i)[\s,]+(?:please|now)$", "", said.group(1).rstrip(".!? "))
+        named = _PLAY_WHERE.match(words)
+        site = self._resolution_gate._router._platform_aliases.get(named.group(2).lower()) if named else None
+        if site:
+            words = named.group(1)
+        elif named and not site:
+            known = self._resolution_gate.check(f"open {named.group(2)}")
+            if known.outcome == GateOutcome.NO_ADAPTER:
+                return known  # "on Netflix": not controllable yet
+        ask = not site
+        site = site or ("spotify" if re.search(r"\bspotify\b", words, re.IGNORECASE) else "youtube")
+        adapter = self._resolution_gate._adapter_classes.get(site)
+        if adapter is None or not adapter.supports("play"):
+            return self._not_done(text, f"I can't play things in {named.group(2)}, so I didn't do anything. "
+                                        "I can on YouTube or Spotify.")
+        intent = Intent(adapter=site, action="play", target=site, message=words, source_text=text)
+        gate_result = self._resolution_gate._check_installed(intent)
+        if gate_result.outcome != GateOutcome.RESOLVED or not ask:
+            return gate_result
+        return RoutedIntent(
+            intent_type=IntentType.ACTION, confidence=0.9, original_text=text, processed_text=text.lower(),
+            handler="ask_to_play", extracted_entities={"play": intent, "site": adapter.SITE_NAME})
+
+    @staticmethod
+    def _not_done(text: str, why: str) -> RoutedIntent:
+        return RoutedIntent(
+            intent_type=IntentType.ACTION, confidence=0.95, original_text=text, processed_text=text.lower(),
+            handler="action_no_adapter",
+            extracted_entities={"gate_result": SimpleNamespace(message=why, adapter_key="")})
+
     @staticmethod
     def _no_tab_closed(text: str) -> RoutedIntent:
         return RoutedIntent(
@@ -452,15 +497,10 @@ class IntentRouter:
         # when it resolves.
         if self._resolution_gate:
             from .resolution_gate import GateOutcome
-            gate_result = self._resolution_gate.check(text)
-            play = re.match(r"(?:please\s+)?play\s+(\S.*)", text, re.IGNORECASE)
-            if gate_result.outcome == GateOutcome.PLATFORM_UNKNOWN and play:
-                # No app named. YouTube is a guess, and the words may hold a
-                # person's name ("play what Asha Devi sent me"), so it asks
-                # before anything leaves the PC (review S1).
-                return RoutedIntent(
-                    intent_type=IntentType.ACTION, confidence=0.9, original_text=text, processed_text=text_lower,
-                    handler="ask_youtube", extracted_entities={"query": play.group(1).rstrip(".!? ")})
+            playing = self._play(text)
+            if isinstance(playing, RoutedIntent):
+                return playing
+            gate_result = playing or self._resolution_gate.check(text)
             if (gate_result.outcome == GateOutcome.RESOLVED and gate_result.intent.action == "close_app"
                     and re.search(r"\btabs?\b", text_lower)):
                 return self._no_tab_closed(text)  # however it was worded (review W7)

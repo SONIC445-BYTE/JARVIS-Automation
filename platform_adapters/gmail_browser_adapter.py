@@ -13,6 +13,7 @@ class GmailBrowserAdapter(AdapterBase):
     WINDOW_TITLE = "Gmail"
     SITE_NAME = "Gmail"
     PAGE_TITLE_PATTERN = r"^Gmail$|\s-\s+Gmail$"
+    SIGNED_OUT_TITLE = r"^Gmail:|\bSign in\b.*Google|\| Google Workspace$"
     REACHES_PEOPLE = True
     GMAIL_URL = "https://mail.google.com/"
     PLATFORM_ALIASES = ["gmail"]
@@ -62,6 +63,8 @@ class GmailBrowserAdapter(AdapterBase):
         if not self.open_url_verified(url, expect=r"^Compose\b"):
             return self.not_drafted((self.last_report or "I couldn't open Gmail.") + " Nothing was sent.")
         if self.last_verified is not True:
+            if "not signed in" in self.last_report:
+                return self.not_drafted(self.last_report + " Nothing was typed or sent.")
             return self.not_drafted("I asked Chrome for a new email, but I couldn't see it open. "
                                     "Nothing was typed or sent.")
         from . import any_app

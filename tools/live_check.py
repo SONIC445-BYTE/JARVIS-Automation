@@ -148,11 +148,12 @@ def commands():
             elif intent.handler == "action":
                 r = odav.execute(text)
                 detail = r.message
-                unsure = re.search(r"couldn't (check|confirm|see|read)|can't (hear|tell)|not in front", detail, re.I)
+                unsure = re.search(r"couldn't (check|confirm|see|read)|didn't see|not signed in|can't (hear|tell)|not in front", detail, re.I)
                 drafted = re.search(r"\bnot (sent|published)\b", detail)
                 status = "FAILED" if not r.success else "PREPARED, NOT SENT" if drafted else "UNVERIFIED" if unsure else "VERIFIED"
-            elif intent.handler == "ask_youtube":
-                status, detail = "ASKS FIRST", f"Search YouTube for '{intent.extracted_entities['query']}'? (nobody said yes, so nothing was sent)"
+            elif intent.handler == "ask_to_play":
+                query = intent.extracted_entities["play"].message
+                status, detail = "ASKS FIRST", f"Search YouTube for '{query}'? (nobody said yes, so nothing was sent)"
             else:
                 gate = intent.extracted_entities.get("gate_result")
                 out = ui.open_from_words(text) if intent.handler in ("action_no_adapter", "action_platform_unknown") else None
@@ -165,6 +166,8 @@ def commands():
             status, detail = "CRASHED", f"{type(e).__name__}: {e}"
         if "notepad" in text and status == "FAILED":  # what stopped it (review W5)
             detail += f" [in front: {verify.front_process()}; question: {ui.dialog_found('Notepad')}]"
+        if status == "FAILED" and re.search(r"gmail|amazon|whatsapp", text):
+            detail += f" [in front: {verify.front_process()} '{(verify.active_title() or '')[:60]}']"
         row("cmd", text, status, detail)
         time.sleep(1)
 

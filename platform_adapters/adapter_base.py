@@ -220,6 +220,8 @@ class AdapterBase(ABC):
     # FOREGROUND window once its page has loaded.
     PAGE_TITLE_PATTERN: str = ""
     SITE_NAME: str = ""
+    #: The page this site shows to someone who isn't signed in.
+    SIGNED_OUT_TITLE: str = ""
 
     def open_url_verified(self, url: str, expect: str = "") -> bool:
         """Open `url` in Chrome and confirm the expected page is in the
@@ -268,6 +270,10 @@ class AdapterBase(ABC):
                 # but not a failure either.
                 self.report(f"{site} opened, showing {verify.page_part(active)[:80]}, which isn't exactly what "
                             f"I expected, so I couldn't confirm it.")
+                return True
+            if self.SIGNED_OUT_TITLE and verify.is_browser_title(active) and re.search(
+                    self.SIGNED_OUT_TITLE, verify.page_part(active), re.IGNORECASE):
+                self.report(f"{site} is open, but you're not signed in there. Sign in once in Chrome, then ask me again.")
                 return True
             if any(verify.CHROME_SETUP.search(verify.page_part(t) or t) for t in titles):
                 self.report(f"I couldn't open {site}: Chrome is showing its first-time setup screen. "

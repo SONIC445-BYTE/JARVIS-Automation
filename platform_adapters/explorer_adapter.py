@@ -73,7 +73,7 @@ class ExplorerAdapter(AdapterBase):
             os.startfile(path)
         except (AttributeError, OSError):
             return self.outcome("I couldn't start File Explorer.", False)
-        for _ in range(30):
+        for _ in range(70):  # its first start took more than 9 seconds (live run 51112409624)
             time.sleep(0.3)
             now = folder_windows()
             if before is None or now is None:

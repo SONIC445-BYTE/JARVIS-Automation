@@ -299,3 +299,18 @@ def test_only_fixed_words_reach_the_command_shell():
     from pathlib import Path
     for f in Path(inspect.getfile(GUIBackend)).parent.glob("*.py"):
         assert not re.search(r"open_command\(f[\"']", f.read_text(encoding="utf-8")), f.name
+
+
+@pytest.mark.parametrize("title,signed_out", [
+    ("Gmail: Secure, AI-Powered Email for Everyone | Google Workspace - Google Chrome", True),
+    ("Sign in - Google Accounts - Google Chrome", True), ("Patient list - Google Chrome", False),
+])
+def test_gmail_without_an_account_says_so(title, signed_out):
+    a = ADAPTERS["gmail_browser"]
+    a.backend = mock.Mock()
+    with mock.patch.object(verify, "active_title", side_effect=["New Tab - Google Chrome"] + [title] * 9), \
+            mock.patch.object(verify, "window_titles", return_value=[title]), \
+            mock.patch.object(verify, "wait_for_active_page", return_value=""):
+        ok = a.open_app()
+    assert ok is signed_out and a.last_verified is not True
+    assert ("not signed in" in a.last_report) is signed_out

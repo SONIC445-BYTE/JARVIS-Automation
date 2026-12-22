@@ -876,6 +876,9 @@ class PersistentWakeService:
         _get_default_availability_checker().refresh()
 
         # Retry the original command now that the app is installed.
+        again = self._router.classify(pending.original_text) if getattr(self, "_router", None) else None
+        if again is not None and again.handler == "ask_to_play":
+            return f"Installed {pending.platform_display_name}. {self._ask_to_play(again, pending.original_text)}"
         if hasattr(self, '_odav') and self._odav:
             retry_result = self._odav.execute(pending.original_text)
             retry_msg = retry_result.message if retry_result.success else f"Failed: {retry_result.message}"
@@ -883,13 +886,18 @@ class PersistentWakeService:
 
         return f"Installed {pending.platform_display_name}."
 
-    def _play_on_youtube(self, query: str):
-        """Only after a yes to "Search YouTube for ...?"."""
-        from AgentCore.skills.base import SkillResult
-        if not getattr(self, "_odav", None):
-            return SkillResult("I can't do actions right now: the action engine didn't load. Nothing was done.", ok=False)
-        result = self._odav.execute(f"play {query} on youtube")
-        return SkillResult(result.message, ok=result.success, recorded=True)
+    def _ask_to_play(self, routed, text: str) -> str:
+        """No app was named, so the words would go to a website on a guess."""
+        intent, site = routed.extracted_entities["play"], routed.extracted_entities["site"]
+
+        def play():
+            from AgentCore.skills.base import SkillResult
+            if not getattr(self, "_odav", None):
+                return SkillResult("I can't do actions right now: the action engine didn't load. Nothing was done.", ok=False)
+            result = self._odav.run_intent(intent)
+            return SkillResult(result.message, ok=result.success, recorded=True)
+        self._pending_skill = ("play", text, play)
+        return f"Search {site} for '{intent.message}'? That sends those words to {site}. Say yes or no."
 
     def _handle_level6_apply_confirmation(self, text: str) -> str:
         """Phase D: handle the user's reply to "want me to apply it?"
@@ -1403,10 +1411,8 @@ class PersistentWakeService:
                     _ledger(boundary_ledger.FAILED, text, "skill", action=intent.extracted_entities.get("skill", ""),
                             reason_code="skill_failed")
 
-            elif intent.handler == "ask_youtube":
-                query = intent.extracted_entities["query"]
-                response = f"Search YouTube for '{query}'? That sends those words to YouTube. Say yes or no."
-                self._pending_skill = ("play", text, lambda: self._play_on_youtube(query))
+            elif intent.handler == "ask_to_play":
+                response = self._ask_to_play(intent, text)
 
             elif intent.handler == "code_engine" and CODE_ENGINE:
                 self._set_state(JarvisState.EXECUTION)

@@ -248,6 +248,8 @@ def plan(goal: str, router) -> Plan:
                 why = f"{name} isn't installed on this PC"
             elif routed.handler == "action_no_adapter" and name:
                 why = f"I can't control {name} yet"
+            elif routed.handler == "ask_to_play":
+                why = "it doesn't say which app should play it"
             else:
                 why = "none of my tools can do that"
             result.problem = f"I can't plan the step '{clause}': {why}."

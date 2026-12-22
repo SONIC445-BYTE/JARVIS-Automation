@@ -11,7 +11,6 @@ class Intent:
     action: str
     target: str = ""
     message: str = ""
-    destructive: bool = False
     meta: Dict[str, str] = field(default_factory=dict)
     # Phase 2a bugfix (5th instance of the router-hands-adapters-an-
     # unclean-value bug family): True when this action needs a genuine
