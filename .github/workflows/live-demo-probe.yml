@@ -20,6 +20,7 @@ jobs:
       - name: Virtual cables and defaults
         shell: pwsh
         run: |
+          "probe v2"
           Invoke-WebRequest https://download.vb-audio.com/Download_CABLE/VBCABLE_Driver_Pack45.zip -OutFile vb.zip
           Expand-Archive vb.zip -DestinationPath vb
           $cat = Get-ChildItem vb -Filter *.cat | Select-Object -First 1
@@ -29,6 +30,7 @@ jobs:
           Set-Service Audiosrv -StartupType Automatic; Start-Service Audiosrv; Start-Sleep 5
           pip install sounddevice numpy | Out-Null
       - name: Which ways of opening the mic work
+        shell: bash
         run: |
           python - <<'EOF2'
           import sounddevice as sd, time
