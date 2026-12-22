@@ -131,6 +131,8 @@ class BrowserAdapter(AdapterBase):
         else:
             return self.outcome("Chrome isn't the window in front, so I pressed nothing.", False)
         before = self._tabs()
+        if verify.front_process() != "chrome":  # again: reading the tabs takes time (review F2)
+            return self.outcome("Chrome isn't the window in front, so I pressed nothing.", False)
         self.backend.hotkey("ctrl", key)
         if before is None:
             return self.outcome(done[:-1] + ", but I couldn't check it.", None)

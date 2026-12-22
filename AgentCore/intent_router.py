@@ -385,6 +385,12 @@ class IntentRouter:
                            text.lower().rstrip(".!?"))
         if tab:
             text = "new tab in chrome" if tab.group(1) else "close tab in chrome"
+        other = re.fullmatch(r"(?:please )?close (?:this |the |that )?tab (?:in|on) (.+)", text.lower().rstrip(".!?"))
+        if other and not re.search(r"\b(chrome|browser)\b", other.group(1)):
+            # It used to close the whole app (review S4).
+            return RoutedIntent(intent_type=IntentType.ACTION, confidence=0.95, original_text=text,
+                                processed_text=text.lower(), handler="action_platform_unknown",
+                                extracted_entities={"attempted_target": f"a tab in {other.group(1)}"})
         site = re.fullmatch(r"(?:please )?go to ((?:https?://)?[\w-]+(?:\.[\w-]+)+(?:/\S*)?)", text, re.I)
         if site:
             text = f"go to {site.group(1)} in chrome"

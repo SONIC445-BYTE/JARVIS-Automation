@@ -51,7 +51,7 @@ COMMANDS = [
     "cancel my reminders", "set volume to forty", "mute", "unmute", "set brightness to fifty",
     "check the microphone", "check the speaker", "describe what you see", "generate an image of a lamp",
     "open paint", "open task manager", "open powershell", "open settings", "open microsoft word",
-    "open notepad", "type shopping list in notepad", "close notepad",
+    "open notepad", "type shopping list in notepad", "SECOND NOTEPAD", "type third note in notepad", "close notepad",
     "check the discharge summary for asha synthetic", "what can i press in notepad",
 ]
 
@@ -118,6 +118,10 @@ def commands():
     from platform_adapters import any_app as ui
     router, odav = IntentRouter(), ODAVLoop()
     for text in COMMANDS:
+        if text == "SECOND NOTEPAD":  # two windows, one of them unsaved
+            subprocess.Popen(["notepad.exe"])
+            time.sleep(3)
+            continue
         try:
             intent = router.classify(text)
             if intent.handler == "skill":

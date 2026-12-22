@@ -234,8 +234,8 @@ class AdapterBase(ABC):
             docs = [t for t in titles if t.endswith(f"- {self.WINDOW_TITLE}")]
             return docs or [t for t in titles if t == self.WINDOW_TITLE]
         if self.asking_to_save(name):
-            return self.outcome(f"{name} is asking whether to save. Say 'press save in {name}' or "
-                                f"'press don't save in {name}'.", False)
+            return self.outcome(f"{name} has a question open, maybe about saving. Please answer it, "
+                                "then ask me again.", False)
         before = open_now()
         if not self.backend.close_window(self.WINDOW_TITLE):
             return self.outcome(f"I couldn't find {name} to close it.", False)
@@ -251,12 +251,9 @@ class AdapterBase(ABC):
             _t.sleep(0.3)
 
     def asking_to_save(self, name: str) -> bool:
+        """Any dialog up in any window of the app (review F1)."""
         from platform_adapters import any_app
-        window, _ = any_app.find_window(name)
-        if window is None:
-            return False
-        return any(any_app.clean(any_app._name(b)) in ("don't save", "dont save")
-                   for b in any_app.controls(window, ("Button",)))
+        return any_app.dialog_open(name) is True
 
     @abstractmethod
     def send_message(self, target: str, message: str) -> bool:

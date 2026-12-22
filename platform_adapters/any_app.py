@@ -43,7 +43,7 @@ TYPEABLE = ("Edit", "ComboBox", "Document")
 _WINDOW_BUTTONS = {"minimize", "maximize", "restore", "close", "system"}
 
 _HUMAN_ONLY = re.compile(
-    r"\b(pay|pays|paynow|payment|payments|paypal|buy|recharge|top up|bid|book now|redeem|add to cart|proceed to|rs|inr|"
+    r"\b(pay|pays|paynow|payment|payments|paypal|buy|recharge|top up (?:now|wallet|balance|account)|place bid|book now|redeem|add to cart|proceed to (?:pay|buy|checkout)|"
     r"purchase|checkout|check out|order|subscribe|donate|withdraw|deposit|"
     r"transfer|send money|approve|authori[sz]e|card|cvv|cvc|upi|account number|"
     r"sign (?:in|on|up)|log (?:in|on)|login|logon|signin|signup|continue with|register|"
@@ -71,7 +71,7 @@ class Outcome:
 
 def clean(name: str) -> str:
     name = re.sub("[\u200b-\u200d\ufeff]", "", name or "")
-    name = re.sub(r"[\u2026.&:*]+", "", name.lower())
+    name = re.sub(r"[\u2026.&:*]+", "", name.lower().replace("\u2019", "'"))
     name = re.sub(r"\s+", " ", name).strip()
     return re.sub(r"\s+(button|tab|menu|link|box|field|checkbox|option)$", "", name)
 
@@ -128,6 +128,32 @@ def _is_app(w, want: str) -> bool:
     return want in names or want == proc
 
 
+def dialog_open(app: str, desktop=None) -> Optional[bool]:
+    """Does ANY window of the app have a dialog up (save prompt, Save As...),
+    whatever its buttons say or in what language? None: can't tell."""
+    desktop = _desktop(desktop)
+    if desktop is None:
+        return None
+    try:
+        mine = [w for w in desktop.windows() if _is_app(w, clean(app))]
+        for w in mine:
+            for e in w.descendants():
+                if _type(e) == "Window" or (_type(e) == "Button" and clean(_name(e)) in ("don't save", "dont save")):
+                    return True
+        return False
+    except Exception:
+        return None
+
+
+def typing_in_text() -> bool:
+    """Is the keyboard in a text area right now? False if Windows won't say."""
+    try:
+        from pywinauto.uia_defines import IUIA
+        return IUIA().iuia.GetFocusedElement().CurrentControlType in (50004, 50030)  # Edit, Document
+    except Exception:
+        return False
+
+
 def find_window(app: str, desktop=None):
     """The one open window whose title holds the app's name as whole words.
     Returns (window, problem)."""
@@ -180,7 +206,7 @@ def list_names(window, limit: int = 12) -> List[str]:
 def find_control(window, name: str, types):
     """(control, problem). Exact match only."""
     want = clean(name)
-    if _HUMAN_ONLY.search(_plain(name)) or re.search("[\u20b9$\u20ac\u00a3]", name) or _HUMAN_WINDOW.search(_plain(_name(window))):
+    if _HUMAN_ONLY.search(_plain(name)) or want == "top up" or re.search("[\u20b9$\u20ac\u00a3]", name) or _HUMAN_WINDOW.search(_plain(_name(window))):
         return None, _REFUSED
     boxes = controls(window, ("Edit",))
     if any(_is_password(e) and _visible(e) for e in boxes if types is not TYPEABLE or clean(_name(e)) == want):
@@ -288,7 +314,7 @@ def press(target: Target, desktop=None, wait: float = 4.0) -> Outcome:
     time.sleep(1.2 if wait else 0)
     before, handles = snapshot(window), _handles(desktop)
     restless = first != before  # a clock, a graph: a later change proves nothing
-    if not restless and before != target.seen:
+    if not before or not target.seen or (not restless and before != target.seen):
         # Same title, other content: maybe another patient's record (review S1).
         # A restless screen can't be compared; see the limits above.
         return Outcome(False, False, _CHANGED.format(app), "target_changed")
@@ -333,7 +359,7 @@ def type_into(target: Target, text: str, desktop=None) -> Outcome:
     if problem:
         return Outcome(False, False, problem, "target_changed")
     app, field, el = target.app, target.name, target.control
-    if snapshot(target.window) != target.seen:
+    if not target.seen or snapshot(target.window) != target.seen:
         return Outcome(False, False, _CHANGED.format(app), "target_changed")
     old = _value(el)
     if old is None:

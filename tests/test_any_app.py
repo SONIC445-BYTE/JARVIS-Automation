@@ -383,7 +383,7 @@ def test_same_title_other_patient_is_caught():
     assert ui.type_into(box, "x", d).code == "target_changed"
 
 
-@pytest.mark.parametrize("label", ["PayNow", "Recharge", "Top up", "Place bid", "Book now", "Redeem", "Send \u20b9500", "Add to cart"])
+@pytest.mark.parametrize("label", ["PayNow", "Recharge", "Top up", "Place bid", "Book now", "Proceed to pay", "Redeem", "Send \u20b9500", "Add to cart"])
 def test_more_money_buttons_are_refused(label):
     assert ui.aim("shop", label, ui.PRESSABLE, desk(Win("Shop", [El("Button", label, on=lambda: 1 / 0)])))[0] is None
 
@@ -432,10 +432,67 @@ def test_a_dismissed_save_prompt_is_not_a_closed_app():
         assert t.close_app() is False
 
 
-def test_closing_while_it_asks_to_save_presses_nothing_and_offers_the_choice():
+PROMPTS = {
+    "two windows": lambda: [Win("a - Notepad", []), Win("*b - Notepad", [El("Button", "Don't Save")])],
+    "curly": lambda: [Win("*b - Notepad", [El("Button", "Don\u2019t save")])],
+    "other language": lambda: [Win("*b - Notepad", [El("Window", "Notepad"), El("Button", "Nicht speichern")])],
+    "save as": lambda: [Win("*b - Notepad", [El("Window", "Save As"), El("Edit", "File name:", value="x")])],
+}
+
+
+@pytest.mark.parametrize("case", PROMPTS)
+def test_any_open_dialog_stops_closing_and_typing(case):
+    from platform_adapters import text_editor_adapter as mod
     t = _notepad(None)
-    w = Win("*note - Notepad", [El("Button", "Don't Save")])
-    with mock.patch("platform_adapters.verify._uia_desktop", return_value=desk(w)):
+    t.open_app = lambda: True
+    with mock.patch("platform_adapters.verify._uia_desktop", return_value=desk(*PROMPTS[case]())), \
+            mock.patch.object(mod.sys, "platform", "win32"), mock.patch("time.sleep"), \
+            mock.patch.object(ui, "typing_in_text", return_value=True), \
+            mock.patch("platform_adapters.verify.wait_for_title", return_value="x"), \
+            mock.patch("platform_adapters.verify.document_text", return_value="text"):
         assert t.close_app() is False
+        assert t.send_message("", "shopping list") is False
     t.backend.close_window.assert_not_called()
-    assert "press don't save in Notepad" in t.last_report
+    t.backend.type_text.assert_not_called()
+
+
+def test_nothing_is_typed_when_the_cursor_is_not_in_the_text():
+    from platform_adapters import text_editor_adapter as mod
+    t = _notepad(None)
+    t.open_app = lambda: True
+    with mock.patch("platform_adapters.verify._uia_desktop", return_value=desk(Win("a - Notepad", []))), \
+            mock.patch.object(mod.sys, "platform", "win32"), mock.patch("time.sleep"), \
+            mock.patch.object(ui, "typing_in_text", return_value=False), \
+            mock.patch("platform_adapters.verify.wait_for_title", return_value="x"), \
+            mock.patch("platform_adapters.verify.document_text", return_value="text"):
+        assert t.send_message("", "x") is False
+    t.backend.type_text.assert_not_called()
+
+
+def test_tab_key_is_not_sent_if_the_front_window_changes_while_reading():
+    from platform_adapters.browser_adapter import BrowserAdapter
+    b = BrowserAdapter.__new__(BrowserAdapter)
+    b.dry_run, b.backend, b.log_action = False, mock.Mock(), mock.Mock()
+    with mock.patch("platform_adapters.verify.front_process", side_effect=["chrome", "winword"]):
+        assert b.close_tab() is False
+    b.backend.hotkey.assert_not_called()
+
+
+def test_a_screen_that_cannot_be_read_is_not_unchanged():
+    hit = []
+    w = Win("EMR", [El("Button", "Delete", on=lambda: hit.append(1)), El("Edit", "Note", value="")])
+    with mock.patch.object(ui, "snapshot", return_value=()):
+        t, _ = ui.aim("emr", "delete", ui.PRESSABLE, desk(w))
+        n, _ = ui.aim("emr", "note", ui.TYPEABLE, desk(w))
+        assert ui.press(t, desk(w), 0).ok is False and ui.type_into(n, "x", desk(w)).ok is False
+    assert hit == []
+
+
+@pytest.mark.parametrize("label", ["INR", "BID", "Top up fluids"])
+def test_medical_words_are_not_taken_for_money(label):
+    assert ui.aim("shop", label, ui.PRESSABLE, desk(Win("Shop", [El("Button", label)])))[0] is not None
+
+
+def test_close_tab_in_another_app_does_not_close_the_app():
+    from AgentCore.intent_router import IntentRouter
+    assert IntentRouter().classify("close tab in notepad").handler == "action_platform_unknown"

@@ -59,6 +59,7 @@ def _editor(before, after, focus=True, platform="win32"):
     p = [mock.patch("platform_adapters.text_editor_adapter.sys.platform", platform),
          mock.patch.object(verify, "wait_for_title", return_value="Untitled - Notepad"),
          mock.patch.object(verify, "document_text", side_effect=lambda *x: next(docs)),
+         mock.patch("platform_adapters.any_app.typing_in_text", return_value=True),
          mock.patch("platform_adapters.text_editor_adapter.time.sleep")]
     return a, b, p
 

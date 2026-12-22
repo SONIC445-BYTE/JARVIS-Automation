@@ -83,6 +83,9 @@ class TextEditorAdapter(AdapterBase):
             # Keystrokes would answer the "Save?" prompt (review M3).
             self.report("Notepad may be asking whether to save, so I didn't type anything.", verified=False)
             return False
+        if on_windows and not self._in_text():
+            self.report("The cursor isn't in Notepad's text, so I didn't type anything.", verified=False)
+            return False
         self.backend.type_text(message)
         self.backend.press("enter")
         self.log_action("send_message_end", {"target": target})
@@ -98,6 +101,11 @@ class TextEditorAdapter(AdapterBase):
         self.report(f"I tried to type it, but Notepad doesn't show it. It shows: {verify.normalize_space(after)[-80:]}",
                     verified=False)
         return False
+
+    @staticmethod
+    def _in_text() -> bool:
+        from platform_adapters import any_app
+        return any_app.typing_in_text()
 
     def read_unread(self, limit: int = 10) -> List[Dict[str, Any]]:
         self.log_action("read_unread", {"limit": limit, "dry_run": self.dry_run})

@@ -30,6 +30,9 @@ An item is only ✅ when confirmed from the **actual source of truth**, not from
 
 ## Closed items — with evidence
 
+### Merged: chat off, OCR test, any-app connector *(22 Dec 2026)*
+`main` fast-forwarded aa7b0aab -> `8e98218b` (branch `feat/any-app-control`, containing `feat/open-chat-off` and `feat/indic-ocr-harness`). Windows CI `51056215202` 1095/0. Reviewer: PASS at that exact SHA, with follow-ups F1-F5 and S4 (branch `fix/save-prompt`): any open dialog in any Notepad window stops typing and closing; typing needs the cursor in the text; front window re-checked right before a tab key; an unreadable screen is not "unchanged"; INR and BID are not money; "close tab in notepad" no longer closes Notepad. Still open: L3 (any new window counts as "open"), L4 (names spoken from web-page buttons and Notepad tabs), S3, L6.
+
 ### Correction: the builder's Linux "full suite" runs stopped early *(22 Dec 2026)*
 From Phase 5b on, "Linux: no new failures" was based on runs that pytest interrupted at 7 display-related collection errors, so most tests did not run there. Windows CI ran everything and is the evidence for those phases. Run properly on this branch and on `main` aa7b0aab: 40 failures on both, the same ones, none new.
 

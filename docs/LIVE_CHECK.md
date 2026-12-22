@@ -2,7 +2,7 @@
 
 Run `51049828062` on a fresh Windows PC (GitHub, Windows Server), after the independent review failed the first version. Commands were given as text, so this checks the actions, not the microphone. App presses went through the real path: the sentence, JARVIS's question, then a yes. Rerun: workflow `live-check`.
 
-> **Rerun `51054317601` at `7e32d0b9`:** 13 apps pressed and the change seen (Edge and Event Viewer now included), 3 can't tell (Task Manager, Resource Monitor, Chrome), Services still too slow. "New tab", "close tab" and "go to example.com" failed honestly: Chrome never came to the front on that PC. One **false success**: a second "close notepad" said "closed" when only the save prompt had gone. Fixed after that run, with a test. The tables below are from the earlier run.
+> **Rerun `51054317601` at `7e32d0b9`:** 13 apps pressed and the change seen (Edge and Event Viewer now included), 3 can't tell (Task Manager, Resource Monitor, Chrome), Services still too slow. "New tab", "close tab" and "go to example.com" failed honestly: Chrome was not in front at that moment (it was later in the same run). One **false success**: a second "close notepad" said "closed" when only the save prompt had gone; a Save As window seems to have been open afterwards. Fixed after that run, with a test. The tables below are from the earlier run.
 
 ## Any app: 17 tried
 
@@ -33,6 +33,8 @@ On a Chrome that had never been opened, eight website commands failed (cancelled
 **Unsaved text was probably lost.** After "close notepad" left Notepad open, JARVIS typed the next text without being able to read the document, and Notepad was then gone. The likely cause is that the typing answered the "Save?" prompt; the log doesn't show the prompt itself. JARVIS now types nothing when it can't read the document or sees that prompt.
 
 The run was on commit `246a945e`. Later commits changed the code it tested; see the execution log for reruns.
+
+**Not for real patient records yet.** If a record screen keeps one title and also changes by itself, a switch to another patient between question and yes can't be noticed. Nothing in the code enforces this limit.
 
 ## To fix
 
