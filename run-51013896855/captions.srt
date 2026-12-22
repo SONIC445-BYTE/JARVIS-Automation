@@ -1,0 +1,107 @@
+1
+00:00:50,976 --> 00:00:54,976
+JARVIS log: [WakeDetector] Listening for 'Jarvis'...
+
+2
+00:01:20,776 --> 00:01:24,776
+Spoken to JARVIS: "Jarvis"
+
+3
+00:01:22,576 --> 00:01:26,576
+JARVIS log: [WakeDetector] Wake word detected (partial)![Service] Wake word detected!
+
+4
+00:01:23,776 --> 00:01:27,776
+Spoken to JARVIS: "open notepad"
+
+5
+00:01:27,576 --> 00:01:31,576
+JARVIS heard: 'open notepad'
+
+6
+00:01:33,776 --> 00:01:37,776
+Spoken to JARVIS: "type patient in bed seven is stable in notepad"
+
+7
+00:01:39,676 --> 00:01:43,676
+JARVIS heard: 'type patient in bed seven is stable in notepad'
+
+8
+00:01:46,676 --> 00:01:50,676
+Spoken to JARVIS: "calculate twelve times eight"
+
+9
+00:01:51,576 --> 00:01:55,576
+JARVIS heard: 'calculate twelve times eight'
+
+10
+00:02:00,276 --> 00:02:04,276
+Spoken to JARVIS: "goodbye"
+
+11
+00:02:03,576 --> 00:02:07,576
+JARVIS heard: 'good bye'
+
+12
+00:03:05,776 --> 00:03:09,776
+JARVIS log: [WakeDetector] Listening for 'Jarvis'...
+
+13
+00:03:34,876 --> 00:03:38,876
+Spoken to JARVIS: "Jarvis"
+
+14
+00:03:36,676 --> 00:03:40,676
+JARVIS log: [WakeDetector] Wake word detected (partial)!
+
+15
+00:03:37,976 --> 00:03:41,976
+Spoken to JARVIS: "open calculator"
+
+16
+00:03:42,176 --> 00:03:46,176
+JARVIS heard: 'open calculator'
+
+17
+00:03:46,176 --> 00:03:50,176
+JARVIS log: [Convo] Exiting after 1 turns
+
+18
+00:04:19,276 --> 00:04:23,276
+Spoken to JARVIS: "Jarvis"
+
+19
+00:04:21,076 --> 00:04:25,076
+JARVIS log: [WakeDetector] Wake word detected (partial)![Service] Wake word detected!
+
+20
+00:04:22,176 --> 00:04:26,176
+Spoken to JARVIS: "set volume to forty"
+
+21
+00:04:26,476 --> 00:04:30,476
+JARVIS heard: 'set volume to forty'
+
+22
+00:04:30,676 --> 00:04:34,676
+JARVIS log: [Convo] Exiting after 1 turns
+
+23
+00:05:03,776 --> 00:05:07,776
+Spoken to JARVIS: "Jarvis"
+
+24
+00:05:05,576 --> 00:05:09,576
+JARVIS log: [WakeDetector] Wake word detected (partial)![Service] Wake word detected!
+
+25
+00:05:08,476 --> 00:05:12,476
+Spoken to JARVIS: "never mind"
+
+26
+00:05:12,376 --> 00:05:16,376
+JARVIS heard: 'never mind'
+
+27
+00:05:15,976 --> 00:05:19,976
+JARVIS log: [Convo] Exiting after 1 turns
