@@ -46,9 +46,9 @@ Tesseract lost lines on photos because of the shadow and the tilt, not the lette
 | Names and numbers right, simulated photo | 13 of 15 | **14 of 15** |
 | Wrong characters, clean / photo | 5.4% / 27.6% | 5.2% / **0.6%** |
 
-The one miss is "৫০০" read as the letters "coo". English on photos also rose from 13 to 17 of 18; PaddleOCR stays the choice there (18).
+The one miss is "৫০০" read as the letters "coo". English on photos also rose from 13 to 17 of 18; PaddleOCR stays the choice there (18). **Clean Hindi got worse**, from 12 to 10 of 15, so this step is for Bengali only.
 
-**Two readers.** A number is believed only when both saw it; the rest go to a person. Over all three scripts (84 numbers, clean and photo together), both readers agreed on 72, and **never on a wrong one**. For Bengali: 21 of 26 agreed, 5 to check by eye. Two readers can still make the same mistake, so this narrows what a person checks; it does not replace the check.
+**Two readers.** A number is believed only when both saw it *on the same line*, because two doses swapped between two drugs is the worst mistake there is. Run `51160269600`, all three scripts, clean and photo together: of 84 numbers both readers agreed on 72, none on the wrong line; 11 would be shown to a person to check; **1 was seen by neither**, so nobody would have known it was there. For Bengali: 21 of 26 agreed, 5 to check. Two readers can also make the same mistake. So a person must still compare the page with what was read; this only shows where to look first.
 
 Tried and dropped:
 - **ApsisNet.** Its package page says MIT, but its own README limits it to non-commercial research. It can't go in a product. It was not run.

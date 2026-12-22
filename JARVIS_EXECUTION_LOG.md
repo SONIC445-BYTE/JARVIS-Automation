@@ -30,6 +30,14 @@ An item is only ✅ when confirmed from the **actual source of truth**, not from
 
 ## Closed items — with evidence
 
+### Notepad and reading follow-ups *(23 Dec 2026)*
+**Merged:** `main` 9a85334b -> `19d30ac2` (`feat/bengali-reading`). Windows CI `51158707800` 1448/0. Reviewer: PASS at that exact SHA.
+Branch `fix/notepad-and-reading-followups`, code at `5beef3f9`, Windows CI `51160269813` 1453/0, **waiting for the reviewer**:
+- **N1** with two Notepads open the note went into one of them without a question: JARVIS brought one to the front before looking. Now it looks first and asks. **N2** the reply names the note that got the text ("Added to bed 4.txt, which already had text"). **N3** a slow Notepad is "I can't tell", not "it failed".
+- **D1-D3** the reading report now says clean Hindi got worse, counts numbers line by line, and counts the ones neither reader saw (1 of 84).
+- **Correction:** I wrote "14 of 17 apps" on Windows 11 below. That was one run. Four runs gave 12, 14, 12 and 12.
+- The Bengali "15 of 15" rests on five pages, and the settings were chosen on those same pages.
+
 ### Notes go into Notepad's own box; Bengali reading chosen *(23 Dec 2026)*
 **Merged:** `main` 243ba90c -> `9a85334b` (`fix/remove-daemon-ask-before-play`). Windows CI `51115684425` 1433/0. Reviewer: PASS at that exact SHA, four small follow-ups.
 **Paused** from about 23:30 to 00:50: the 5-hour credit limit ran out in the middle of that review.
