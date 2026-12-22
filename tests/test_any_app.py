@@ -402,11 +402,12 @@ def test_nothing_is_typed_into_a_notepad_it_cannot_read_or_that_asks_to_save(doc
     w = Win("*note - Notepad", [El("Button", "Don't Save")] if prompt else [])
     with mock.patch.object(mod.sys, "platform", "win32"), mock.patch("time.sleep"), \
             mock.patch("platform_adapters.verify.wait_for_title", return_value="x"), \
-            mock.patch("platform_adapters.verify.document_text", return_value=document), \
+            mock.patch("platform_adapters.notepad_box.find", return_value=(7, "")), \
+            mock.patch("platform_adapters.notepad_box.read", return_value=document), \
+            mock.patch("platform_adapters.notepad_box.add_at_end") as add, \
             mock.patch("platform_adapters.verify._uia_desktop", return_value=desk(w)):
         assert t.send_message("", "shopping list") is False
-    t.backend.type_text.assert_not_called()
-    t.backend.press.assert_not_called()
+    add.assert_not_called()
 
 
 @pytest.mark.parametrize("title", ["Booking.com", "Node.js"])
@@ -450,24 +451,11 @@ def test_any_open_dialog_stops_closing_and_typing(case):
             mock.patch.object(mod.sys, "platform", "win32"), mock.patch("time.sleep"), \
             mock.patch.object(ui, "typing_in_text", return_value=True), \
             mock.patch("platform_adapters.verify.wait_for_title", return_value="x"), \
-            mock.patch("platform_adapters.verify.document_text", return_value="text"):
+            mock.patch("platform_adapters.notepad_box.add_at_end") as add:
         assert t.close_app() is False
         assert t.send_message("", "shopping list") is False
     t.backend.close_window.assert_not_called()
-    t.backend.type_text.assert_not_called()
-
-
-def test_nothing_is_typed_when_the_cursor_is_not_in_the_text():
-    from platform_adapters import text_editor_adapter as mod
-    t = _notepad(None)
-    t.open_app = lambda: True
-    with mock.patch("platform_adapters.verify._uia_desktop", return_value=desk(Win("a - Notepad", []))), \
-            mock.patch.object(mod.sys, "platform", "win32"), mock.patch("time.sleep"), \
-            mock.patch.object(ui, "typing_in_text", return_value=False), \
-            mock.patch("platform_adapters.verify.wait_for_title", return_value="x"), \
-            mock.patch("platform_adapters.verify.document_text", return_value="text"):
-        assert t.send_message("", "x") is False
-    t.backend.type_text.assert_not_called()
+    add.assert_not_called()
 
 
 def test_tab_key_is_not_sent_if_the_front_window_changes_while_reading():
@@ -636,11 +624,11 @@ def test_a_window_that_cannot_be_checked_is_not_typed_into_or_closed():
             mock.patch.object(mod.sys, "platform", "win32"), mock.patch("time.sleep"), \
             mock.patch.object(ui, "typing_in_text", return_value=True), \
             mock.patch("platform_adapters.verify.wait_for_title", return_value="x"), \
-            mock.patch("platform_adapters.verify.document_text", return_value="text"):
+            mock.patch("platform_adapters.notepad_box.add_at_end") as add:
         assert t.close_app() is False and "can't see whether" in t.last_report
         assert t.send_message("", "x") is False
     t.backend.close_window.assert_not_called()
-    t.backend.type_text.assert_not_called()
+    add.assert_not_called()
 
 
 def _save(dialogs, in_text=(True, True, True), titles=(), name="report.txt"):
@@ -697,16 +685,6 @@ def test_a_name_already_on_screen_does_not_prove_a_save():
 def test_line_breaks_are_never_typed():
     t, _ = _save([False, True, False], titles=[], name="a\nb.txt")
     t.backend.type_text.assert_called_once_with("a b.txt")
-    from platform_adapters import text_editor_adapter as mod
-    t = _notepad(None)
-    t.open_app = lambda: True
-    with mock.patch.object(ui, "dialog_open", return_value=False), \
-            mock.patch.object(mod.sys, "platform", "win32"), mock.patch("time.sleep"), \
-            mock.patch.object(ui, "typing_in_text", return_value=True), \
-            mock.patch("platform_adapters.verify.wait_for_title", return_value="x"), \
-            mock.patch("platform_adapters.verify.document_text", return_value="text"):
-        t.send_message("", "bed 4\r\nstable")
-    t.backend.type_text.assert_called_once_with("bed 4 stable")
 
 
 @pytest.mark.parametrize("label", ["Aspirin 75 mg bid", "Metformin 500mg bid", "Tab 1 tablet bid", "BID"])
@@ -720,39 +698,10 @@ def test_save_stops_if_something_else_comes_to_the_front_while_typing():
     t.backend.press.assert_not_called()
 
 
-def test_no_enter_if_something_else_comes_to_the_front_while_typing_a_note():
-    from platform_adapters import text_editor_adapter as mod
-    t = _notepad(None)
-    t.open_app = lambda: True
-    with mock.patch.object(ui, "dialog_open", return_value=False), \
-            mock.patch.object(mod.sys, "platform", "win32"), mock.patch("time.sleep"), \
-            mock.patch.object(ui, "typing_in_text", side_effect=[True, False]), \
-            mock.patch("platform_adapters.verify.wait_for_title", return_value="x"), \
-            mock.patch("platform_adapters.verify.document_text", return_value="text"):
-        assert t.send_message("", "see bed 4") is False
-    t.backend.type_text.assert_called_once()
-    t.backend.press.assert_not_called()
-    assert "without pressing Enter" in t.last_report
-
-
 def test_a_save_question_beside_the_tip_bubble_is_still_seen():
     tip = El("Window", "What's new", cls="Microsoft.UI.Xaml.Controls.TeachingTip")
     for real in (El("Window", "Notepad", cls="ContentDialog"), El("Button", "Don't save"), El("Window", "x", cls="Popup")):
         assert ui.dialog_open("Notepad", desk(Win("a - Notepad", [tip, real]))) is True
-
-
-def test_text_that_shows_a_moment_late_is_still_seen():
-    from platform_adapters import text_editor_adapter as mod
-    t = _notepad(None)
-    t.open_app = lambda: True
-    with mock.patch.object(ui, "dialog_open", return_value=False), \
-            mock.patch.object(mod.sys, "platform", "win32"), mock.patch("time.sleep"), \
-            mock.patch.object(ui, "typing_in_text", return_value=True), \
-            mock.patch("platform_adapters.verify.wait_for_title", return_value="x"), \
-            mock.patch("platform_adapters.verify.document_text",
-                       side_effect=["old", "old shopping", "old shopping", "old shopping list"]):
-        assert t.send_message("", "shopping list") is True
-    assert t.last_verified is True
 
 
 def test_dialog_found_names_the_kind_never_the_text():

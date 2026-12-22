@@ -7,7 +7,7 @@ from unittest import mock
 import pytest
 
 from AgentCore.command_router import CommandRouter
-from platform_adapters import verify
+from platform_adapters import notepad_box, verify
 from platform_adapters.calculator_adapter import CalculatorAdapter, _normalize_expression, evaluate
 from platform_adapters.text_editor_adapter import TextEditorAdapter
 from platform_adapters.youtube_adapter import YouTubeAdapter, first_video_id
@@ -52,18 +52,23 @@ def test_dictated_text_keeps_inner_words(said, msg):
     assert CommandRouter().resolve(said).message == msg
 
 
-def _editor(before, after, focus=True, platform="win32"):
-    b = Backend()
-    b.activate_window = lambda *a, **k: focus
-    a = TextEditorAdapter(logger=Log(), backend=b)
-    docs = chain([before], repeat(after))
-    p = [mock.patch("platform_adapters.text_editor_adapter.sys.platform", platform),
+def _editor(before, after):
+    """`after` is what the note shows once the text was put in."""
+    a = TextEditorAdapter(logger=Log(), backend=Backend())
+    box = {"text": before, "added": []}
+
+    def add(_box, text):
+        box["added"].append(text)
+        box["text"] = after
+        return True
+    p = [mock.patch("platform_adapters.text_editor_adapter.sys.platform", "win32"),
          mock.patch.object(verify, "wait_for_title", return_value="Untitled - Notepad"),
-         mock.patch.object(verify, "document_text", side_effect=lambda *x: next(docs)),
-         mock.patch("platform_adapters.any_app.typing_in_text", return_value=True),
+         mock.patch.object(notepad_box, "find", return_value=(7, "")),
+         mock.patch.object(notepad_box, "read", side_effect=lambda _b: box["text"]),
+         mock.patch.object(notepad_box, "add_at_end", side_effect=add),
          mock.patch("platform_adapters.any_app.dialog_open", return_value=False),
          mock.patch("platform_adapters.text_editor_adapter.time.sleep")]
-    return a, b, p
+    return a, box, p
 
 
 def run_with(patches, fn):
@@ -96,13 +101,19 @@ def test_notepad_text_that_was_already_there_doesnt_count():   # review F6
 def test_notepad_unreadable_document_says_so():
     a, b, p = _editor(None, None)
     assert run_with(p, lambda: a.send_message("notepad", "x y")) is False
-    assert "didn't type anything" in a.last_report and b.typed == []
+    assert "didn't type anything" in a.last_report and b["added"] == []
 
 
-def test_notepad_never_types_without_focus():                    # review F4
-    a, b, p = _editor("", "x", focus=False)
-    assert run_with(p, lambda: a.send_message("notepad", "hello")) is False
-    assert b.typed == [] and "front" in a.last_report
+def test_a_note_goes_on_its_own_line_after_what_was_there():
+    a, b, p = _editor("yesterday", "yesterday\r\npatient stable\r\n")
+    assert run_with(p, lambda: a.send_message("notepad", "patient\nstable")) is True
+    assert b["added"] == ["\r\npatient stable\r\n"]
+
+
+def test_no_key_is_ever_pressed_to_type_a_note():  # keys go to whatever is in front (F4)
+    a, b, p = _editor("", "hello\r\n")
+    assert run_with(p, lambda: a.send_message("notepad", "hello")) is True
+    assert a.backend.typed == []
 
 
 def test_notepad_never_types_when_it_did_not_open():

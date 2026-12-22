@@ -58,63 +58,37 @@ class TextEditorAdapter(AdapterBase):
         return self.close_checked("Notepad")
 
     def send_message(self, target: str, message: str) -> bool:
-        self.log_action(
-            "send_message_start",
-            {"target": target, "message": message, "dry_run": self.dry_run},
-        )
+        self.log_action("send_message_start", {"characters": len(message or ""), "dry_run": self.dry_run})
         if self.dry_run:
             return True
-        message = re.sub(r"[\r\n]+", " ", message)  # a line break is an Enter key (review F1)
-        if not message.strip():
-            self.report("I didn't catch what to type.", verified=False)
-            return False
-        from . import verify
-        on_windows = sys.platform.startswith("win")
+        message = re.sub(r"[\r\n]+", " ", message or "").strip()
+        if not message:
+            return self.outcome("I didn't catch what to type.", False)
+        if not sys.platform.startswith("win"):
+            return self.outcome("I can only type into Notepad on Windows, so I didn't type anything.", False)
+        from . import notepad_box, verify
         self.open_app()
-        # Never type before the editor really has focus (live-run D34,
-        # review F4): keystrokes would land in whatever window has focus.
-        if on_windows:
-            if verify.wait_for_title(r"Notepad$", timeout=20) == "":
-                self.report("Notepad didn't open, so I didn't type anything.", verified=False)
-                return False
-            if not self.backend.activate_window(self.WINDOW_TITLE, programs=self.PROGRAMS):
-                self.report("I couldn't bring Notepad to the front, so I didn't type anything.", verified=False)
-                return False
-            time.sleep(0.3)
-        before = verify.document_text(r"Notepad$") if on_windows else None
-        if on_windows and (before is None or self.asking_to_save("Notepad")):
-            # Keystrokes would answer the "Save?" prompt (review M3).
-            self.report("Notepad may be asking whether to save, so I didn't type anything.", verified=False)
-            return False
-        if on_windows and not self._in_text():
-            self.report("The cursor isn't in Notepad's text, so I didn't type anything.", verified=False)
-            return False
-        self.backend.type_text(message)
-        if on_windows and not self._in_text():
-            # A click into a chat while it types: Enter could send (review W4).
-            self.report("Something else came to the front while I was typing, so I stopped without pressing Enter. "
-                        "Please check Notepad and that window.", verified=False)
-            return False
-        self.backend.press("enter")
-        self.log_action("send_message_end", {"target": target})
-        after = verify.document_text(r"Notepad$") if on_windows else None
-        if after is None:
-            self.report(f"I typed it, but couldn't read Notepad back to check: {message}")
-            return True
-        want = verify.normalize_space(message)
-        had = verify.normalize_space(before or "").count(want)
-        for _ in range(6):  # Windows 11's Notepad can show it a moment late
-            if verify.normalize_space(after).count(want) > had:
-                break
+        if verify.wait_for_title(r"Notepad$", timeout=20) == "":
+            return self.outcome("Notepad didn't open, so I didn't type anything.", False)
+        if self.asking_to_save("Notepad"):  # also True when Windows won't say
+            return self.outcome("Notepad may be asking whether to save, so I didn't type anything.", False)
+        box, problem = notepad_box.find()
+        before = notepad_box.read(box) if box else None
+        if before is None:
+            return self.outcome(f"{problem or 'I could not read the note.'} I didn't type anything.", False)
+        # On its own line: Windows 11's Notepad reopens yesterday's note.
+        start = "" if not before or before.endswith(("\r", "\n")) else "\r\n"
+        notepad_box.add_at_end(box, f"{start}{message}\r\n")
+        want, old = verify.normalize_space(message), verify.normalize_space(before)
+        for _ in range(7):
+            after = notepad_box.read(box)
+            now = verify.normalize_space(after or "")
+            if after is not None and now == f"{old} {want}".strip():
+                return self.outcome(f"Typed in Notepad: {message}", True)
             time.sleep(0.4)
-            after = verify.document_text(r"Notepad$") or after
-        added = verify.normalize_space(after).count(want) - had
-        if want and added >= 1:
-            self.report(f"Typed in Notepad: {message}", verified=True)
-            return True
-        self.report(f"I tried to type it, but Notepad doesn't show it. It shows: {verify.normalize_space(after)[-80:]}",
-                    verified=False)
-        return False
+        if after is None:
+            return self.outcome("I put your text in Notepad, but it stopped answering, so I couldn't check it.", None)
+        return self.outcome("I tried to type it, but Notepad doesn't show it as you said it. Please check the note.", False)
 
     @staticmethod
     def _in_text() -> bool:
