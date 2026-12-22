@@ -12,7 +12,7 @@ was done manually and separately, see PR description.
 """
 import unittest
 import unittest.mock
-from daemon.intent_parser import Intent
+from AgentCore.intent import Intent
 from AgentCore.intent_router import IntentRouter
 from AgentCore.command_router import CommandRouter
 from AgentCore.ui_executor import UIExecutor, ExecutionStatus

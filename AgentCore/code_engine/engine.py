@@ -116,15 +116,16 @@ class CodeEngine:
         
         results = []
         full_diff = []
+        refused = []
         
         for fname, content in files_to_process.items():
-            # Sanitize fname to prevent traversal
-            # Allow path components but ensure no ..
-            clean_fname = fname.replace("..", "__")
-            if clean_fname.startswith("/"): clean_fname = clean_fname[1:]
-            
-            fpath = target_dir / clean_fname
-            
+            # The name comes from the model. "C:\\x.py" or "../x.py" would
+            # leave the folder, so the finished path is checked, not the words.
+            fpath = (target_dir / fname).resolve()
+            if not fpath.is_relative_to(target_dir.resolve()) or fpath == target_dir.resolve():
+                refused.append(fname)
+                continue
+
             # Diff
             diff = "\n".join(list(difflib.unified_diff(
                 [], # New file
@@ -145,8 +146,9 @@ class CodeEngine:
                     print(f"Error writing {fname}: {e}")
 
         # 6. Return Summary
-        summary_lines = [f"{'Created' if should_write else 'Would create'} {fname}" for fname in files_to_process.keys()]
-        summary = f"Generated {len(files_to_process)} files in {target_dir}:\n" + "\n".join(summary_lines)
+        summary_lines = [f"{'Created' if should_write else 'Would create'} {fname}" for fname in files_to_process if fname not in refused]
+        summary_lines += [f"Refused {fname}: it is outside the practice folder" for fname in refused]
+        summary = f"Generated {len(files_to_process) - len(refused)} files in {target_dir}:\n" + "\n".join(summary_lines)
         
         return {
             "dry_run": not should_write,

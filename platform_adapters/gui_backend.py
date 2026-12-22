@@ -164,9 +164,11 @@ class GUIBackend:
         if self.pyautogui:
             self.pyautogui.click(x, y)
 
-    def open_command(self, command: str) -> bool:
+    def open_command(self, command) -> bool:
+        """A list runs that program directly. Only fixed words may be a string:
+        a string goes to the command shell, which would read names in it."""
         try:
-            subprocess.Popen(command, shell=True)
+            subprocess.Popen(command, shell=isinstance(command, str))
             return True
         except Exception:
             return False

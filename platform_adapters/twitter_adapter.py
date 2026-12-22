@@ -4,7 +4,7 @@ class-b -- real compose-intent URL, but never completed the actual
 "post" verb; detect_ui also checked `"x" in title`, which matches
 almost any window title). Fixed here with Twitter/X's real Ctrl+Enter
 post shortcut (same convention as Gmail's Ctrl+Enter send) -- no
-coordinate-based clicking needed. The daemon contract has no detect_ui
+coordinate-based clicking needed. The adapter contract has no detect_ui
 concept, so that specific bug doesn't carry over.
 """
 from __future__ import annotations

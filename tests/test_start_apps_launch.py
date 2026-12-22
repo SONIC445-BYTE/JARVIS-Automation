@@ -45,7 +45,7 @@ def test_telegram_store_only_launches_via_start_menu():
     with patch("platform_adapters.telegram_desktop_adapter.os.path.isfile", return_value=False), \
             patch("platform_adapters.start_apps.list_start_apps", return_value=APPS):
         assert a.open_app() is True
-    assert b.calls == ['explorer.exe "shell:AppsFolder\\' + APPS[5]["AppID"] + '"']
+    assert b.calls == [["explorer.exe", "shell:AppsFolder\\" + APPS[5]["AppID"]]]
 
 
 def test_telegram_neither_install_fails_honestly():
@@ -63,7 +63,7 @@ def test_whatsapp_classic_installer_launches_via_start_menu():
     classic = [{"Name": "WhatsApp", "AppID": r"{6D809377-6AF0-444B-8957-A3773F02200E}\WhatsApp\WhatsApp.exe"}]
     with patch("platform_adapters.start_apps.list_start_apps", return_value=classic):
         assert a.open_app() is True
-    assert "WhatsApp.exe" in b.calls[0]
+    assert "WhatsApp.exe" in b.calls[0][1]
 
 
 def test_whatsapp_store_lookup_uses_exact_package_name():

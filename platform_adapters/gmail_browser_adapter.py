@@ -12,7 +12,7 @@ _ADDRESS = re.compile(r"[^@\s,;<>]+@[^@\s,;<>]+\.[A-Za-z]{2,}")
 class GmailBrowserAdapter(AdapterBase):
     WINDOW_TITLE = "Gmail"
     SITE_NAME = "Gmail"
-    PAGE_TITLE_PATTERN = r"\bGmail$"
+    PAGE_TITLE_PATTERN = r"^Gmail$|\s-\s+Gmail$"
     REACHES_PEOPLE = True
     GMAIL_URL = "https://mail.google.com/"
     PLATFORM_ALIASES = ["gmail"]
@@ -32,9 +32,14 @@ class GmailBrowserAdapter(AdapterBase):
         self.log_action("open_app", {"target": "gmail", "dry_run": self.dry_run})
         if self.dry_run:
             return True
-        if self.backend.activate_window(self.WINDOW_TITLE, programs=("chrome.exe",)):
+        if self.open_url_verified(self.GMAIL_URL):
             return True
-        return self.backend.open_command(f"start {self.GMAIL_URL}")
+        if not self.last_report.startswith("I couldn't start Chrome"):
+            return False
+        # No Chrome on this PC: whichever browser it does have (D25).
+        if not self.backend.open_command(["explorer.exe", self.GMAIL_URL]):
+            return self.outcome("I couldn't open Gmail.", False)
+        return self.outcome("I opened Gmail in your own browser, but I can only check pages in Chrome.", None)
 
     def close_app(self) -> bool:
         self.log_action("close_app", {"target": "gmail", "dry_run": self.dry_run})

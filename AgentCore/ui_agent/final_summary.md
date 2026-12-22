@@ -15,6 +15,5 @@
 - `feature_flags/ui_execute.yaml`: `enabled: false` (Default OFF, dry-run only)
 
 ## How to Test
-1. **Dry-Run**: `python jarvis.py --simulate-ui "Send a message on WhatsApp"`
 2. **Unit Tests**: `python AgentCore/ui_agent/tests/test_agent_smoke.py`
 3. **Trace Artifacts**: Check `data/ui_actions/` for signed audit logs.

@@ -120,7 +120,7 @@ def requires_app(*patterns: str):
 class AdapterBase(ABC):
     """
     Minimal adapter interface. Adapters MUST NOT perform destructive actions
-    without respecting the daemon dry_run flag and logs.
+    without respecting the dry_run flag and logs.
     """
 
     # Natural-language names this adapter's platform is known by, e.g.

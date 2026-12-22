@@ -20,7 +20,7 @@ from unittest import mock
 
 from AgentCore.ui_executor import UIExecutor, ExecutionResult, ExecutionStatus
 from AgentCore.secure_key import KeyConfigurationError
-from daemon.intent_parser import Intent
+from AgentCore.intent import Intent
 
 
 class _FakeAdapter:

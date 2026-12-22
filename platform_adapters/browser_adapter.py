@@ -39,12 +39,17 @@ class BrowserAdapter(AdapterBase):
         if self.dry_run:
             return True
         if self.backend.activate_window(self.WINDOW_TITLE, programs=self.PROGRAMS):
-            return True
+            return self.outcome("Chrome is open.", True)
         if sys.platform == "darwin":
             return self.backend.open_command("open -a 'Google Chrome'")
         if sys.platform.startswith("linux"):
             return self.backend.open_command("google-chrome")
-        return self.backend.open_command("start chrome")
+        if not self.backend.open_command("start chrome"):
+            return self.outcome("I couldn't start Chrome.", False)
+        from . import verify
+        if verify.wait_for_front("chrome"):
+            return self.outcome("Chrome is open.", True)
+        return self.outcome("I started Chrome, but I didn't see it come to the front.", None)
 
     def close_app(self) -> bool:
         self.log_action("close_app", {"target": "browser", "dry_run": self.dry_run})

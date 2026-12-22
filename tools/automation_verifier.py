@@ -323,7 +323,7 @@ def evaluate_platforms(platforms: List[PlatformObservation], autofix: bool) -> D
         if in_adapter and method_ok:
             automation_possible = "full"
             required_changes = "none"
-            next_actions = ["Run adapter-specific end-to-end dry-run in daemon pipeline"]
+            next_actions = ["Run the connector end to end in a dry run"]
         elif in_adapter:
             automation_possible = "partial"
             required_changes = "Adapter exists but missing required methods or importability checks; align to AdapterBase contract"
@@ -342,7 +342,7 @@ def evaluate_platforms(platforms: List[PlatformObservation], autofix: bool) -> D
             f"Confirm process/package: {p.process_or_package or 'unknown'}",
             f"Validate platform type probe: {p.platform_type}",
             "Run listed CLI evidence commands and save outputs",
-            "Execute daemon dry-run transcript flow and inspect logs/jarvis_actions.log",
+            "Run tools/live_check.py on Windows and read its table",
         ]
 
         confidence = confidence_from_evidence(evidence_items, automation_possible)

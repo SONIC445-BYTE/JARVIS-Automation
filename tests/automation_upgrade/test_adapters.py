@@ -124,7 +124,7 @@ def test_telegram_open_app_launches_when_no_window_found():
     assert ok is True
     launch_calls = [c for c in backend.calls if c[0] == "open_command"]
     assert len(launch_calls) == 1
-    assert "Telegram.exe" in launch_calls[0][1]
+    assert "Telegram.exe" in launch_calls[0][1][0]  # a program and its words, never one shell line
 
 
 def test_whatsapp_open_app_launches_via_discovered_package_family_name():
@@ -146,8 +146,7 @@ def test_whatsapp_open_app_launches_via_discovered_package_family_name():
     assert ok is True
     launch_calls = [c for c in backend.calls if c[0] == "open_command"]
     assert len(launch_calls) == 1
-    assert "Fake.WhatsApp_abc123" in launch_calls[0][1]
-    assert "shell:AppsFolder" in launch_calls[0][1]
+    assert launch_calls[0][1] == ["explorer.exe", "shell:AppsFolder\\Fake.WhatsApp_abc123!App"]
 
 
 def test_whatsapp_open_app_fails_honestly_when_not_actually_installed():

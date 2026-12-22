@@ -17,7 +17,7 @@ from unittest import mock
 
 from AgentCore.command_router import CommandRouter
 from AgentCore.ui_executor import UIExecutor, ExecutionStatus
-from daemon.intent_parser import Intent
+from AgentCore.intent import Intent
 
 
 class TestPhase2dResolution(unittest.TestCase):

@@ -28,7 +28,7 @@ from dataclasses import dataclass
 from enum import Enum
 from typing import Dict, List, Optional, Tuple
 
-from daemon.intent_parser import Intent
+from AgentCore.intent import Intent
 from platform_adapters.availability import AvailabilityChecker
 from platform_adapters.platform_catalog import (
     DAEMON_ADAPTER_FOR,

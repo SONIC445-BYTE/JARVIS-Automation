@@ -12,7 +12,7 @@ classification is informational (from the audit: a=real/complete,
 b=real-but-incomplete, c=fabricated/scaffold) -- it does NOT mean the
 platform is actually controllable today. Whether a platform is actually
 controllable is DAEMON_ADAPTER_FOR: only entries listed there have a
-working daemon-contract adapter (platform_adapters/registry.py) wired
+working adapter (platform_adapters/registry.py) wired
 through CommandRouter today. Phase 2d ports more of the (a)/(b) folders
 onto that contract over time; when a folder is ported, add it here.
 
@@ -1182,7 +1182,7 @@ PLATFORM_CATALOG: Dict[str, PlatformInfo] = {
 }
 
 
-# folder name -> working daemon adapter key (platform_adapters/registry.py),
+# folder name -> working adapter key (platform_adapters/registry.py),
 # for the platforms that actually have a real, wired adapter today.
 DAEMON_ADAPTER_FOR: Dict[str, str] = {
     "chrome": "browser",

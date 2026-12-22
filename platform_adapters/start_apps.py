@@ -56,5 +56,5 @@ def find_app_id(name_patterns: Iterable[str], apps: Optional[List[Dict[str, str]
     return None
 
 
-def launch_command(app_id: str) -> str:
-    return f'explorer.exe "shell:AppsFolder\\{app_id}"'
+def launch_command(app_id: str) -> list:
+    return ["explorer.exe", f"shell:AppsFolder\\{app_id}"]

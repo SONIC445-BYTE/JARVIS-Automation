@@ -6,20 +6,19 @@ This file gives focused, actionable guidance for an AI coding agent working in t
 
 ## Big picture
 - Entry point: `jarvis.py` — single CLI for interactive, service, and conversational modes. See state machine (SLEEP→WAKE→LISTEN→THINK→SPEAK) in `jarvis.py`.
-- Daemon: `daemon/` contains the automation daemon and wake-word flow (`daemon/service.py`, `daemon/cli.py`). Use `python -m daemon.cli` to control it.
 - Orchestrator: `AgentCore/agent_brain.py` implements the ODAV loop (Observe→Decide→Act→Verify). Many AgentCore modules (intent parsing, task planner, executor, validator) form the runtime.
 - Platform adapters: `platform_adapters/` implements canonical adapters (browser, text editor, WhatsApp, Telegram, Gmail). Adapter interface methods to follow: `open_app()`, `close_app()`, `send_message(target, message)`, `read_unread(limit=...)`.
 - Logging & audit: structured JSON-lines at `logs/jarvis_actions.log` (keys: `timestamp`, `action`, `target`, `result`, `dry_run_flag`, `meta`). Tests and tooling depend on dry-run-safe behavior.
 
 ## How to run (examples)
 - Run interactive app: `python jarvis.py`
-- Persistent wake service: `python jarvis.py --service` or `python -m daemon.cli run-loop` (start/stop/status via `daemon.cli`).
+- Persistent wake service: `python jarvis.py --service`.
 - Conversational mode: `python jarvis.py --convo`
 - Tests: `PYTHONPATH=. pytest -q tests -p no:cacheprovider` (dry-run behaviours are required for CI tests).
 - Automation audit: `PYTHONPATH=. python tools/automation_verifier.py --output logs/automation_verifier_report.json`
 
 ## Project-specific conventions & patterns
-- Dry-run first: Many automation flows (daemon, platform adapters) support a dry-run mode. Use `dry_run=True` where available and avoid calling GUI automation in tests unless explicitly required.
+- Dry-run first: Many automation flows (platform adapters) support a dry-run mode. Use `dry_run=True` where available and avoid calling GUI automation in tests unless explicitly required.
 - Feature gates: Features are guarded using `AgentCore.feature_gate` and YAML files in `feature_flags/`. Don’t assume optional engines (code engine, learning system, RAG) are always available — check imports and gates.
 - CodeEngine / safe mode: `AgentCore.code_engine` is behind a feature flag and an environment toggle `JARVIS_CODE_MODE` or CLI `--enable-code` in `jarvis.py`. Enable explicitly during experiments.
 - Learning system is import-guarded: wrap usage in try/except and respect `FeatureGate` flags (see `jarvis.py` lines where `LearningSystem` is imported).
@@ -31,18 +30,16 @@ This file gives focused, actionable guidance for an AI coding agent working in t
 - Dry-run is required for test suites; ensure `dry_run_flag` is set in logs and that actual GUI calls are gated behind the dry-run checks.
 
 ## Integration points & dependencies
-- STT/TTS: `stt_integration.py`, `WakeService/` (wake detector and local STT), and `TextToSpeech/` contain audio integration. Tests may mock these.
+- STT/TTS: `WakeService/` (wake detector and local STT), and `TextToSpeech/` contain audio integration. Tests may mock these.
 - LLM & RAG: AgentCore provides LLM engine interfaces (`AgentCore/llm_engine`, `rag_engine`), but these may be optional and guarded by imports and feature flags.
 - Platform adapters: Add or update adapters under `platform_adapters/`; new adapters should adhere to the adapter API described above and be discoverable by `tools/automation_verifier.py`.
 
 ## Developer workflows the agent should know
 - When adding code that performs automation, include dry-run behavior and structured log entries (see `logs/jarvis_actions.log` format).
-- To run the daemon locally for debugging: `python -m daemon.cli run-loop` and inspect logs under `logs/` and `log.txt`.
 - For feature flags changes, update corresponding YAML in `feature_flags/` and validate with `tools/automation_verifier.py`.
 
 ## Quick references (files to inspect first)
 - Core: [jarvis.py](jarvis.py)
-- Daemon: [daemon/cli.py](daemon/cli.py) and [daemon/service.py](daemon/service.py)
 - Orchestrator: [AgentCore/agent_brain.py](AgentCore/agent_brain.py)
 - Platform adapters: [platform_adapters/](platform_adapters/)
 - Logs: `logs/jarvis_actions.log`

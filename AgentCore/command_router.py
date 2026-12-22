@@ -1,10 +1,10 @@
 """
 Phase 2a: extensible command architecture.
 
-Resolves natural language into a daemon.intent_parser.Intent by matching
+Resolves natural language into a AgentCore.intent.Intent by matching
 adapter-declared platform aliases (AdapterBase.PLATFORM_ALIASES) and
 action verbs (AdapterBase.ACTIONS) -- instead of a hardcoded per-platform
-if/elif chain (daemon/intent_parser.py's parse_command) or a fixed
+if/elif chain or a fixed
 central verb enum (AgentCore/intent_planner.py's ActionType, 12 values,
 no way to represent per-platform actions like Netflix play/pause).
 
@@ -12,15 +12,14 @@ Adding a new platform action means declaring it on that adapter's
 ACTIONS list -- not editing this router or any central regex table. See
 docs/command_architecture.md for the full rationale.
 
-Converges on daemon.intent_parser.Intent as the shared data shape since
-it already works end-to-end for daemon/dispatcher.py.
+The shared data shape is AgentCore.intent.Intent.
 """
 from __future__ import annotations
 
 import re
 from typing import Dict, Optional, Type
 
-from daemon.intent_parser import Intent
+from AgentCore.intent import Intent
 from platform_adapters.adapter_base import ActionSpec, AdapterBase
 from platform_adapters.registry import create_default_adapters
 

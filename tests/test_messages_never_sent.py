@@ -15,7 +15,7 @@ import pytest
 
 from AgentCore import agent_loop, boundary_ledger
 from AgentCore.ui_executor import ExecutionStatus, UIExecutor
-from daemon.intent_parser import Intent
+from AgentCore.intent import Intent
 from platform_adapters import any_app, verify
 from platform_adapters.gmail_browser_adapter import GmailBrowserAdapter
 from platform_adapters.registry import create_default_adapters
@@ -194,27 +194,6 @@ def test_a_post_is_not_in_the_console_line():
     assert "secretword" not in repr(log.mock_calls)
 
 
-def _dispatch(adapter, action, key="whatsapp_desktop"):
-    from daemon.dispatcher import CommandDispatcher
-    log = mock.Mock()
-    d = CommandDispatcher(logger=log, config=SimpleNamespace(dry_run=False, allow_destructive=False), adapters={key: adapter})
-    return d.dispatch(Intent(adapter=key, action=action, target="mom", message="hi")), log.log_action.call_args.kwargs
-
-
-def test_the_older_background_program_has_the_same_guard():
-    # Review W3: it ran connectors itself and logged "success".
-    class Good(Rogue):
-        def send_message(self, target, message):
-            self.drafted = True
-            return True
-    r, logged = _dispatch(Good(), "send_message")
-    assert r.ok and r.reason == "prepared, not sent" and logged["result"] == "drafted_not_sent"
-    r, logged = _dispatch(Rogue(), "send_message")
-    assert not r.ok and logged["result"] == "failed"
-    r, logged = _dispatch(Rogue(), "read_unread")  # Rogue raises if anything is read
-    assert not r.ok and logged["result"] == "refused_not_built"
-
-
 def test_a_crash_while_messaging_never_says_only_a_technical_error():
     # Review F2: the page crashed or went offline; was it sent?
     class Crash(Rogue):
@@ -222,8 +201,6 @@ def test_a_crash_while_messaging_never_says_only_a_technical_error():
             raise RuntimeError("Target page, context or browser has been closed")
     r, _, _ = _run(Crash())
     assert r.status is ExecutionStatus.FAILED and "can't tell whether that message went out" in r.error
-    r, logged = _dispatch(Crash(), "send_message")
-    assert not r.ok and logged["result"] == "crashed"
 
 
 @pytest.mark.parametrize("key", ["whatsapp_web", "telegram_web"])

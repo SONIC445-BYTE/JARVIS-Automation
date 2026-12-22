@@ -2,6 +2,7 @@
 Google Chrome" is not Calculator, "close google" is not all of Chrome, and
 "Play voice message" is not Spotify's Play button."""
 import re
+import sys
 from types import SimpleNamespace
 from unittest import mock
 
@@ -39,12 +40,14 @@ def _backend(*windows, front=0):
     return b
 
 
+on_windows = pytest.mark.skipif(sys.platform != "win32", reason="asks Windows itself")
+
+
 @pytest.mark.parametrize("key,window", [
     ("calculator", Window("eGFR Calculator - Google Chrome", "chrome.exe")),
     ("text_editor", Window("new 1 - Notepad++", "notepad++.exe")),
     ("text_editor", Window("Notepad tips - Google Chrome", "chrome.exe")),
     ("browser", Window("Chrome shortcuts.docx - Word", "winword.exe")),
-    ("explorer", Window("File Explorer help - Google Chrome", "chrome.exe")),
 ])
 def test_a_window_of_another_program_is_never_closed(key, window):
     a = ADAPTERS[key]
@@ -204,6 +207,8 @@ def test_another_store_app_called_calculator_is_left_alone():
     ("amazon", "Amazon.com. Spend less. Smile more.", True), ("amazon", "Amazon.in : stethoscope", True),
     ("amazon", "amazon invoice - Google Docs", False), ("amazon", "Amazon rainforest - Wikipedia", False),
     ("spotify", "Spotify \u2013 Web Player", True), ("spotify", "Search for lofi | Spotify", True),
+    ("spotify", "Spotify refund letter - Google Docs", False), ("spotify", "Spotify", True),
+    ("gmail_browser", "How to use Gmail", False), ("gmail_browser", "Gmail", True),
     ("gmail_browser", "Inbox (3) - a@b.com - Gmail", True), ("gmail_browser", "Compose a wound dressing plan", False),
 ])
 def test_a_site_is_known_by_its_real_titles(key, title, mine):
@@ -222,15 +227,75 @@ def test_another_program_in_front_does_not_prove_the_tab_closed():
     assert a.last_verified is None and "couldn't see it close" in a.last_report
 
 
-@pytest.mark.parametrize("said,youtube", [
-    ("play despacito", True), ("please play some rain sounds", True), ("play thinking out loud by ed sheeran", True),
-    ("play the voice message from asha devi", False), ("play the recording of the patient in bed 4", False),
-    ("play music on apple music", False), ("play it again", False),
-])
-def test_play_sends_only_music_like_words_to_youtube(said, youtube):
-    from AgentCore.intent_router import IntentRouter
-    with mock.patch("platform_adapters.availability.AvailabilityChecker.is_available", return_value=True):
-        i = IntentRouter().classify(said).extracted_entities.get("resolved_intent")
-    assert (getattr(i, "adapter", "") == "youtube") is youtube
-    if youtube:
-        assert not i.message.startswith(("play", "please"))
+# ---- File Explorer: folder windows are named after the folder
+from platform_adapters import explorer_adapter as fx
+
+
+def _explorer(windows, front):
+    a = ADAPTERS["explorer"]
+    still = [list(windows)]
+    closed = []
+
+    def close(hwnd):
+        closed.append(hwnd)
+        still[0].remove(hwnd)
+        return True
+    with mock.patch.object(fx, "folder_windows", side_effect=lambda: None if windows is None else list(still[0])), \
+            mock.patch.object(fx, "front_window", return_value=front), \
+            mock.patch.object(fx, "ask_to_close", side_effect=close), mock.patch("time.sleep"):
+        return a.close_app(), closed, a.last_report, a.last_verified
+
+
+def test_close_file_explorer_closes_the_front_folder_only():
+    ok, closed, said, seen = _explorer([11, 12], front=11)
+    assert (ok, closed, seen) == (True, [11], True) and "Others are still open" in said
+
+
+def test_close_file_explorer_when_another_app_is_in_front():
+    assert _explorer([11], front=99)[:2] == (True, [11])
+    ok, closed, said, _ = _explorer([11, 12], front=99)
+    assert not ok and not closed and "2 folder windows" in said
+
+
+def test_close_file_explorer_never_touches_the_desktop_or_taskbar():
+    ok, closed, said, _ = _explorer([], front=1)
+    assert not ok and not closed and "No File Explorer window" in said
+
+
+@on_windows
+def test_windows_lists_folder_windows_without_the_desktop():
+    assert isinstance(fx.folder_windows(), list)
+
+
+# ---- "open" says what was seen
+@pytest.mark.parametrize("came,seen", [(True, True), (False, None)])
+def test_open_chrome_says_whether_it_came_to_the_front(came, seen):
+    a = ADAPTERS["browser"]
+    a.backend = mock.Mock()
+    a.backend.activate_window.return_value = False
+    with mock.patch.object(verify, "wait_for_front", return_value=came), mock.patch("sys.platform", "win32"):
+        assert a.open_app() is True and a.last_verified is seen
+
+
+def test_open_gmail_is_checked_and_still_works_without_chrome():
+    a = ADAPTERS["gmail_browser"]
+    a.backend = mock.Mock()
+    with mock.patch.object(verify, "active_title", return_value=""), \
+            mock.patch.object(verify, "wait_for_active_page", return_value="Gmail"):
+        assert a.open_app() is True and a.last_verified is True
+        a.backend.open_command.assert_not_called()
+        a.backend.open_url_in_chrome.return_value = False
+        assert a.open_app() is True and a.last_verified is None and "your own browser" in a.last_report
+    a.backend.open_command.assert_called_once_with(["explorer.exe", "https://mail.google.com/"])
+
+
+def test_only_fixed_words_reach_the_command_shell():
+    b = GUIBackend()
+    with mock.patch("platform_adapters.gui_backend.subprocess.Popen") as popen:
+        b.open_command(["explorer.exe", "a & b"])
+        b.open_command("start calc")
+    assert [c.kwargs["shell"] for c in popen.call_args_list] == [False, True]
+    import inspect
+    from pathlib import Path
+    for f in Path(inspect.getfile(GUIBackend)).parent.glob("*.py"):
+        assert not re.search(r"open_command\(f[\"']", f.read_text(encoding="utf-8")), f.name

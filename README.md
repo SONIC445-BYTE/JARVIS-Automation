@@ -64,7 +64,6 @@ The pinnacle of autonomous engineering:
      back to sleep after each command.
    All modes use local speech recognition (Vosk). Nothing you say is sent
    to a website for recognition.
-   - **Background Daemon:** `python -m daemon.cli start`
    - **Re-run the first-time setup walkthrough:** `jarvis --convo --setup`
 
    Still callable the old way too (`python jarvis.py ...` from inside
@@ -73,11 +72,6 @@ The pinnacle of autonomous engineering:
 ### Configuration
 - **Wake Word:** Default is `JARVIS`. Configure via `JARVIS_WAKE_WORD` environment variable.
 - **Safety:** Set `ALLOW_DESTRUCTIVE=true` to enable high-risk commands (Default: `false`).
-
-### Automation Daemon CLI
-- `python -m daemon.cli status` — Check service status
-- `python -m daemon.cli dry-run` — One-shot safety check
-- `python -m daemon.cli stop` — Stop the background service
 
 ---
 
@@ -92,18 +86,6 @@ graph TD
     Router -->|Question| LLM[Local LLM]
     L6 -->|Sandbox| Files[(Filesystem)]
     UI -->|Vision/Click| OS[Operating System]
-```
-
-### STT Integration
-Use `stt_integration.py` to subscribe to existing STT transcript events:
-
-```python
-from daemon import DaemonConfig, JarvisDaemon
-from stt_integration import wire_to_existing_stt
-
-daemon = JarvisDaemon(DaemonConfig.from_env(dry_run=True))
-daemon.start()
-wire_to_existing_stt(existing_stt_source, daemon)
 ```
 
 ---
@@ -121,17 +103,8 @@ wire_to_existing_stt(existing_stt_source, daemon)
 
 ## 🚀 Deployment & Maintenance
 
-### Startup Installation
-- **Linux:** `tools/installer.sh` & systemd service in `tools/systemd/`
-- **Windows:** `powershell -ExecutionPolicy Bypass -File tools/installer.ps1`
-- **macOS:** LaunchAgent example in `tools/macos/`
-
-### Rollback Steps
-If you need to revert changes:
-1. `python -m daemon.cli stop`
-2. Run rollback script:
-   - Linux: `bash tools/rollback.sh`
-   - Windows: `powershell -ExecutionPolicy Bypass -File tools/rollback.ps1`
+### Start with Windows
+- `python WakeService/service_installer.py install` starts `jarvis.py --service` at login; `uninstall` removes it.
 
 ---
 

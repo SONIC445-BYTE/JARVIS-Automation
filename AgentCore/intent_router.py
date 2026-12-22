@@ -13,11 +13,6 @@ from enum import Enum
 from types import SimpleNamespace
 
 
-#: "Play the voice message from Asha Devi" must not become a YouTube search: a
-#: person's name would leave the PC (review R5). Nor may another service's name.
-_NOT_FOR_YOUTUBE = re.compile(
-    r"\b(?:messages?|recordings?|recorded|voice|audio|notes?|dictations?|calls?|voicemails?|memos?|patients?|bed|ward|"
-    r"file|clip|reports?|scan|echo|it|this|that|back)\b|\b(?:on|in|from|with|using)\s+\S+(?:\s+\S+)?\s*$")
 _POLITE = r"(?:(?:please|can you|could you|would you|jarvis|hey|ok|okay|now)[\s,]+)*"
 _CLOSE_A_TAB = re.compile(_POLITE + r"(?:close|quit|exit|shut)\b.*\btabs?\b")
 _CLOSE_ONE_TAB = re.compile(_POLITE + r"close (?:(?:this|the|that|my|current|open|one|a)\s+)*(?:(?:google )?chrome\s+|browser\s+)?tab"
@@ -458,11 +453,14 @@ class IntentRouter:
         if self._resolution_gate:
             from .resolution_gate import GateOutcome
             gate_result = self._resolution_gate.check(text)
-            if (gate_result.outcome == GateOutcome.PLATFORM_UNKNOWN and re.match(r"(?:please\s+)?play\s+\S", text_lower)
-                    and not _NOT_FOR_YOUTUBE.search(text_lower)):
-                # "play despacito": the removed old engine opened YouTube for this.
-                named = re.sub(r"(?i)^please\s+", "", text).rstrip(".!? ")
-                gate_result = self._resolution_gate.check(f"{named} on youtube")
+            play = re.match(r"(?:please\s+)?play\s+(\S.*)", text, re.IGNORECASE)
+            if gate_result.outcome == GateOutcome.PLATFORM_UNKNOWN and play:
+                # No app named. YouTube is a guess, and the words may hold a
+                # person's name ("play what Asha Devi sent me"), so it asks
+                # before anything leaves the PC (review S1).
+                return RoutedIntent(
+                    intent_type=IntentType.ACTION, confidence=0.9, original_text=text, processed_text=text_lower,
+                    handler="ask_youtube", extracted_entities={"query": play.group(1).rstrip(".!? ")})
             if (gate_result.outcome == GateOutcome.RESOLVED and gate_result.intent.action == "close_app"
                     and re.search(r"\btabs?\b", text_lower)):
                 return self._no_tab_closed(text)  # however it was worded (review W7)

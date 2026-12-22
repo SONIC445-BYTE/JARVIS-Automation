@@ -41,9 +41,9 @@ APPS = [
 COMMANDS = [
     "open notepad", "type hello from jarvis in notepad", "save notepad to jarvislive.txt", "close notepad",
     "open calculator", "calculate twelve times eight", "close calculator",
-    "open file explorer", "close file explorer",
+    "open file explorer", "close file explorer", "close file explorer",
     "open chrome", "go to example.com", "open new tab", "close tab",
-    "search google for jhargram", "open youtube", "play lofi music on youtube",
+    "search google for jhargram", "open youtube", "play lofi music on youtube", "play what asha synthetic sent me",
     "open amazon", "search amazon for stethoscope", "open spotify", "play lofi on spotify", "close google", "close spotify",
     "open twitter", "post a tweet saying test from jarvis", "open gmail", "read my unread gmail",
     "send message to nobody@example.com on gmail saying test", "open whatsapp", "open telegram",
@@ -151,6 +151,8 @@ def commands():
                 unsure = re.search(r"couldn't (check|confirm|see|read)|can't (hear|tell)|not in front", detail, re.I)
                 drafted = re.search(r"\bnot (sent|published)\b", detail)
                 status = "FAILED" if not r.success else "PREPARED, NOT SENT" if drafted else "UNVERIFIED" if unsure else "VERIFIED"
+            elif intent.handler == "ask_youtube":
+                status, detail = "ASKS FIRST", f"Search YouTube for '{intent.extracted_entities['query']}'? (nobody said yes, so nothing was sent)"
             else:
                 gate = intent.extracted_entities.get("gate_result")
                 out = ui.open_from_words(text) if intent.handler in ("action_no_adapter", "action_platform_unknown") else None

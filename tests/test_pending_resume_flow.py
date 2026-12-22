@@ -164,7 +164,7 @@ class TestBlockedStatusPropagation(unittest.TestCase):
     def test_ui_executor_maps_blocked_error_to_blocked_status(self):
         from AgentCore.ui_executor import UIExecutor, ExecutionStatus
         from platform_adapters.browser_automation import BlockedError
-        from daemon.intent_parser import Intent
+        from AgentCore.intent import Intent
 
         executor = UIExecutor.__new__(UIExecutor)
         fake_adapter = mock.Mock()
@@ -180,7 +180,7 @@ class TestBlockedStatusPropagation(unittest.TestCase):
 
     def test_ui_executor_ordinary_exception_still_maps_to_failed(self):
         from AgentCore.ui_executor import UIExecutor, ExecutionStatus
-        from daemon.intent_parser import Intent
+        from AgentCore.intent import Intent
 
         executor = UIExecutor.__new__(UIExecutor)
         fake_adapter = mock.Mock()

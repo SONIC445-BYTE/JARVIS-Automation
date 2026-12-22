@@ -181,7 +181,7 @@ class UIExecutor:
         # 5th instance of the router-hands-adapters-an-unclean-value bug
         # family: CommandRouter.resolve() sets this when an action needs
         # a genuine dictated message but none was extractable (see
-        # daemon/intent_parser.py's Intent.message_required_but_missing
+        # AgentCore/intent.py's message_required_but_missing
         # docstring). Checked here, before any adapter is touched, so
         # this is a single central gate rather than a per-adapter patch,
         # and so no adapter ever gets called with the empty/missing
@@ -298,11 +298,9 @@ class UIExecutor:
     def _build_adapter_registry(self) -> Dict[str, Any]:
         try:
             from platform_adapters.registry import create_default_adapters
-            from daemon.logging_utils import ActionLogger
-            from pathlib import Path
+            from AgentCore.action_log import ActionLogger
 
-            logger = ActionLogger(Path("logs/jarvis_actions.log"))
-            return create_default_adapters(logger=logger, dry_run=self._adapter_dry_run)
+            return create_default_adapters(logger=ActionLogger(), dry_run=self._adapter_dry_run)
         except ImportError as e:
             print(f"[UIExecutor] Adapter registry unavailable: {e}")
             return {}

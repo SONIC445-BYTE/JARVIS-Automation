@@ -123,18 +123,35 @@ def test_real_powershell_gets_the_text_exactly(text, tmp_path):
     assert out.read_text(encoding="utf-8").replace("\r\n", "\n") == text
 
 
+def _notification_script(text, plain):
+    """winotify's own script for this text, not run yet."""
+    import winotify
+    scripts = []
+    with mock.patch.object(winotify, "_run_ps", side_effect=lambda **k: scripts.append(k["command"])), \
+            mock.patch.object(alert_module, "_plain", side_effect=plain):
+        alert_module.Alert(text)
+    return scripts[0]
+
+
+def _run(script):
+    return subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", script], capture_output=True, timeout=90)
+
+
 @on_windows
 @pytest.mark.parametrize("make", ['$(New-Item -Path "{}")', '"; New-Item -Path "{}"; "', '`$(New-Item -Path "{}")',
                                   '"@\nNew-Item -Path "{}"\n$x = @"'])
 def test_the_real_notification_library_does_not_run_the_text(make, tmp_path):
-    # winotify's own script, through real PowerShell, waited for.
-    marker, scripts = tmp_path / "ran.txt", []
-    import winotify
-    with mock.patch.object(winotify, "_run_ps", side_effect=lambda **k: scripts.append(k["command"])):
-        alert_module.Alert("reminder: " + make.format(marker))
-    [script] = scripts
-    subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", script], capture_output=True, timeout=90)
+    marker = tmp_path / "ran.txt"
+    _run(_notification_script("reminder: " + make.format(marker), alert_module._plain))
     assert not marker.exists()
+
+
+@on_windows
+def test_without_the_cleaning_the_notification_would_run_it(tmp_path):
+    # Review S3: so the test above is known to be able to fail.
+    marker = tmp_path / "ran.txt"
+    _run(_notification_script(f'reminder: $(New-Item -Path "{marker}")', str))
+    assert marker.exists()
 
 
 @on_windows

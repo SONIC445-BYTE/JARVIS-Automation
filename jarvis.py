@@ -9,9 +9,7 @@ Usage:
   python jarvis.py --service    # One command per wake word, same brain as
                                  # --convo, then back to sleep
   python jarvis.py --background # Same as --convo, minimal console output
-                                 # (--daemon is a deprecated alias for this;
-                                 # it does NOT invoke daemon/dispatcher.py --
-                                 # that's a separate CLI, `python -m daemon.cli`)
+                                 # (--daemon is a deprecated alias for this)
   python jarvis.py --convo --setup  # Re-run the first-run walkthrough
                                      # (banner + installed-app scan) even
                                      # if it already ran once. Combine
@@ -885,6 +883,14 @@ class PersistentWakeService:
 
         return f"Installed {pending.platform_display_name}."
 
+    def _play_on_youtube(self, query: str):
+        """Only after a yes to "Search YouTube for ...?"."""
+        from AgentCore.skills.base import SkillResult
+        if not getattr(self, "_odav", None):
+            return SkillResult("I can't do actions right now: the action engine didn't load. Nothing was done.", ok=False)
+        result = self._odav.execute(f"play {query} on youtube")
+        return SkillResult(result.message, ok=result.success, recorded=True)
+
     def _handle_level6_apply_confirmation(self, text: str) -> str:
         """Phase D: handle the user's reply to "want me to apply it?"
         for a verified Level6 plan. Always clears
@@ -1265,7 +1271,9 @@ class PersistentWakeService:
                 if _is_affirmative(text):
                     result = run()
                     response = result.spoken()
-                    if not result.ok:
+                    if result.recorded:
+                        pass
+                    elif not result.ok:
                         _ledger(boundary_ledger.FAILED, asked, "skill", action=name, reason_code="skill_failed")
                     elif result.verified is None:
                         _ledger(boundary_ledger.UNVERIFIED, asked, "skill", action=name, reason_code="no_visible_change")
@@ -1394,6 +1402,11 @@ class PersistentWakeService:
                 if not result.ok:
                     _ledger(boundary_ledger.FAILED, text, "skill", action=intent.extracted_entities.get("skill", ""),
                             reason_code="skill_failed")
+
+            elif intent.handler == "ask_youtube":
+                query = intent.extracted_entities["query"]
+                response = f"Search YouTube for '{query}'? That sends those words to YouTube. Say yes or no."
+                self._pending_skill = ("play", text, lambda: self._play_on_youtube(query))
 
             elif intent.handler == "code_engine" and CODE_ENGINE:
                 self._set_state(JarvisState.EXECUTION)
@@ -1750,14 +1763,9 @@ if __name__ == "__main__":
         sys.exit(0)
 
     elif "--background" in sys.argv or "--daemon" in sys.argv:
-        # Background process with minimal output (voice conversation loop,
-        # same as --convo, just quieter). Renamed from --daemon: that name
-        # implied this invokes daemon/dispatcher.py's CommandDispatcher (the
-        # text-command dispatcher reachable via `python -m daemon.cli`) --
-        # it never did, and still doesn't. --daemon is kept as a deprecated
-        # alias so existing scripts/muscle memory don't break.
+        # The same conversation loop, just quieter. --daemon is an old name for it.
         if "--daemon" in sys.argv:
-            print("[Deprecated] --daemon has been renamed to --background (it never invoked daemon/dispatcher.py; that name was misleading). Use --background going forward.")
+            print("[Deprecated] --daemon is now called --background.")
         print("Starting JARVIS in BACKGROUND mode...")
         import logging
         logging.basicConfig(level=logging.WARNING)  # Suppress most output

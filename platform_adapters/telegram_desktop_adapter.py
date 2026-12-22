@@ -56,7 +56,7 @@ class TelegramDesktopAdapter(AdapterBase):
         # Start-menu entry (works for either install type).
         exe = os.path.expandvars(r"%APPDATA%\Telegram Desktop\Telegram.exe")
         if os.path.isfile(exe):
-            return self.backend.open_command(f'start "" "{exe}"')
+            return self.backend.open_command([exe])
         app_id = start_apps.find_app_id([r"\.TelegramDesktop_", r"^Telegram\b"])
         if not app_id:
             self.log_action("open_app_failed", {"target": "telegram", "reason": "no Telegram.exe and no Start-menu entry"})

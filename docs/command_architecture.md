@@ -56,7 +56,7 @@ match a real method name on the adapter (e.g. a future
 explicitly, and falls back to `getattr(adapter, action_name)()` for
 anything else — see `AgentCore/ui_executor.py`.
 
-### 2. Shared data shape: `daemon.intent_parser.Intent`
+### 2. Shared data shape: `AgentCore.intent.Intent`
 
 Rather than inventing a third data shape, this phase converges on the
 `Intent` dataclass already proven end-to-end by `daemon/dispatcher.py`:
@@ -269,3 +269,6 @@ what the fix could plausibly have broken by being too aggressive.
 - `read_unread`'s `limit` parameter is not yet threaded from natural
   language (always uses the adapter's default) — nothing in the DoD
   required it, so it wasn't added speculatively.
+
+
+> **22 Dec 2026:** the `daemon/` program this document mentions is removed; `Intent` lives in `AgentCore/intent.py`.

@@ -74,7 +74,7 @@ class WhatsappDesktopAdapter(AdapterBase):
             success = self.backend.open_command(start_apps.launch_command(app_id))
         else:
             pfn = self._find_whatsapp_package_family_name()
-            success = bool(pfn) and self.backend.open_command(f"explorer.exe shell:AppsFolder\\{pfn}!App")
+            success = bool(pfn) and self.backend.open_command(start_apps.launch_command(f"{pfn}!App"))
         self.log_action("open_app", {"target": "whatsapp", "success": success, "app_id": app_id})
         return success
 
