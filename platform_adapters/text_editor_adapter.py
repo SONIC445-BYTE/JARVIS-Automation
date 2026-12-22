@@ -11,6 +11,7 @@ from .gui_backend import GUIBackend
 
 class TextEditorAdapter(AdapterBase):
     WINDOW_TITLE = "Notepad"
+    PROGRAMS = ('notepad.exe',)
     PLATFORM_ALIASES = ["notepad", "text editor", "editor"]
     INSTALL_REQUIREMENT = REQUIRES_BUILTIN
     ACTIONS = [
@@ -29,7 +30,7 @@ class TextEditorAdapter(AdapterBase):
         self.log_action("open_app", {"target": "text_editor", "dry_run": self.dry_run})
         if self.dry_run:
             return True
-        if self.backend.activate_window(self.WINDOW_TITLE):
+        if self.backend.activate_window(self.WINDOW_TITLE, programs=self.PROGRAMS):
             self.report("Notepad is open.", verified=True)
             return True
         if sys.platform.startswith("win"):
@@ -76,7 +77,7 @@ class TextEditorAdapter(AdapterBase):
             if verify.wait_for_title(r"Notepad$", timeout=20) == "":
                 self.report("Notepad didn't open, so I didn't type anything.", verified=False)
                 return False
-            if not self.backend.activate_window(self.WINDOW_TITLE):
+            if not self.backend.activate_window(self.WINDOW_TITLE, programs=self.PROGRAMS):
                 self.report("I couldn't bring Notepad to the front, so I didn't type anything.", verified=False)
                 return False
             time.sleep(0.3)
@@ -157,7 +158,7 @@ class TextEditorAdapter(AdapterBase):
         from . import any_app, verify
         if not filename.isascii():
             return self.outcome("I can't type that file name yet, so I didn't save anything.", False)
-        if not self.backend.activate_window(self.WINDOW_TITLE) or self.asking_to_save("Notepad") or not self._in_text():
+        if not self.backend.activate_window(self.WINDOW_TITLE, programs=self.PROGRAMS) or self.asking_to_save("Notepad") or not self._in_text():
             return self.outcome("I couldn't get to Notepad's text, or it has a question open, so I didn't save "
                                 "anything.", False)
         before = {t.lower() for t in verify.window_titles() or []}

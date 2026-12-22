@@ -89,6 +89,7 @@ def format_number(v) -> str:
 
 class CalculatorAdapter(AdapterBase):
     WINDOW_TITLE = "Calculator"
+    PROGRAMS = ('applicationframehost.exe', 'calculatorapp.exe', 'calculator.exe', 'win32calc.exe', 'calc.exe')
     # "calculate" included so "calculate 5 plus 3" resolves without the
     # user having to say "calculator" explicitly -- a natural phrasing gap
     # found via testing, not from the original audit folder.
@@ -108,7 +109,7 @@ class CalculatorAdapter(AdapterBase):
         self.log_action("open_app", {"target": "calculator", "dry_run": self.dry_run})
         if self.dry_run:
             return True
-        if self.backend.activate_window(self.WINDOW_TITLE):
+        if self.backend.activate_window(self.WINDOW_TITLE, programs=self.PROGRAMS):
             self.report("Calculator is open.", verified=True)
             return True
         if not self.backend.open_command("start calc"):
@@ -157,7 +158,7 @@ class CalculatorAdapter(AdapterBase):
             return False
         from . import verify
         import sys
-        if not self.backend.activate_window(self.WINDOW_TITLE):
+        if not self.backend.activate_window(self.WINDOW_TITLE, programs=self.PROGRAMS):
             self.report(f"{expression} is {shown}. I couldn't bring Calculator to the front, so I didn't type into it.",
                         verified=False)
             return False
@@ -169,12 +170,20 @@ class CalculatorAdapter(AdapterBase):
                 if verify.calculator_display() is not None:
                     break
                 time.sleep(0.5)
-            if not self.backend.activate_window(self.WINDOW_TITLE):
+            else:
+                self.report(f"{expression} is {shown}. I can't read Calculator's display, so I didn't type into it.",
+                            verified=False)
+                return False
+            if not self.backend.activate_window(self.WINDOW_TITLE, programs=self.PROGRAMS) or not self._in_front():
                 self.report(f"{expression} is {shown}. Calculator isn't in front any more, so I didn't type into it.",
                             verified=False)
                 return False
         self.backend.press("escape")          # clear anything already entered
         self.backend.type_text(normalized)
+        if sys.platform.startswith("win") and not self._in_front():
+            self.report(f"{expression} is {shown}. Something else came to the front while I was typing, so I stopped.",
+                        verified=False)
+            return False
         self.backend.press("enter")
         time.sleep(0.4)
         if not sys.platform.startswith("win"):
@@ -194,6 +203,13 @@ class CalculatorAdapter(AdapterBase):
             return True
         self.report(f"{expression} should be {shown}, but Calculator shows {format_number(display)}.", verified=False)
         return False
+
+    def _in_front(self) -> bool:
+        """By program and exact title: a web page called "eGFR Calculator" got
+        the keys and an Enter before (review K1)."""
+        from . import verify
+        return (verify.active_title() or "").strip() == self.WINDOW_TITLE and \
+            f"{verify.front_process()}.exe" in self.PROGRAMS
 
     def send_message(self, target: str, message: str) -> bool:
         raise NotImplementedError("Calculator has no messaging concept")

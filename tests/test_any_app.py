@@ -562,6 +562,7 @@ def _calculate(displays, front=(True, True)):
     a = CalculatorAdapter(logger=mock.Mock(), backend=mock.Mock())
     a.open_app = lambda: True
     a.backend.activate_window.side_effect = list(front)
+    a._in_front = lambda: True
     order, seq = [], list(displays)
 
     def shown():

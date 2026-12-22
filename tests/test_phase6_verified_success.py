@@ -22,7 +22,7 @@ class Backend:
     def __init__(self):
         self.typed, self.keys, self.commands = [], [], []
 
-    def activate_window(self, title, exclude_process_names=None):
+    def activate_window(self, title, exclude_process_names=None, programs=None):
         return True
 
     def open_command(self, c):
@@ -124,6 +124,7 @@ def _calc(display, focus=True):
     b = Backend()
     b.activate_window = lambda *a, **k: focus
     a = CalculatorAdapter(logger=Log(), backend=b)
+    a._in_front = lambda: focus  # its own checks: test_right_window_only.py
     with mock.patch("sys.platform", "win32"), \
             mock.patch.object(verify, "wait_for_title", return_value="Calculator"), \
             mock.patch.object(verify, "calculator_display", return_value=display), \
@@ -143,9 +144,9 @@ def test_calculator_wrong_display_is_a_failure(shown):
     assert not ok and "should be 96" in a.last_report
 
 
-def test_calculator_unreadable_display_is_not_success_or_failure():
-    ok, a, _ = _calc(None)
-    assert ok and "couldn't read its display" in a.last_report and a.last_verified is None
+def test_calculator_with_an_unreadable_display_gets_no_keys():        # review K1
+    ok, a, b = _calc(None)
+    assert not ok and b.typed == [] and "is 96" in a.last_report and "didn't type" in a.last_report
 
 
 def test_calculator_no_focus_no_typing():                           # review F4

@@ -128,3 +128,33 @@ def test_a_list_that_could_not_be_read_is_not_called_not_installed(monkeypatch):
 def test_the_direct_reading_agrees_with_powershell():
     direct, slow = set(availability._registry_names()), set(availability._run_powershell(availability._REGISTRY_SCRIPT))
     assert direct and slow <= {n.strip() for n in direct}, sorted(slow - direct)[:10]
+
+
+def test_a_refused_registry_key_is_not_an_empty_one(monkeypatch):
+    # Review G2: with the main list refused, JARVIS offered to install Chrome.
+    class Refused(_Registry):
+        def OpenKey(self, parent, path):
+            if parent == "LM":
+                raise PermissionError("Access is denied")
+            return super().OpenKey(parent, path)
+    reg = Refused({("CU", availability._UNINSTALL): {"a": "Telegram Desktop"}})
+    real = availability._registry_names
+    monkeypatch.setattr(availability, "_registry_names", lambda: real(reg))
+    monkeypatch.setattr(availability, "_run_powershell", lambda script: ["A.Store.App"])
+    checker = availability.AvailabilityChecker()
+    assert checker.incomplete is True and "Telegram Desktop" in checker._installed
+
+
+def test_a_failed_rescan_keeps_the_last_good_list(monkeypatch):
+    # Review G3.
+    monkeypatch.setattr(availability, "_registry_names", lambda: ["Google Chrome"])
+    monkeypatch.setattr(availability, "_run_powershell", lambda script: ["5319275A.WhatsAppDesktop"])
+    checker = availability.AvailabilityChecker()
+
+    def lost(script):
+        availability.last_failures.append({"script": "x", "error": "TimeoutExpired", "lost": True})
+        return []
+    monkeypatch.setattr(availability, "_registry_names", lambda: None)
+    monkeypatch.setattr(availability, "_run_powershell", lost)
+    checker.refresh()
+    assert checker._installed == ["Google Chrome", "5319275A.WhatsAppDesktop"] and checker.incomplete is True

@@ -19,7 +19,8 @@ class GUIBackend:
         self.pyautogui = _optional_import("pyautogui")
         self.keyboard = _optional_import("keyboard") if os.name == "nt" else None
 
-    def activate_window(self, title: str, exclude_process_names: Optional[Iterable[str]] = None) -> bool:
+    def activate_window(self, title: str, exclude_process_names: Optional[Iterable[str]] = None,
+                        programs: Optional[Iterable[str]] = None) -> bool:
         """
         D12: pyautogui.getWindowsWithTitle() does substring matching, and
         several adapters (amazon, google, gmail, youtube, twitter, ...)
@@ -42,11 +43,28 @@ class GUIBackend:
             if exclude_process_names:
                 exclude = {p.lower() for p in exclude_process_names}
                 windows = [w for w in windows if not self._window_process_in(w, exclude)]
+            if programs:
+                # A title is only words: "eGFR Calculator - Google Chrome" is not
+                # Calculator (review K1, K2). Unknown program: not a match.
+                wanted = {p.lower() for p in programs}
+                windows = [w for w in windows if self._window_process_in(w, wanted)]
             if windows:
-                return self._bring_to_front(windows[0], title)
+                return self._bring_to_front(windows[0], title) and self._front_is(title, exclude_process_names, programs)
         if sys.platform.startswith("linux"):
             return subprocess.call(["xdotool", "search", "--name", title, "windowactivate"]) == 0
         return False
+
+    def _front_is(self, title: str, exclude=None, programs=None, window=None) -> bool:
+        """Is the window in front the right one, by title AND by program?"""
+        try:
+            window = window or self.pyautogui.getActiveWindow()
+            if window is None or title.lower() not in (window.title or "").lower():
+                return False
+            if exclude and self._window_process_in(window, {p.lower() for p in exclude}):
+                return False
+            return not programs or self._window_process_in(window, {p.lower() for p in programs})
+        except Exception:
+            return False
 
     def _bring_to_front(self, window, title: str) -> bool:
         """Live-run D37: pygetwindow's activate() raises "Error code from
@@ -148,7 +166,8 @@ class GUIBackend:
         except Exception:
             return False
 
-    def close_window(self, title: str, exclude_process_names: Optional[Iterable[str]] = None) -> bool:
+    def close_window(self, title: str, exclude_process_names: Optional[Iterable[str]] = None,
+                     programs: Optional[Iterable[str]] = None) -> bool:
         """
         Requires the target window to actually be focused before sending
         a close shortcut. Root cause of the terminal-crash incident:
@@ -165,7 +184,7 @@ class GUIBackend:
         activate-then-Alt+F4 the user's unrelated browser window just
         because a tab title happened to collide with WINDOW_TITLE.
         """
-        if not self.activate_window(title, exclude_process_names=exclude_process_names):
+        if not self.activate_window(title, exclude_process_names=exclude_process_names, programs=programs):
             return False
         if os.name == "nt":
             # Ask that exact window to close (WM_CLOSE). Alt+F4 went to whatever
@@ -173,9 +192,7 @@ class GUIBackend:
             # 51098550532). An app with unsaved text can still ask about it.
             try:
                 window = self.pyautogui.getActiveWindow()
-                if window is None or title.lower() not in (window.title or "").lower():
-                    return False
-                if exclude_process_names and self._window_process_in(window, {p.lower() for p in exclude_process_names}):
+                if not self._front_is(title, exclude_process_names, programs, window):
                     return False
                 window.close()
             except Exception:

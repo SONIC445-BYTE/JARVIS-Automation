@@ -170,6 +170,31 @@ class AdapterBase(ABC):
     REACHES_PEOPLE: bool = False
     drafted: bool = False
 
+    #: The program files whose windows this connector may act on. A window's
+    #: title is not enough (review K1, K2).
+    PROGRAMS: tuple = ()
+
+    def close_site_tab(self) -> bool:
+        """"Close Google" means that tab. It used to close the whole Chrome
+        window, with every other tab in it (review K2). Only the tab in front
+        can be seen, so only that one is closed."""
+        from . import verify
+        site = self.SITE_NAME or self.WINDOW_TITLE
+        title = verify.active_title() or ""
+        page = verify.page_part(title)
+        mine = bool(page) and bool(re.search(self.PAGE_TITLE_PATTERN or re.escape(site), page, re.IGNORECASE))
+        if verify.front_process() != "chrome" or not verify.is_browser_title(title) or not mine:
+            return self.outcome(f"{site} isn't the tab in front in Chrome, so I didn't close anything.", False)
+        if verify.front_process() != "chrome" or verify.active_title() != title:
+            return self.outcome("Another window came to the front, so I didn't close anything.", False)
+        self.backend.hotkey("ctrl", "w")
+        for _ in range(8):
+            time.sleep(0.25)
+            now = verify.active_title()
+            if now is not None and now != title:
+                return self.outcome(f"I closed the {site} tab.", True)
+        return self.outcome(f"I told Chrome to close the {site} tab, but I couldn't see it close.", None)
+
     def draft_ready(self, text: str) -> bool:
         """The message is prepared, not sent. Never `verified`."""
         self.drafted = True
@@ -283,7 +308,7 @@ class AdapterBase(ABC):
             return self.outcome(f"{name} has a question open, maybe about saving. Please answer it, "
                                 "then ask me again.", False)
         before = open_now()
-        if not self.backend.close_window(self.WINDOW_TITLE):
+        if not self.backend.close_window(self.WINDOW_TITLE, programs=self.PROGRAMS):
             return self.outcome(f"{name} is open, but another window won't let it come to the front, so I didn't "
                                 f"close it." if before else f"I couldn't find {name} to close it.", False)
         if not before:

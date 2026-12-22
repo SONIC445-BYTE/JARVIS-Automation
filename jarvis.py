@@ -1509,8 +1509,10 @@ class PersistentWakeService:
                     response = gate_result.message
                 else:
                     response = "That app isn't installed."
-                _ledger(boundary_ledger.NOT_INSTALLED, text, "action",
-                        platform=getattr(gate_result, "adapter_key", "") or "", reason_code="gate:not_installed")
+                unsure = getattr(gate_result, "unsure", False) is True
+                _ledger(boundary_ledger.FAILED if unsure else boundary_ledger.NOT_INSTALLED, text, "action",
+                        platform=getattr(gate_result, "adapter_key", "") or "",
+                        reason_code="gate:app_list_unreadable" if unsure else "gate:not_installed")
 
             elif intent.handler == "action_platform_unknown":
                 # PLATFORM_UNKNOWN honest-failure fix (item 2): this text
@@ -1759,29 +1761,6 @@ if __name__ == "__main__":
         print("--- Execution Trace ---")
         for step in result.steps:
              print(f"[{step.get('fallback', 'ui')}] {step.get('action')} on {step.get('target')}: {'OK' if step.get('ok') else 'FAIL'}")
-        sys.exit(0)
-
-    elif "--enable-ui-exec" in sys.argv:
-        # Step 6: End-to-End Autonomous UI Test
-        instruction = sys.argv[sys.argv.index("--enable-ui-exec") + 1]
-        print(f"--- [Invariant 6] End-to-End UI Execution (Instruction: {instruction}) ---")
-        
-        from AgentCore.ui_agent.ui_agent_main import UIAgentMain
-        agent = UIAgentMain()
-        agent.vision_enabled = True
-        agent.exec_enabled = True # Gate 1
-        
-        # Plain text confirmation
-        print("CONFIRMATION REQUIRED: Autonomous execution detected.")
-        print(f"Do you want to proceed with: '{instruction}'? [y/n]: ", end="")
-        print("y (Simulated)")
-        
-        result = agent.execute_instruction(instruction, dry_run=False)
-        print("--- Execution Trace ---")
-        for step in result.steps:
-             print(f"[{step.get('fallback', 'ui')}] {step.get('action')} on {step.get('target')}: {'OK' if step.get('ok') else 'FAIL'}")
-        
-        print(f"Status: {result.success}")
         sys.exit(0)
 
     elif "--background" in sys.argv or "--daemon" in sys.argv:

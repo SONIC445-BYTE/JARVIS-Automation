@@ -12,6 +12,7 @@ _ADDRESS = re.compile(r"[^@\s,;<>]+@[^@\s,;<>]+\.[A-Za-z]{2,}")
 class GmailBrowserAdapter(AdapterBase):
     WINDOW_TITLE = "Gmail"
     SITE_NAME = "Gmail"
+    PAGE_TITLE_PATTERN = r"\bGmail$|^Compose\b"
     REACHES_PEOPLE = True
     GMAIL_URL = "https://mail.google.com/"
     PLATFORM_ALIASES = ["gmail"]
@@ -31,7 +32,7 @@ class GmailBrowserAdapter(AdapterBase):
         self.log_action("open_app", {"target": "gmail", "dry_run": self.dry_run})
         if self.dry_run:
             return True
-        if self.backend.activate_window(self.WINDOW_TITLE):
+        if self.backend.activate_window(self.WINDOW_TITLE, programs=("chrome.exe",)):
             return True
         return self.backend.open_command(f"start {self.GMAIL_URL}")
 
@@ -39,10 +40,7 @@ class GmailBrowserAdapter(AdapterBase):
         self.log_action("close_app", {"target": "gmail", "dry_run": self.dry_run})
         if self.dry_run:
             return True
-        closed = self.backend.close_window(self.WINDOW_TITLE)
-        if not closed:
-            self.log_action("close_app_skipped", {"reason": f"{self.WINDOW_TITLE} not found/focused"})
-        return closed
+        return self.close_site_tab()
 
     def send_message(self, target: str, message: str) -> bool:
         """Opens Gmail's compose page and puts the text in the box named

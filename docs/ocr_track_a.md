@@ -4,7 +4,7 @@
 
 Run `51095387948`, `tools/ocr_eval/run.py`. All three engines read the same pages, free, offline, without a graphics card.
 
-## Drug names and numbers whose value was read right
+## Drug names and numbers read right, in any digits
 
 | Script | Page | Tesseract | PaddleOCR | EasyOCR |
 |---|---|---|---|---|
@@ -16,7 +16,7 @@ Run `51095387948`, `tools/ocr_eval/run.py`. All three engines read the same page
 | Bengali (15) | simulated photo | **13** | no model | 11 |
 | Seconds per page | | 0.1-0.2 | 0.5-1.0 | 1.5-2.8 |
 
-"Value right" accepts Hindi or Bengali digits for the same number ("५००" for "500"). Counted strictly, in the digits printed on the page, Hindi is PaddleOCR 14 and 13 of 15, EasyOCR 8 and 8.
+This accepts Hindi or Bengali digits for the same number ("५००" for "500"). Spacing and dots still count as errors: Tesseract's "1g" for "1 g" is its one miss on clean English, and two of EasyOCR's four Bengali misses are "mg" written without its dots. Three of the 14 pages have no names or numbers to score, so these counts rest on 11 pages (7 for PaddleOCR). Counted strictly, in the digits printed on the page, Hindi is PaddleOCR 14 and 13 of 15, EasyOCR 8 and 8.
 
 ## Wrong characters
 
@@ -26,7 +26,7 @@ Run `51095387948`, `tools/ocr_eval/run.py`. All three engines read the same page
 | Hindi | clean / photo | 2.2% / 6.3% | 1.4% / 1.4% | 4.1% / 4.1% |
 | Bengali | clean / photo | 5.4% / 27.6% | - | 4.6% / 1.8% |
 
-The English error is almost all one blank form, whose dotted lines count as characters.
+On clean pages the English error is almost all one blank form, whose dotted lines count as characters. On the photos, Tesseract also lost much of the notice page (33% wrong).
 
 ## What to use
 
@@ -34,14 +34,14 @@ The English error is almost all one blank form, whose dotted lines count as char
 - **Bengali: nothing is good enough yet.** EasyOCR has the lower letter error on photos but **dropped a decimal point: 18.60 was read as 1860**, and misread a batch number. Tesseract kept the decimal but lost whole lines on photos. Next to try: ApsisNet, a Bengali model reported to beat both in its own paper.
 - Nothing is connected to JARVIS yet.
 
-**A low error rate can hide a dangerous error.** On clean pages, Hindi has the best character score and the worst score on names and numbers. On a *clean* page, "dissolve in **1** litre" was read as "**7** litre" in the ORS instructions. So numbers read from a document must never be used without a person checking them, and any engine must be compared on the names-and-numbers column, not on character error alone.
+**A low error rate can hide a dangerous error.** With Tesseract on clean pages, Hindi has the best character score and the worst score on names and numbers. On a *clean* page, "dissolve in **1** litre" was read as "**7** litre" in the ORS instructions. So numbers read from a document must never be used without a person checking them, and any engine must be compared on the names-and-numbers column, not on character error alone.
 
 ## What these numbers are not
 
 - One run over 14 short documents. Differences of one or two items mean little, and "no value misread" on 33 values does not mean none ever will be.
 - "Clean" pages are rendered by computer, so they flatter the engine. "Simulated photo" is an artificial tilt, blur, shadow and noise, not a photograph.
 - The Hindi and Bengali text was written by the builder and has not been checked by a native reader.
-- Missed lines cost the most on simulated photos: whole lines were dropped, which is worse than a wrong letter.
+- Missed lines cost Tesseract the most on simulated photos: whole lines were dropped, which is worse than a wrong letter.
 
 ## Next
 

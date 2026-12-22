@@ -19,6 +19,7 @@ from .gui_backend import GUIBackend
 
 class ExplorerAdapter(AdapterBase):
     WINDOW_TITLE = "File Explorer"
+    PROGRAMS = ('explorer.exe',)
     PLATFORM_ALIASES = ["file explorer", "explorer"]
     INSTALL_REQUIREMENT = REQUIRES_BUILTIN
     ACTIONS = [
@@ -51,7 +52,7 @@ class ExplorerAdapter(AdapterBase):
         self.log_action("close_app", {"dry_run": self.dry_run})
         if self.dry_run:
             return True
-        closed = self.backend.close_window(self.WINDOW_TITLE)
+        closed = self.backend.close_window(self.WINDOW_TITLE, programs=self.PROGRAMS)
         if not closed:
             self.log_action("close_app_skipped", {"reason": f"{self.WINDOW_TITLE} not found/focused"})
         return closed

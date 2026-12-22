@@ -2,6 +2,14 @@ import os
 from os import getcwd
 
 
+def _plain(text):
+    """winotify puts the text inside a PowerShell script (@"..."@), where
+    $(...) would run (review C1). One line, with PowerShell's two special
+    characters made ordinary and the XML block kept closed."""
+    text = " ".join(str(text).split())
+    return text.replace("`", "``").replace("$", "`$").replace("]]>", "] ]>")
+
+
 def Alert(Text):
     # winotify is imported here, not at module top (D21). It pulls in
     # winreg, which exists only on Windows, and jarvis.py imports this
@@ -21,11 +29,12 @@ def Alert(Text):
 
     toast = Notification(
         app_id="🟢 J.A.R.V.I.S.",
-        title=Text,
+        title=_plain(Text),
         duration="long",
         icon=icon_path
     )
 
+    toast.tag = "jarvis"  # winotify's default is the title, in ordinary quotes
     toast.set_audio(audio.Default, loop=False)
 
 

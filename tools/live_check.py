@@ -44,7 +44,7 @@ COMMANDS = [
     "open file explorer", "close file explorer",
     "open chrome", "go to example.com", "open new tab", "close tab",
     "search google for jhargram", "open youtube", "play lofi music on youtube",
-    "open amazon", "search amazon for stethoscope", "open spotify", "play lofi on spotify",
+    "open amazon", "search amazon for stethoscope", "open spotify", "play lofi on spotify", "close google", "close spotify",
     "open twitter", "post a tweet saying test from jarvis", "open gmail", "read my unread gmail",
     "send message to nobody@example.com on gmail saying test", "open whatsapp", "open telegram",
     "open whatsapp web", "open telegram web",

@@ -35,6 +35,8 @@ class AvailabilityChecker:
         different machine's data). When None, enumerates this machine."""
         self._installed_lower: List[str] = []
         self._installed: List[str] = []
+        self._classic: List[str] = []
+        self._store: List[str] = []
         self.incomplete = False
         if installed_apps is not None:
             self._installed = list(dict.fromkeys(installed_apps))
@@ -45,7 +47,15 @@ class AvailabilityChecker:
     def refresh(self) -> None:
         last_failures.clear()
         names = _registry_names()
-        apps = (names if names is not None else _run_powershell(_REGISTRY_SCRIPT)) + _run_powershell(_APPX_SCRIPT)
+        if names is None:
+            names = _run_powershell(_REGISTRY_SCRIPT)
+        classic_lost = any(f.get("lost") for f in last_failures)
+        store = _run_powershell(_APPX_SCRIPT)
+        store_lost = any(f.get("lost") for f in last_failures[-1:]) if not store else False
+        # A list that couldn't be read never replaces a good one (review G3).
+        self._classic = names + self._classic if classic_lost else names
+        self._store = store + self._store if store_lost else store
+        apps = self._classic + self._store
         #: A list that couldn't be read is not an empty PC (live run 51099911927:
         #: PowerShell was too slow, and JARVIS said Chrome wasn't installed).
         self.incomplete = any(f.get("lost") for f in last_failures)
@@ -137,8 +147,10 @@ def _registry_names(winreg=None) -> Optional[List[str]]:
                         continue  # no display name, or an unreadable entry
                     if name:
                         names.append(name)
-        except OSError:
-            continue
+        except FileNotFoundError:
+            continue  # this PC simply has no such key
+        except OSError as e:  # refused: apps listed there would look missing (review G2)
+            last_failures.append({"script": path[:60], "error": f"{type(e).__name__}: {e}", "lost": True})
     return list(dict.fromkeys(names)) if read_any else None
 
 

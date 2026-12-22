@@ -11,12 +11,12 @@ investigation and docs/adapter_audit.md.
 """
 from __future__ import annotations
 
+import re
 import time
 import urllib.parse
 from typing import Any, Dict, List
 
 from .adapter_base import ActionSpec, AdapterBase, extract_query, REQUIRES_CHROME
-from .element_finder import find_element_center
 from .gui_backend import GUIBackend
 
 SEARCH_URL = "https://open.spotify.com/search/"
@@ -46,10 +46,7 @@ class SpotifyAdapter(AdapterBase):
         self.log_action("close_app", {"target": "spotify", "dry_run": self.dry_run})
         if self.dry_run:
             return True
-        closed = self.backend.close_window(self.WINDOW_TITLE)
-        if not closed:
-            self.log_action("close_app_skipped", {"reason": f"{self.WINDOW_TITLE} not found/focused"})
-        return closed
+        return self.close_site_tab()
 
     def send_message(self, target: str, message: str) -> bool:
         query = extract_query(target, message, self.PLATFORM_ALIASES)
@@ -74,14 +71,19 @@ class SpotifyAdapter(AdapterBase):
         if not self._navigate(SEARCH_URL + urllib.parse.quote(query)):
             return False
         time.sleep(2.0)  # allow search results to render
-        center = find_element_center("Play")
-        if center is None:
-            self.log_action("play_failed", {"query": query, "reason": "Play element not found"})
-            return False
-        self.backend.click(*center)
-        self.log_action("play_end", {"query": query, "success": True})
-        self.report(f"I pressed Play on Spotify for {query}, but I can't hear whether music started.")
-        return True
+        # It used to click the first thing on screen containing "play", with the
+        # mouse, whatever was in front ("Play voice message" in WhatsApp; review
+        # K3). Now: one button named exactly "Play", in Chrome, on this page.
+        from . import any_app, verify
+        page = verify.page_part(verify.active_title() or "")
+        if verify.front_process() != "chrome" or not re.search(self.PAGE_TITLE_PATTERN, page or "", re.IGNORECASE):
+            return self.outcome(f"I searched Spotify for {query}, but it isn't in front, so I didn't press Play.", False)
+        button, _ = any_app.aim("chrome", "Play", any_app.PRESSABLE)
+        pressed = any_app.press(button) if button is not None else None
+        if pressed is None or not pressed.ok:
+            return self.outcome(f"Spotify is showing results for {query}. I can't tell which Play button is the right "
+                                "one, so please press it.", False)
+        return self.outcome(f"I pressed Play on Spotify for {query}, but I can't hear whether music started.", None)
 
     def read_unread(self, limit: int = 10) -> List[Dict[str, Any]]:
         return []  # not applicable; not declared in ACTIONS

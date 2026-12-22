@@ -1,6 +1,6 @@
 # JARVIS Blueprint — Canonical Reference
 
-**Version:** 3.31 · **Date:** 2026-12-22
+**Version:** 3.32 · **Date:** 2026-12-22
 
 > ## ⚠ READ FIRST — custody and companion file
 >
@@ -12,6 +12,8 @@
 **Verified against:** commit `e63d86dc` on `phase-2-adapter-wiring` (JARVIS-Automation). Test baseline re-established at `e813ecb8` on `fix/phase-1-baseline` (v3.20).
 
 > **Open items noted 22 Dec (Planner rows 26–28):** (1) the Boundary Ledger will be the evidence for widening autonomy, so it should become tamper-evident (hash-chained like the audit trail) — not built; (2) the Ledger's hash key is per PC, so counts from several PCs can't be merged — fine for now; (3) the clinical-fact answer check must be measured on real output of the local model before any claim about it; (4) the FHIR harness has only been tested against OpenMRS demo data in a container — a harness test, not validation against a real hospital; findings on that data (no ICD-10 codes, no discharge disposition) describe the demo data, not hospitals; test against Bahmni's own distribution when possible; any real hospital connection stays BLOCKED pending Ayan, and everything it returns is clinical-class data (local only, never cloud); (5) messages read from WhatsApp/Telegram/Gmail are clinical-class by default (local only, never sent to a cloud model) and reading them always asks.
+
+> **What changed in v3.32.** **Security rule, now tested: text from outside never becomes part of a script or command.** The voice and the notifications broke it (C1, critical, fixed). **Windows are chosen by program, not by title** (K1-K3): a title is only words that anyone can write.
 
 > **What changed in v3.31.** **One way to act.** The old planner that guessed steps and ran them blind is removed; every action now goes through a registered connector or skill, or is refused (D7, review H1). Windows 11's new Notepad works for typing and saving in tests; closing asks the exact window instead of pressing Alt+F4. **Document reading (§3.3/§3.4, Track A):** PP-OCRv5 mobile is the choice for English and Hindi on the preliminary pages; Bengali is open (`docs/ocr_track_a.md`). **Open for the owner:** `daemon/` is a second start path without the audit trail; remove it or move it onto the main path.
 

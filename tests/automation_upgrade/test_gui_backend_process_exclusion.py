@@ -92,7 +92,7 @@ class TestExcludeProcessNames(unittest.TestCase):
         with mock.patch.object(backend, "activate_window", return_value=False) as m_activate:
             result = backend.close_window("WhatsApp", exclude_process_names={"chrome.exe"})
 
-        m_activate.assert_called_once_with("WhatsApp", exclude_process_names={"chrome.exe"})
+        m_activate.assert_called_once_with("WhatsApp", exclude_process_names={"chrome.exe"}, programs=None)
         self.assertFalse(result)
 
 

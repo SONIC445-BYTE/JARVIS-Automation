@@ -108,7 +108,7 @@ class GateResult:
             return f"I don't know how to control {self.platform_display_name} yet."
         if self.outcome == GateOutcome.NOT_INSTALLED and self.unsure:
             return (f"I couldn't check whether {self.platform_display_name} is on this PC, so I didn't do anything. "
-                    "Try again in a minute.")
+                    "Say 'rescan apps', then ask me again.")
         if self.outcome == GateOutcome.NOT_INSTALLED:
             if self.winget_id is None:
                 # Nothing to install: offering would be a false promise (live

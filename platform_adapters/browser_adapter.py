@@ -12,6 +12,7 @@ from .gui_backend import GUIBackend
 
 class BrowserAdapter(AdapterBase):
     WINDOW_TITLE = "Chrome"
+    PROGRAMS = ('chrome.exe',)
     PLATFORM_ALIASES = ["browser", "chrome"]
     SITE_NAME = "the page"
     INSTALL_REQUIREMENT = REQUIRES_CHROME
@@ -37,7 +38,7 @@ class BrowserAdapter(AdapterBase):
         self.log_action("open_app", {"target": "browser", "dry_run": self.dry_run})
         if self.dry_run:
             return True
-        if self.backend.activate_window(self.WINDOW_TITLE):
+        if self.backend.activate_window(self.WINDOW_TITLE, programs=self.PROGRAMS):
             return True
         if sys.platform == "darwin":
             return self.backend.open_command("open -a 'Google Chrome'")
@@ -49,7 +50,7 @@ class BrowserAdapter(AdapterBase):
         self.log_action("close_app", {"target": "browser", "dry_run": self.dry_run})
         if self.dry_run:
             return True
-        closed = self.backend.close_window(self.WINDOW_TITLE)
+        closed = self.backend.close_window(self.WINDOW_TITLE, programs=self.PROGRAMS)
         if not closed:
             self.log_action("close_app_skipped", {"reason": f"{self.WINDOW_TITLE} not found/focused"})
         return closed
@@ -106,7 +107,7 @@ class BrowserAdapter(AdapterBase):
         if self.dry_run:
             return True
         # It used to press Ctrl+W in whatever window was in front.
-        if not self.backend.activate_window(self.WINDOW_TITLE):
+        if not self.backend.activate_window(self.WINDOW_TITLE, programs=self.PROGRAMS):
             return self.outcome("Chrome isn't open in front, so I closed nothing.", False)
         return self._tab_key("w", -1, "I closed the tab.")
 

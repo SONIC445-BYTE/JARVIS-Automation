@@ -16,6 +16,31 @@ from threading import Thread, Event
 from dataclasses import dataclass
 
 
+# The scripts are fixed. What JARVIS says is NEVER part of them: it holds page
+# titles, video titles and button names that strangers write, and PowerShell runs
+# anything like $(...) inside a script (review C1: until 22 Dec 2026 a web page's
+# title could run a command here). The text goes in an environment variable,
+# which PowerShell reads as plain data.
+_SAY = """
+Add-Type -AssemblyName System.Speech
+$synth = New-Object System.Speech.Synthesis.SpeechSynthesizer
+$synth.Rate = [int]$env:JARVIS_RATE
+$synth.Volume = [int]$env:JARVIS_VOLUME
+$synth.Speak($env:JARVIS_SAY)
+"""
+_PLAY = "(New-Object Media.SoundPlayer $env:JARVIS_WAV).PlaySync()"
+
+
+def _powershell(script: str, **values) -> subprocess.Popen:
+    """Start one of the fixed scripts above, with its data as variables."""
+    return subprocess.Popen(
+        ["powershell", "-NoProfile", "-NonInteractive", "-Command", script],
+        env={**os.environ, **{k: str(v) for k, v in values.items()}},
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+    )
+
+
 @dataclass
 class TTSConfig:
     """TTS configuration."""
@@ -132,20 +157,9 @@ class TTSEngine:
     def _speak_sapi(self, text: str):
         """Speak using Windows SAPI."""
         try:
-            # PowerShell command for SAPI
-            ps_script = f'''
-            Add-Type -AssemblyName System.Speech
-            $synth = New-Object System.Speech.Synthesis.SpeechSynthesizer
-            $synth.Rate = {int((self.config.rate - 1) * 5)}
-            $synth.Volume = {int(self.config.volume * 100)}
-            $synth.Speak("{text.replace('"', "'")}")
-            '''
-            
-            self._current_process = subprocess.Popen(
-                ["powershell", "-Command", ps_script],
-                stdout=subprocess.PIPE,
-                stderr=subprocess.PIPE
-            )
+            self._current_process = _powershell(_SAY, JARVIS_SAY=text.replace("\0", " ")[:20000],
+                                                JARVIS_RATE=int((self.config.rate - 1) * 5),
+                                                JARVIS_VOLUME=int(self.config.volume * 100))
             
             # Wait with interrupt check
             while self._current_process.poll() is None:
@@ -160,12 +174,7 @@ class TTSEngine:
     def _play_audio(self, path: str):
         """Play audio file."""
         try:
-            # Use PowerShell to play audio
-            self._current_process = subprocess.Popen(
-                ["powershell", "-Command", f'(New-Object Media.SoundPlayer "{path}").PlaySync()'],
-                stdout=subprocess.PIPE,
-                stderr=subprocess.PIPE
-            )
+            self._current_process = _powershell(_PLAY, JARVIS_WAV=path)
             
             while self._current_process.poll() is None:
                 if self._interrupt.is_set():

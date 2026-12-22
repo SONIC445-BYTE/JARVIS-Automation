@@ -30,6 +30,14 @@ An item is only ✅ when confirmed from the **actual source of truth**, not from
 
 ## Closed items — with evidence
 
+### C1, critical: spoken text could run a command; acting on the wrong window (K1-K3) *(22 Dec 2026)*
+**Merged:** `main` 9924e802 -> `1108d8e1` (`fix/new-notepad`, containing `feat/ocr-engines`). Windows CI `51102122343` 1245/0. Reviewer: PASS at that exact SHA. The audit asked for in that review found four older faults, all on `main`, fixed on `fix/spoken-text-is-not-code`:
+- **C1, Critical.** Without Piper, the voice wrote what it was saying into a PowerShell script inside double quotes, where `$(...)` runs. JARVIS says page titles, video titles and button names, which strangers write. So a web page's title could run a command on the PC. No sign that it ever happened: JARVIS runs on nobody's PC yet, only on GitHub's test machines. Now the scripts are fixed and the text travels as an environment variable. **The notification library (winotify) has the same hole** (`@"..."@`); its text is made plain first. Real-PowerShell tests on Windows, including one that shows the old way did run it.
+- **K1, High.** Calculator typed into any window with "Calculator" in its title, such as an eGFR web page, and pressed Enter. Now by program and exact title, checked again before Enter, and never when its display can't be read.
+- **K2, High.** "Close google" closed the whole Chrome window with every tab; "close notepad" could close Notepad++. Sites now close only their own tab, only when it is in front; apps close by program file, not title.
+- **K3, Medium.** Spotify's Play was a mouse click on the first thing containing "play", in any window. Now one button named exactly "Play", in Chrome, on the Spotify page, or JARVIS asks the person to press it. `element_finder.py` deleted.
+- G1-G4: honest wording ("say 'rescan apps'"), a refused registry key is not an empty one, a failed re-scan keeps the last good list, the Ledger says the list was unreadable. `--enable-ui-exec`, which answered its own "are you sure?" with yes, is removed. "Play despacito" with no app named means YouTube again.
+
 ### The blind second engine removed (H1); Windows 11's new Notepad (H2) *(22 Dec 2026)*
 **Merged:** `main` d85addff -> `9924e802` (`fix/messaging-followups`). Windows CI `51094435048` 1208/0. Reviewer: PASS at that exact SHA, with two problems that were already on `main`.
 - **H1, High.** "search for hello mom in whatsapp and open it" typed "hello mom" into whatever window was in front and pressed Enter, with no question. It came from the old OBSERVE/DECIDE/ACT planner behind `ODAVLoop`, which ran for any "action" sentence no connector claimed. The same path gave spoken words to a Windows command, clicked where the mouse was, and force-closed programs (`taskkill /f`). **Removed**, not patched: a list of sentences that reached it showed nothing useful depended on it. `UIExecutor` no longer has keys, clicks, a shell or a kill of its own; a test reads the source to keep it so.
@@ -38,7 +46,7 @@ An item is only ✅ when confirmed from the **actual source of truth**, not from
 - **Live, Windows 11, run `51099911927`:** new Notepad open, type, save and close all seen on screen; its real save question is caught (`Window Popup`). The H1 sentence did nothing on both machines.
 - **Found in that run:** JARVIS said Chrome wasn't installed on a PC that has it. The app list came through PowerShell with a 30-second limit, and a timeout read as "nothing installed". Classic apps are now read straight from the registry; if the list can't be read, JARVIS says it couldn't check and never offers to install.
 - F1-F6 from the same review: line breaks in notes and file names; a crash while messaging says "I can't tell"; no address or password in the console line; blank messages; a name already on screen doesn't prove a save; "75 mg bid" is a dose.
-- **Reading documents** (`feat/ocr-engines`, run `51095387948`): PaddleOCR read all 33 names and numbers right in English and Hindi, clean and simulated photo; Bengali has no good engine yet. `docs/ocr_track_a.md`.
+- **Reading documents** (`feat/ocr-engines`, run `51095387948`): PaddleOCR read the right value for all 33 names and numbers in English and Hindi, clean and simulated photo (strictly, in the printed digits: 32 clean, 31 photo), on 7 scored pages; Bengali has no good engine yet. `docs/ocr_track_a.md`.
 
 ### Follow-ups to the messaging review *(22 Dec 2026)*
 **Merged:** `main` fast-forwarded 8e98218b -> `d85addff` (branch `fix/ask-before-sending`, containing `fix/save-prompt`). Windows CI `51089685822` 1192/0. Reviewer: PASS at that exact SHA, follow-ups W1-W7. Ayan said yes to the merge at 20:46.

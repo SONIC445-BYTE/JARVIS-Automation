@@ -14,7 +14,7 @@ class FakeBackend:
         self.window_found = window_found
         self.open_command_result = open_command_result
 
-    def activate_window(self, title, exclude_process_names=None):
+    def activate_window(self, title, exclude_process_names=None, programs=None):
         # D12: real GUIBackend.activate_window() gained this kwarg to
         # skip windows owned by a browser process; FakeBackend doesn't
         # need real process-identity logic, just to accept and record
@@ -31,7 +31,7 @@ class FakeBackend:
     def press(self, key):
         self.calls.append(("press", key))
 
-    def close_window(self, title, exclude_process_names=None):
+    def close_window(self, title, exclude_process_names=None, programs=None):
         self.calls.append(("close_window", title, exclude_process_names))
         if not self.window_found:
             return False
