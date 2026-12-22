@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -102,12 +103,59 @@ def easyocr(image: Path, script: str):
     return as_lines(out)
 
 
-ENGINES = {"tesseract": tesseract, "paddle": paddle, "easyocr": easyocr}
+def lines(image: Path, script: str):
+    """PaddleOCR's line finder (it doesn't care about the language), each line cut
+    out straight, then Tesseract on that one line. Tesseract alone lost whole
+    lines on tilted photos."""
+    import cv2
+    import numpy as np
+    if "find" not in _loaded:
+        from paddleocr import TextDetection
+        _loaded["find"] = TextDetection(model_name="PP-OCRv5_mobile_det", enable_mkldnn=False)
+    page = cv2.imread(str(image))
+    out = []
+    for poly in _loaded["find"].predict(str(image))[0]["dt_polys"]:
+        (cx, cy), (w, h), angle = cv2.minAreaRect(np.asarray(poly, dtype="float32"))
+        if w < h:
+            w, h, angle = h, w, angle - 90
+        pad = 0.25 * h  # vowel signs stick out above and below
+        turn = cv2.getRotationMatrix2D((cx, cy), angle, 1.0)
+        straight = cv2.warpAffine(page, turn, (page.shape[1], page.shape[0]), flags=cv2.INTER_CUBIC,
+                                  borderMode=cv2.BORDER_REPLICATE)
+        x0, x1 = int(max(cx - w / 2 - pad, 0)), int(cx + w / 2 + pad)
+        y0, y1 = int(max(cy - h / 2 - pad, 0)), int(cy + h / 2 + pad)
+        crop = cv2.copyMakeBorder(straight[y0:y1, x0:x1], 20, 20, 20, 20, cv2.BORDER_REPLICATE)
+        with tempfile.NamedTemporaryFile(suffix=".png") as f:
+            cv2.imwrite(f.name, crop)
+            text = subprocess.run(["tesseract", f.name, "-", "-l", LANG[script], "--psm", "7"], check=True,
+                                  capture_output=True, text=True, encoding="utf-8").stdout.strip()
+        if text:
+            out.append((cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2, text))
+    return as_lines(out)
+
+
+ENGINES = {"tesseract": tesseract, "paddle": paddle, "easyocr": easyocr, "lines": lines}
+
+
+def numbers(text: str) -> list:
+    """Every number on the page, as ordinary digits."""
+    return re.findall(r"\d+(?:[.,:/]\d+)*", same_digits(text))
+
+
+def compare(doc, first: str, second: str) -> dict:
+    """Two readers on one page: a number is only believed when both saw it.
+    What matters is `wrong`: believed, but not on the page."""
+    from collections import Counter
+    real, a, b = (Counter(numbers(t)) for t in ("\n".join(doc["lines"]), first, second))
+    both = a & b
+    return {"real": sum(real.values()), "believed": sum((both & real).values()), "wrong": sum((both - real).values()),
+            "to_check": sum((real - both).values())}
 
 
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--engine", default="tesseract", choices=sorted(ENGINES))
+    ap.add_argument("--second", choices=sorted(ENGINES), help="a second reader; count the numbers both agree on")
     ap.add_argument("--out", default="results.json")
     args = ap.parse_args()
     docs = json.loads((HERE / "documents.json").read_text(encoding="utf-8"))["documents"]
@@ -133,6 +181,10 @@ def main() -> None:
                 rows.append({"value_ok": value_ok, "id": doc["id"], "script": doc["script"], "version": version, "errors": err,
                              "chars": chars, "critical_ok": ok, "critical": want, "seconds": round(seconds, 2),
                              "read": read})
+                if args.second:
+                    other = ENGINES[args.second](image, doc["script"])
+                    if other is not None:
+                        rows[-1]["pair"] = compare(doc, read, other)
     Path(args.out).write_text(json.dumps({"engine": args.engine, "rows": rows}, ensure_ascii=False, indent=1),
                               encoding="utf-8")
     print(f"ENGINE {args.engine}")
@@ -146,6 +198,13 @@ def main() -> None:
             ok, w = sum(x["critical_ok"] for x in r), sum(x["critical"] for x in r)
             print(f"RESULT {script:8} {version:9} docs={len(r)} char_error={100 * e / c:.1f}% "
                   f"drug_names_and_numbers={ok}/{w} right_value={sum(x['value_ok'] for x in r)}/{w} seconds_per_page={sum(x['seconds'] for x in r) / len(r):.1f}")
+    for script in FONT:
+        for version in ("clean", "simulated"):
+            r = [x["pair"] for x in rows if x["script"] == script and x["version"] == version and "pair" in x]
+            if r:
+                t = {k: sum(p[k] for p in r) for k in r[0]}
+                print(f"PAIR {args.engine}+{args.second} {script:8} {version:9} numbers={t['real']} both_right={t['believed']} "
+                      f"both_wrong={t['wrong']} person_must_check={t['to_check']}")
     for x in rows:
         print(f"DOC {x['id']:16} {x['version']:9} char_error={100 * x['errors'] / x['chars']:.1f}% {x['critical_ok']}/{x['critical']}")
     for x in rows:

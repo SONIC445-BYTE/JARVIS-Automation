@@ -32,3 +32,9 @@ def test_right_value_in_other_digits_is_told_apart_from_a_wrong_value():
     assert value("\u0926\u0935\u093e 500 mg\n7 litre") == 1
     assert value("\u0926\u0935\u093e 50 mg\n1 litre") == 1
     assert same_digits("\u09e9\u09e6 0-9") == "30 0-9"
+
+
+def test_a_number_is_believed_only_when_both_readers_saw_it():
+    doc = {"lines": ["মূল্য ১৮.৬০ টাকা", "ব্যাচ ৪৪৭১"]}
+    assert run.compare(doc, "১৮.৬০ ৪৪৭১", "1860 4471") == {"real": 2, "believed": 1, "wrong": 0, "to_check": 1}
+    assert run.compare(doc, "7 18.60", "7 18.60")["wrong"] == 1  # the case that matters

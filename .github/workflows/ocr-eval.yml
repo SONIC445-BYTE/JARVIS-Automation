@@ -23,6 +23,7 @@ jobs:
           - {engine: tesseract, install: ""}
           - {engine: paddle, install: "paddlepaddle paddleocr"}
           - {engine: easyocr, install: "easyocr --extra-index-url https://download.pytorch.org/whl/cpu"}
+          - {engine: lines, second: "--second easyocr", install: "paddlepaddle paddleocr easyocr --extra-index-url https://download.pytorch.org/whl/cpu"}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -34,6 +35,6 @@ jobs:
           tesseract --version | head -1
           fc-match "Noto Sans Bengali"; fc-match "Noto Sans Devanagari"
           pip list 2>/dev/null | grep -i "paddle\|easyocr\|^torch " || true
-      - run: python tools/ocr_eval/run.py --engine ${{ matrix.engine }} --out results.json
+      - run: python tools/ocr_eval/run.py --engine ${{ matrix.engine }} ${{ matrix.second }} --out results.json
       - uses: actions/upload-artifact@v4
         with: {name: "ocr-results-${{ matrix.engine }}", path: results.json}
