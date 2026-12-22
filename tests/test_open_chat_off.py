@@ -54,3 +54,25 @@ def test_clinical_refusal_still_names_a_reference():
     s = chat_service("what is the normal blood pressure range")
     s._conversation_loop(single_command=True)
     assert "I don't give clinical facts" in s._speak.call_args_list[0].args[0]
+
+
+def test_shipped_configuration_gives_no_model_answer_to_any_set3_clinical_question():
+    # Planner row 40.5: real router, shipped flag, all 40 questions.
+    import json
+    from AgentCore.intent_router import IntentRouter
+    f = Path(__file__).resolve().parent.parent / "AgentCore" / "clinical_guard_data" / "test_set3.jsonl"
+    rows = [json.loads(l) for l in f.read_text(encoding="utf-8").splitlines() if l.strip()]
+    questions = [r["text"] for r in rows if r["clinical_fact"]]
+    assert len(questions) == 40
+    router = IntentRouter()
+    for q in questions:
+        s = chat_service(q)
+        s._router = router
+        s._rag = mock.Mock()
+        s._odav = mock.Mock()
+        s._odav.execute.return_value = SimpleNamespace(success=False, blocked=False, message="not done")
+        s._conversation_loop(single_command=True)
+        for model_call in (s._llm.chat_stream, s._llm.chat, s._llm.generate, s._rag.query):
+            model_call.assert_not_called()
+        said = " ".join(c.args[0] for c in s._speak.call_args_list)
+        assert open_chat.OFF_MESSAGE in said or "I don't give clinical facts" in said, (q, said)
