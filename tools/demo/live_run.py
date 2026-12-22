@@ -251,8 +251,14 @@ def main():
                            ("set volume to forty", 30),
                            ("never mind", 20)]:
             if wake():
+                log.poll()
+                start = len(log.lines)
                 command(text, wait)
-                back = log.wait_for(r"Exiting after \d+ turns", 30)
+                log.poll()
+                # The "Exiting" line can arrive before command() returns; look
+                # at everything since the command, not only new lines.
+                back = next((l for l in log.lines[start:] if re.search(r"Exiting after \d+ turns", l)), None) \
+                    or log.wait_for(r"Exiting after \d+ turns", 30)
                 note("JARVIS", back or "did not go back to sleep after one command")
                 log.wait_for(r"Listening for 'Jarvis'", 30)
                 time.sleep(3)
