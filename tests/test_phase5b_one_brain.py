@@ -71,7 +71,7 @@ def _imported_names(tree):
 
 class TestOldBrainIsGone(unittest.TestCase):
     def test_deleted_files_stay_deleted(self):
-        for rel in ("co_brain.py", "NetHyTechSTT/listen.py", "Automation/Automation_Brain.py", "Brain/brain.py",
+        for rel in ("co_brain.py", "NetHyTechSTT/listen.py", "Automation/Automation_Brain.py", "Brain/brain.py", "ui.py",
                     "AgentCore/pipeline/engine_router.py", "WakeService/jarvis_service.py",
                     "WakeService/windows_service.py", "WakeService/audio_helper.py"):
             self.assertFalse((ROOT / rel).exists(), f"{rel} is back")
@@ -292,13 +292,36 @@ class TestOneLoopForBothModes(unittest.TestCase):
         self.assertIsNone(service._pending_install)
         service._return_to_sleep.assert_called_once()
 
+    def test_conversation_mode_also_drops_an_unanswered_question(self):
+        # Re-check note: after a silence timeout the next wake's command
+        # must not be swallowed as the answer in conversation mode either.
+        service = self._service(["open whatsapp"])
+        service.SILENCE_TIMEOUT = 0.2
+        gate = SimpleNamespace(message="Want me to install it?", platform_display_name="WhatsApp",
+                               adapter_key="whatsapp_desktop", winget_id="x")
+        service._router.classify.return_value = _intent("action_not_installed", gate_result=gate)
+        with mock.patch("onboarding.persist_pending_state"):
+            service._conversation_loop(single_command=False)
+        self.assertIsNone(service._pending_install)
+
+    def test_main_voice_missing_falls_back_without_a_dead_name(self):
+        service = jarvis.PersistentWakeService.__new__(jarvis.PersistentWakeService)
+        service._tts = None
+        fake = mock.Mock()
+        with mock.patch.dict(sys.modules, {"pyttsx3": fake}), mock.patch("builtins.print") as printed:
+            service._speak_unlocked("hello")
+        fake.init.return_value.say.assert_called_once_with("hello")
+        self.assertFalse(any("is not defined" in str(c) for c in printed.call_args_list))
+
     def test_sleep_words_match_whole_phrases_only(self):
         # Review M2: "cancel my reminders" is a command, not "go to sleep".
-        for command in ("cancel my reminders", "cancel the alarm", "maybe open notepad", "open the byelaws"):
+        for command in ("cancel my reminders", "cancel the alarm", "maybe open notepad", "open the byelaws",
+                        "send goodbye to mom on whatsapp", "type bye in notepad"):
             service = self._service([command])
             service._conversation_loop(single_command=True)
             service._router.classify.assert_called_once_with(command)
-        for reply in ("cancel", "Cancel.", "never mind jarvis", "ok bye", "goodbye jarvis"):
+        for reply in ("cancel", "Cancel.", "never mind jarvis", "ok bye", "goodbye jarvis", "that's all for now",
+                      "Good night, Jarvis."):
             service = self._service([reply])
             service._conversation_loop(single_command=True)
             service._router.classify.assert_not_called()

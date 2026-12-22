@@ -935,7 +935,7 @@ class PersistentWakeService:
             if self._tts:
                 self._tts.speak(text)
             else:
-                speak(text)
+                raise RuntimeError("main voice not loaded")  # use the fallback below
         except Exception as e:
             print(f"[Service] TTS error: {e}")
             # Fallback
@@ -1100,7 +1100,8 @@ class PersistentWakeService:
         turn_count = 0
         max_turns = 1 if single_command else 20
         silence_timeout = self.COMMAND_TIMEOUT if single_command else self.SILENCE_TIMEOUT
-        goodbye_phrases = ["goodbye", "good bye", "bye", "go to sleep", "stop listening", "that's all"]
+        goodbye_phrases = ["goodbye", "good bye", "bye", "bye bye", "go to sleep", "sleep", "stop listening",
+                           "that's all", "good night", "see you", "see you later"]
         # Review M2: these end the session only as the whole reply ("cancel"),
         # never inside a command ("cancel my reminders").
         whole_reply_only = ["never mind", "nevermind", "cancel", "forget it"] if single_command else []
@@ -1129,10 +1130,12 @@ class PersistentWakeService:
             turn_count += 1
             
             # Check goodbye (whole words, so "byelaw" or "maybe" never match)
+            # Whole reply only, ignoring filler: "ok bye jarvis" ends the
+            # session; "send goodbye to mom on whatsapp" is a command.
             said = re.sub(r"[^\w\s']", " ", text.lower())
-            said = " ".join(w for w in said.split() if w != "jarvis")
-            if (any(re.search(rf"(?<![\w']){re.escape(p)}(?![\w'])", said) for p in goodbye_phrases)
-                    or said in whole_reply_only):
+            filler = {"jarvis", "ok", "okay", "thanks", "thank", "you", "alright", "now", "for", "please"}
+            said = " ".join(w for w in said.split() if w not in filler)
+            if said in goodbye_phrases or said in whole_reply_only:
                 self._speak("Going to sleep." if single_command else "Goodbye.")
                 break
 
@@ -1461,11 +1464,10 @@ class PersistentWakeService:
                 self._speak(response)
             self._last_activity = time.time()
         
-        # Review M1: in --service mode a yes/no question JARVIS asked must not
-        # be answered by the first words of the NEXT wake-up. If it is still
-        # open here (silence), drop it. Conversation mode keeps its existing
-        # behaviour (the question survives, and is shown at the next start).
-        if single_command and self._question_pending():
+        # Review M1 (and re-check): a yes/no question JARVIS asked must not
+        # be answered by the first words of the NEXT wake-up, in either mode.
+        # If it is still open here (silence), drop it.
+        if self._question_pending():
             print("[Convo] Dropping an unanswered question before going to sleep")
             # The on-disk marker (onboarding.persist_pending_state) is kept, so
             # the next start still says something was left unanswered.
