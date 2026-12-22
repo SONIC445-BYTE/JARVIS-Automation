@@ -1,0 +1,29 @@
+name: speech-eval
+
+# What the offline speech part hears for medicines and local names.
+# Computer-made voices, invented sentences, nothing about any patient.
+
+on:
+  workflow_dispatch:
+  push:
+    paths: ["tools/speech_eval/**", ".github/workflows/speech-eval.yml"]
+
+permissions: {contents: read}
+
+jobs:
+  hear:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - uses: actions/cache@v4
+        with: {path: models, key: speech-models-1}
+      - run: |
+          pip install -q vosk piper-tts numpy
+          mkdir -p models && cd models
+          [ -d vosk-model-en-us-0.22 ] || { curl -fsSLO https://alphacephei.com/vosk/models/vosk-model-en-us-0.22.zip && unzip -q vosk-model-en-us-0.22.zip && rm *.zip; }
+          [ -f en_US-arctic-medium.onnx ] || for f in onnx onnx.json; do curl -fsSLO https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/arctic/medium/en_US-arctic-medium.$f; done
+          python -c "import json; print(json.load(open('en_US-arctic-medium.onnx.json'))['speaker_id_map'])"
+      - run: python tools/speech_eval/run.py --voice models/en_US-arctic-medium.onnx --model models/vosk-model-en-us-0.22
