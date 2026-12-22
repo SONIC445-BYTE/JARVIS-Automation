@@ -137,7 +137,9 @@ def _is_app(w, want: str) -> bool:
 
 #: Parts of an ordinary Windows 10/11 app window (Calculator, Settings), not
 #: dialogs, though Windows calls them "Window" too (review B1).
-_FRAME_PARTS = {"Windows.UI.Core.CoreWindow", "ApplicationFrameTitleBarWindow", "ApplicationFrameInputSinkWindow"}
+#: All but the last seen in live run 51084607226 with no dialog open.
+_FRAME_PARTS = {"Windows.UI.Core.CoreWindow", "ApplicationFrameTitleBarWindow", "SplitViewPane", "MMCChildFrm",
+                "ApplicationFrameInputSinkWindow"}
 
 
 def _class(el) -> str:
@@ -362,7 +364,9 @@ def press(target: Target, desktop=None, wait: float = 4.0) -> Outcome:
     except LookupError:
         return Outcome(False, False, f"'{name}' in {app} can't be pressed without the mouse, so I left it.", "no_action")
     except Exception as e:
-        return Outcome(False, False, f"I couldn't press '{name}' in {app}.", f"press_failed:{type(e).__name__.lower()}")
+        # An error doesn't prove nothing happened, so it can't say "not done".
+        return Outcome(False, None, f"Windows gave an error when I pressed '{name}' in {app}, so I can't tell if it "
+                                    "worked. Please look before trying again.", f"press_failed:{type(e).__name__.lower()}")
     end = time.time() + wait
     while True:
         if handles and _handles(desktop) != handles:

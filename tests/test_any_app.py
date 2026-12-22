@@ -532,6 +532,57 @@ def test_an_ordinary_windows_11_app_window_is_not_a_dialog():
     assert ui.dialog_open("Calculator", desk(_calculator(El("Window", "Calculator", cls="#32770")))) is True
 
 
+@pytest.mark.parametrize("cls", ["SplitViewPane", "MMCChildFrm"])
+def test_other_ordinary_inner_windows_are_not_dialogs(cls):
+    assert ui.dialog_open("Settings", desk(Win("Settings", [El("Window", "", cls=cls)]))) is False
+
+
+def test_a_press_that_errors_is_not_reported_as_not_done():
+    def boom():
+        raise OSError("COM error")
+    d = desk(Win("Shop", [El("Button", "Save", on=boom)]))
+    out = press("shop", "Save", d)
+    assert out.ok is False and out.verified is None and "can't tell if it worked" in out.text
+
+
+def test_a_covered_window_is_not_reported_missing():
+    t = _notepad(None)
+    t.backend.close_window.return_value = False
+    with mock.patch.object(ui, "dialog_open", return_value=False):
+        with mock.patch("platform_adapters.verify.window_titles", return_value=["Untitled - Notepad"]):
+            assert t.close_app() is False and "another window" in t.last_report
+        with mock.patch("platform_adapters.verify.window_titles", return_value=["Paint"]):
+            assert t.close_app() is False and "couldn't find Notepad" in t.last_report
+
+
+def _calculate(displays, front=(True, True)):
+    from platform_adapters.calculator_adapter import CalculatorAdapter
+    a = CalculatorAdapter(logger=mock.Mock(), backend=mock.Mock())
+    a.open_app = lambda: True
+    a.backend.activate_window.side_effect = list(front)
+    order, seq = [], list(displays)
+
+    def shown():
+        order.append("look")
+        return seq.pop(0) if len(seq) > 1 else seq[0]
+    a.backend.type_text.side_effect = lambda t: order.append(t)
+    with mock.patch("platform_adapters.verify.calculator_display", side_effect=shown), \
+            mock.patch("sys.platform", "win32"), mock.patch("time.sleep"):
+        return a, a.calculate("", "12 * 8"), order
+
+
+def test_calculator_waits_until_it_takes_keys():
+    # Windows 11, run 51084607226: typed at once, the keys were lost, it showed 0.
+    a, ok, order = _calculate([None, None, None, 0.0, 0.0, 96.0])
+    assert ok is True and a.last_verified is True
+    assert order.index("12*8") == 4  # three "not ready", one "ready", then the keys
+
+
+def test_calculator_types_nothing_if_covered_while_waiting():
+    a, ok, order = _calculate([None, 0.0], front=(True, False))
+    assert ok is False and "12*8" not in order and "96" in a.last_report
+
+
 def test_windows_11_calculator_closes():
     from platform_adapters.calculator_adapter import CalculatorAdapter
     backend = mock.Mock()

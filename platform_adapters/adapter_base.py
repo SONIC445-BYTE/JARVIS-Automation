@@ -267,7 +267,8 @@ class AdapterBase(ABC):
                                 "then ask me again.", False)
         before = open_now()
         if not self.backend.close_window(self.WINDOW_TITLE):
-            return self.outcome(f"I couldn't find {name} to close it.", False)
+            return self.outcome(f"{name} is open, but another window won't let it come to the front, so I didn't "
+                                f"close it." if before else f"I couldn't find {name} to close it.", False)
         if not before:
             return self.outcome(f"I told {name} to close, but I couldn't check it.", None)
         end = _t.time() + wait

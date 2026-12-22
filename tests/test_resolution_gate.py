@@ -6,6 +6,7 @@ AvailabilityChecker so results are deterministic regardless of what's
 actually installed on the machine running the tests.
 """
 import unittest
+import unittest.mock
 from AgentCore.resolution_gate import ResolutionGate, GateOutcome
 from AgentCore.command_router import CommandRouter
 from platform_adapters.availability import AvailabilityChecker
@@ -44,9 +45,20 @@ class TestResolutionGate(unittest.TestCase):
         self.assertEqual(result.outcome, GateOutcome.NOT_INSTALLED)
         self.assertEqual(result.adapter_key, "telegram_desktop")
         self.assertIn("isn't installed", result.message)
+        self.assertIn("Want me to install it?", result.message)
+        self.assertNotIn("_", result.message)  # plain words, not action names
+        self.assertNotIn("read", result.message)  # reading aloud isn't built
         self.assertIn("open_app", result.real_actions)
         self.assertIn("send_message", result.real_actions)
         self.assertEqual(result.winget_id, ("Telegram.TelegramDesktop", "winget"))
+
+    def test_a_website_is_not_offered_for_installing(self):
+        gate = self._gate(installed_apps=[])
+        with unittest.mock.patch.dict("os.environ", {"PLAYWRIGHT_BROWSERS_PATH": "/nonexistent"}):
+            result = gate.check("open whatsapp web")
+        self.assertEqual(result.outcome, GateOutcome.NOT_INSTALLED)
+        self.assertNotIn("install", result.message)
+        self.assertIn("go to web.whatsapp.com", result.message)
 
     def test_wired_platform_with_unmatched_verb_does_not_claim_no_adapter(self):
         # "whatsapp" IS wired (a real adapter exists), but no declared

@@ -1494,7 +1494,9 @@ class PersistentWakeService:
                 # Phase 2c gate: real adapter exists, app isn't installed.
                 # Offer to install; wait for explicit confirmation next turn.
                 gate_result = intent.extracted_entities.get("gate_result")
-                if gate_result:
+                if gate_result and gate_result.winget_id is None:
+                    response = gate_result.message  # nothing to install, so nothing to ask
+                elif gate_result:
                     from AgentCore.resolution_gate import PendingInstall
                     self._pending_install = PendingInstall(
                         original_text=text,

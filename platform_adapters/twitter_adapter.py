@@ -64,8 +64,9 @@ class TwitterAdapter(AdapterBase):
         if self.last_verified is not True:
             return self.draft_ready("I asked Chrome to open a new post on X with your text, but I couldn't check it. "
                                     "Nothing was posted.")
-        return self.draft_ready("Your post is written on X, not published. Check it and press Post yourself. "
-                                "If X asks you to sign in, that comes first.")
+        # The title is the same on X's sign-in page, so this can't say the text is there.
+        return self.draft_ready("I opened a new post on X with your text. If X wants you to sign in, do that first. "
+                                "It is not published: check it and press Post yourself.")
 
     def read_unread(self, limit: int = 10) -> List[Dict[str, Any]]:
         return []  # not applicable; not declared in ACTIONS
