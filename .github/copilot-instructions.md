@@ -23,7 +23,7 @@ This file gives focused, actionable guidance for an AI coding agent working in t
 - Feature gates: Features are guarded using `AgentCore.feature_gate` and YAML files in `feature_flags/`. Don’t assume optional engines (code engine, learning system, RAG) are always available — check imports and gates.
 - CodeEngine / safe mode: `AgentCore.code_engine` is behind a feature flag and an environment toggle `JARVIS_CODE_MODE` or CLI `--enable-code` in `jarvis.py`. Enable explicitly during experiments.
 - Learning system is import-guarded: wrap usage in try/except and respect `FeatureGate` flags (see `jarvis.py` lines where `LearningSystem` is imported).
-- Command injection pattern: `PersistentWakeService._execute_command` writes commands to `input.txt` for `co_brain` to consume — tests and agents may use this for end-to-end triggers.
+- There is one brain (Phase 5b): every mode runs `PersistentWakeService._conversation_loop` (`--service` with `single_command=True`). The old `input.txt` / `co_brain` path is gone; drive tests through the loop with a fake STT (see `tests/test_phase5b_one_brain.py`).
 - ODAV semantics: Follow `AgentCore/agent_brain.py` for execution lifecycle; plan creation, verification, replan/retry logic are central to safe automation.
 
 ## Safety & permissions

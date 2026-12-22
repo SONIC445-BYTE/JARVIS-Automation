@@ -174,10 +174,23 @@ def test_youtube_play_opens_video_and_checks_title():
     with mock.patch("platform_adapters.youtube_adapter.first_video_id", return_value="dQw4w9WgXcQ"), \
             mock.patch.object(a, "open_url_verified", return_value=True) as opened, \
             mock.patch.object(verify, "wait_for_active_page", side_effect=lambda *x, **k: next(titles)), \
+            mock.patch.object(verify, "window_text", return_value="Lofi Girl ... Subscribe"), \
             mock.patch("platform_adapters.youtube_adapter.time.sleep"):
         assert a.play(message="lofi music") is True
     opened.assert_called_with("https://www.youtube.com/watch?v=dQw4w9WgXcQ", expect=r".+ - YouTube$")
-    assert a.last_report == "Playing on YouTube: Lofi Girl - beats to relax." and a.last_verified is True
+    assert a.last_report == "I opened the YouTube video: Lofi Girl - beats to relax." and a.last_verified is True
+
+
+def test_youtube_bot_wall_is_not_playing():          # 3rd recorded run
+    a = YouTubeAdapter(logger=Log(), backend=Backend())
+    titles = iter(["cozy winter music - YouTube"])
+    with mock.patch("platform_adapters.youtube_adapter.first_video_id", return_value="dQw4w9WgXcQ"), \
+            mock.patch.object(a, "open_url_verified", return_value=True), \
+            mock.patch.object(verify, "wait_for_active_page", side_effect=lambda *x, **k: next(titles)), \
+            mock.patch.object(verify, "window_text", return_value="Sign in to confirm you\u2019re not a bot"), \
+            mock.patch("platform_adapters.youtube_adapter.time.sleep"):
+        assert a.play(message="lofi music") is False
+    assert "isn't playing" in a.last_report and a.last_verified is False
 
 
 # Review F1/F3: real Chrome titles; the browser's own name never counts
@@ -351,3 +364,99 @@ def test_held_reminder_is_spoken_after_max_hold(tmp_path):        # review R1
     assert s.tick() == []
     now[0] += timedelta(minutes=6)
     assert len(s.tick()) == 1 and said[0].startswith("Missed reminder")
+
+
+# Review B1: the browser connector no longer types; it opens and checks
+@pytest.mark.parametrize("said,url", [
+    ("go to wikipedia.org in chrome", "https://wikipedia.org"),
+    ("navigate to https://nmc.org.in in chrome", "https://nmc.org.in"),
+    ("search chrome for sepsis guidelines", "https://www.google.com/search?q=sepsis%20guidelines"),
+    ("search chrome for a & b", "https://www.google.com/search?q=a%20%26%20b"),
+])
+def test_browser_opens_the_right_url_without_typing(said, url):
+    from platform_adapters.browser_adapter import BrowserAdapter
+    i = CommandRouter().resolve(said)
+    b = WebBackend()
+    a = BrowserAdapter(logger=Log(), backend=b)
+    with mock.patch.object(verify, "wait_for_active_page", return_value="page"), \
+            mock.patch.object(verify, "active_title", return_value=""):
+        assert a.send_message(i.target, i.message) is True
+    assert b.urls == [url] and b.typed == [] and b.keys == []
+
+
+def test_browser_empty_search_is_refused():
+    from platform_adapters.browser_adapter import BrowserAdapter
+    b = WebBackend()
+    a = BrowserAdapter(logger=Log(), backend=b)
+    assert a.send_message("chrome", "") is False and b.urls == []
+
+
+def test_page_opened_but_not_in_front_is_unverified_not_failed():      # review M1
+    a = YouTubeAdapter(logger=Log(), backend=WebBackend())
+    with mock.patch.object(verify, "wait_for_active_page", return_value=""), \
+            mock.patch.object(verify, "active_title", return_value="Untitled - Notepad"), \
+            mock.patch.object(verify, "window_titles", return_value=["YouTube - Google Chrome", "Untitled - Notepad"]):
+        assert a.open_url_verified("https://www.youtube.com") is True
+    assert "isn't the window in front" in a.last_report and a.last_verified is None
+
+
+def test_old_page_does_not_count_as_new():                            # review M2
+    from platform_adapters.google_adapter import GoogleAdapter
+    a = GoogleAdapter(logger=Log(), backend=WebBackend())
+    calls = {}
+
+    def wait(pattern, timeout=20, exclude=None, **k):
+        calls["exclude"], calls["pattern"] = exclude, pattern
+        return ""
+    with mock.patch.object(verify, "wait_for_active_page", side_effect=wait), \
+            mock.patch.object(verify, "active_title", return_value="sepsis - Google Search - Google Chrome"), \
+            mock.patch.object(verify, "window_titles", return_value=["sepsis - Google Search - Google Chrome"]):
+        assert a.send_message("google", "sepsis") is True
+    assert calls["exclude"] == "sepsis - Google Search"
+    assert calls["pattern"] == r"^sepsis - Google Search$"
+    assert "same as before" in a.last_report and a.last_verified is None
+
+
+def test_wait_for_active_page_skips_excluded_title():
+    with mock.patch.object(verify, "active_title", return_value="X - YouTube - Google Chrome"), \
+            mock.patch("platform_adapters.verify.time.sleep"):
+        assert verify.wait_for_active_page(r"YouTube$", timeout=0, exclude="X - YouTube") == ""
+        assert verify.wait_for_active_page(r"YouTube$", timeout=0) == "X - YouTube"
+
+
+# Re-review: "go to <site>" must see a real web page, in a browser window
+@pytest.mark.parametrize("active,ok", [
+    ("Untitled - Notepad", False),
+    ("wikipedia.org - Google Chrome", False),               # Chrome's error page title
+    ("This site can't be reached - Google Chrome", False),
+    ("New Tab - Google Chrome", False),
+    ("Wikipedia, the free encyclopedia - Google Chrome", True),
+])
+def test_go_to_site_needs_a_real_browser_page(active, ok):
+    from platform_adapters.browser_adapter import BrowserAdapter
+    b = WebBackend()
+    a = BrowserAdapter(logger=Log(), backend=b)
+    seq = iter(["", active] + [active] * 200)
+    with mock.patch.object(verify, "active_title", side_effect=lambda: next(seq)), \
+            mock.patch.object(verify, "window_titles", return_value=[active]), \
+            mock.patch("platform_adapters.verify.time.sleep"), \
+            mock.patch("platform_adapters.verify.time.time", side_effect=iter(range(0, 10**6, 30))):
+        a.send_message("wikipedia.org", "")
+    assert (a.last_verified is True) is ok
+
+
+def test_router_payload_only_for_send_actions():
+    r = CommandRouter()
+    assert r.resolve("open notepad for my notes").message == ""
+    assert r.resolve("search chrome for sepsis guidelines").message == "sepsis guidelines"
+
+
+def test_google_slightly_different_query_is_unverified_not_failed():
+    from platform_adapters.google_adapter import GoogleAdapter
+    a = GoogleAdapter(logger=Log(), backend=WebBackend())
+    with mock.patch.object(verify, "wait_for_active_page", return_value=""), \
+            mock.patch.object(verify, "active_title", side_effect=["", "sepsis  guideline - Google Search - Google Chrome",
+                                                                   "sepsis  guideline - Google Search - Google Chrome"]), \
+            mock.patch.object(verify, "window_titles", return_value=["sepsis  guideline - Google Search - Google Chrome"]):
+        assert a.send_message("google", "sepsis guidelines") is True
+    assert a.last_verified is None and "isn't exactly what I expected" in a.last_report

@@ -74,13 +74,15 @@ class TestJarvisImport(unittest.TestCase):
             lines[-2],
             "False",
             "import jarvis should not pull in selenium -- if this now prints "
-            "True, the NetHyTechSTT/listen.py lazy-import fix has regressed.",
+            "True, something has re-introduced a browser-driven path into "
+            "jarvis.py's imports (NetHyTechSTT was deleted in Phase 5b).",
         )
         self.assertEqual(
             lines[-1],
             "False",
             "import jarvis should not pull in webdriver_manager -- if this now "
-            "prints True, the NetHyTechSTT/listen.py lazy-import fix has regressed.",
+            "prints True, something has re-introduced a browser-driven path "
+            "into jarvis.py's imports (NetHyTechSTT was deleted in Phase 5b).",
         )
 
 

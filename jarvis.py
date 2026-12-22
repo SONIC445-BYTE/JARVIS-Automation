@@ -4,9 +4,10 @@ JARVIS - Voice Assistant with Conversational Intelligence
 Single entry point for all JARVIS functionality.
 
 Usage:
-  python jarvis.py              # Normal interactive mode (browser STT)
-  python jarvis.py --service    # Persistent wake mode (offline, low CPU)
+  python jarvis.py              # Conversation mode (same as --convo)
   python jarvis.py --convo      # Conversational mode with LLM (offline)
+  python jarvis.py --service    # One command per wake word, same brain as
+                                 # --convo, then back to sleep
   python jarvis.py --background # Same as --convo, minimal console output
                                  # (--daemon is a deprecated alias for this;
                                  # it does NOT invoke daemon/dispatcher.py --
@@ -57,20 +58,15 @@ del _stream
 
 import time
 import threading
-import random
 from dataclasses import dataclass
 from enum import Enum
 from typing import Optional, Dict, Any
-from os import getcwd
 
 # Core imports
-from internet_check import is_Online
-from Alert import Alert
-from Data.DLG_Data import online_dlg, offline_dlg
-from co_brain import Jarvis
-from TextToSpeech.Fast_DF_TTS import speak
-from Automation.Battery import check_plug
-from Time_Operations.throw_alert import check_schedule, check_Alam
+# Phase 5b (v3.26): the old brain (co_brain.py, its browser speech
+# recogniser NetHyTechSTT, Automation_Brain.py and their feature files) is
+# gone. Every mode now runs PersistentWakeService below: local Vosk speech,
+# the modern router, skills and adapters. Closes D8, D27, D28, D30.
 
 # Learning System (guarded — only active when feature flag ON)
 try:
@@ -567,12 +563,6 @@ class PendingResume:
 # Paths
 
 # Paths
-Alam_path = f"{getcwd()}\\Alam_data.txt"
-file_path = f'{getcwd()}\\schedule.txt'
-
-# Random dialogs
-ran_online_dlg = random.choice(online_dlg)
-ran_offline_dlg = random.choice(offline_dlg)
 
 
 # ============================================================
@@ -750,11 +740,9 @@ class PersistentWakeService:
             
             print("[Service] Core components initialized")
             
-            # Sprint 6: Initialize conversation components
-            if self._conversation_mode:
-                self._initialize_conversation()
-            
-            return True
+            # Sprint 6: conversation components. Phase 5b: every mode needs
+            # them -- there is no other brain to fall back to any more.
+            return self._initialize_conversation()
             
         except ImportError as e:
             print(f"[Service] Import error: {e}")
@@ -816,88 +804,11 @@ class PersistentWakeService:
         # Acknowledge
         self._speak("Yes?")
         
-        # Route based on mode
-        if self._conversation_mode:
-            self._set_state(JarvisState.LISTEN)
-            self._conversation_loop()
-        else:
-            # Legacy: ACTIVE → single command → SLEEP
-            self._set_state(JarvisState.ACTIVE)
-            self._listen_for_command()
+        # Both modes use the same turn handling (Phase 5b). --service only
+        # differs in stopping after one command instead of conversing.
+        self._set_state(JarvisState.LISTEN)
+        self._conversation_loop(single_command=not self._conversation_mode)
     
-    def _listen_for_command(self):
-        """Listen for a single command with timeout."""
-        print(f"[Service] Listening for command ({self.COMMAND_TIMEOUT}s timeout)...")
-        
-        start_time = time.time()
-        command = None
-        
-        while time.time() - start_time < self.COMMAND_TIMEOUT:
-            if not self._running:
-                break
-            
-            # Listen for speech
-            text = self._stt.listen_once(timeout=5.0)
-            
-            if text:
-                text = text.strip().lower()
-                print(f"[Service] Heard: '{text}'")
-                
-                # Check for cancel phrases
-                if any(phrase in text for phrase in ["never mind", "cancel", "stop", "go to sleep"]):
-                    self._speak("Going to sleep")
-                    break
-                
-                # Check for shutdown
-                if any(phrase in text for phrase in ["shut down", "shutdown"]):
-                    self._speak("Are you sure you want to shut down? Say yes to confirm.")
-                    confirm = self._stt.listen_once(timeout=5.0)
-                    if confirm and "yes" in confirm.lower():
-                        self._speak("Shutting down. Goodbye.")
-                        self._running = False
-                        break
-                    else:
-                        self._speak("Shutdown cancelled")
-                        continue
-                
-                # Valid command
-                command = text
-                break
-        
-        # Execute command if we have one
-        if command:
-            self._execute_command(command)
-        else:
-            print("[Service] No command received")
-        
-        # Return to sleep
-        self._return_to_sleep()
-    
-    def _execute_command(self, command: str):
-        """Execute command through existing JARVIS system."""
-        self._set_state(JarvisState.EXECUTION)
-        print(f"[Service] Executing: '{command}'")
-        
-        try:
-            # Write to input.txt for co_brain to process
-            input_file = os.path.join(getcwd(), "input.txt")
-            
-            # Add jarvis prefix if not present
-            if not command.startswith("jarvis"):
-                command = f"jarvis {command}"
-            
-            with open(input_file, "w") as f:
-                f.write(command)
-            
-            print(f"[Service] Command written to input.txt")
-            
-            # Give co_brain time to process
-            time.sleep(1.0)
-            
-        except Exception as e:
-            print(f"[Service] Execution error: {e}")
-            self._speak(f"Error: {str(e)[:30]}")
-
     def _handle_install_confirmation(self, text: str) -> str:
         """Phase 2c: handle the user's reply to "want me to install it?".
         Always clears self._pending_install and returns a distinct,
@@ -1111,8 +1022,10 @@ class PersistentWakeService:
     # SPRINT 6: CONVERSATIONAL INTELLIGENCE
     # ============================================================
     
-    def _initialize_conversation(self):
-        """Initialize Sprint 6+7 conversation components."""
+    def _initialize_conversation(self) -> bool:
+        """Initialize Sprint 6+7 conversation components. Returns False
+        if the router/LLM layer could not be built (Phase 5b: there is no
+        old brain left to quietly fall back to, so say so instead)."""
         try:
             from AgentCore.llm_engine import LLMEngine
             from AgentCore.tts_engine import TTSEngine
@@ -1155,6 +1068,7 @@ class PersistentWakeService:
             
             print("[Service] Conversation components initialized")
             print(f"[Service] LLM Available: {self._llm.is_available()}")
+            ok = True
             
             # Sprint 8: Learning System (guarded)
             if _LEARNING_AVAILABLE and _learning_gate and _learning_gate.enabled('learning_system'):
@@ -1167,26 +1081,35 @@ class PersistentWakeService:
             
         except Exception as e:
             print(f"[Service] Conversation init error: {e}")
-            self._conversation_mode = False
+            return False
+        return ok
     
-    def _conversation_loop(self):
+    def _conversation_loop(self, single_command: bool = False):
         """
         Multi-turn conversation loop.
         
         LISTEN → THINK → SPEAK → LISTEN (repeat)
         Exit on: silence timeout, goodbye, or max turns
+
+        single_command (--service mode, Phase 5b): one command, then back
+        to sleep; waits COMMAND_TIMEOUT for it instead of SILENCE_TIMEOUT.
+        Same handling as conversation mode -- it used to write the command
+        to input.txt, which nothing read in that mode (D28).
         """
         global MODE_ENGINE, LEVEL6_ENGINE
         turn_count = 0
-        max_turns = 20
+        max_turns = 1 if single_command else 20
+        silence_timeout = self.COMMAND_TIMEOUT if single_command else self.SILENCE_TIMEOUT
         goodbye_phrases = ["goodbye", "bye", "go to sleep", "stop listening", "that's all"]
+        if single_command:
+            goodbye_phrases += ["never mind", "nevermind", "cancel"]
         
         print("[Convo] Entering conversation loop...")
         self._last_activity = time.time()
         
         while self._running and turn_count < max_turns:
             # Check silence timeout
-            if time.time() - self._last_activity > self.SILENCE_TIMEOUT:
+            if time.time() - self._last_activity > silence_timeout:
                 print("[Convo] Silence timeout")
                 self._speak("Going to sleep.")
                 break
@@ -1206,7 +1129,19 @@ class PersistentWakeService:
             
             # Check goodbye
             if any(phrase in text.lower() for phrase in goodbye_phrases):
-                self._speak("Goodbye.")
+                self._speak("Going to sleep." if single_command else "Goodbye.")
+                break
+
+            # --service mode kept its "shut down" voice command: stops
+            # JARVIS itself (never the PC), only after a spoken yes.
+            if single_command and text.lower().strip(" .!") in ("shut down", "shutdown", "shut down jarvis", "shutdown jarvis"):
+                self._speak("Are you sure you want to shut down JARVIS? Say yes to confirm.")
+                confirm = self._stt.listen_once(timeout=5.0)
+                if confirm and _is_affirmative(confirm):
+                    self._speak("Shutting down. Goodbye.")
+                    self._running = False
+                else:
+                    self._speak("Shutdown cancelled.")
                 break
 
             # On-demand full setup re-run (discoverable per onboarding's
@@ -1430,8 +1365,10 @@ class PersistentWakeService:
                     else:
                         response = result.message if result.success else f"Failed: {result.message}"
                 else:
-                    self._execute_command(text)
-                    response = "Done."
+                    # Used to write input.txt for the old brain and say
+                    # "Done." without anything running (D30).
+                    response = ("I can't do actions right now: the action engine didn't load. "
+                                "Nothing was done.")
 
             elif intent.handler == "action_no_adapter":
                 # Phase 2c gate: platform recognized, no real adapter --
@@ -1549,26 +1486,13 @@ class PersistentWakeService:
 # NORMAL INTERACTIVE MODE (Original behavior)
 # ============================================================
 
-def main():
-    """Normal interactive mode with browser STT."""
-    if is_Online():
-        t1 = threading.Thread(target=speak, args=(ran_online_dlg,))
-        t3 = threading.Thread(target=check_plug)
-        t4 = threading.Thread(target=check_schedule, args=(file_path,))
-        t5 = threading.Thread(target=Jarvis)
-        t6 = threading.Thread(target=check_Alam, args=(Alam_path,))
-        t1.start()
-        t1.join()
-        t3.start()
-        t4.start()
-        t5.start()
-        t6.start()
-        t3.join()
-        t4.join()
-        t5.join()
-        t6.join()
-    else:
-        Alert(ran_offline_dlg)
+def _run(conversation_mode: bool) -> None:
+    """Start the one brain JARVIS has (Phase 5b). If it cannot start, say
+    why and exit non-zero -- there is no older mode to fall back to."""
+    service = PersistentWakeService(conversation_mode=conversation_mode, force_setup=("--setup" in sys.argv))
+    if not service.start():
+        print("JARVIS could not start: speech or the assistant brain failed to load (see the lines above).")
+        sys.exit(1)
 
 
 # ============================================================
@@ -1691,26 +1615,13 @@ if __name__ == "__main__":
         print("Starting JARVIS in BACKGROUND mode...")
         import logging
         logging.basicConfig(level=logging.WARNING)  # Suppress most output
-        service = PersistentWakeService(conversation_mode=True, force_setup=("--setup" in sys.argv))
-        service.start()
-    elif "--convo" in sys.argv:
-        # Conversational mode - LLM + multi-turn
-        print("Starting JARVIS in CONVERSATION mode...")
-        service = PersistentWakeService(conversation_mode=True, force_setup=("--setup" in sys.argv))
-        success = service.start()
-
-        if not success:
-            print("Conversation mode failed. Running normal mode...")
-            main()
+        _run(conversation_mode=True)
     elif "--service" in sys.argv or os.environ.get("JARVIS_SERVICE_MODE"):
-        # Persistent wake mode - FREE, OFFLINE, LOW CPU
-        print("Starting JARVIS in SERVICE mode...")
-        service = PersistentWakeService(conversation_mode=False, force_setup=("--setup" in sys.argv))
-        success = service.start()
-        
-        if not success:
-            print("Service failed. Running normal mode...")
-            main()
+        # One command per wake word, same brain as conversation mode.
+        print("Starting JARVIS in SERVICE mode (one command per wake word)...")
+        _run(conversation_mode=False)
     else:
-        # Normal interactive mode
-        main()
+        # --convo, or no flag at all. The old default ("normal mode") sent
+        # your voice to a website through a browser (D27); it is gone.
+        print("Starting JARVIS in CONVERSATION mode...")
+        _run(conversation_mode=True)

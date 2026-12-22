@@ -107,7 +107,17 @@ class YouTubeAdapter(AdapterBase):
             if title is None:
                 break
             if title and title.lower() != results_title:
-                self.report(f"Playing on YouTube: {title.rsplit(' - YouTube', 1)[0][:70]}.", verified=True)
+                name = title.rsplit(' - YouTube', 1)[0][:70]
+                # 3rd recorded run: the video page opened but YouTube showed
+                # "Sign in to confirm you're not a bot" over the player, and
+                # JARVIS said "Playing". The title proves the page opened,
+                # not that it plays -- say only what was seen.
+                page = verify.window_text(r"YouTube") or ""
+                if re.search(r"not a bot|confirm (that )?you.?re not", page, re.IGNORECASE):
+                    self.report(f"I opened the YouTube video {name}, but YouTube is asking to sign in to "
+                                f"confirm you're not a bot, so it isn't playing.", verified=False)
+                    return False
+                self.report(f"I opened the YouTube video: {name}.", verified=True)
                 return True
             time.sleep(0.5)
         self.report(f"I opened a {query} video on YouTube, but couldn't confirm from the screen that it's playing.")
