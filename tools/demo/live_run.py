@@ -165,19 +165,28 @@ def main():
     t_screen = time.time()
     time.sleep(1)
 
-    # Start JARVIS exactly as a user would, in a visible console window.
-    cmd = (f"Set-Location '{ROOT}'; $Host.UI.RawUI.WindowTitle='JARVIS'; $env:PYTHONUTF8='1'; "
-           "[Console]::OutputEncoding=[Text.UTF8Encoding]::new(); $OutputEncoding=[Text.UTF8Encoding]::new(); "
-           f"python -u jarvis.py --convo 2>&1 | Tee-Object -FilePath '{LOG}'")
-    jarvis = subprocess.Popen(["pwsh", "-NoProfile", "-Command", cmd],
-                              creationflags=subprocess.CREATE_NEW_CONSOLE)
-    note("START", "python jarvis.py --convo")
-    log = LogTail(LOG)
+    scenario = os.environ.get("DEMO_SCENARIO", "full")
 
-    ready = log.wait_for(r"\[Service\] Listening for 'Jarvis'|\[WakeDetector\] Listening for 'Jarvis'", 600)
-    note("JARVIS", ready or "NOT READY after 600 s")
-    log.wait_for(r"Say Jarvis to wake me|zzzz-never", 25)
-    time.sleep(4)
+    # Start JARVIS exactly as a user would, in a visible console window.
+    # Every start appends to the same console log, so one LogTail follows all.
+    def start_jarvis(flags):
+        cmd = (f"Set-Location '{ROOT}'; $Host.UI.RawUI.WindowTitle='JARVIS'; $env:PYTHONUTF8='1'; "
+               "[Console]::OutputEncoding=[Text.UTF8Encoding]::new(); $OutputEncoding=[Text.UTF8Encoding]::new(); "
+               f"python -u jarvis.py {flags} 2>&1 | Tee-Object -Append -FilePath '{LOG}'")
+        proc = subprocess.Popen(["pwsh", "-NoProfile", "-Command", cmd],
+                                creationflags=subprocess.CREATE_NEW_CONSOLE)
+        note("START", f"python jarvis.py {flags}".strip())
+        return proc
+
+    def wait_ready(log):
+        ready = log.wait_for(r"\[Service\] Listening for 'Jarvis'|\[WakeDetector\] Listening for 'Jarvis'", 600)
+        note("JARVIS", ready or "NOT READY after 600 s")
+        log.wait_for(r"Say Jarvis to wake me|zzzz-never", 25)
+        time.sleep(4)
+
+    jarvis = start_jarvis("" if scenario == "one_brain" else "--convo")
+    log = LogTail(LOG)
+    wait_ready(log)
 
     def wake():
         for attempt in range(3):
@@ -219,7 +228,37 @@ def main():
         ("remind me to check the drip in one minute", 30),
         ("goodbye", 30),
     ]
-    if wake():
+    if scenario == "one_brain":
+        # Phase 5b: (1) no flag starts the modern brain (it used to start the
+        # old brain, which sent speech to a website); (2) --service handles
+        # one command per wake word through the same handling (it used to
+        # drop every command into input.txt).
+        if wake():
+            for text, wait in [("open notepad", 40),
+                               ("type patient in bed seven is stable in notepad", 40),
+                               ("calculate twelve times eight", 40),
+                               ("goodbye", 30)]:
+                command(text, wait)
+        else:
+            note("FAIL", "JARVIS never woke up (no-flag start)")
+        log.wait_for(r"\[State\] \w+ \S+ sleep", 30)
+        subprocess.run(["taskkill", "/F", "/T", "/PID", str(jarvis.pid)], capture_output=True)
+        note("STOP", "no-flag session stopped; restarting in --service mode")
+        time.sleep(5)
+        jarvis = start_jarvis("--service")
+        wait_ready(log)
+        for text, wait in [("open calculator", 40),
+                           ("set volume to forty", 30),
+                           ("never mind", 20)]:
+            if wake():
+                command(text, wait)
+                back = log.wait_for(r"Exiting after \d+ turns", 30)
+                note("JARVIS", back or "did not go back to sleep after one command")
+                log.wait_for(r"Listening for 'Jarvis'", 30)
+                time.sleep(3)
+            else:
+                note("FAIL", f"--service never woke for: {text}")
+    elif wake():
         for text, wait in script:
             command(text, wait)
         note("WAIT", "waiting for the reminder (JARVIS is asleep, so it may speak)")

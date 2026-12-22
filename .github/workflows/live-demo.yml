@@ -132,6 +132,7 @@ jobs:
           $env:Path = "C:\ollama;$env:Path"
           if (-not (Get-Process ollama -ErrorAction SilentlyContinue)) { Start-Process C:\ollama\ollama.exe -ArgumentList "serve" -WindowStyle Hidden; Start-Sleep 5 }
           $env:JARVIS_HOME_CITY = "Jhargram"
+          $env:DEMO_SCENARIO = "one_brain"
           python -u tools/demo/live_run.py demo_out
 
       - name: Put the video together
