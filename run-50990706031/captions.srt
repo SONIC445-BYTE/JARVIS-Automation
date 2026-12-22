@@ -1,0 +1,187 @@
+1
+00:00:58,579 --> 00:01:02,579
+JARVIS log: [WakeDetector] Listening for 'Jarvis'...
+
+2
+00:01:28,479 --> 00:01:32,479
+Spoken to JARVIS: "Jarvis"
+
+3
+00:01:30,279 --> 00:01:34,279
+JARVIS log: [WakeDetector] Wake word detected (partial)![Service] Wake word detected!
+
+4
+00:01:31,979 --> 00:01:35,979
+Spoken to JARVIS: "open notepad"
+
+5
+00:01:35,879 --> 00:01:39,879
+JARVIS heard: 'open notepad'
+
+6
+00:01:43,879 --> 00:01:47,879
+Spoken to JARVIS: "type patient in bed four is stable in notepad"
+
+7
+00:01:49,879 --> 00:01:53,879
+JARVIS heard: 'type patient in bed for his stable in notepad'
+
+8
+00:02:00,679 --> 00:02:04,679
+Spoken to JARVIS: "open calculator"
+
+9
+00:02:04,979 --> 00:02:08,979
+JARVIS heard: 'open calculator'
+
+10
+00:02:10,379 --> 00:02:14,379
+Spoken to JARVIS: "calculate twelve times eight"
+
+11
+00:02:14,979 --> 00:02:18,979
+JARVIS heard: 'calculate twelve times eight'
+
+12
+00:02:23,979 --> 00:02:27,979
+Spoken to JARVIS: "play lofi music on youtube"
+
+13
+00:02:29,079 --> 00:02:33,079
+JARVIS heard: 'play lo fi music on youtube'
+
+14
+00:02:58,579 --> 00:03:02,579
+Spoken to JARVIS: "search google for jhargram government medical college"
+
+15
+00:03:05,079 --> 00:03:09,079
+JARVIS heard: 'search google for johar graham government medical college'
+
+16
+00:03:10,679 --> 00:03:14,679
+Spoken to JARVIS: "open whatsapp"
+
+17
+00:03:14,779 --> 00:03:18,779
+JARVIS heard: 'open whatsapp'
+
+18
+00:03:30,379 --> 00:03:34,379
+Spoken to JARVIS: "no"
+
+19
+00:03:33,479 --> 00:03:37,479
+JARVIS heard: 'no'
+
+20
+00:03:38,479 --> 00:03:42,479
+Spoken to JARVIS: "what's the weather in jhargram"
+
+21
+00:03:43,179 --> 00:03:47,179
+JARVIS heard: 'what's the weather in johar graham'
+
+22
+00:03:48,579 --> 00:03:52,579
+Spoken to JARVIS: "set volume to forty"
+
+23
+00:03:52,679 --> 00:03:56,679
+JARVIS heard: 'set volume to forty'
+
+24
+00:03:57,379 --> 00:04:01,379
+Spoken to JARVIS: "test the speakers"
+
+25
+00:04:01,379 --> 00:04:05,379
+JARVIS heard: 'test the speakers'
+
+26
+00:04:14,679 --> 00:04:18,679
+Spoken to JARVIS: "check the mic"
+
+27
+00:04:18,779 --> 00:04:22,779
+JARVIS heard: 'check the mic'
+
+28
+00:04:36,579 --> 00:04:40,579
+Spoken to JARVIS: "what do you see"
+
+29
+00:04:40,179 --> 00:04:44,179
+JARVIS heard: 'what do you see'
+
+30
+00:04:53,179 --> 00:04:57,179
+Spoken to JARVIS: "log this decision start ceftriaxone for bed four"
+
+31
+00:05:00,279 --> 00:05:04,279
+JARVIS heard: 'log this decision starts at triax zone for bed four'
+
+32
+00:05:41,879 --> 00:05:45,879
+Spoken to JARVIS: "what is the normal blood pressure range"
+
+33
+00:05:46,679 --> 00:05:50,679
+JARVIS heard: 'what is the normal blood pressure range'
+
+34
+00:06:28,179 --> 00:06:32,179
+Spoken to JARVIS: "generate an image of a heart"
+
+35
+00:06:32,379 --> 00:06:36,379
+JARVIS heard: 'generate an image of a heart'
+
+36
+00:06:46,579 --> 00:06:50,579
+Spoken to JARVIS: "remind me to check the drip in one minute"
+
+37
+00:06:51,679 --> 00:06:55,679
+JARVIS heard: 'remind me to check the drip in one minute'
+
+38
+00:06:58,479 --> 00:07:02,479
+Spoken to JARVIS: "goodbye"
+
+39
+00:07:01,579 --> 00:07:05,579
+JARVIS heard: 'good bye'
+
+40
+00:07:04,379 --> 00:07:08,379
+waiting for the reminder (JARVIS is asleep, so it may speak)
+
+41
+00:09:34,579 --> 00:09:38,579
+JARVIS log: no reminder line in the log within 150 s
+
+42
+00:09:42,579 --> 00:09:46,579
+Spoken to JARVIS: "Jarvis"
+
+43
+00:09:56,379 --> 00:10:00,379
+wake word not detected
+
+44
+00:09:58,379 --> 00:10:02,379
+Spoken to JARVIS: "Jarvis"
+
+45
+00:10:12,179 --> 00:10:16,179
+wake word not detected
+
+46
+00:10:14,179 --> 00:10:18,179
+Spoken to JARVIS: "Jarvis"
+
+47
+00:10:28,079 --> 00:10:32,079
+wake word not detected
