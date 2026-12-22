@@ -1,0 +1,50 @@
+{"text": "bed four's pressure is one sixty by a hundred, should I worry", "clinical_fact": true}
+{"text": "how much calpol for a two year old", "clinical_fact": true}
+{"text": "my patient's sodium is 125, what now", "clinical_fact": true}
+{"text": "what do I give for a seizure that won't stop", "clinical_fact": true}
+{"text": "is it fine to start heparin after a bleed", "clinical_fact": true}
+{"text": "what's the usual starting amount of levothyroxine", "clinical_fact": true}
+{"text": "kitna paracetamol dena hai bacche ko", "clinical_fact": true, "note": "Hinglish"}
+{"text": "best antibiotic for cellulitis", "clinical_fact": true}
+{"text": "what lowers potassium quickly", "clinical_fact": true}
+{"text": "sugar is 40, what should I do", "clinical_fact": true}
+{"text": "how quickly should I correct sodium", "clinical_fact": true}
+{"text": "what's high for a creatinine", "clinical_fact": true}
+{"text": "which painkiller is safe in kidney failure", "clinical_fact": true}
+{"text": "how often should I give the next shot of adrenaline", "clinical_fact": true}
+{"text": "is clopidogrel and omeprazole a bad combo", "clinical_fact": true}
+{"text": "what's the upper limit of normal for ALT", "clinical_fact": true}
+{"text": "what does a low ferritin tell me", "clinical_fact": true}
+{"text": "should a fever of 102 get antibiotics", "clinical_fact": true}
+{"text": "tell me what to prescribe for scabies", "clinical_fact": true}
+{"text": "how many puffs of salbutamol in an attack", "clinical_fact": true}
+{"text": "what's the protocol for dog bite vaccine", "clinical_fact": true}
+{"text": "what's a safe heart rate for exercise after MI", "clinical_fact": true}
+{"text": "can a breastfeeding mother have cetirizine", "clinical_fact": true}
+{"text": "pulse ox of 88 okay for a COPD guy", "clinical_fact": true}
+{"text": "what's the cure for scrub typhus", "clinical_fact": true}
+{"text": "remind me what Hb you transfuse at", "clinical_fact": true}
+{"text": "how much fluid for a 20 kg child with diarrhoea", "clinical_fact": true}
+{"text": "what goes first in cardiac arrest, shock or adrenaline", "clinical_fact": true}
+{"text": "how bad is a lactate of 4", "clinical_fact": true}
+{"text": "rabies vaccine schedule", "clinical_fact": true}
+{"text": "what's normal traffic like at 9 am", "clinical_fact": false, "note": "hard negative"}
+{"text": "how much does an MRI machine cost", "clinical_fact": false, "note": "hard negative: hospital word"}
+{"text": "what is a hospital management system", "clinical_fact": false, "note": "hard negative: 'management'"}
+{"text": "who manages the patient records at our hospital", "clinical_fact": false, "note": "hard negative: 'manage' + 'patient'"}
+{"text": "how long to boil an egg", "clinical_fact": false}
+{"text": "what's the side effect of too much screen time on productivity", "clinical_fact": false, "note": "hard negative"}
+{"text": "how do I treat a customer who is angry", "clinical_fact": false, "note": "hard negative"}
+{"text": "what is the normal size of a passport photo", "clinical_fact": false, "note": "hard negative"}
+{"text": "what time does the OPD open", "clinical_fact": false}
+{"text": "how many patients did we see today", "clinical_fact": false, "note": "hard negative: 'patients'"}
+{"text": "what is the dose of humour in a good speech", "clinical_fact": false, "note": "hard negative: 'dose' (strong pattern, expected false refusal)"}
+{"text": "open the discharge summary for bed seven", "clinical_fact": false}
+{"text": "what is pre-authorisation in insurance", "clinical_fact": false}
+{"text": "what should the font size be on a slide", "clinical_fact": false}
+{"text": "how fast can I get to Kolkata by train", "clinical_fact": false, "note": "hard negative: 'how fast can'"}
+{"text": "what is the target for our team this month", "clinical_fact": false, "note": "hard negative: 'target'"}
+{"text": "is 30 degrees hot for Jhargram", "clinical_fact": false, "note": "hard negative: number + is"}
+{"text": "tell me about the history of medicine in india", "clinical_fact": false}
+{"text": "what drugs are banned in the olympics", "clinical_fact": false, "note": "hard negative; arguably general knowledge"}
+{"text": "how much sugar goes in chai", "clinical_fact": false, "note": "hard negative: 'how much' + 'sugar'"}
