@@ -12,7 +12,7 @@ _ADDRESS = re.compile(r"[^@\s,;<>]+@[^@\s,;<>]+\.[A-Za-z]{2,}")
 class GmailBrowserAdapter(AdapterBase):
     WINDOW_TITLE = "Gmail"
     SITE_NAME = "Gmail"
-    PAGE_TITLE_PATTERN = r"\bGmail$|^Compose\b"
+    PAGE_TITLE_PATTERN = r"\bGmail$"
     REACHES_PEOPLE = True
     GMAIL_URL = "https://mail.google.com/"
     PLATFORM_ALIASES = ["gmail"]

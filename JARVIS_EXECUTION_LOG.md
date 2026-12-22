@@ -30,6 +30,10 @@ An item is only ✅ when confirmed from the **actual source of truth**, not from
 
 ## Closed items — with evidence
 
+### Security fix merged; follow-ups R1-R6 *(22 Dec 2026)*
+**Merged:** `main` 1108d8e1 -> `3eaad4ed` (`fix/spoken-text-is-not-code`). Windows CI `51105063284` 1330/0 with real PowerShell. Reviewer: PASS at that exact SHA. Live run `51105063237` on both machines: "close google" with Spotify in front closed nothing; "close spotify" closed one tab.
+Branch `fix/window-and-reminder-followups`: **R1** my fix gave every notification the same tag, so a second reminder replaced the first on screen; each now has its own. R2 Calculator needs the exact title ("Loan Calculator" is another app). R3 "X" is only X's own titles, not "Chest X-ray". R4 the same for Amazon, Spotify, Gmail. R5 "play the voice message from ..." no longer becomes a YouTube search, which sent a name out of the PC. R6 another program in front doesn't prove a tab closed. winotify pinned to 1.1.0, and its real script is tested through real PowerShell. `--simulate-ui` removed.
+
 ### C1, critical: spoken text could run a command; acting on the wrong window (K1-K3) *(22 Dec 2026)*
 **Merged:** `main` 9924e802 -> `1108d8e1` (`fix/new-notepad`, containing `feat/ocr-engines`). Windows CI `51102122343` 1245/0. Reviewer: PASS at that exact SHA. The audit asked for in that review found four older faults, all on `main`, fixed on `fix/spoken-text-is-not-code`:
 - **C1, Critical.** Without Piper, the voice wrote what it was saying into a PowerShell script inside double quotes, where `$(...)` runs. JARVIS says page titles, video titles and button names, which strangers write. So a web page's title could run a command on the PC. No sign that it ever happened: JARVIS runs on nobody's PC yet, only on GitHub's test machines. Now the scripts are fixed and the text travels as an environment variable. **The notification library (winotify) has the same hole** (`@"..."@`); its text is made plain first. Real-PowerShell tests on Windows, including one that shows the old way did run it.

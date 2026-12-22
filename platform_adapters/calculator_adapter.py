@@ -90,6 +90,7 @@ def format_number(v) -> str:
 class CalculatorAdapter(AdapterBase):
     WINDOW_TITLE = "Calculator"
     PROGRAMS = ('applicationframehost.exe', 'calculatorapp.exe', 'calculator.exe', 'win32calc.exe', 'calc.exe')
+    EXACT_TITLE = True
     # "calculate" included so "calculate 5 plus 3" resolves without the
     # user having to say "calculator" explicitly -- a natural phrasing gap
     # found via testing, not from the original audit folder.
@@ -109,7 +110,7 @@ class CalculatorAdapter(AdapterBase):
         self.log_action("open_app", {"target": "calculator", "dry_run": self.dry_run})
         if self.dry_run:
             return True
-        if self.backend.activate_window(self.WINDOW_TITLE, programs=self.PROGRAMS):
+        if self.backend.activate_window(self.WINDOW_TITLE, programs=self.PROGRAMS, exact=True):
             self.report("Calculator is open.", verified=True)
             return True
         if not self.backend.open_command("start calc"):
@@ -158,7 +159,7 @@ class CalculatorAdapter(AdapterBase):
             return False
         from . import verify
         import sys
-        if not self.backend.activate_window(self.WINDOW_TITLE, programs=self.PROGRAMS):
+        if not self.backend.activate_window(self.WINDOW_TITLE, programs=self.PROGRAMS, exact=True):
             self.report(f"{expression} is {shown}. I couldn't bring Calculator to the front, so I didn't type into it.",
                         verified=False)
             return False
@@ -174,7 +175,7 @@ class CalculatorAdapter(AdapterBase):
                 self.report(f"{expression} is {shown}. I can't read Calculator's display, so I didn't type into it.",
                             verified=False)
                 return False
-            if not self.backend.activate_window(self.WINDOW_TITLE, programs=self.PROGRAMS) or not self._in_front():
+            if not self.backend.activate_window(self.WINDOW_TITLE, programs=self.PROGRAMS, exact=True) or not self._in_front():
                 self.report(f"{expression} is {shown}. Calculator isn't in front any more, so I didn't type into it.",
                             verified=False)
                 return False

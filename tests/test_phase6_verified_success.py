@@ -22,7 +22,7 @@ class Backend:
     def __init__(self):
         self.typed, self.keys, self.commands = [], [], []
 
-    def activate_window(self, title, exclude_process_names=None, programs=None):
+    def activate_window(self, title, exclude_process_names=None, programs=None, exact=False):
         return True
 
     def open_command(self, c):

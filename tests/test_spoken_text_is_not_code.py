@@ -2,6 +2,7 @@
 script. It says page titles, video titles and button names, which strangers
 write, so a title like "$(...)" could run a command."""
 import os
+import re
 import subprocess
 import sys
 import types
@@ -79,7 +80,13 @@ def test_a_notification_cannot_run_anything(text):
     title = shown["title"]
     assert "\n" not in title and "\r" not in title
     assert "$" not in title.replace("``", "").replace("`$", "")
-    assert shown["tag"] == "jarvis"  # it goes in ordinary quotes
+    assert re.fullmatch(r"jarvis-[0-9a-f]{12}", shown["tag"])  # it goes in ordinary quotes
+
+
+def test_one_reminder_never_hides_another():
+    # Review R1: a notification with the same tag replaces the old one.
+    assert _toast("check the drip")["tag"] != _toast("give antibiotics bed 4")["tag"]
+    assert _toast("check the drip")["tag"] != _toast("check the drip")["tag"]
 
 
 def test_a_notification_cannot_leave_its_xml_block():
@@ -114,6 +121,20 @@ def test_real_powershell_gets_the_text_exactly(text, tmp_path):
     p = tts_engine._powershell(script, JARVIS_SAY=text, JARVIS_OUT=out)
     p.communicate(timeout=60)
     assert out.read_text(encoding="utf-8").replace("\r\n", "\n") == text
+
+
+@on_windows
+@pytest.mark.parametrize("make", ['$(New-Item -Path "{}")', '"; New-Item -Path "{}"; "', '`$(New-Item -Path "{}")',
+                                  '"@\nNew-Item -Path "{}"\n$x = @"'])
+def test_the_real_notification_library_does_not_run_the_text(make, tmp_path):
+    # winotify's own script, through real PowerShell, waited for.
+    marker, scripts = tmp_path / "ran.txt", []
+    import winotify
+    with mock.patch.object(winotify, "_run_ps", side_effect=lambda **k: scripts.append(k["command"])):
+        alert_module.Alert("reminder: " + make.format(marker))
+    [script] = scripts
+    subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", script], capture_output=True, timeout=90)
+    assert not marker.exists()
 
 
 @on_windows

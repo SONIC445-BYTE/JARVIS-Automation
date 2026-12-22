@@ -173,6 +173,8 @@ class AdapterBase(ABC):
     #: The program files whose windows this connector may act on. A window's
     #: title is not enough (review K1, K2).
     PROGRAMS: tuple = ()
+    #: The window's title must be exactly WINDOW_TITLE, nothing more.
+    EXACT_TITLE: bool = False
 
     def close_site_tab(self) -> bool:
         """"Close Google" means that tab. It used to close the whole Chrome
@@ -191,8 +193,11 @@ class AdapterBase(ABC):
         for _ in range(8):
             time.sleep(0.25)
             now = verify.active_title()
-            if now is not None and now != title:
+            if now is None or now == title:
+                continue
+            if verify.front_process() == "chrome":
                 return self.outcome(f"I closed the {site} tab.", True)
+            break  # another program is in front: that proves nothing (review R6)
         return self.outcome(f"I told Chrome to close the {site} tab, but I couldn't see it close.", None)
 
     def draft_ready(self, text: str) -> bool:
@@ -308,7 +313,7 @@ class AdapterBase(ABC):
             return self.outcome(f"{name} has a question open, maybe about saving. Please answer it, "
                                 "then ask me again.", False)
         before = open_now()
-        if not self.backend.close_window(self.WINDOW_TITLE, programs=self.PROGRAMS):
+        if not self.backend.close_window(self.WINDOW_TITLE, programs=self.PROGRAMS, exact=self.EXACT_TITLE):
             return self.outcome(f"{name} is open, but another window won't let it come to the front, so I didn't "
                                 f"close it." if before else f"I couldn't find {name} to close it.", False)
         if not before:

@@ -19,7 +19,7 @@ class AmazonAdapter(AdapterBase):
     WINDOW_TITLE = "Amazon"
     PLATFORM_ALIASES = ["amazon"]
     SITE_NAME = "Amazon"
-    PAGE_TITLE_PATTERN = r"Amazon"
+    PAGE_TITLE_PATTERN = r"^Amazon\.[a-z.]+|\bAmazon\.[a-z.]+$|^Amazon$|: Amazon\.[a-z.]+\b"
     INSTALL_REQUIREMENT = REQUIRES_CHROME
     ACTIONS = [
         ActionSpec("open_app", verbs=["open", "launch", "start"]),

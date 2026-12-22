@@ -1,7 +1,7 @@
 -c constraints.txt
 requests
 pyttsx3
-winotify
+winotify==1.1.0
 pyautogui
 pygame
 psutil

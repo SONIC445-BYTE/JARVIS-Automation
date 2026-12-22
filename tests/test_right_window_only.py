@@ -1,6 +1,7 @@
 """Review K1-K3 (22 Dec 2026): a window's title is only words. "eGFR Calculator -
 Google Chrome" is not Calculator, "close google" is not all of Chrome, and
 "Play voice message" is not Spotify's Play button."""
+import re
 from types import SimpleNamespace
 from unittest import mock
 
@@ -180,3 +181,56 @@ def test_spotify_says_so_when_it_cannot_tell_the_buttons_apart():
     a, done, _, press = _play("Spotify - Google Chrome", "chrome", button=None)
     assert done is False and "please press it" in a.last_report
     press.assert_not_called()
+
+
+# ---- review R2-R6 of 3eaad4ed
+def test_another_store_app_called_calculator_is_left_alone():
+    loan, real = Window("Loan Calculator", "applicationframehost.exe"), Window("Calculator", "applicationframehost.exe")
+    b = _backend(loan, real, front=1)
+    with mock.patch("platform_adapters.gui_backend.os", mock.MagicMock()) as fake_os, mock.patch("time.sleep"), \
+            mock.patch("sys.platform", "win32"):
+        fake_os.name = "nt"
+        assert b.close_window("Calculator", programs=CalculatorAdapter.PROGRAMS, exact=True) is True
+        assert real.closed and not loan.closed
+        only_loan = _backend(loan)
+        assert only_loan.activate_window("Calculator", programs=CalculatorAdapter.PROGRAMS, exact=True) is False
+    assert CalculatorAdapter.EXACT_TITLE
+
+
+@pytest.mark.parametrize("key,title,mine", [
+    ("twitter", "X", True), ("twitter", "Home / X", True), ("twitter", "X. It's what's happening / X", True),
+    ("twitter", "Chest X-ray: systematic approach | Radiopaedia", False),
+    ("twitter", "Factor X deficiency - UpToDate", False),
+    ("amazon", "Amazon.com. Spend less. Smile more.", True), ("amazon", "Amazon.in : stethoscope", True),
+    ("amazon", "amazon invoice - Google Docs", False), ("amazon", "Amazon rainforest - Wikipedia", False),
+    ("spotify", "Spotify \u2013 Web Player", True), ("spotify", "Search for lofi | Spotify", True),
+    ("gmail_browser", "Inbox (3) - a@b.com - Gmail", True), ("gmail_browser", "Compose a wound dressing plan", False),
+])
+def test_a_site_is_known_by_its_real_titles(key, title, mine):
+    assert bool(re.search(ADAPTERS[key].PAGE_TITLE_PATTERN, title, re.IGNORECASE)) is mine
+
+
+def test_another_program_in_front_does_not_prove_the_tab_closed():
+    a = ADAPTERS["google"]
+    a.backend = mock.Mock()
+    titles = iter([GOOGLE, GOOGLE, "mom - WhatsApp"])
+    fronts = iter(["chrome", "chrome", "whatsapp"])
+    with mock.patch.object(verify, "active_title", side_effect=lambda: next(titles, "mom - WhatsApp")), \
+            mock.patch.object(verify, "front_process", side_effect=lambda: next(fronts, "whatsapp")), \
+            mock.patch("time.sleep"):
+        a.close_app()
+    assert a.last_verified is None and "couldn't see it close" in a.last_report
+
+
+@pytest.mark.parametrize("said,youtube", [
+    ("play despacito", True), ("please play some rain sounds", True), ("play thinking out loud by ed sheeran", True),
+    ("play the voice message from asha devi", False), ("play the recording of the patient in bed 4", False),
+    ("play music on apple music", False), ("play it again", False),
+])
+def test_play_sends_only_music_like_words_to_youtube(said, youtube):
+    from AgentCore.intent_router import IntentRouter
+    with mock.patch("platform_adapters.availability.AvailabilityChecker.is_available", return_value=True):
+        i = IntentRouter().classify(said).extracted_entities.get("resolved_intent")
+    assert (getattr(i, "adapter", "") == "youtube") is youtube
+    if youtube:
+        assert not i.message.startswith(("play", "please"))

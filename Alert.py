@@ -1,4 +1,5 @@
 import os
+import uuid
 from os import getcwd
 
 
@@ -31,10 +32,13 @@ def Alert(Text):
         app_id="🟢 J.A.R.V.I.S.",
         title=_plain(Text),
         duration="long",
-        icon=icon_path
+        icon=_plain(icon_path)
     )
 
-    toast.tag = "jarvis"  # winotify's default is the title, in ordinary quotes
+    # winotify's default tag is the title, in ordinary quotes. Not a fixed word
+    # either: a new notification with the same tag REPLACES the old one, so one
+    # reminder hid another (review R1).
+    toast.tag = f"jarvis-{uuid.uuid4().hex[:12]}"
     toast.set_audio(audio.Default, loop=False)
 
 

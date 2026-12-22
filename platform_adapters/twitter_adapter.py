@@ -26,7 +26,8 @@ class TwitterAdapter(AdapterBase):
     # found via testing, not from the original audit folder.
     PLATFORM_ALIASES = ["twitter", "twitter/x", "tweet"]
     SITE_NAME = "X (Twitter)"
-    PAGE_TITLE_PATTERN = r"(^|\W)X($|\W)|Twitter"
+    # The whole title "X", or a title that ends "/ X". "Chest X-ray" is not X (review R3).
+    PAGE_TITLE_PATTERN = r"^X$|^X\.\s|\s/\s*X$|\bTwitter$|^Twitter\b"
     INSTALL_REQUIREMENT = REQUIRES_CHROME
     ACTIONS = [
         ActionSpec("open_app", verbs=["open", "launch", "start"]),

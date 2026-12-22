@@ -1749,20 +1749,6 @@ if __name__ == "__main__":
         print(json.dumps(output, indent=2))
         sys.exit(0)
 
-    elif "--simulate-ui" in sys.argv:
-        # Step 4: Native -> UI Fallback
-        instruction = sys.argv[sys.argv.index("--simulate-ui") + 1]
-        from AgentCore.ui_agent.ui_agent_main import UIAgentMain
-        agent = UIAgentMain()
-        # Enable vision for log flow
-        agent.vision_enabled = True
-        # Pass dry_run=False to actually trigger the escalation ladder
-        result = agent.execute_instruction(instruction, dry_run=False)
-        print("--- Execution Trace ---")
-        for step in result.steps:
-             print(f"[{step.get('fallback', 'ui')}] {step.get('action')} on {step.get('target')}: {'OK' if step.get('ok') else 'FAIL'}")
-        sys.exit(0)
-
     elif "--background" in sys.argv or "--daemon" in sys.argv:
         # Background process with minimal output (voice conversation loop,
         # same as --convo, just quieter). Renamed from --daemon: that name

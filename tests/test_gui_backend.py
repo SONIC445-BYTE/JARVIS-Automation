@@ -27,7 +27,7 @@ def test_close_window_asks_that_exact_window_and_presses_no_key():
     backend.hotkey.assert_not_called()
     # D12: forwards exclude_process_names, so a desktop connector can't close
     # an unrelated browser window that shares a title.
-    backend.activate_window.assert_called_once_with("Notepad", exclude_process_names=None, programs=None)
+    backend.activate_window.assert_called_once_with("Notepad", exclude_process_names=None, programs=None, exact=False)
 
 
 @pytest.mark.parametrize("front", [None, MagicMock(title="mom - WhatsApp")])

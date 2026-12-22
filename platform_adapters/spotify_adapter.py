@@ -26,7 +26,7 @@ class SpotifyAdapter(AdapterBase):
     WINDOW_TITLE = "Spotify"
     PLATFORM_ALIASES = ["spotify"]
     SITE_NAME = "Spotify"
-    PAGE_TITLE_PATTERN = r"Spotify"
+    PAGE_TITLE_PATTERN = r"^Spotify\b|[|\-\u2013\u2014\u2022]\s*Spotify$"
     INSTALL_REQUIREMENT = REQUIRES_CHROME
     ACTIONS = [
         ActionSpec("open_app", verbs=["open", "launch", "start"]),
