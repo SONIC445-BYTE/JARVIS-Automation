@@ -1,6 +1,6 @@
 # JARVIS Blueprint — Canonical Reference
 
-**Version:** 3.28 · **Date:** 2026-12-22
+**Version:** 3.29 · **Date:** 2026-12-22
 
 > ## ⚠ READ FIRST — custody and companion file
 >
@@ -10,6 +10,8 @@
 
 **Reference of record:** the `Dissection` repository. All major architectural decisions are taken against it.
 **Verified against:** commit `e63d86dc` on `phase-2-adapter-wiring` (JARVIS-Automation). Test baseline re-established at `e813ecb8` on `fix/phase-1-baseline` (v3.20).
+
+> **What changed in v3.29.** **Stage 1 item 2 started: read-only hospital-system harness + flag-only discharge-summary check** (working order, channel row 13; defaults Q9–Q11, row 22). `AgentCore/hospital/fhir_reader.py` reads FHIR R4 (OpenMRS FHIR2 module, the plan's Bahmni/OpenMRS learning target) and can only GET: one request path, any other verb refused, only hosts on this PC's allowed list (default: this PC), environment proxies ignored, no redirects, credentials only from the environment, no patient data logged. `discharge_validator.py` lists what a discharge summary would be missing for the latest stay against a **DRAFT** field list (not yet reviewed by a physician or TPA); it never fills or edits anything. Voice: "check the discharge summary for <name>" says only which fields need attention, never patient details; an ambiguous name stops; each read is in the audit trail by record ID. Tested against synthetic data, and live against the official OpenMRS 3 reference backend with its demo data in Docker (workflow `openmrs-harness`). ABDM/FHIR exchange remains Stage 2.
 
 > **What changed in v3.28.** **Agent loop, stage 1 of 3: plan only.** Owner direction (22 Dec): JARVIS should work like an agent, built the way the plan says (channel rows 12 and 15). A request with several steps ("open Notepad and type X") is broken into steps and every step is mapped onto a registered tool (platform adapters and built-in skills only); one step no tool can do invalidates the whole plan. JARVIS says the plan, logs it, and runs nothing (`feature_flags/agent_loop.yaml`: `mode: dry_run`; modes not built yet fall back to it). Before this, such a request quietly ran only its first step and reported it. Each step is tagged with its action class; only open app, navigate and read-only are marked as able to run alone later; messages to people always ask. Planning is deterministic (no model plans; no screen content anywhere). An invalid plan is a Boundary Ledger entry. Next stages: supervised, then limited autonomy, each the owner's call.
 

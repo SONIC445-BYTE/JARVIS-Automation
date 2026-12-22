@@ -1,0 +1,75 @@
+name: openmrs-harness
+
+# Live check of the read-only hospital-system harness (Stage 1 item 2)
+# against the official OpenMRS 3 reference application backend with its
+# synthetic demo data, in Docker on a Linux runner. Nothing here touches
+# real patient data. The demo admin credentials are the image's public
+# defaults and exist only inside this throwaway container.
+
+on:
+  push:
+    paths:
+      - "AgentCore/hospital/**"
+      - "AgentCore/skills/discharge.py"
+      - "tests/integration/test_openmrs_live.py"
+      - ".github/workflows/openmrs-harness.yml"
+  workflow_dispatch:
+
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Start OpenMRS (backend + MariaDB, demo data)
+        run: |
+          cat > /tmp/omrs.yml <<'YML'
+          services:
+            backend:
+              image: openmrs/openmrs-reference-application-3-backend:qa
+              depends_on: [db]
+              environment:
+                OMRS_CONFIG_MODULE_WEB_ADMIN: "true"
+                OMRS_CONFIG_AUTO_UPDATE_DATABASE: "true"
+                OMRS_CONFIG_CREATE_TABLES: "true"
+                OMRS_CONFIG_CONNECTION_SERVER: db
+                OMRS_CONFIG_CONNECTION_DATABASE: openmrs
+                OMRS_CONFIG_CONNECTION_USERNAME: openmrs
+                OMRS_CONFIG_CONNECTION_PASSWORD: openmrs
+              ports: ["8080:8080"]
+            db:
+              image: mariadb:10.11.7
+              command: "mysqld --character-set-server=utf8mb4 --collation-server=utf8mb4_general_ci"
+              environment:
+                MYSQL_DATABASE: openmrs
+                MYSQL_USER: openmrs
+                MYSQL_PASSWORD: openmrs
+                MYSQL_ROOT_PASSWORD: openmrs
+          YML
+          docker compose -f /tmp/omrs.yml up -d
+      - name: Wait for the FHIR API (first start builds the database)
+        run: |
+          for i in $(seq 1 200); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' -u admin:Admin123 http://localhost:8080/openmrs/ws/fhir2/R4/metadata || true)
+            echo "attempt $i: $code"
+            if [ "$code" = "200" ]; then exit 0; fi
+            sleep 15
+          done
+          docker compose -f /tmp/omrs.yml logs --tail 200 backend
+          exit 1
+      - name: Demo data present?
+        run: |
+          curl -s -u admin:Admin123 "http://localhost:8080/openmrs/ws/fhir2/R4/Patient?_count=3&_summary=count" | head -c 400; echo
+          curl -s -u admin:Admin123 "http://localhost:8080/openmrs/ws/fhir2/R4/Encounter?_count=1&_summary=count" | head -c 400; echo
+      - name: Install the client's dependencies
+        run: pip install requests pytest pyyaml
+      - name: Run the live harness tests
+        env:
+          JARVIS_FHIR_LIVE: "1"
+          JARVIS_FHIR_BASE_URL: http://localhost:8080/openmrs/ws/fhir2/R4
+          JARVIS_FHIR_USER: admin
+          JARVIS_FHIR_PASSWORD: Admin123
+        run: python -m pytest -v -s -p no:cacheprovider tests/integration/test_openmrs_live.py --noconftest
