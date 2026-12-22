@@ -174,10 +174,23 @@ def test_youtube_play_opens_video_and_checks_title():
     with mock.patch("platform_adapters.youtube_adapter.first_video_id", return_value="dQw4w9WgXcQ"), \
             mock.patch.object(a, "open_url_verified", return_value=True) as opened, \
             mock.patch.object(verify, "wait_for_active_page", side_effect=lambda *x, **k: next(titles)), \
+            mock.patch.object(verify, "window_text", return_value="Lofi Girl ... Subscribe"), \
             mock.patch("platform_adapters.youtube_adapter.time.sleep"):
         assert a.play(message="lofi music") is True
     opened.assert_called_with("https://www.youtube.com/watch?v=dQw4w9WgXcQ", expect=r".+ - YouTube$")
-    assert a.last_report == "Playing on YouTube: Lofi Girl - beats to relax." and a.last_verified is True
+    assert a.last_report == "I opened the YouTube video: Lofi Girl - beats to relax." and a.last_verified is True
+
+
+def test_youtube_bot_wall_is_not_playing():          # 3rd recorded run
+    a = YouTubeAdapter(logger=Log(), backend=Backend())
+    titles = iter(["cozy winter music - YouTube"])
+    with mock.patch("platform_adapters.youtube_adapter.first_video_id", return_value="dQw4w9WgXcQ"), \
+            mock.patch.object(a, "open_url_verified", return_value=True), \
+            mock.patch.object(verify, "wait_for_active_page", side_effect=lambda *x, **k: next(titles)), \
+            mock.patch.object(verify, "window_text", return_value="Sign in to confirm you\u2019re not a bot"), \
+            mock.patch("platform_adapters.youtube_adapter.time.sleep"):
+        assert a.play(message="lofi music") is False
+    assert "isn't playing" in a.last_report and a.last_verified is False
 
 
 # Review F1/F3: real Chrome titles; the browser's own name never counts
