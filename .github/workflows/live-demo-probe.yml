@@ -1,0 +1,123 @@
+name: Live demo probe
+
+# Feasibility check for the recorded live run: can the cloud Windows
+# machine get virtual audio devices, record its screen, and run Ollama?
+on:
+  push:
+    branches: [demo/live-run]
+    paths: [.github/workflows/live-demo-probe.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Audio service before
+        shell: pwsh
+        run: |
+          Get-Service Audiosrv, AudioEndpointBuilder | Format-Table -Auto
+          Get-CimInstance Win32_SoundDevice | Format-Table Name, Status -Auto
+
+      - name: Install VB-CABLE (virtual mic)
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          Invoke-WebRequest https://download.vb-audio.com/Download_CABLE/VBCABLE_Driver_Pack45.zip -OutFile vb.zip
+          Expand-Archive vb.zip -DestinationPath vb
+          Get-ChildItem vb | Format-Table Name -Auto
+          $cat = Get-ChildItem vb -Filter *.cat | Select-Object -First 1
+          $cert = (Get-AuthenticodeSignature $cat.FullName).SignerCertificate
+          if ($cert) {
+            $store = New-Object System.Security.Cryptography.X509Certificates.X509Store("TrustedPublisher","LocalMachine")
+            $store.Open("ReadWrite"); $store.Add($cert); $store.Close()
+            "trusted: $($cert.Subject)"
+          }
+          $p = Start-Process -FilePath vb\VBCABLE_Setup_x64.exe -ArgumentList "-i","-h" -PassThru -Wait
+          "setup exit: $($p.ExitCode)"
+
+      - name: Install Scream (virtual speaker)
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          Invoke-WebRequest https://github.com/duncanthrax/scream/releases/download/4.0/Scream4.0.zip -OutFile scream.zip
+          Expand-Archive scream.zip -DestinationPath scream
+          $cat = Get-ChildItem scream -Recurse -Filter *.cat | Where-Object { $_.FullName -match "x64" } | Select-Object -First 1
+          $cert = (Get-AuthenticodeSignature $cat.FullName).SignerCertificate
+          $store = New-Object System.Security.Cryptography.X509Certificates.X509Store("TrustedPublisher","LocalMachine")
+          $store.Open("ReadWrite"); $store.Add($cert); $store.Close()
+          $devcon = Get-ChildItem scream -Recurse -Filter devcon*.exe | Where-Object { $_.FullName -match "x64" } | Select-Object -First 1
+          $inf = Get-ChildItem scream -Recurse -Filter Scream.inf | Where-Object { $_.FullName -match "x64" } | Select-Object -First 1
+          & $devcon.FullName install $inf.FullName '*Scream'
+          "devcon exit: $LASTEXITCODE"
+
+      - name: Start audio service and list devices
+        shell: pwsh
+        run: |
+          Set-Service Audiosrv -StartupType Automatic
+          Start-Service Audiosrv
+          Start-Sleep 5
+          Get-Service Audiosrv | Format-Table -Auto
+          Get-CimInstance Win32_SoundDevice | Format-Table Name, Status -Auto
+          pip install sounddevice numpy soundcard
+          python -c "import sounddevice as sd; print(sd.query_devices()); print('default', sd.default.device)"
+          python -c "import soundcard as sc; print('speakers', [s.name for s in sc.all_speakers()]); print('mics', [m.name for m in sc.all_microphones(include_loopback=True)])"
+
+      - name: Loopback test (play into cable, record from cable)
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          python - <<'EOF'
+          import numpy as np, sounddevice as sd, threading, time
+          devs = sd.query_devices()
+          out = next(i for i, d in enumerate(devs) if "CABLE Input" in d["name"] and d["max_output_channels"] > 0)
+          inp = next(i for i, d in enumerate(devs) if "CABLE Output" in d["name"] and d["max_input_channels"] > 0)
+          print("out", devs[out]["name"], "in", devs[inp]["name"])
+          rate = 16000
+          tone = (0.3 * np.sin(2 * np.pi * 440 * np.arange(rate * 2) / rate)).astype(np.float32)
+          rec = sd.rec(int(rate * 3), samplerate=rate, channels=1, dtype="int16", device=inp)
+          time.sleep(0.3)
+          sd.play(tone, rate, device=out); sd.wait()
+          print("peak recorded:", int(np.abs(rec).max()))
+          EOF
+
+      - name: Screen capture 5s
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          if (-not (Get-Command ffmpeg -ErrorAction SilentlyContinue)) { choco install ffmpeg -y --no-progress | Out-Null }
+          ffmpeg -version | Select-Object -First 1
+          Start-Process notepad
+          ffmpeg -y -f gdigrab -framerate 10 -t 5 -i desktop -pix_fmt yuv420p probe.mp4 2>&1 | Select-Object -Last 3
+          Get-Item probe.mp4 | Format-Table Name, Length -Auto
+          ffmpeg -y -i probe.mp4 -frames:v 1 -update 1 frame.png 2>&1 | Select-Object -Last 1
+          python -c "from PIL import Image; im=Image.open('frame.png'); print(im.size, im.getextrema())" 2>$null; pip install pillow | Out-Null; python -c "from PIL import Image; im=Image.open('frame.png'); print(im.size, im.getextrema())"
+
+      - name: Windows voice
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.Speech
+          $s = New-Object System.Speech.Synthesis.SpeechSynthesizer
+          $s.GetInstalledVoices() | ForEach-Object { $_.VoiceInfo.Name }
+          $s.SetOutputToWaveFile("$PWD\cmd.wav"); $s.Speak("Jarvis. Open notepad."); $s.Dispose()
+          Get-Item cmd.wav | Format-Table Name, Length -Auto
+
+      - name: Ollama
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          Invoke-WebRequest https://ollama.com/download/OllamaSetup.exe -OutFile OllamaSetup.exe
+          Start-Process OllamaSetup.exe -ArgumentList "/VERYSILENT","/NORESTART" -Wait
+          $env:Path += ";$env:LOCALAPPDATA\Programs\Ollama"
+          Start-Process ollama -ArgumentList "serve" -WindowStyle Hidden
+          Start-Sleep 8
+          ollama pull tinyllama
+          ollama list
+          (Measure-Command { ollama run tinyllama "Say hello in five words." | Out-Host }).TotalSeconds
