@@ -28,6 +28,8 @@ class SkillResult:
     text: str                 # what JARVIS says
     ok: bool = True
     audit_warning: str = ""   # non-empty if the audit record failed
+    confirm: Optional[Callable[[], "SkillResult"]] = None  # text is a yes/no question; run this only after a yes
+    verified: Optional[bool] = True  # None: done, but the result couldn't be seen
 
     def spoken(self) -> str:
         return f"{self.text} ({self.audit_warning})" if self.audit_warning else self.text

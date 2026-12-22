@@ -1,0 +1,120 @@
+"""One-by-one check on a real Windows PC (GitHub runner), printed as a table.
+
+Part 1: the any-app connector on real Windows apps it was never written for.
+Part 2: every built-in command, as text through the real router and engine.
+
+VERIFIED is JARVIS's own on-screen check, except where noted. No speech is
+involved: this checks the actions, not the microphone.
+"""
+import os
+import re
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+
+# (window name, how to start it, buttons to try in order)
+APPS = [
+    ("Notepad", ["notepad.exe"], ["File", "Edit", "View"]),
+    ("Calculator", ["calc.exe"], ["Seven", "7"]),
+    ("Character Map", ["charmap.exe"], ["Advanced view", "Select"]),
+    ("Task Manager", ["taskmgr.exe"], ["Performance", "More details", "View"]),
+    ("File Explorer", ["explorer.exe", "C:\\Windows"], ["View", "Sort", "Up"]),
+    ("Settings", ["cmd", "/c", "start", "ms-settings:about"], ["System", "Home", "Bluetooth & devices"]),
+    ("Paint", ["mspaint.exe"], ["File", "View"]),
+    ("Registry Editor", ["regedit.exe"], ["File", "View", "Help"]),
+    ("Event Viewer", ["cmd", "/c", "start", "eventvwr.msc"], ["Action", "View", "Help"]),
+    ("Services", ["cmd", "/c", "start", "services.msc"], ["Action", "View", "Help"]),
+    ("System Information", ["msinfo32.exe"], ["File", "View", "Help"]),
+    ("Resource Monitor", ["resmon.exe"], ["CPU", "Memory", "Help"]),
+    ("Control Panel", ["control.exe"], ["Programs", "Hardware and Sound"]),
+    ("Remote Desktop Connection", ["mstsc.exe"], ["Show Options", "Help"]),
+    ("Google Chrome", ["cmd", "/c", "start", "chrome", "--no-first-run", "https://example.com"], ["New Tab", "Reload"]),
+    ("Microsoft\u200b Edge", ["cmd", "/c", "start", "msedge", "--no-first-run", "https://example.com"], ["New Tab", "Refresh"]),
+    ("7-Zip", ["C:\\Program Files\\7-Zip\\7zFM.exe"], ["View", "Tools", "Help"]),
+]
+
+COMMANDS = [
+    "open notepad", "type hello from jarvis in notepad", "close notepad",
+    "open calculator", "calculate twelve times eight", "close calculator",
+    "open file explorer", "close file explorer",
+    "open chrome", "go to example.com", "open new tab", "close tab",
+    "search google for jhargram", "open youtube", "play lofi music on youtube",
+    "open amazon", "search amazon for stethoscope", "open spotify", "play lofi on spotify",
+    "open twitter", "open gmail", "read my unread gmail", "open whatsapp", "open telegram",
+    "open whatsapp web", "open telegram web",
+    "what's the weather in kolkata", "remind me to check the drip in 10 minutes", "what are my reminders",
+    "cancel my reminders", "set volume to forty", "mute", "unmute", "set brightness to fifty",
+    "check the microphone", "check the speaker", "describe what you see", "generate an image of a lamp",
+    "check the discharge summary for asha synthetic", "what can i press in notepad",
+]
+
+
+def row(kind, name, status, detail=""):
+    print(f"ROW|{kind}|{name}|{status}|{' '.join(str(detail).split())[:170]}", flush=True)
+
+
+def any_app():
+    from platform_adapters import any_app as ui
+    for name, start, buttons in APPS:
+        try:
+            subprocess.Popen(start)
+        except Exception as e:
+            row("app", name, "NOT ON THIS PC", type(e).__name__)
+            continue
+        window, problem = None, ""
+        for _ in range(25):
+            time.sleep(1)
+            window, problem = ui.find_window(name)
+            if window is not None:
+                break
+        if window is None:
+            row("app", name, "NO WINDOW", problem)
+            continue
+        time.sleep(3)
+        names = ui.list_names(window, limit=200)
+        out = None
+        for b in buttons:
+            out = ui.press(name, b)
+            if out.code not in ("no_control",):
+                break
+        status = "VERIFIED" if out.verified else "UNVERIFIED" if out.ok else "FAILED"
+        row("app", name, status, f"{len(names)} named controls; {out.text}")
+        try:
+            window.close()
+        except Exception:
+            pass
+        time.sleep(1)
+
+
+def commands():
+    from AgentCore.intent_router import IntentRouter
+    from AgentCore.odav_loop import ODAVLoop
+    router, odav = IntentRouter(), ODAVLoop()
+    for text in COMMANDS:
+        try:
+            intent = router.classify(text)
+            if intent.handler == "skill":
+                r = router.skills.run(text)
+                status = "OK (own check)" if r.ok else "SAID NO"
+                detail = r.spoken()
+            elif intent.handler == "action":
+                r = odav.execute(text)
+                detail = r.message
+                unsure = re.search(r"couldn't (check|confirm|see|read)|can't (hear|tell)|not in front", detail, re.I)
+                status = "FAILED" if not r.success else "UNVERIFIED" if unsure else "VERIFIED"
+            else:
+                gate = intent.extracted_entities.get("gate_result")
+                status, detail = "NOT DONE", f"{intent.handler}: {getattr(gate, 'message', '')}"
+        except Exception as e:
+            status, detail = "CRASHED", f"{type(e).__name__}: {e}"
+        row("cmd", text, status, detail)
+        time.sleep(1)
+
+
+if __name__ == "__main__":
+    {"apps": any_app, "commands": commands}[sys.argv[1]]()

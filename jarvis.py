@@ -1252,6 +1252,25 @@ class PersistentWakeService:
                 self._last_activity = time.time()
                 continue
 
+            # A skill asked "do this? yes or no". Only a clear yes runs it.
+            if getattr(self, "_pending_skill", None) is not None:
+                name, asked, run = self._pending_skill
+                self._pending_skill = None
+                self._set_state(JarvisState.EXECUTION)
+                if _is_affirmative(text):
+                    result = run()
+                    response = result.spoken()
+                    if not result.ok:
+                        _ledger(boundary_ledger.FAILED, asked, "skill", action=name, reason_code="skill_failed")
+                    elif result.verified is None:
+                        _ledger(boundary_ledger.UNVERIFIED, asked, "skill", action=name, reason_code="no_visible_change")
+                else:
+                    response = "Okay, I didn't do it."
+                self._set_state(JarvisState.SPEAK)
+                self._speak(response)
+                self._last_activity = time.time()
+                continue
+
             # Phase 2g: pending resume (CAPTCHA/login-wall) -- unlike
             # pending install, only an explicit affirmative consumes this;
             # anything else falls through to normal handling below so
@@ -1365,6 +1384,8 @@ class PersistentWakeService:
                 result = self._router.skills.run(text)
                 print(f"[Skill] {intent.extracted_entities.get('skill')}: ok={result.ok}")
                 response = result.spoken()
+                if result.confirm is not None:
+                    self._pending_skill = (intent.extracted_entities.get("skill", ""), text, result.confirm)
                 if not result.ok:
                     _ledger(boundary_ledger.FAILED, text, "skill", action=intent.extracted_entities.get("skill", ""),
                             reason_code="skill_failed")
@@ -1578,6 +1599,7 @@ class PersistentWakeService:
             # the next start still says something was left unanswered.
             self._pending_install = None
             self._pending_level6_apply = None
+            self._pending_skill = None
 
         # Return to sleep
         print(f"[Convo] Exiting after {turn_count} turns")
@@ -1588,7 +1610,8 @@ class PersistentWakeService:
         apply it?). PendingResume is not one: it waits for an explicit
         "continue" and lets other commands through meanwhile."""
         return (getattr(self, "_pending_install", None) is not None
-                or getattr(self, "_pending_level6_apply", None) is not None)
+                or getattr(self, "_pending_level6_apply", None) is not None
+                or getattr(self, "_pending_skill", None) is not None)
     
     def stop(self):
         """Stop the service."""
