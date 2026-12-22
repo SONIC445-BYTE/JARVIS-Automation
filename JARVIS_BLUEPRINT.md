@@ -361,6 +361,8 @@ Real engineering producing **zero user value** until wired:
 
 ## Stage 0.5 — One workflow, one physician ⭐
 
+> **Stage 1 priorities frozen before any physician session (2026-12-22):** `docs/STAGE1_PRIORITIES.md` at commit `9d722d3c3b5e`, approved by Ayan. S05-E2 is judged against that commit. After it, only dated "changed after feedback" notes.
+
 *The stage everything else depends on before launch. (v3.25: Stage 1 development no longer waits for it; launch does.)*
 
 > **🟡 STATUS (v3.25, owner decision 2026-12-22): PRE-LAUNCH GATE — no longer blocks development.** Everything below still applies *before launch*: no launch to a physician or hospital until S05-E1/E2/E3 are met in real clinic conditions. Stage 1 work may proceed in the meantime. The Stage 1 priority list is pre-registered in `docs/STAGE1_PRIORITIES.md` (DRAFT until approved). The original v3.7 status is kept below for the record.
@@ -534,6 +536,8 @@ GLM-OCR (3.6M) · Unlimited-OCR (2.6M) · DeepSeek-OCR-2 · chandra-ocr-2 · dot
 | Best Indic *handwritten* (`sabaridsnfuji/Tamil_Offline_Handwritten_OCR`) | **96**, last touched 2024 |
 
 PaddleOCR ships mobile recognition for Korean, Arabic, Latin, East Slavic, Greek — **and no Indic script.** Compare: GLM-OCR has **3.6 million** downloads.
+
+> **Correction, 2026-12-22 (Planner row 37).** "No Indic script" is wrong. PaddlePaddle publishes PP-OCRv5 mobile recognition models for Devanagari (Hindi), Tamil and Telugu on Hugging Face (last updated October 2025, so the claim was already wrong when written). No PaddlePaddle Bengali model was found. So "unclaimed" is too broad for printed Hindi, Tamil and Telugu; Bengali, handwriting and medical text have not been re-checked. Checked by the Planner, not independently by the builder. The Stage 1 order does not change.
 
 The technology ontology called this CONTESTED. That is too generous. **It is unclaimed.**
 
