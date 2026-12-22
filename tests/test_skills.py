@@ -387,32 +387,74 @@ def test_late_voice_is_worded_at_speaking_time_and_checked_per_item(tmp_path):  
     assert said == ["Missed reminder from 6:00 PM today: turn patient."]
 
 
-def test_local_ollama_calls_ignore_environment_proxy(monkeypatch):   # review P1
+@pytest.mark.parametrize("var", ["HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY"])
+@pytest.mark.parametrize("path", ["/api/tags", "/redirect302", "/redirect307"])
+def test_local_ollama_calls_ignore_environment_proxy(monkeypatch, var, path):   # review P1
+    """A counting fake proxy in the environment must get 0 requests, direct
+    or after a same-host redirect (which must not be followed at all)."""
     import http.server
     import threading
     from AgentCore.local_http import local_get, local_post
 
-    class H(http.server.BaseHTTPRequestHandler):
+    class Local(http.server.BaseHTTPRequestHandler):
+        def _answer(self):
+            if self.path.startswith("/redirect"):
+                self.send_response(int(self.path[-3:]))
+                self.send_header("Location", "/api/tags")
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
+            body = b'{"ok": true}'
+            self.send_response(200)
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
         def do_GET(self):
-            self.send_response(200); self.end_headers(); self.wfile.write(b'{"ok": true}')
-        do_POST = do_GET
+            self._answer()
+
+        def do_POST(self):
+            self.rfile.read(int(self.headers.get("Content-Length") or 0))
+            self._answer()
 
         def log_message(self, *a):
             pass
 
-    srv = http.server.HTTPServer(("127.0.0.1", 0), H)
-    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    hits = []
+
+    class Proxy(http.server.BaseHTTPRequestHandler):
+        def _count(self):
+            hits.append(self.path)
+            self.send_response(502)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+
+        do_GET = do_POST = do_CONNECT = _count
+
+        def log_message(self, *a):
+            pass
+
+    servers = [http.server.HTTPServer(("127.0.0.1", 0), Local), http.server.HTTPServer(("127.0.0.1", 0), Proxy)]
+    for srv in servers:
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
     try:
-        # A proxy that would swallow the request if it were used.
-        monkeypatch.setenv("HTTP_PROXY", "http://127.0.0.1:9")
-        monkeypatch.setenv("http_proxy", "http://127.0.0.1:9")
-        monkeypatch.delenv("NO_PROXY", raising=False)
-        monkeypatch.delenv("no_proxy", raising=False)
-        url = f"http://127.0.0.1:{srv.server_port}/api/tags"
-        assert local_get(url, timeout=5).json() == {"ok": True}
-        assert local_post(url, json={}, timeout=5).json() == {"ok": True}
+        for name in ("HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "NO_PROXY"):
+            monkeypatch.delenv(name, raising=False)
+            monkeypatch.delenv(name.lower(), raising=False)
+        proxy = f"http://127.0.0.1:{servers[1].server_port}"
+        monkeypatch.setenv(var, proxy)
+        monkeypatch.setenv(var.lower(), proxy)
+        url = f"http://127.0.0.1:{servers[0].server_port}{path}"
+        g = local_get(url, timeout=5)
+        p = local_post(url, json={"image": "x"}, timeout=5)
+        assert hits == []
+        if path == "/api/tags":
+            assert g.json() == {"ok": True} and p.json() == {"ok": True}
+        else:
+            assert g.status_code == p.status_code == int(path[-3:])   # not followed
     finally:
-        srv.shutdown()
+        for srv in servers:
+            srv.shutdown()
 
 
 def test_llm_engine_uses_proxy_free_helper():   # review P1
