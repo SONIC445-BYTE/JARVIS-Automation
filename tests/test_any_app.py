@@ -331,3 +331,17 @@ def test_closing_is_checked(after, ok):
             mock.patch("time.sleep"), mock.patch("time.time", side_effect=iter(range(0, 1000, 3)).__next__):
         assert t.close_app() is ok
     assert ("still open" in t.last_report) is (not ok)
+
+
+def test_edges_hidden_character_does_not_matter():
+    w = Win("Example - Profile 1 - Microsoft\u200b Edge", [], proc="msedge")
+    for said in ("edge", "microsoft edge", "microsoft\u200b edge"):
+        assert ui.find_window(said, desk(w))[0] is w
+
+
+@pytest.mark.parametrize("title,loaded", [("amazon.com/s?k=stethoscope", False), ("amazon.com", False),
+                                          ("Amazon.com. Spend less. Smile more.", True)])
+def test_a_bare_address_is_not_a_loaded_page(title, loaded):
+    from platform_adapters import verify
+    with mock.patch.object(verify, "active_title", return_value=title + " - Google Chrome"):
+        assert bool(verify.wait_for_active_page("amazon", timeout=0, browser_only=True)) is loaded

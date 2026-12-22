@@ -338,7 +338,7 @@ def test_scheduler_waits_until_it_may_speak_but_toasts_at_once(tmp_path):   # F5
 
 def test_level6_hook_skips_skills():   # F3
     src = Path(__file__).resolve().parents[1].joinpath("jarvis.py").read_text(encoding="utf-8")
-    assert 'if intent.handler != "skill" and feature_enabled("level6_engine"):' in src
+    assert 'if intent.handler not in ("skill", "llm") and feature_enabled("level6_engine"):' in src
     assert src.index("--- ADDITION: Level-6 Engine Hook ---") < src.index('if intent.handler == "skill"')
 
 

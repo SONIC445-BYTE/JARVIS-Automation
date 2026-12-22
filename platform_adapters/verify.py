@@ -131,6 +131,9 @@ def is_browser_title(title: str) -> bool:
     return bool(_BROWSER_SUFFIX.search((title or "").strip())) or bool(_BROWSER_ONLY.match((title or "").strip()))
 
 
+_BARE_ADDRESS = re.compile(r"^(?:https?://)?[\w-]+(?:\.[\w-]+)+(?:[/?#]\S*)?$")
+
+
 def wait_for_active_page(pattern: str, timeout: float = 20.0, poll: float = 0.5,
                          exclude: Optional[str] = None, browser_only: bool = False) -> Optional[str]:
     """F1: the page title of the FOREGROUND window (browser name removed)
@@ -147,6 +150,8 @@ def wait_for_active_page(pattern: str, timeout: float = 20.0, poll: float = 0.5,
             p = page_part(t)
             if browser_only and not is_browser_title(t):
                 p = ""                                 # re-review: Notepad in front is not a web page
+            if _BARE_ADDRESS.match(p):
+                p = ""   # still loading, or an error page: the site never gave a title
             if p and rx.search(p) and p != exclude:   # review M2: must be a NEW page
                 return p
         if time.time() >= end:

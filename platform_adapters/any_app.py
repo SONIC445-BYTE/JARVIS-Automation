@@ -64,7 +64,8 @@ class Outcome:
 
 
 def clean(name: str) -> str:
-    name = re.sub(r"[\u2026.&:*]+", "", (name or "").lower())
+    name = re.sub("[\u200b-\u200d\ufeff]", "", name or "")
+    name = re.sub(r"[\u2026.&:*]+", "", name.lower())
     name = re.sub(r"\s+", " ", name).strip()
     return re.sub(r"\s+(button|tab|menu|link|box|field|checkbox|option)$", "", name)
 
