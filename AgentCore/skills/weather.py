@@ -77,6 +77,6 @@ def make_skills(http: Callable[[str, Dict], Dict] = _http_get_json,
         return get_weather(place, http)
 
     return [Skill("weather", [
-        r"^(?:what(?:'s| is) the |how(?:'s| is) the |check the |tell me the |get the )?weather(?: like)?(?: today| now)?(?: (?:in|at|for) (?P<place>[a-z .'-]+?))?(?: today| now)?\??$",
+        r"^(?:what(?:'s| is) the |how(?:'s| is) the |check (?:the )?|tell me the |get the )?weather(?: like)?(?: today| now)?(?: (?:in|at|for) (?P<place>[a-z .'-]+?))?(?: today| now)?\??$",
         r"^(?:is it|will it) (?:going to )?(?:rain|be hot|be cold)(?: today)?(?: (?:in|at) (?P<place>[a-z .'-]+?))?\??$",
     ], handle)]

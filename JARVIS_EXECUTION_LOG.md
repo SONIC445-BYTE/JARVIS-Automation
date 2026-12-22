@@ -30,8 +30,21 @@ An item is only ✅ when confirmed from the **actual source of truth**, not from
 
 ## Closed items — with evidence
 
+### Phase 5a review — FAIL, then fixed *(v3.24)*
+Independent review of `b3d68cfe` (CI run `50615630024`, 794/0/3, reproduced). Verdict FAIL on three findings; all fixed, plus the recommended ones:
+- **F1 (High), fixed:** the router's skills and the scheduler each built a `ReminderStore` on the same file with separate locks and the same `.tmp` name; the reviewer reproduced up to 99 of 300 reminders lost. Now one lock per file shared by every store, a unique temp file per write, and an unreadable file is renamed aside (`reminders.corrupt-<time>.json`) instead of being overwritten by the next add. Two-thread test: 200 of 200 kept.
+- **F2 (Medium), fixed:** "remind me at 7 pm to call ward" stored "to call ward". The time is now split off first, then a leading "to/that/about" is dropped.
+- **F3 (Medium), fixed:** the Level-6 keyword hook (substring "fix", "debug"...) ran before the skill branch and took "remind me to fix the IV line". It now skips skill intents.
+- **F4 (Medium), fixed:** times are taken only from the start or end of the sentence ("prepare for 2 admissions at 9 pm" works); a time at both ends makes JARVIS ask; clock times need "at" ("for" only in alarms); the reminder is stored in the user's own words (no "tell no 1"). Handlers now always get the original words; only matching uses the normalised text.
+- **F5, fixed:** reminder voice only while JARVIS is asleep (`can_speak`), so it never talks over a reply or gets transcribed as a command; due items wait. Not live-tested: whether the wake detector can mistake reminder speech for "Jarvis".
+- **F6, fixed:** camera photos go only to a loopback Ollama (`JARVIS_OLLAMA_URL` off-PC is refused); the image API key is refused over plain http.
+- **F7, partly:** Windows toast with every reminder (shown at once, even when voice must wait); reminders that came due while JARVIS was off are announced as "Missed reminder from …"; old phrasings "check weather in X", "volume level N", "brightness percentage" accepted. Not done: migrating old `schedule.txt`/`Alam_data.txt` entries, "what is this" (too ambiguous with questions), "tell me to … at …".
+- **F8, fixed:** image generation needs "image/picture/photo/drawing of|showing" ("create a photo album", "draw blood" no longer match); gemma3 dropped from vision-model auto-pick (1b is text-only). Open: no timeout on a hung TTS holding the speak lock.
+- **L2, fixed:** Start-menu lookup tries patterns in priority order (Store package name first) and skips browser web-app AppIDs by prefix as well as `_crx_`. **L1, open (Low):** launch still goes through `shell=True`; an AppID with `%` would be expanded by cmd.
+21 new tests (60 in `test_skills.py`, 8 in `test_start_apps_launch.py`). Linux suite 612 → 634 passed, failures unchanged.
+
 ### Phase 5a — old-brain features ported into the modern brain as skills *(v3.24)*
-**Status: built, CI pending, review pending.** Branch `fix/phase-5-port-features` (on `fix/phase-4-matching`). Owner decision 2026-12-20: "Retire it, port features first"; features kept: reminders and alarms; volume, brightness, mic/speaker check; weather; camera description + image generation.
+**Status: built; review FAIL fixed above.** Branch `fix/phase-5-port-features` (on `fix/phase-4-matching`). Owner decision 2026-12-20: "Retire it, port features first"; features kept: reminders and alarms; volume, brightness, mic/speaker check; weather; camera description + image generation.
 
 | Old file | New skill | What changed |
 |---|---|---|

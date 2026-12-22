@@ -683,8 +683,16 @@ class PersistentWakeService:
 
         # v3.24: reminders and alarms set by voice are spoken when due.
         try:
+            # Voice only while asleep (review F5): never over a reply, never
+            # while the mic is taking a command. The Windows toast shows at
+            # once (F7), so a muted or unattended PC still shows it.
             from AgentCore.skills.reminders import ReminderScheduler
-            self._reminder_scheduler = ReminderScheduler(speak_fn=self._speak)
+            from Alert import Alert
+            self._reminder_scheduler = ReminderScheduler(
+                speak_fn=self._speak,
+                can_speak=lambda: self.state == JarvisState.SLEEP,
+                notify_fn=Alert,
+            )
             self._reminder_scheduler.start()
         except Exception as e:
             print(f"[Service] Reminder scheduler failed to start: {e}")
@@ -1286,7 +1294,9 @@ class PersistentWakeService:
             # --- ADDITION: Level-6 Engine Hook ---
             try:
                 from AgentCore.feature_gate import is_enabled as feature_enabled
-                if feature_enabled("level6_engine"):
+                # v3.24 review F3: its keyword test ("fix", "debug" as plain
+                # substrings) used to swallow "remind me to fix the IV line".
+                if intent.handler != "skill" and feature_enabled("level6_engine"):
                     from AgentCore.level6.orchestrator import Level6Coordinator
                     if 'LEVEL6_ENGINE' not in globals():
                         global LEVEL6_ENGINE

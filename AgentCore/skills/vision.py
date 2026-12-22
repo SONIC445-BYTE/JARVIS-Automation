@@ -30,7 +30,21 @@ from typing import Callable, Dict, List, Optional
 from .base import Skill, SkillResult, audit_skill
 
 OLLAMA = os.environ.get("JARVIS_OLLAMA_URL", "http://localhost:11434")
-_VISION_HINTS = ("llava", "vision", "moondream", "bakllava", "minicpm-v", "qwen2.5vl", "qwen2-vl", "gemma3", "llama4")
+# gemma3 left out: its 1b size is text-only. Set JARVIS_VISION_MODEL to use it.
+_VISION_HINTS = ("llava", "vision", "moondream", "bakllava", "minicpm-v", "qwen2.5vl", "qwen2-vl", "llama4")
+
+
+def is_loopback(url: str) -> bool:
+    """Camera photos may only go to a model on this PC (review F6)."""
+    from urllib.parse import urlparse
+    import ipaddress
+    host = (urlparse(url).hostname or "").lower()
+    if host == "localhost":
+        return True
+    try:
+        return ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        return False
 
 
 class LocalVision:
@@ -38,6 +52,8 @@ class LocalVision:
         self.ollama = ollama
 
     def pick_model(self) -> Optional[str]:
+        if not is_loopback(self.ollama):
+            raise PermissionError(f"JARVIS_OLLAMA_URL points off this PC ({self.ollama}); camera photos stay local")
         import requests
         tags = requests.get(f"{self.ollama}/api/tags", timeout=3).json().get("models", [])
         forced = os.environ.get("JARVIS_VISION_MODEL")
@@ -62,6 +78,8 @@ class LocalVision:
             cap.release()
 
     def describe(self, model: str, image_path: Path, question: str) -> str:
+        if not is_loopback(self.ollama):
+            raise PermissionError("refusing to send a camera photo off this PC")
         import requests
         img = base64.b64encode(image_path.read_bytes()).decode("ascii")
         r = requests.post(f"{self.ollama}/api/generate", timeout=120, json={
@@ -78,6 +96,11 @@ def _image_dir() -> Path:
 class ImageGenerator:
     def configured(self) -> bool:
         return bool(os.environ.get("JARVIS_IMAGE_API_URL") and os.environ.get("JARVIS_IMAGE_API_KEY"))
+
+    def secure(self) -> bool:
+        """The API key must not travel over plain http (review F6)."""
+        url = os.environ.get("JARVIS_IMAGE_API_URL", "")
+        return url.lower().startswith("https://") or is_loopback(url)
 
     def generate(self, prompt: str) -> Path:
         import requests
@@ -114,6 +137,8 @@ def make_skills(vision: Optional[LocalVision] = None, imagegen: Optional[ImageGe
                     if reading else "Describe what is in this image in two or three short sentences.")
         try:
             model = vision.pick_model()
+        except PermissionError as e:
+            return SkillResult(f"I won't do that: {e}.", ok=False)
         except Exception:
             return SkillResult("The camera description needs the local Ollama running, and it isn't.", ok=False)
         if not model:
@@ -148,6 +173,8 @@ def make_skills(vision: Optional[LocalVision] = None, imagegen: Optional[ImageGe
         if not imagegen.configured():
             return SkillResult("Image generation is off. It needs an online image service: set JARVIS_IMAGE_API_URL "
                                "and JARVIS_IMAGE_API_KEY.", ok=False)
+        if not imagegen.secure():
+            return SkillResult("JARVIS_IMAGE_API_URL must start with https, so the key isn't sent unencrypted.", ok=False)
         try:
             path = imagegen.generate(prompt)
         except Exception as e:
@@ -165,6 +192,7 @@ def make_skills(vision: Optional[LocalVision] = None, imagegen: Optional[ImageGe
                                   r"^(?:describe|look at) (?:what(?:'s| is) )?(?:in front of (?:me|you|the camera)|this|the camera)$",
                                   r"^read (?:this|what(?:'s| is) (?:in front of (?:me|you)|on the camera))$",
                                   r"^(?:use|open|check) the camera and (?:tell me what you see|describe it|read it)$"], see),
-        Skill("image_generation", [r"^(?:generate|create|make|draw) (?:an? |the )?(?:image|picture|photo|drawing) (?:of |showing )?(?P<prompt>.+)$"],
+        Skill("image_generation", [r"^(?:generate|create|make|draw) (?:an? |the )?(?:image|picture|photo|drawing) (?:of|showing) (?P<prompt>.+)$"],
+              # no bare "draw X": in a hospital "draw blood" is not a picture request
               gen, changes_state=True),
     ]

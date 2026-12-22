@@ -77,3 +77,10 @@ def test_get_start_apps_runs_on_real_windows():
     apps = start_apps.list_start_apps()
     assert isinstance(apps, list) and apps, "Get-StartApps returned nothing"
     assert all(a["AppID"] for a in apps)
+
+
+def test_store_package_beats_same_named_shortcut():   # review L2
+    apps = [{"Name": "WhatsApp", "AppID": "MSEdge._abc_webapp"},
+            {"Name": "WhatsApp", "AppID": "SomeOther.WhatsAppLauncher"},
+            {"Name": "WhatsApp", "AppID": "5319275A.WhatsAppDesktop_cv1g1gvanyjgm!App"}]
+    assert start_apps.find_app_id([r"^5319275A\.WhatsAppDesktop_", r"^WhatsApp$"], apps) == apps[2]["AppID"]

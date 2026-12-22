@@ -89,11 +89,13 @@ class SkillRegistry:
         return None
 
     def run(self, text: str) -> SkillResult:
+        """Handlers get the match (on the text as matched) and the user's
+        ORIGINAL words, so stored text (a reminder) is never rewritten."""
         found = self.find(text)
         if not found:
             return SkillResult("I don't have a skill for that.", ok=False)
         skill, m = found
         try:
-            return skill.handler(m, text)
+            return skill.handler(m, text.strip())
         except Exception as e:  # a skill bug must surface, not vanish
             return SkillResult(f"The {skill.name} skill failed: {type(e).__name__}: {e}", ok=False)

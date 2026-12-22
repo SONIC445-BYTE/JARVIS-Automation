@@ -23,6 +23,3 @@ class NormalizingRegistry(SkillRegistry):
 
     def find(self, text: str):
         return super().find(normalize(text))
-
-    def run(self, text: str) -> SkillResult:
-        return super().run(normalize(text))

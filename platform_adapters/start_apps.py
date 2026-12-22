@@ -41,14 +41,18 @@ def find_app_id(name_patterns: Iterable[str], apps: Optional[List[Dict[str, str]
     """First Start-menu app whose Name or AppID matches a pattern and no
     exclude pattern (so 'WhatsApp Beta' / 'WhatsApp Web' PWAs aren't picked)."""
     apps = list_start_apps() if apps is None else apps
-    inc = [re.compile(p, re.IGNORECASE) for p in name_patterns]
     exc = [re.compile(p, re.IGNORECASE) for p in exclude]
-    for a in apps:
-        hay = (a["Name"], a["AppID"])
-        if "_crx_" in a["AppID"].lower():  # a Chrome/Edge web-app shortcut, not the real app (D12)
-            continue
-        if any(r.search(h) for r in inc for h in hay) and not any(r.search(a["Name"]) for r in exc):
-            return a["AppID"] or None
+    # Patterns are tried in the order given (review L2): put the most
+    # specific one (a Store package name) first, so a web-app shortcut that
+    # merely shares the app's display name loses to the real app.
+    for pat in name_patterns:
+        r = re.compile(pat, re.IGNORECASE)
+        for a in apps:
+            app_id = a["AppID"]
+            if "_crx_" in app_id.lower() or re.match(r"(?:msedge|chrome|brave|opera|vivaldi)\.", app_id, re.IGNORECASE):
+                continue  # a browser's web-app shortcut, not the real app (D12)
+            if (r.search(a["Name"]) or r.search(app_id)) and not any(x.search(a["Name"]) for x in exc):
+                return app_id or None
     return None
 
 

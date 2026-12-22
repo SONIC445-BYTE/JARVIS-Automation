@@ -66,7 +66,7 @@ class WhatsappDesktopAdapter(AdapterBase):
         # the Start-menu entry, which works for both. The Store-package
         # lookup stays as a fallback (exact package name, so WhatsApp
         # Beta isn't picked).
-        app_id = start_apps.find_app_id([r"^WhatsApp$", r"\.WhatsAppDesktop_"])
+        app_id = start_apps.find_app_id([r"^5319275A\.WhatsAppDesktop_", r"^WhatsApp$"])
         if app_id:
             success = self.backend.open_command(start_apps.launch_command(app_id))
         else:

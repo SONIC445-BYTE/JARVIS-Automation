@@ -47,6 +47,11 @@ def test_normalize(said, expected):
 # ---------- reminders ----------
 
 def test_parse_when():
+    assert parse_when("in an hour", NOW) == datetime(2026, 12, 20, 19, 0)
+    assert parse_when("at 12 am", NOW) == datetime(2026, 12, 21, 0, 0)
+    assert parse_when("at 12:30 pm", NOW) == datetime(2026, 12, 21, 12, 30)
+    assert parse_when("for 6 am", NOW) is None                     # "for" only for alarms
+    assert parse_when("for 6 am", NOW, allow_for=True) == datetime(2026, 12, 21, 6, 0)
     assert parse_when("at 7:30 pm", NOW) == datetime(2026, 12, 20, 19, 30)
     assert parse_when("at 5 pm", NOW) == datetime(2026, 12, 21, 17, 0)   # passed today -> tomorrow
     assert parse_when("in 10 minutes", NOW) == datetime(2026, 12, 20, 18, 10)
@@ -64,9 +69,9 @@ def test_reminder_round_trip(tmp_path):
     listed = r.run("what are my reminders")
     assert "check the drip" in listed.text and "alarm" in listed.text
     said = []
-    sched = ReminderScheduler(said.append, store, clock=lambda: datetime(2026, 12, 21, 7, 0))
+    sched = ReminderScheduler(said.append, store, clock=lambda: datetime(2026, 12, 21, 6, 1))
     assert len(sched.tick()) == 2
-    assert said == ["Reminder: check the drip.", "Alarm! It's time."]
+    assert said == ["Missed reminder from 7:30 PM yesterday: check the drip.", "Alarm! It's time."]
     assert sched.tick() == []                        # spoken once only
     assert r.run("what are my reminders").text == "You have no reminders or alarms."
 
@@ -259,3 +264,110 @@ def test_a_skill_bug_is_reported_not_swallowed():
     r = SkillRegistry([Skill("x", [r"^x$"], broken)])
     out = r.run("x")
     assert not out.ok and "RuntimeError" in out.text
+
+
+# ---------- v3.24 review fixes ----------
+
+@pytest.mark.parametrize("said,what,when", [
+    ("remind me at seven p m to call ward", "call ward", datetime(2026, 12, 20, 19, 0)),           # F2
+    ("remind me in 1 hour to check vitals", "check vitals", datetime(2026, 12, 20, 19, 0)),        # F2
+    ("remind me in an hour to check vitals", "check vitals", datetime(2026, 12, 20, 19, 0)),
+    ("remind me to prepare for 2 admissions at 9 pm", "prepare for 2 admissions", datetime(2026, 12, 20, 21, 0)),  # F4
+    ("remind me to tell no one at nine thirty p m", "tell no one", datetime(2026, 12, 20, 21, 30)),  # F4: own words
+    ("remind me to fix the IV line at 7 30 pm", "fix the IV line", datetime(2026, 12, 20, 19, 30)),
+    ("remind me about the 3 discharges in ten minutes", "the 3 discharges", datetime(2026, 12, 20, 18, 10)),
+])
+def test_reminder_wording_and_time(tmp_path, said, what, when):
+    store = ReminderStore(tmp_path / "r.json")
+    out = reg(reminders.make_skills(store, clock=lambda: NOW)).run(said)
+    assert out.ok, out.text
+    item = store.pending()[0]
+    assert item["text"] == what and datetime.fromisoformat(item["when"]) == when
+    assert " to to " not in out.text
+
+
+def test_two_times_asks(tmp_path):
+    store = ReminderStore(tmp_path / "r.json")
+    out = reg(reminders.make_skills(store, clock=lambda: NOW)).run("remind me at 8 pm to check bed 4 in 2 hours")
+    assert not out.ok and "two times" in out.text and store.pending() == []
+
+
+def test_two_stores_on_one_file_do_not_lose_writes(tmp_path):   # F1
+    import threading
+    path = tmp_path / "r.json"
+    a, b = ReminderStore(path), ReminderStore(path)
+    stop = threading.Event()
+
+    def churn():
+        while not stop.is_set():
+            b.take_due(datetime(2000, 1, 1))
+
+    t = threading.Thread(target=churn)
+    t.start()
+    try:
+        for i in range(200):
+            a.add("reminder", datetime(2030, 1, 1), f"r{i}")
+    finally:
+        stop.set()
+        t.join()
+    assert len(a.load()) == 200
+    assert not list(tmp_path.glob("*.tmp"))
+
+
+def test_corrupt_store_is_kept_aside_not_overwritten(tmp_path):   # F1
+    path = tmp_path / "r.json"
+    path.write_text("{not json")
+    store = ReminderStore(path)
+    store.add("reminder", datetime(2030, 1, 1), "x")
+    kept = list(tmp_path.glob("r.corrupt-*.json"))
+    assert len(kept) == 1 and kept[0].read_text() == "{not json"
+    assert len(store.load()) == 1
+
+
+def test_scheduler_waits_until_it_may_speak_but_toasts_at_once(tmp_path):   # F5, F7
+    store = ReminderStore(tmp_path / "r.json")
+    store.add("reminder", datetime(2026, 12, 20, 18, 0), "turn patient")
+    said, toasts, asleep = [], [], [False]
+    s = ReminderScheduler(said.append, store, clock=lambda: datetime(2026, 12, 20, 18, 0),
+                          can_speak=lambda: asleep[0], notify_fn=toasts.append)
+    assert s.tick() == [] and said == [] and toasts == ["Reminder: turn patient."]
+    asleep[0] = True
+    assert len(s.tick()) == 1 and said == ["Reminder: turn patient."]
+    assert s.tick() == [] and toasts == ["Reminder: turn patient."]
+
+
+def test_level6_hook_skips_skills():   # F3
+    src = Path(__file__).resolve().parents[1].joinpath("jarvis.py").read_text(encoding="utf-8")
+    assert 'if intent.handler != "skill" and feature_enabled("level6_engine"):' in src
+    assert src.index("--- ADDITION: Level-6 Engine Hook ---") < src.index('if intent.handler == "skill"')
+
+
+def test_camera_refuses_remote_ollama():   # F6
+    assert vision.is_loopback("http://localhost:11434") and vision.is_loopback("http://127.0.0.1:11434")
+    assert vision.is_loopback("http://[::1]:11434")
+    assert not vision.is_loopback("http://192.168.1.20:11434") and not vision.is_loopback("https://ollama.example.com")
+    out = reg(vision.make_skills(vision=vision.LocalVision("http://10.0.0.5:11434"))).run("what do you see")
+    assert not out.ok and "stay local" in out.text
+
+
+def test_image_key_never_over_plain_http(monkeypatch):   # F6
+    monkeypatch.setenv("JARVIS_IMAGE_API_URL", "http://images.example.com/v1/images/generations")
+    monkeypatch.setenv("JARVIS_IMAGE_API_KEY", "k")
+    out = reg(vision.make_skills(vision=FakeVision())).run("generate an image of a kidney")
+    assert not out.ok and "https" in out.text
+
+
+@pytest.mark.parametrize("said", ["create a photo album", "draw blood at 7 pm", "make a picture frame"])
+def test_not_image_generation(router, said):   # F8
+    intent = router.classify(said)
+    assert intent.extracted_entities.get("skill") != "image_generation"
+
+
+@pytest.mark.parametrize("said,skill", [
+    ("check weather in kolkata", "weather"),
+    ("set volume level 30", "volume_set"),
+    ("check brightness percentage", "brightness_get"),
+    ("remind me to fix the IV line at 7 pm", "reminders"),
+])
+def test_old_phrases_still_work(router, said, skill):   # F7
+    assert router.classify(said).extracted_entities.get("skill") == skill
