@@ -3,7 +3,7 @@ name: Live demo probe
 on:
   push:
     branches: [demo/live-run]
-    paths: [.github/workflows/live-demo-probe.yml]
+    paths: [.github/workflows/live-demo-probe.yml, tools/demo/mictest.py]
   workflow_dispatch:
 
 permissions:
@@ -14,13 +14,13 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 20
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Virtual cables and defaults
+      - name: Virtual mic cable
         shell: pwsh
         run: |
-          "probe v2"
           Invoke-WebRequest https://download.vb-audio.com/Download_CABLE/VBCABLE_Driver_Pack45.zip -OutFile vb.zip
           Expand-Archive vb.zip -DestinationPath vb
           $cat = Get-ChildItem vb -Filter *.cat | Select-Object -First 1
@@ -29,24 +29,25 @@ jobs:
           Start-Process vb\VBCABLE_Setup_x64.exe -ArgumentList "-i","-h" -Wait
           Set-Service Audiosrv -StartupType Automatic; Start-Service Audiosrv; Start-Sleep 5
           pip install sounddevice numpy | Out-Null
-      - name: Which ways of opening the mic work
-        shell: bash
+      - name: Microphone privacy as found
+        shell: pwsh
         run: |
-          python - <<'EOF2'
-          import sounddevice as sd, time
-          print("default", sd.default.device)
-          devs = sd.query_devices()
-          tried = []
-          for idx in [None] + [i for i, d in enumerate(devs) if "CABLE Output" in d["name"] and d["max_input_channels"] > 0]:
-              name = "default" if idx is None else f"{idx} {devs[idx]['name']} / {sd.query_hostapis(devs[idx]['hostapi'])['name']} native={devs[idx]['default_samplerate']}"
-              for rate in (16000, 44100, 48000):
-                  for kind in ("raw-int16", "float32"):
-                      try:
-                          cls = sd.RawInputStream if kind.startswith("raw") else sd.InputStream
-                          with cls(device=idx, samplerate=rate, channels=1, dtype="int16" if kind.startswith("raw") else "float32", blocksize=4000, callback=lambda *a: None):
-                              time.sleep(0.3)
-                          res = "OK"
-                      except Exception as e:
-                          res = "FAIL " + str(e)[:90]
-                      print(f"{name:70} {rate:6} {kind:9} {res}")
-          EOF2
+          foreach ($k in "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\microphone",
+                         "HKCU:\Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\microphone",
+                         "HKCU:\Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\microphone\NonPackaged") {
+            "$k = " + (Get-ItemProperty $k -Name Value -ErrorAction SilentlyContinue).Value
+          }
+          Get-ItemProperty "HKLM:\SOFTWARE\Policies\Microsoft\Windows\AppPrivacy" -ErrorAction SilentlyContinue | Format-List
+      - name: Mic test, privacy as found
+        run: python tools/demo/mictest.py
+      - name: Turn microphone access on, as a user would in Settings
+        shell: pwsh
+        run: |
+          foreach ($k in "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\microphone",
+                         "HKCU:\Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\microphone",
+                         "HKCU:\Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\microphone\NonPackaged") {
+            New-Item -Path $k -Force | Out-Null; Set-ItemProperty -Path $k -Name Value -Value "Allow"; "$k = Allow"
+          }
+          Restart-Service Audiosrv -Force; Start-Sleep 5
+      - name: Mic test, access on
+        run: python tools/demo/mictest.py
