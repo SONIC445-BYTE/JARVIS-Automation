@@ -7,37 +7,31 @@ echo JARVIS - AI Assistant
 echo ============================================================
 echo.
 echo Select Mode:
-echo 1. Normal Mode (Online STT / Browser)
-echo 2. Service Mode (Offline / Wake Word: "Jarvis")
-echo 3. Conversation Mode (LLM / Multi-turn)
-echo 4. Exit
+echo 1. Conversation Mode (say "Jarvis", then talk; "goodbye" to stop)
+echo 2. Command Mode (one command per "Jarvis", then back to sleep)
+echo 3. Exit
+echo.
+echo Both modes use the same assistant and local, offline speech recognition.
 echo.
 
-set /p choice="Enter choice (1-4): "
+set /p choice="Enter choice (1-3): "
 
-if "%choice%"=="1" goto normal
+if "%choice%"=="1" goto convo
 if "%choice%"=="2" goto service
-if "%choice%"=="3" goto convo
-if "%choice%"=="4" goto end
-
-:normal
-echo Starting Normal Mode...
-call .venv\Scripts\activate
-python jarvis.py
-pause
-goto end
-
-:service
-echo Starting Service Mode...
-call .venv\Scripts\activate
-python jarvis.py --service
-pause
+if "%choice%"=="3" goto end
 goto end
 
 :convo
 echo Starting Conversation Mode...
 call .venv\Scripts\activate
 python jarvis.py --convo
+pause
+goto end
+
+:service
+echo Starting Command Mode...
+call .venv\Scripts\activate
+python jarvis.py --service
 pause
 goto end
 

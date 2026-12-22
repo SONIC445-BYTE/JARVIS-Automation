@@ -65,32 +65,32 @@ class TestWakeSignalHandleSplit(unittest.TestCase):
 
         service._wake_detector.stop.assert_not_called()
 
-    def test_handle_wake_detected_stops_detector_and_routes_legacy_mode(self):
+    def test_handle_wake_detected_service_mode_uses_the_same_loop_for_one_command(self):
+        # Phase 5b: --service used to route to _listen_for_command, which
+        # wrote input.txt for the old brain (D28). It now runs the same
+        # loop as conversation mode, limited to one command.
         service = self._service()
         service._speak = mock.Mock()
-        service._listen_for_command = mock.Mock()
         service._conversation_loop = mock.Mock()
 
         service._handle_wake_detected()
 
         service._wake_detector.stop.assert_called_once()
-        service._listen_for_command.assert_called_once()
-        service._conversation_loop.assert_not_called()
-        self.assertEqual(service.state, jarvis.JarvisState.ACTIVE)
+        service._conversation_loop.assert_called_once_with(single_command=True)
+        self.assertEqual(service.state, jarvis.JarvisState.LISTEN)
+        self.assertFalse(hasattr(jarvis.PersistentWakeService, "_listen_for_command"))
+        self.assertFalse(hasattr(jarvis.PersistentWakeService, "_execute_command"))
 
     def test_handle_wake_detected_routes_conversation_mode(self):
         service = self._service()
         service._conversation_mode = True
         service._speak = mock.Mock()
-        service._listen_for_command = mock.Mock()
         service._conversation_loop = mock.Mock()
 
         service._handle_wake_detected()
 
-        service._conversation_loop.assert_called_once()
-        service._listen_for_command.assert_not_called()
+        service._conversation_loop.assert_called_once_with(single_command=False)
         self.assertEqual(service.state, jarvis.JarvisState.LISTEN)
-
 
 if __name__ == "__main__":
     unittest.main()

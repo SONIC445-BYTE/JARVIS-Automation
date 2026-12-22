@@ -58,8 +58,12 @@ The pinnacle of autonomous engineering:
    separate copy is made). After this, `jarvis` works from any
    directory, any terminal, the same way `git` or `claude` do.
 2. **Launch J.A.R.V.I.S:**
-   - **Interactive Mode:** `jarvis`
-   - **Conversational Service:** `jarvis --convo`
+   - **Conversation mode (default):** `jarvis` or `jarvis --convo`. Say
+     "Jarvis", then talk; it keeps listening until you say "goodbye".
+   - **One command per wake word:** `jarvis --service`. Same assistant,
+     back to sleep after each command.
+   All modes use local speech recognition (Vosk). Nothing you say is sent
+   to a website for recognition.
    - **Background Daemon:** `python -m daemon.cli start`
    - **Re-run the first-time setup walkthrough:** `jarvis --convo --setup`
 

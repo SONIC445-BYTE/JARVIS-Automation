@@ -4,7 +4,6 @@ from PyQt5.QtCore import Qt, QTimer, QSize, pyqtSignal, QObject
 import threading
 import subprocess
 import os
-from jarvis import main
 
 class SizeAnimator(QObject):
     sizeChanged = pyqtSignal(QSize)
