@@ -1,6 +1,6 @@
 # JARVIS Blueprint — Canonical Reference
 
-**Version:** 3.27 · **Date:** 2026-12-22
+**Version:** 3.28 · **Date:** 2026-12-22
 
 > ## ⚠ READ FIRST — custody and companion file
 >
@@ -10,6 +10,8 @@
 
 **Reference of record:** the `Dissection` repository. All major architectural decisions are taken against it.
 **Verified against:** commit `e63d86dc` on `phase-2-adapter-wiring` (JARVIS-Automation). Test baseline re-established at `e813ecb8` on `fix/phase-1-baseline` (v3.20).
+
+> **What changed in v3.28.** **Agent loop, stage 1 of 3: plan only.** Owner direction (22 Dec): JARVIS should work like an agent, built the way the plan says (channel rows 12 and 15). A request with several steps ("open Notepad and type X") is broken into steps and every step is mapped onto a registered tool (platform adapters and built-in skills only); one step no tool can do invalidates the whole plan. JARVIS says the plan, logs it, and runs nothing (`feature_flags/agent_loop.yaml`: `mode: dry_run`; modes not built yet fall back to it). Before this, such a request quietly ran only its first step and reported it. Each step is tagged with its action class; only open app, navigate and read-only are marked as able to run alone later; messages to people always ask. Planning is deterministic (no model plans; no screen content anywhere). An invalid plan is a Boundary Ledger entry. Next stages: supervised, then limited autonomy, each the owner's call.
 
 > **What changed in v3.27.** **Boundary Ledger instrumentation (S05-E3, build part).** `AgentCore/boundary_ledger.py` records every job that was not provably done, at the point it happened: UIExecutor (same chokepoint as the audit trail), the ODAV paths that never reach it, and the turn handler's gate outcomes (no adapter, not installed, unknown target, not understood, failed skill, missing action engine). Capture broad, classify downstream: no fault field, nobody is asked. Words said are never stored, only a keyed hash (random key kept outside the ledger folder, `~/.jarvis/ledger_hash_key`) and their length; reasons are fixed codes, never free text (adapter reports can quote the screen — review L-1). Local monthly JSONL, git-ignored; writing can never block or change an action. Raw-text storage stays BLOCKED until decided (channel row 19). The usage criterion S05-E3 (a week in a real OPD) is unchanged. **Clinical-fact guard (owner decision 22 Dec):** JARVIS refuses normal values, doses, interactions, side effects, treatments and thresholds before the general model sees the question, names a reference, and writes a Ledger entry; a second check holds back any answer sentence that states a clinical quantity. Measured on a set committed after the guard, with the classifier unchanged since: **29 of 40 clinical questions caught (misses 27.5%), 8 of 30 ordinary questions wrongly refused** (`docs/clinical_fact_guard.md`). It does not make the general model safe and is never described as complete.
 

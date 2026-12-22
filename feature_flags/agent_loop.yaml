@@ -1,0 +1,7 @@
+# Agent loop stage (owner decision, shared channel row 15):
+#   dry_run    -> plan, say it, log it, run nothing        (BUILT, current)
+#   supervised -> ask before every step that is not open/navigate/read-only (not built yet)
+#   limited    -> open app, navigate, read-only run alone; everything else asks (not built yet)
+# A mode that isn't built yet is treated as dry_run. Widening is Ayan's decision.
+mode: dry_run
+max_steps: 6

@@ -1264,6 +1264,21 @@ class PersistentWakeService:
                 self._last_activity = time.time()
                 continue
 
+            # Agent loop, stage 1 (owner decision, channel row 15): a request
+            # with several steps is planned over registered tools only, said,
+            # logged, and NOT run (dry run). It used to do only its first step.
+            from AgentCore import agent_loop
+            if agent_loop.is_multi_step(text):
+                self._set_state(JarvisState.THINK)
+                response, agent_plan = agent_loop.respond(text, self._router)
+                if not agent_plan.ok:
+                    _ledger(boundary_ledger.NOT_UNDERSTOOD, text, "agent_plan", reason=agent_plan.problem)
+                self._set_state(JarvisState.SPEAK)
+                print(f"[Convo] JARVIS: '{response[:100]}...'")
+                self._speak(response)
+                self._last_activity = time.time()
+                continue
+
             # Route intent
             intent = self._router.classify(text)
             print(f"[Convo] Intent: {intent.intent_type.value} → {intent.handler}")
