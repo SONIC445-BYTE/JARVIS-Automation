@@ -15,7 +15,7 @@ from types import SimpleNamespace
 
 _POLITE = r"(?:(?:please|can you|could you|would you|jarvis|hey|ok|okay|now)[\s,]+)*"
 _PLAY = re.compile(_POLITE + r"play\s+(\S.*)", re.IGNORECASE | re.DOTALL)
-_PLAY_WHERE = re.compile(r"(\S.*?)\s+(?:on|in|from|using|with|through|via)\s+(?:the\s+|my\s+)?((?:(?!\b(?:on|in|from|using|with|through|via)\b).)+)$",
+_PLAY_WHERE = re.compile(r"(\S.*?)\s+(?:on|in|from|using|with|through|via)\s+(?:my\s+)?((?:(?!\b(?:on|in|from|using|with|through|via)\b).)+)$",
                          re.IGNORECASE | re.DOTALL)
 _CLOSE_A_TAB = re.compile(_POLITE + r"(?:close|quit|exit|shut)\b.*\btabs?\b")
 _CLOSE_ONE_TAB = re.compile(_POLITE + r"close (?:(?:this|the|that|my|current|open|one|a)\s+)*(?:(?:google )?chrome\s+|browser\s+)?tab"
@@ -383,12 +383,13 @@ class IntentRouter:
             return None
         from .intent import Intent
         from .resolution_gate import GateOutcome
-        words = re.sub(r"(?i)[\s,]+(?:please|now)$", "", said.group(1).rstrip(".!? "))
+        # "Please Please Please" is a song; one "please" at the end is manners.
+        words = re.sub(r"(?i)(?<!\bplease)[\s,]+please$", "", said.group(1).rstrip(".!? "))
         named = _PLAY_WHERE.match(words)
         site = self._resolution_gate._router._platform_aliases.get(named.group(2).lower()) if named else None
         if site:
             words = named.group(1)
-        elif named and not site:
+        elif named and not named.group(2).lower().startswith("the "):  # "walking on the line" is not the app LINE
             known = self._resolution_gate.check(f"open {named.group(2)}")
             if known.outcome == GateOutcome.NO_ADAPTER:
                 return known  # "on Netflix": not controllable yet
@@ -433,7 +434,9 @@ class IntentRouter:
         Returns:
             RoutedIntent with classification
         """
-        text = text.strip()
+        # "Ok, play despacito" is a request, not only an "ok".
+        text = re.sub(r"(?i)^(?:ok|okay)[\s,]+(?=(?:please\s+)?(?:play|open|close|type|write|search|start|launch|set|remind)\b)", "",
+                      text.strip())
         said = text.lower().rstrip(".!? ")
         if re.fullmatch(r"(?:please )?(?:(?:open|make) )?(?:a )?new tab", said):
             text = "new tab in chrome"

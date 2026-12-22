@@ -108,6 +108,7 @@ def test_a_note_goes_on_its_own_line_after_what_was_there():
     a, b, p = _editor("yesterday", "yesterday\r\npatient stable\r\n")
     assert run_with(p, lambda: a.send_message("notepad", "patient\nstable")) is True
     assert b["added"] == ["\r\npatient stable\r\n"]
+    assert a.last_report == "Added to the note already open in Notepad: patient stable"
 
 
 def test_no_key_is_ever_pressed_to_type_a_note():  # keys go to whatever is in front (F4)

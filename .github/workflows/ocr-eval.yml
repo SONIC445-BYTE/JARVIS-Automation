@@ -23,7 +23,7 @@ jobs:
           - {engine: tesseract, install: ""}
           - {engine: paddle, install: "paddlepaddle paddleocr"}
           - {engine: easyocr, install: "easyocr --extra-index-url https://download.pytorch.org/whl/cpu"}
-          - {engine: lines, second: "--second easyocr", install: "paddlepaddle paddleocr easyocr --extra-index-url https://download.pytorch.org/whl/cpu"}
+          - {engine: straight, second: "--second easyocr", install: "easyocr --extra-index-url https://download.pytorch.org/whl/cpu"}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

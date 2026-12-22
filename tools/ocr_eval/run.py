@@ -103,38 +103,38 @@ def easyocr(image: Path, script: str):
     return as_lines(out)
 
 
-def lines(image: Path, script: str):
-    """PaddleOCR's line finder (it doesn't care about the language), each line cut
-    out straight, then Tesseract on that one line. Tesseract alone lost whole
-    lines on tilted photos."""
+def straighten(image: Path):
+    """The page with the shadow taken out and the tilt undone. Tesseract lost
+    whole lines on photos because of those two, not because of the letters."""
     import cv2
     import numpy as np
-    if "find" not in _loaded:
-        from paddleocr import TextDetection
-        _loaded["find"] = TextDetection(model_name="PP-OCRv5_mobile_det", enable_mkldnn=False)
-    page = cv2.imread(str(image))
-    out = []
-    for poly in _loaded["find"].predict(str(image))[0]["dt_polys"]:
-        (cx, cy), (w, h), angle = cv2.minAreaRect(np.asarray(poly, dtype="float32"))
-        if w < h:
-            w, h, angle = h, w, angle - 90
-        pad = 0.25 * h  # vowel signs stick out above and below
-        turn = cv2.getRotationMatrix2D((cx, cy), angle, 1.0)
-        straight = cv2.warpAffine(page, turn, (page.shape[1], page.shape[0]), flags=cv2.INTER_CUBIC,
-                                  borderMode=cv2.BORDER_REPLICATE)
-        x0, x1 = int(max(cx - w / 2 - pad, 0)), int(cx + w / 2 + pad)
-        y0, y1 = int(max(cy - h / 2 - pad, 0)), int(cy + h / 2 + pad)
-        crop = cv2.copyMakeBorder(straight[y0:y1, x0:x1], 20, 20, 20, 20, cv2.BORDER_REPLICATE)
-        with tempfile.NamedTemporaryFile(suffix=".png") as f:
-            cv2.imwrite(f.name, crop)
-            text = subprocess.run(["tesseract", f.name, "-", "-l", LANG[script], "--psm", "7"], check=True,
-                                  capture_output=True, text=True, encoding="utf-8").stdout.strip()
-        if text:
-            out.append((cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2, text))
-    return as_lines(out)
+    grey = cv2.imread(str(image), cv2.IMREAD_GRAYSCALE)
+    paper = cv2.GaussianBlur(cv2.dilate(grey, np.ones((15, 15), np.uint8)), (0, 0), 25)
+    flat = cv2.divide(grey, paper, scale=255)
+    small = cv2.resize(flat, None, fx=0.5, fy=0.5, interpolation=cv2.INTER_AREA)
+    ink = cv2.threshold(small, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)[1]
+
+    def turned(im, degrees, fill, how):
+        h, w = im.shape
+        return cv2.warpAffine(im, cv2.getRotationMatrix2D((w / 2, h / 2), degrees, 1), (w, h), flags=how, borderValue=fill)
+
+    def sharpness(degrees):  # straight lines of text make the row totals jump
+        rows = turned(ink, degrees, 0, cv2.INTER_NEAREST).sum(axis=1, dtype=np.float64)
+        return float(((rows[1:] - rows[:-1]) ** 2).sum())
+    tilt = max(np.arange(-5, 5.01, 0.5), key=sharpness)
+    tilt = max(np.arange(tilt - 0.5, tilt + 0.51, 0.1), key=sharpness)
+    return cv2.GaussianBlur(turned(flat, float(tilt), 255, cv2.INTER_CUBIC), (0, 0), 0.8), float(tilt)
 
 
-ENGINES = {"tesseract": tesseract, "paddle": paddle, "easyocr": easyocr, "lines": lines}
+def straight(image: Path, script: str) -> str:
+    import cv2
+    page, _tilt = straighten(image)
+    with tempfile.NamedTemporaryFile(suffix=".png") as f:
+        cv2.imwrite(f.name, page)
+        return tesseract(Path(f.name), script)
+
+
+ENGINES = {"tesseract": tesseract, "paddle": paddle, "easyocr": easyocr, "straight": straight}
 
 
 def numbers(text: str) -> list:

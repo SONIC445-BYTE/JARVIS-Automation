@@ -57,7 +57,7 @@ WINGET_IDS: Dict[str, Optional[Tuple[str, str]]] = {
     "calculator": None,
     "explorer": None,
     "twitter": None,
-    "spotify": ("Spotify.Spotify", "winget"),
+    "spotify": None,  # its connector works in Chrome; the Spotify app would not help
     "youtube": None,
 }
 

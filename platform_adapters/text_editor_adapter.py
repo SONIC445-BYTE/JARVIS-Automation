@@ -84,7 +84,8 @@ class TextEditorAdapter(AdapterBase):
             after = notepad_box.read(box)
             now = verify.normalize_space(after or "")
             if after is not None and now == f"{old} {want}".strip():
-                return self.outcome(f"Typed in Notepad: {message}", True)
+                return self.outcome(f"Typed in Notepad: {message}" if not old else
+                                    f"Added to the note already open in Notepad: {message}", True)
             time.sleep(0.4)
         if after is None:
             return self.outcome("I put your text in Notepad, but it stopped answering, so I couldn't check it.", None)

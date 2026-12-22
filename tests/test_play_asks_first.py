@@ -30,6 +30,9 @@ def _asked(said):
     ("play tweet asha devi is sick", "tweet asha devi is sick"), ("play a google search for asha devi", "a google search for asha devi"),
     ("play the youtube video asha sent me", "the youtube video asha sent me"),
     ("play what asha sent me on her youtube channel", "what asha sent me on her youtube channel"),
+    # titles that lost words (review of 9a85334b)
+    ("play please please please", "please please please"), ("play here and now", "here and now"),
+    ("play walking on the line", "walking on the line"), ("ok play despacito", "despacito"), ("Okay, please play despacito", "despacito"),
     ("play despacito and open whatsapp", "despacito and open whatsapp"), ("play the notepad song", "the notepad song"),
 ])
 def test_play_with_no_app_becomes_a_question(said, query):
@@ -128,3 +131,13 @@ def test_a_yes_plays_it_once():
 def test_the_agent_plan_does_not_claim_it():
     p = agent_loop.plan("open notepad and then play what asha devi sent me", IntentRouter())
     assert not p.ok and "which app" in p.problem
+
+
+def test_spotify_without_chrome_never_offers_the_wrong_install():
+    from AgentCore.resolution_gate import WINGET_IDS
+    assert WINGET_IDS["spotify"] is None  # its connector works in Chrome
+
+
+def test_a_plain_ok_is_still_only_an_ok():
+    assert IntentRouter().classify("ok").handler != "ask_to_play"
+    assert "resolved_intent" not in IntentRouter().classify("okay do it").extracted_entities
