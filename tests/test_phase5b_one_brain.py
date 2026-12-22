@@ -38,6 +38,9 @@ FORBIDDEN_IMPORTS = (
     "NetHyTechSTT",
     "Automation.Automation_Brain",
     "speech_recognition",  # client for Google's cloud speech API
+    "webscout",            # the old brain's cloud chat fallback (review M3)
+    "Brain",
+    "AgentCore.pipeline",
 )
 
 #: Strings that identify an external speech endpoint.
@@ -68,7 +71,9 @@ def _imported_names(tree):
 
 class TestOldBrainIsGone(unittest.TestCase):
     def test_deleted_files_stay_deleted(self):
-        for rel in ("co_brain.py", "NetHyTechSTT/listen.py", "Automation/Automation_Brain.py"):
+        for rel in ("co_brain.py", "NetHyTechSTT/listen.py", "Automation/Automation_Brain.py", "Brain/brain.py",
+                    "AgentCore/pipeline/engine_router.py", "WakeService/jarvis_service.py",
+                    "WakeService/windows_service.py", "WakeService/audio_helper.py"):
             self.assertFalse((ROOT / rel).exists(), f"{rel} is back")
         # A leftover __pycache__ folder is harmless; source files are not.
         self.assertEqual(sorted((ROOT / "NetHyTechSTT").glob("*.py")) if (ROOT / "NetHyTechSTT").exists() else [], [])
@@ -102,6 +107,18 @@ class TestOldBrainIsGone(unittest.TestCase):
     def test_cloud_speech_client_is_not_a_dependency(self):
         reqs = (ROOT / "requirements.txt").read_text(encoding="utf-8").lower().split()
         self.assertNotIn("speechrecognition", reqs)
+        self.assertFalse(any(r.startswith("webscout") for r in reqs))
+
+    def test_no_start_path_drops_commands_into_input_txt(self):
+        # Review M3: three other start paths wrote commands to input.txt,
+        # which nothing reads any more (the D28 problem).
+        offenders = []
+        for path in _tracked_python_files():
+            tree = ast.parse(path.read_text(encoding="utf-8", errors="replace"))
+            for node in ast.walk(tree):
+                if isinstance(node, ast.Constant) and node.value == "input.txt":
+                    offenders.append(str(path.relative_to(ROOT)))
+        self.assertEqual(offenders, [])
 
     def test_importing_jarvis_loads_none_of_them(self):
         code = (
@@ -248,6 +265,43 @@ class TestOneLoopForBothModes(unittest.TestCase):
         service._conversation_loop(single_command=False)
         self.assertEqual(service._odav.execute.call_count, 2)
         self.assertEqual(self._spoken(service)[-1], "Goodbye.")
+
+    def test_service_mode_waits_for_the_answer_to_its_own_question(self):
+        # Review M1: "want me to install it?" must be answered in the same
+        # wake, not by the first words of the next one.
+        service = self._service(["open whatsapp", "no", "open calculator"])
+        gate = SimpleNamespace(message="WhatsApp isn't installed. Want me to install it?",
+                               platform_display_name="WhatsApp", adapter_key="whatsapp_desktop", winget_id="x")
+        service._router.classify.return_value = _intent("action_not_installed", gate_result=gate)
+        service._handle_install_confirmation = mock.Mock(
+            side_effect=lambda t: (setattr(service, "_pending_install", None), "Okay, I won't install it.")[1])
+        with mock.patch("onboarding.persist_pending_state"):
+            service._conversation_loop(single_command=True)
+        service._handle_install_confirmation.assert_called_once_with("no")
+        self.assertEqual(service._stt.calls, 2)  # "open calculator" was NOT consumed
+        self.assertIsNone(service._pending_install)
+
+    def test_service_mode_drops_an_unanswered_question_before_sleeping(self):
+        service = self._service(["open whatsapp"])
+        service.COMMAND_TIMEOUT = 0.2
+        gate = SimpleNamespace(message="Want me to install it?", platform_display_name="WhatsApp",
+                               adapter_key="whatsapp_desktop", winget_id="x")
+        service._router.classify.return_value = _intent("action_not_installed", gate_result=gate)
+        with mock.patch("onboarding.persist_pending_state"):
+            service._conversation_loop(single_command=True)
+        self.assertIsNone(service._pending_install)
+        service._return_to_sleep.assert_called_once()
+
+    def test_sleep_words_match_whole_phrases_only(self):
+        # Review M2: "cancel my reminders" is a command, not "go to sleep".
+        for command in ("cancel my reminders", "cancel the alarm", "maybe open notepad", "open the byelaws"):
+            service = self._service([command])
+            service._conversation_loop(single_command=True)
+            service._router.classify.assert_called_once_with(command)
+        for reply in ("cancel", "Cancel.", "never mind jarvis", "ok bye", "goodbye jarvis"):
+            service = self._service([reply])
+            service._conversation_loop(single_command=True)
+            service._router.classify.assert_not_called()
 
     def test_missing_action_engine_is_reported_never_done(self):
         # D30: this branch used to write input.txt and say "Done.".

@@ -1100,14 +1100,15 @@ class PersistentWakeService:
         turn_count = 0
         max_turns = 1 if single_command else 20
         silence_timeout = self.COMMAND_TIMEOUT if single_command else self.SILENCE_TIMEOUT
-        goodbye_phrases = ["goodbye", "bye", "go to sleep", "stop listening", "that's all"]
-        if single_command:
-            goodbye_phrases += ["never mind", "nevermind", "cancel"]
+        goodbye_phrases = ["goodbye", "good bye", "bye", "go to sleep", "stop listening", "that's all"]
+        # Review M2: these end the session only as the whole reply ("cancel"),
+        # never inside a command ("cancel my reminders").
+        whole_reply_only = ["never mind", "nevermind", "cancel", "forget it"] if single_command else []
         
         print("[Convo] Entering conversation loop...")
         self._last_activity = time.time()
         
-        while self._running and turn_count < max_turns:
+        while self._running and (turn_count < max_turns or (single_command and self._question_pending())):
             # Check silence timeout
             if time.time() - self._last_activity > silence_timeout:
                 print("[Convo] Silence timeout")
@@ -1127,8 +1128,11 @@ class PersistentWakeService:
             self._last_activity = time.time()
             turn_count += 1
             
-            # Check goodbye
-            if any(phrase in text.lower() for phrase in goodbye_phrases):
+            # Check goodbye (whole words, so "byelaw" or "maybe" never match)
+            said = re.sub(r"[^\w\s']", " ", text.lower())
+            said = " ".join(w for w in said.split() if w != "jarvis")
+            if (any(re.search(rf"(?<![\w']){re.escape(p)}(?![\w'])", said) for p in goodbye_phrases)
+                    or said in whole_reply_only):
                 self._speak("Going to sleep." if single_command else "Goodbye.")
                 break
 
@@ -1457,9 +1461,27 @@ class PersistentWakeService:
                 self._speak(response)
             self._last_activity = time.time()
         
+        # Review M1: in --service mode a yes/no question JARVIS asked must not
+        # be answered by the first words of the NEXT wake-up. If it is still
+        # open here (silence), drop it. Conversation mode keeps its existing
+        # behaviour (the question survives, and is shown at the next start).
+        if single_command and self._question_pending():
+            print("[Convo] Dropping an unanswered question before going to sleep")
+            # The on-disk marker (onboarding.persist_pending_state) is kept, so
+            # the next start still says something was left unanswered.
+            self._pending_install = None
+            self._pending_level6_apply = None
+
         # Return to sleep
         print(f"[Convo] Exiting after {turn_count} turns")
         self._return_to_sleep()
+
+    def _question_pending(self) -> bool:
+        """A yes/no question JARVIS asked and is waiting on (install it?,
+        apply it?). PendingResume is not one: it waits for an explicit
+        "continue" and lets other commands through meanwhile."""
+        return (getattr(self, "_pending_install", None) is not None
+                or getattr(self, "_pending_level6_apply", None) is not None)
     
     def stop(self):
         """Stop the service."""
