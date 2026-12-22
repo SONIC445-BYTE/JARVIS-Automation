@@ -77,6 +77,7 @@ def say(text, cable_in):
     with wave.open(str(path)) as w:
         rate, n, ch = w.getframerate(), w.getnframes(), w.getnchannels()
         data = np.frombuffer(w.readframes(n), dtype=np.int16).reshape(-1, ch)
+    timeline.append({"t": round(time.time() - T0, 2), "kind": "WAV", "text": str(path)})
     note("SAY", text)
     sd.play(data, rate, device=cable_in, blocking=True)
 
@@ -145,8 +146,11 @@ def main():
     if cable_in is None or cable_out is None:
         raise SystemExit("virtual mic cable missing")
 
-    # Recorders: what JARVIS hears, what JARVIS says, and the screen.
-    recs = [AudioRec(cable_out, OUT / "heard.wav")]
+    # Recorders: what JARVIS says (its own speaker cable) and the screen.
+    # JARVIS's microphone is NOT opened here: a second client on it made
+    # JARVIS's own wake listener fail to open it (run 50978920058). What
+    # JARVIS heard is rebuilt in the video from the exact files played in.
+    recs = []
     if hifi_out is not None:
         recs.append(AudioRec(hifi_out, OUT / "said.wav"))
     for r in recs:
@@ -160,6 +164,7 @@ def main():
 
     # Start JARVIS exactly as a user would, in a visible console window.
     cmd = (f"Set-Location '{ROOT}'; $Host.UI.RawUI.WindowTitle='JARVIS'; $env:PYTHONUTF8='1'; "
+           "[Console]::OutputEncoding=[Text.UTF8Encoding]::new(); $OutputEncoding=[Text.UTF8Encoding]::new(); "
            f"python -u jarvis.py --convo 2>&1 | Tee-Object -FilePath '{LOG}'")
     jarvis = subprocess.Popen(["pwsh", "-NoProfile", "-Command", cmd],
                               creationflags=subprocess.CREATE_NEW_CONSOLE)
@@ -177,7 +182,7 @@ def main():
             hit = log.wait_for(r"Wake word detected|Entering conversation loop", 12)
             if hit:
                 note("JARVIS", hit)
-                log.wait_for(r"→ listen", 20)
+                log.wait_for(r"\[State\] \w+ \S+ listen", 20)
                 return True
             note("RETRY", "wake word not detected")
             time.sleep(2)
@@ -187,7 +192,7 @@ def main():
         say(text, cable_in)
         heard = log.wait_for(r"\[Convo\] User:", 20)
         note("HEARD", heard or "(nothing transcribed)")
-        nxt = log.wait_for(r"→ listen|→ sleep|Silence timeout", wait)
+        nxt = log.wait_for(r"\[State\] \w+ \S+ (listen|sleep)|Silence timeout", wait)
         time.sleep(1.0)
         return nxt
 
