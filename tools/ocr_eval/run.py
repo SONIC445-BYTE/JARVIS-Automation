@@ -142,14 +142,32 @@ def numbers(text: str) -> list:
     return re.findall(r"\d+(?:[.,:/]\d+)*", same_digits(text))
 
 
+def _same_line(line: str, others: list) -> str:
+    """The line in `others` that is this line, or "" if none is alike. Numbers
+    are left out of the likeness: they are what is being checked."""
+    from difflib import SequenceMatcher
+    bare = [re.sub(r"\d", "", same_digits(t)) for t in (line, *others)]
+    score, best = max(((SequenceMatcher(None, bare[0], t).ratio(), i) for i, t in enumerate(bare[1:])), default=(0, -1))
+    return others[best] if score >= 0.5 else ""
+
+
 def compare(doc, first: str, second: str) -> dict:
-    """Two readers on one page: a number is only believed when both saw it.
-    What matters is `wrong`: believed, but not on the page."""
+    """Two readers on one page. A number is believed only when both saw it ON THE
+    SAME LINE: 75 mg and 500 mg swapped between two drugs is the worst mistake
+    there is (review D3). `wrong`: believed, but not on that line of the page.
+    `unseen`: on the page, and neither reader saw it, so nobody would know."""
     from collections import Counter
-    real, a, b = (Counter(numbers(t)) for t in ("\n".join(doc["lines"]), first, second))
-    both = a & b
-    return {"real": sum(real.values()), "believed": sum((both & real).values()), "wrong": sum((both - real).values()),
-            "to_check": sum((real - both).values())}
+    truth, a, b = ([t for t in text if t.strip()] for text in (doc["lines"], first.split("\n"), second.split("\n")))
+    count = lambda line: Counter(numbers(line))  # noqa: E731
+    out = Counter(real=sum(len(numbers(t)) for t in truth), believed=0, wrong=0, unseen=0)
+    for line in a:
+        both, real = count(line) & count(_same_line(line, b)), count(_same_line(line, truth))
+        out["believed"] += sum((both & real).values())
+        out["wrong"] += sum((both - real).values())
+    for line in truth:
+        out["unseen"] += sum((count(line) - (count(_same_line(line, a)) | count(_same_line(line, b)))).values())
+    out["to_check"] = out["real"] - out["believed"] - out["unseen"]
+    return dict(out)
 
 
 def main() -> None:
@@ -204,7 +222,7 @@ def main() -> None:
             if r:
                 t = {k: sum(p[k] for p in r) for k in r[0]}
                 print(f"PAIR {args.engine}+{args.second} {script:8} {version:9} numbers={t['real']} both_right={t['believed']} "
-                      f"both_wrong={t['wrong']} person_must_check={t['to_check']}")
+                      f"both_wrong={t['wrong']} person_must_check={t['to_check']} nobody_saw={t['unseen']}")
     for x in rows:
         print(f"DOC {x['id']:16} {x['version']:9} char_error={100 * x['errors'] / x['chars']:.1f}% {x['critical_ok']}/{x['critical']}")
     for x in rows:

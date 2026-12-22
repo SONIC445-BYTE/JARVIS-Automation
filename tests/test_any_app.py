@@ -403,6 +403,7 @@ def test_nothing_is_typed_into_a_notepad_it_cannot_read_or_that_asks_to_save(doc
     with mock.patch.object(mod.sys, "platform", "win32"), mock.patch("time.sleep"), \
             mock.patch("platform_adapters.verify.wait_for_title", return_value="x"), \
             mock.patch("platform_adapters.notepad_box.find", return_value=(7, "")), \
+            mock.patch("platform_adapters.notepad_box.is_in_front", return_value=True), \
             mock.patch("platform_adapters.notepad_box.read", return_value=document), \
             mock.patch("platform_adapters.notepad_box.add_at_end") as add, \
             mock.patch("platform_adapters.verify._uia_desktop", return_value=desk(w)):

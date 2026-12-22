@@ -67,28 +67,38 @@ class TextEditorAdapter(AdapterBase):
         if not sys.platform.startswith("win"):
             return self.outcome("I can only type into Notepad on Windows, so I didn't type anything.", False)
         from . import notepad_box, verify
-        self.open_app()
-        if verify.wait_for_title(r"Notepad$", timeout=20) == "":
-            return self.outcome("Notepad didn't open, so I didn't type anything.", False)
+        # Look before opening: opening brings one Notepad to the front, and with
+        # two open the note went into that one without a question (review N1).
+        box, problem = notepad_box.find()
+        if problem == notepad_box.NOT_RUNNING:
+            self.open_app()
+            if verify.wait_for_title(r"Notepad$", timeout=20) == "":
+                return self.outcome("Notepad didn't open, so I didn't type anything.", False)
+            box, problem = notepad_box.find()
+        elif box and not notepad_box.is_in_front(box):
+            self.open_app()  # so the person sees it; the box stays the one found
         if self.asking_to_save("Notepad"):  # also True when Windows won't say
             return self.outcome("Notepad may be asking whether to save, so I didn't type anything.", False)
-        box, problem = notepad_box.find()
         before = notepad_box.read(box) if box else None
         if before is None:
             return self.outcome(f"{problem or 'I could not read the note.'} I didn't type anything.", False)
         # On its own line: Windows 11's Notepad reopens yesterday's note.
         start = "" if not before or before.endswith(("\r", "\n")) else "\r\n"
-        notepad_box.add_at_end(box, f"{start}{message}\r\n")
+        name = notepad_box.note_name(box)
+        taken = notepad_box.add_at_end(box, f"{start}{message}\r\n")
         want, old = verify.normalize_space(message), verify.normalize_space(before)
         for _ in range(7):
             after = notepad_box.read(box)
             now = verify.normalize_space(after or "")
             if after is not None and now == f"{old} {want}".strip():
-                return self.outcome(f"Typed in Notepad: {message}" if not old else
-                                    f"Added to the note already open in Notepad: {message}", True)
+                # Say which note: the wrong patient's note is the mistake to catch (review N2).
+                where = f"Typed in {name or 'Notepad'}" if not old else \
+                    f"Added to {name}, which already had text" if name else "Added to the unsaved note that was already open"
+                return self.outcome(f"{where}: {message}", True)
             time.sleep(0.4)
-        if after is None:
-            return self.outcome("I put your text in Notepad, but it stopped answering, so I couldn't check it.", None)
+        if after is None or not taken:  # it may still take the text late (review N3)
+            return self.outcome("Notepad is slow to answer, so I can't tell whether your text went in. Please look before "
+                                "saying it again.", None)
         return self.outcome("I tried to type it, but Notepad doesn't show it as you said it. Please check the note.", False)
 
     @staticmethod

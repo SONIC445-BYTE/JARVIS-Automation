@@ -36,5 +36,18 @@ def test_right_value_in_other_digits_is_told_apart_from_a_wrong_value():
 
 def test_a_number_is_believed_only_when_both_readers_saw_it():
     doc = {"lines": ["মূল্য ১৮.৬০ টাকা", "ব্যাচ ৪৪৭১"]}
-    assert compare(doc, "১৮.৬০ ৪৪৭১", "1860 4471") == {"real": 2, "believed": 1, "wrong": 0, "to_check": 1}
-    assert compare(doc, "7 18.60", "7 18.60")["wrong"] == 1  # the case that matters
+    got = compare(doc, "মূল্য ১৮.৬০ টাকা\nব্যাচ ৪৪৭১", "মূল্য 1860 টাকা\nব্যাচ 4471")
+    assert got == {"real": 2, "believed": 1, "wrong": 0, "unseen": 0, "to_check": 1}
+    assert compare(doc, "মূল্য 7 টাকা", "মূল্য 7 টাকা")["wrong"] == 1
+
+
+def test_two_doses_swapped_by_both_readers_count_as_wrong():  # review D3
+    doc = {"lines": ["Aspirin 75 mg", "Paracetamol 500 mg"]}
+    swapped = "Aspirin 500 mg\nParacetamol 75 mg"
+    got = compare(doc, swapped, swapped)
+    assert (got["believed"], got["wrong"]) == (0, 2)
+
+
+def test_a_number_neither_reader_saw_is_counted_apart():  # review D2
+    got = compare({"lines": ["Aspirin 75 mg", "Batch 4471"]}, "Aspirin 75 mg", "Aspirin 75 mg")
+    assert got["unseen"] == 1 and got["to_check"] == 0

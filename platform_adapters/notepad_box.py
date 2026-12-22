@@ -62,6 +62,9 @@ def _front() -> int:
     return int(_user32().GetForegroundWindow() or 0)
 
 
+NOT_RUNNING = "I can't find Notepad's window."
+
+
 def find() -> Tuple[Optional[int], str]:
     """(the text box, "") or (None, why not). The Notepad in front, or the only one."""
     try:
@@ -74,13 +77,34 @@ def find() -> Tuple[Optional[int], str]:
         elif notepads:
             return None, f"{len(notepads)} Notepad windows are open. Click the one you mean, then ask me again."
         else:
-            return None, "I can't find Notepad's window."
+            return None, NOT_RUNNING
         boxes = [h for h, kind in _windows(window) if kind in _BOXES]
     except (AttributeError, OSError, ImportError, ValueError):
         return None, "I can't read the screen on this PC."
     if len(boxes) != 1:
         return None, "I can't tell which box in Notepad holds the text."
     return boxes[0], ""
+
+
+def _window_of(box: int) -> int:
+    from ctypes import wintypes
+    u = _user32()
+    u.GetAncestor.restype = wintypes.HWND
+    return int(u.GetAncestor(wintypes.HWND(box), 2) or 0)
+
+
+def is_in_front(box: int) -> bool:
+    return _window_of(box) == _front()
+
+
+def note_name(box: int) -> str:
+    """The open note's file name, or "" for a note never saved."""
+    import ctypes
+    from ctypes import wintypes
+    title = ctypes.create_unicode_buffer(300)
+    _user32().GetWindowTextW(wintypes.HWND(_window_of(box)), title, 300)
+    name = title.value.lstrip("*").rsplit(" - Notepad", 1)[0].strip()
+    return "" if name.lower() == "untitled" else name
 
 
 def _send(box: int, message: int, wparam: int, lparam) -> Optional[int]:

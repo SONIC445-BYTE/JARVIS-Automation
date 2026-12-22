@@ -52,7 +52,7 @@ def test_dictated_text_keeps_inner_words(said, msg):
     assert CommandRouter().resolve(said).message == msg
 
 
-def _editor(before, after):
+def _editor(before, after, note=""):
     """`after` is what the note shows once the text was put in."""
     a = TextEditorAdapter(logger=Log(), backend=Backend())
     box = {"text": before, "added": []}
@@ -64,6 +64,8 @@ def _editor(before, after):
     p = [mock.patch("platform_adapters.text_editor_adapter.sys.platform", "win32"),
          mock.patch.object(verify, "wait_for_title", return_value="Untitled - Notepad"),
          mock.patch.object(notepad_box, "find", return_value=(7, "")),
+         mock.patch.object(notepad_box, "is_in_front", return_value=True),
+         mock.patch.object(notepad_box, "note_name", return_value=note),
          mock.patch.object(notepad_box, "read", side_effect=lambda _b: box["text"]),
          mock.patch.object(notepad_box, "add_at_end", side_effect=add),
          mock.patch("platform_adapters.any_app.dialog_open", return_value=False),
@@ -108,7 +110,29 @@ def test_a_note_goes_on_its_own_line_after_what_was_there():
     a, b, p = _editor("yesterday", "yesterday\r\npatient stable\r\n")
     assert run_with(p, lambda: a.send_message("notepad", "patient\nstable")) is True
     assert b["added"] == ["\r\npatient stable\r\n"]
-    assert a.last_report == "Added to the note already open in Notepad: patient stable"
+    assert a.last_report == "Added to the unsaved note that was already open: patient stable"
+
+
+def test_it_says_which_saved_note_got_the_text():  # review N2
+    a, b, p = _editor("yesterday", "yesterday\r\npatient stable\r\n", note="bed 4.txt")
+    assert run_with(p, lambda: a.send_message("notepad", "patient stable")) is True
+    assert a.last_report == "Added to bed 4.txt, which already had text: patient stable"
+
+
+def test_two_notepads_open_is_a_question_not_a_guess():  # review N1
+    a, b, p = _editor("", "x")
+    p[2] = mock.patch.object(notepad_box, "find", return_value=(None, "2 Notepad windows are open."))
+    a.open_app = mock.Mock()
+    assert run_with(p, lambda: a.send_message("notepad", "x")) is False
+    a.open_app.assert_not_called()
+    assert b["added"] == [] and "2 Notepad windows" in a.last_report
+
+
+def test_a_slow_notepad_is_not_called_a_failure():  # review N3
+    a, b, p = _editor("", "")
+    p[6] = mock.patch.object(notepad_box, "add_at_end", return_value=False)
+    assert run_with(p, lambda: a.send_message("notepad", "x")) is True
+    assert a.last_verified is None and "can't tell" in a.last_report
 
 
 def test_no_key_is_ever_pressed_to_type_a_note():  # keys go to whatever is in front (F4)
