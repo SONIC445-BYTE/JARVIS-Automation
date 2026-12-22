@@ -277,12 +277,14 @@ class TestTurnHandlerEntries(unittest.TestCase):
         [e] = _entries()
         self.assertEqual((e["outcome"], e["action"]), ("failed", "weather"))
 
-    def test_chat_model_unavailable_is_a_failure_not_misunderstanding(self):
+    @mock.patch("AgentCore.open_chat.is_on", return_value=True)  # chat path, when the owner turns it on
+    def test_chat_model_unavailable_is_a_failure_not_misunderstanding(self, _on):
         s = self._service(self._intent("llm", kind="chat"), "blorp")  # LLM missing: no reply
         s._conversation_loop(single_command=True)
         self.assertEqual([(e["outcome"], e["reason"]) for e in _entries()], [("failed", "llm_unavailable")])
 
-    def test_busy_cpu_is_recorded(self):
+    @mock.patch("AgentCore.open_chat.is_on", return_value=True)  # chat path, when the owner turns it on
+    def test_busy_cpu_is_recorded(self, _on):
         s = self._service(self._intent("llm", kind="chat"), "tell me a joke")
         s._llm = mock.Mock()
         s._llm.is_available.return_value = True

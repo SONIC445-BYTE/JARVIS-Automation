@@ -106,7 +106,8 @@ class TestInTheConversationLoop(unittest.TestCase):
         self.assertEqual(e["outcome"], "clinical_fact_refused")
         self.assertNotIn("blood", json.dumps(e))  # the words are not stored
 
-    def test_answer_check_stops_a_missed_question_mid_answer(self):
+    @mock.patch("AgentCore.open_chat.is_on", return_value=True)  # chat path, when the owner turns it on
+    def test_answer_check_stops_a_missed_question_mid_answer(self, _on):
         # A question the first layer does not catch (set 3 style), answered
         # with a clinical number: the number is never spoken.
         s = _service()
@@ -124,7 +125,8 @@ class TestInTheConversationLoop(unittest.TestCase):
         self.assertIn("I don't give clinical facts", stored)
         self.assertEqual([e["outcome"] for e in _entries()], ["clinical_fact_refused"])
 
-    def test_ordinary_chat_is_untouched(self):
+    @mock.patch("AgentCore.open_chat.is_on", return_value=True)  # chat path, when the owner turns it on
+    def test_ordinary_chat_is_untouched(self, _on):
         s = _service()
         s._stt = SimpleNamespace(listen_once=mock.Mock(side_effect=["tell me a joke", None]))
         s._llm.chat_stream.return_value = iter(["Why did the scarecrow win an award? ", "He was outstanding."])

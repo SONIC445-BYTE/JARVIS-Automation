@@ -65,6 +65,7 @@ from typing import Optional, Dict, Any
 # Core imports
 from AgentCore import boundary_ledger
 from AgentCore import clinical_fact_guard
+from AgentCore import open_chat
 
 # Phase 5b (v3.26): the old brain (co_brain.py, its browser speech
 # recogniser NetHyTechSTT, Automation_Brain.py and their feature files) is
@@ -1503,6 +1504,11 @@ class PersistentWakeService:
                 guard = clinical_fact_guard.check(text)
                 response = guard.message
                 _ledger(boundary_ledger.CLINICAL_FACT_REFUSED, text, "llm", reason_code=f"question_type:{guard.category}")
+
+            elif intent.handler == "llm" and not open_chat.is_on():
+                # Owner decision (22 Dec): open-ended chat is off by default.
+                response = open_chat.OFF_MESSAGE
+                _ledger(boundary_ledger.REFUSED, text, "llm", reason_code="open_chat_off")
 
             elif intent.handler == "llm" and self._llm and self._llm.is_available():
                 # Check CPU before LLM

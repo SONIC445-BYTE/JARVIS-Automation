@@ -30,6 +30,14 @@ An item is only ✅ when confirmed from the **actual source of truth**, not from
 
 ## Closed items — with evidence
 
+### Open chat off by default, Stage 1 list frozen, review page, app pick-list *(22 Dec 2026)*
+Branch `feat/open-chat-off`, on top of `feat/measure-answer-check`.
+- **Owner decision (Ayan, 22 Dec):** open-ended AI chat is off by default, because about 1 in 4 clinical questions still got a model answer with both checks on (run `51038472577`). `feature_flags/open_chat.yaml` (`enabled: false`), `AgentCore/open_chat.py`: only a literal `true` turns it on; missing, broken or odd values mean off. Off blocks both the chat model and looked-up (RAG) answers; the clinical-fact refusal still comes first, so it still names a reference. Ledger: `refused` / `open_chat_off`. Tests: `tests/test_open_chat_off.py`; four existing chat-path tests now turn chat on explicitly.
+- **Stage 1 list approved and frozen** (Planner row 34); SHA recorded in the Stage 0.5 section of the blueprint.
+- **Blueprint 3.4 corrected** (Planner row 37): PaddleOCR does ship Devanagari, Tamil and Telugu models. Old text kept.
+- `docs/DISCHARGE_CHECKLIST_REVIEW.md` for a human reviewer; `docs/ADAPTER_PICKLIST.md` for Ayan. No adapter is built until he picks.
+- **Merge log (Planner row 33):** `feat/fhir-read-harness` -> `main` at `aa7b0aab`, fast-forward, Windows CI `51038311186` 972/0, live OpenMRS `51038311037` 3/3, reviewer PASS. Open Low notes: spoken IDs with spaces fall through to the name search (fails safely); a failed stay read is audited as `fhir`, not the patient; reads are one page of at most 50.
+
 ### Stage 1 item 2 (start): read-only FHIR harness + flag-only discharge check *(v3.29)*
 Branch `feat/fhir-read-harness`, stacked on the agent-loop branch. Defaults from channel row 22 (Q9 target, Q10 DRAFT field list, Q11 voice), taken because they are reversible and touch no excluded category (no write, nothing leaves the PC, no spend).
 - `AgentCore/hospital/fhir_reader.py`: `ReadOnlyFHIRClient` — single `_request`, refuses any verb but GET, host allow-list (default localhost/127.0.0.1/::1; `JARVIS_FHIR_ALLOWED_HOSTS`), `trust_env=False`, `allow_redirects=False`, credentials from `JARVIS_FHIR_USER/PASSWORD`; `capability`, `find_patients`, `patient`, `latest_episode` (latest stay + Condition, Procedure, MedicationRequest, linked Practitioners). Records only "GET <ResourceType>" for tests.

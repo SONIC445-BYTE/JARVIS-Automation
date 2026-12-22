@@ -1,0 +1,6 @@
+# Open-ended AI chat with the small local model.
+# Owner decision 22 Dec 2026: OFF by default. With both clinical-fact checks on,
+# about 1 in 4 clinical questions still got an answer (docs/clinical_fact_guard.md).
+# Must stay off anywhere JARVIS is used with patients.
+# Commands, reminders, skills and record checks do not depend on it.
+enabled: false
