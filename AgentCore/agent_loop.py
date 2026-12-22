@@ -34,8 +34,9 @@ BUILT_MODES = ("dry_run",)  # supervised and limited are later stages
 
 # Action classes. Only the first three may ever run unattended (row 15).
 OPEN, NAVIGATE, READ_ONLY = "open app", "navigate", "read only"
-LOCAL_WRITE, SETTING, CLOSE, MESSAGE_PEOPLE, OTHER = (
-    "write on this PC", "change a setting", "close something", "message people", "other")
+LOCAL_WRITE, SETTING, CLOSE, MESSAGE_PEOPLE, READ_MESSAGES, OTHER = (
+    "write on this PC", "change a setting", "close something", "message people",
+    "read people's messages", "other")
 UNATTENDED_CLASSES = (OPEN, NAVIGATE, READ_ONLY)
 
 _PEOPLE_ADAPTERS = {"whatsapp_desktop", "whatsapp_web", "telegram_desktop", "telegram_web", "gmail_browser", "twitter"}
@@ -98,42 +99,78 @@ def max_steps() -> int:
         return 6
 
 
+_POLITE = re.compile(r"^(?:(?:please|jarvis|ok|okay|can you|could you|would you|will you)\b[\s,]*)+", re.I)
+_QUESTION = re.compile(r"^(?:what|what's|whats|why|how|who|when|where|which|is|are|do|does|did|can|could|"
+                       r"should|would|will|tell me|explain|describe)\b", re.I)
+
+
+def _clean(clause: str) -> str:
+    return _POLITE.sub("", clause.strip()).strip()
+
+
+def _starts_with(clause: str, words) -> bool:
+    c = _clean(clause).lower()
+    return any(c == w or c.startswith(w + " ") for w in words)
+
+
 def _starts_with_verb(clause: str) -> bool:
-    c = clause.lower().lstrip()
-    return any(c == v or c.startswith(v + " ") for v in _STEP_VERBS)
+    return _starts_with(clause, _STEP_VERBS)
+
+
+def _names_an_app(clause: str) -> bool:
+    try:
+        from AgentCore.command_router import CommandRouter
+        aliases = [a.lower() for cls in CommandRouter()._adapter_classes.values() for a in cls.PLATFORM_ALIASES]
+    except Exception:
+        return False
+    c = f" {clause.lower()} "
+    return any(f" {a} " in c for a in aliases)
 
 
 def split_steps(text: str) -> List[str]:
-    """Split a request into step clauses. "and" only splits when the next
-    words start a new step ("type milk and bread" stays one step), and never
-    inside dictated text unless the sequence is explicit ("and then")."""
-    parts = [p for p in re.split(_SEQUENCE, text.strip(), flags=re.I) if p.strip()]
-    if len(parts) > 1 and not all(_starts_with_verb(p) for p in parts[1:]):
-        parts = [text.strip()]
+    """Split a request into step clauses. A boundary ("and", "then", "and
+    then", "after that", ";") only counts when the words after it start a
+    new step. Inside free text (after type / send / remind / search ...) it
+    counts only for an explicit "then" / "and then" / "after that", and only
+    once the free text has named its app: "remind me to open the
+    window and then close the door" stays ONE reminder; "send hi to mom on
+    whatsapp and then open notepad" is two steps (review A-1)."""
+    tokens = re.split(f"({_SEQUENCE}|{_AND})", text.strip(), flags=re.I)
     out: List[str] = []
-    for part in parts:
-        pieces = re.split(_AND, part, flags=re.I)
-        current = pieces[0]
-        for piece in pieces[1:]:
-            dictating = current.lower().lstrip().startswith(_DICTATION_VERBS)
-            if _starts_with_verb(piece) and not dictating:
-                out.append(current.strip())
-                current = piece
-            else:
-                current = f"{current} and {piece}"
-        out.append(current.strip())
-    return [c.strip(" ,.") for c in out if c.strip(" ,.")]
+    current = tokens[0]
+    i = 1
+    while i < len(tokens):
+        sep, piece = tokens[i], tokens[i + 1] if i + 1 < len(tokens) else ""
+        i += 2
+        dictating = _starts_with(current, _DICTATION_VERBS)
+        # Inside free text, a boundary counts only once that text already
+        # named its app ("send hi to mom on whatsapp | and then open notepad");
+        # "type if pressure drops then open the valve in notepad" stays one.
+        explicit = bool(re.fullmatch(_SEQUENCE, sep, flags=re.I))
+        if _starts_with_verb(piece) and (not dictating or (explicit and _names_an_app(current))):
+            out.append(current)
+            current = piece
+        else:
+            current = f"{current}{sep}{piece}"
+    out.append(current)
+    return [c.strip(" ,.;") for c in out if c.strip(" ,.;")]
 
 
 def is_multi_step(text: str) -> bool:
-    return len(split_steps(text or "")) > 1
+    """Several steps, and at least one is not a question. Questions and chat
+    ("what is X and what causes it", "tell me a joke and then another") go
+    to normal routing as before (review A-1)."""
+    clauses = split_steps(text or "")
+    return len(clauses) > 1 and not all(_QUESTION.match(_clean(c)) for c in clauses)
 
 
 def _classify_action(adapter: str, action: str) -> str:
     if action in ("open_app", "new_tab"):
         return OPEN
     if action == "read_unread":
-        return READ_ONLY
+        # Reading other people's messages aloud in a clinic is a privacy
+        # question for the owner (review note); asks until he decides.
+        return READ_MESSAGES if adapter in _PEOPLE_ADAPTERS else READ_ONLY
     if action in ("close_app", "close_tab"):
         return CLOSE
     if adapter in _PEOPLE_ADAPTERS and action == "send_message":
@@ -164,10 +201,12 @@ def _verb_matches(clause: str, resolved) -> bool:
         verbs = list(spec.verbs) if spec else []
     except Exception:
         return True  # can't check: don't block on our own error
-    c = clause.lower().lstrip()
+    c = _clean(clause).lower()
     if c.startswith(("go to ", "navigate to ")) and resolved.action in ("send_message", "open_app"):
         return True
-    return any(c == v or c.startswith(v + " ") for v in verbs) or not _starts_with_verb(c)
+    # Review A-2: the clause must START with one of the action's own verbs.
+    # "my note says open notepad" is not an instruction to open Notepad.
+    return any(c == v or c.startswith(v + " ") for v in verbs)
 
 
 def plan(goal: str, router) -> Plan:

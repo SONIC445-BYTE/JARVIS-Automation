@@ -1272,7 +1272,7 @@ class PersistentWakeService:
                 self._set_state(JarvisState.THINK)
                 response, agent_plan = agent_loop.respond(text, self._router)
                 if not agent_plan.ok:
-                    _ledger(boundary_ledger.NOT_UNDERSTOOD, text, "agent_plan", reason=agent_plan.problem)
+                    _ledger(boundary_ledger.NOT_UNDERSTOOD, text, "agent_plan", reason_code="plan:invalid")
                 self._set_state(JarvisState.SPEAK)
                 print(f"[Convo] JARVIS: '{response[:100]}...'")
                 self._speak(response)

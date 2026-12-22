@@ -72,6 +72,21 @@ class TestSplitting(unittest.TestCase):
         self.assertEqual(a.split_steps("send whatsapp message to mom saying hi and then open notepad"),
                          ["send whatsapp message to mom saying hi", "open notepad"])
 
+    def test_questions_and_chat_are_not_plans(self):
+        # Review A-1: these went to the chat model before; they still do.
+        for q in ("what is hypertension and what causes it", "tell me a joke and then tell me another one",
+                  "what's the weather and what should I wear"):
+            self.assertFalse(a.is_multi_step(q), q)
+
+    def test_then_inside_free_text_does_not_split(self):
+        # Review A-1: dictated or reminded text containing "then".
+        for single in ("type first wash hands then check vitals in notepad",
+                       "remind me to open the window and then close the door at 5 pm",
+                       "type if pressure drops then open the valve in notepad"):
+            self.assertFalse(a.is_multi_step(single), single)
+        self.assertEqual(a.split_steps("type hello in notepad and then open calculator"),
+                         ["type hello in notepad", "open calculator"])
+
     def test_single_commands_are_not_multi_step(self):
         for single in ("open notepad", "what is the capital of france", "goodbye", ""):
             self.assertFalse(a.is_multi_step(single), single)
@@ -91,8 +106,8 @@ class TestPlanning(unittest.TestCase):
         router = FakeRouter()
         p = a.plan("send whatsapp message to mom saying hi and then search google for dengue "
                    "and then read my unread gmail and then close notepad", router)
-        self.assertEqual([s.action_class for s in p.steps], [a.MESSAGE_PEOPLE, a.NAVIGATE, a.READ_ONLY, a.CLOSE])
-        self.assertEqual([s.runs_alone_later for s in p.steps], [False, True, True, False])
+        self.assertEqual([s.action_class for s in p.steps], [a.MESSAGE_PEOPLE, a.NAVIGATE, a.READ_MESSAGES, a.CLOSE])
+        self.assertEqual([s.runs_alone_later for s in p.steps], [False, True, False, False])
 
     def test_skills_are_registered_tools(self):
         p = a.plan("what's the weather and set volume to forty", FakeRouter())
@@ -110,6 +125,21 @@ class TestPlanning(unittest.TestCase):
         p = a.plan("open notepad and type open the window", FakeRouter())
         self.assertFalse(p.ok)
         self.assertIn("not sure what you mean", p.problem)
+
+    def test_a_dictated_phrase_is_never_an_instruction(self):
+        # Review A-2: "my note says open notepad" must not become an
+        # unattended open_app.
+        router = FakeRouter()
+        router.TABLE = dict(router.TABLE, **{"my note says open notepad": ("action", _intent("text_editor", "open_app"))})
+        p = a.plan("my note says open notepad and close notepad", router)
+        self.assertFalse(p.ok)
+        self.assertIn("not sure what you mean", p.problem)
+
+    def test_polite_words_are_fine(self):
+        router = FakeRouter()
+        router.TABLE = dict(router.TABLE, **{"please open notepad": ("action", _intent("text_editor", "open_app"))})
+        p = a.plan("please open notepad and then close notepad", router)
+        self.assertTrue(p.ok, p.problem)
 
     def test_step_limit(self):
         goal = " and then ".join(["open notepad"] * (a.max_steps() + 1))
