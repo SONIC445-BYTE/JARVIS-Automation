@@ -8,20 +8,41 @@ Phase 2c-prime investigation and docs/adapter_audit.md.
 """
 from __future__ import annotations
 
+import re
 import time
 import urllib.parse
 from typing import Any, Dict, List
 
 from .adapter_base import ActionSpec, AdapterBase, extract_query, REQUIRES_CHROME
-from .element_finder import find_first_clickable_center
 from .gui_backend import GUIBackend
 
 SEARCH_URL = "https://www.youtube.com/results?search_query="
 
 
+WATCH_URL = "https://www.youtube.com/watch?v="
+_VIDEO_ID_RX = re.compile(r'"videoId":"([A-Za-z0-9_-]{11})"')
+
+
+def first_video_id(query: str, fetch=None):
+    """First video ID on YouTube's results page for `query`, or None."""
+    url = SEARCH_URL + urllib.parse.quote(query)
+    try:
+        if fetch is None:
+            import requests
+            html = requests.get(url, timeout=8, headers={"Accept-Language": "en"}).text
+        else:
+            html = fetch(url)
+    except Exception:
+        return None
+    m = _VIDEO_ID_RX.search(html or "")
+    return m.group(1) if m else None
+
+
 class YouTubeAdapter(AdapterBase):
     WINDOW_TITLE = "YouTube"
     PLATFORM_ALIASES = ["youtube"]
+    SITE_NAME = "YouTube"
+    PAGE_TITLE_PATTERN = r"YouTube"
     INSTALL_REQUIREMENT = REQUIRES_CHROME
     ACTIONS = [
         ActionSpec("open_app", verbs=["open", "launch", "start"]),
@@ -54,15 +75,15 @@ class YouTubeAdapter(AdapterBase):
         return self._navigate(SEARCH_URL + urllib.parse.quote(query))
 
     def play(self, target: str = "", message: str = "") -> bool:
-        """Search, then click the first (topmost-then-leftmost) real
-        clickable element on the results page -- a video thumbnail has
-        no fixed text label, unlike Spotify's "Play" button, so this
-        uses position rather than text match. Honest failure if nothing
-        clickable was found, never a fake/simulated success (unlike the
-        original AgentCore/platform_adapters/youtube, whose click-through
-        was a silent no-op that still returned as if it worked).
-        extract_query filters out the platform alias / raw-command-
-        echoed-back placeholder values found via adversarial testing."""
+        """Find the first real video for the query and open it, then check
+        the window title shows a video (Phase 6, live-run D36).
+
+        The old version clicked "the first clickable element on screen".
+        The screen scanner can't see inside Chrome's page, so on
+        2026-12-22 that first element was the Windows Start button: the
+        Start menu opened, YouTube never played, and JARVIS said OK.
+        Sends only the search words to youtube.com, the same thing
+        typing them into YouTube would send."""
         query = extract_query(target, message, self.PLATFORM_ALIASES)
         self.log_action("play_start", {"query": query, "dry_run": self.dry_run})
         if not query:
@@ -70,29 +91,32 @@ class YouTubeAdapter(AdapterBase):
             return False
         if self.dry_run:
             return True
-        if not self._navigate(SEARCH_URL + urllib.parse.quote(query)):
+        video_id = first_video_id(query)
+        if not video_id:
+            opened = self.open_url_verified(SEARCH_URL + urllib.parse.quote(query))
+            self.report(f"I opened YouTube results for {query}, but couldn't pick a video to play."
+                        if opened else self.last_report)
             return False
-        time.sleep(2.0)  # allow search results to render
-        center = find_first_clickable_center()
-        if center is None:
-            self.log_action("play_failed", {"query": query, "reason": "No clickable result found"})
+        if not self.open_url_verified(WATCH_URL + video_id):
             return False
-        self.backend.click(*center)
-        self.log_action("play_end", {"query": query, "success": True})
+        from . import verify
+        results_title = f"{query} - YouTube".lower()
+        end = time.time() + 12
+        title = None
+        while time.time() < end:
+            title = verify.wait_for_title(r".+ - YouTube$", timeout=1)
+            if title is None:
+                break
+            if title and title.lower() != results_title:
+                self.report(f"Playing on YouTube: {title.rsplit(' - YouTube', 1)[0][:70]}.")
+                return True
+            time.sleep(0.5)
+        self.report(f"I opened a {query} video on YouTube, but couldn't confirm from the screen that it's playing.")
         return True
 
     def read_unread(self, limit: int = 10) -> List[Dict[str, Any]]:
         return []  # not applicable; not declared in ACTIONS
 
     def _navigate(self, url: str) -> bool:
-        self.log_action("navigate", {"url": url, "dry_run": self.dry_run})
-        if self.dry_run:
-            return True
-        if not self.backend.activate_window("Chrome"):
-            self.backend.open_command("start chrome")
-            time.sleep(1.0)
-        self.backend.hotkey("ctrl", "l")
-        time.sleep(0.1)
-        self.backend.type_text(url)
-        self.backend.press("enter")
-        return True
+        # Phase 6: shared, checked page opening (adapter_base.open_url_verified).
+        return self.open_url_verified(url)

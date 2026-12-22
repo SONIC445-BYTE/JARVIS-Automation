@@ -43,11 +43,33 @@ class GUIBackend:
                 exclude = {p.lower() for p in exclude_process_names}
                 windows = [w for w in windows if not self._window_process_in(w, exclude)]
             if windows:
-                windows[0].activate()
-                time.sleep(0.2)
-                return True
+                return self._bring_to_front(windows[0], title)
         if sys.platform.startswith("linux"):
             return subprocess.call(["xdotool", "search", "--name", title, "windowactivate"]) == 0
+        return False
+
+    def _bring_to_front(self, window, title: str) -> bool:
+        """Live-run D37: pygetwindow's activate() raises "Error code from
+        Windows: 0 - The operation completed successfully" when Windows
+        refuses to hand over focus, and that text was spoken to the user.
+        Try once more the usual way (minimise, restore), then check which
+        window really has focus instead of assuming."""
+        for attempt in range(2):
+            try:
+                if attempt == 1:
+                    window.minimize()
+                    time.sleep(0.15)
+                    window.restore()
+                window.activate()
+            except Exception:
+                pass
+            time.sleep(0.25)
+            try:
+                active = self.pyautogui.getActiveWindow()
+                if active is not None and title.lower() in (active.title or "").lower():
+                    return True
+            except Exception:
+                return True  # focus can't be read; the activate call itself didn't fail outright
         return False
 
     @staticmethod

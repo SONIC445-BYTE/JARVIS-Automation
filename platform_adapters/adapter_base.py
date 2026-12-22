@@ -118,9 +118,58 @@ class AdapterBase(ABC):
     # native app isn't installed.
     BROWSER_EQUIVALENT: Optional[BrowserEquivalent] = None
 
+    # Phase 6 (v3.25): what the action REALLY did, in one sentence JARVIS
+    # can say. Set by actions that check their own result (see
+    # platform_adapters/verify.py). UIExecutor clears it before each call
+    # and speaks it instead of a bare "OK"/"FAILED" when present.
+    last_report: str = ""
+
     def __init__(self, logger, dry_run: bool = False):
         self.logger = logger
         self.dry_run = dry_run
+        self.last_report = ""
+
+    def report(self, text: str) -> None:
+        self.last_report = text
+        self.log_action("report", {"text": text})
+
+    # Window title each web connector expects once its page has loaded.
+    PAGE_TITLE_PATTERN: str = ""
+    SITE_NAME: str = ""
+
+    def open_url_verified(self, url: str) -> bool:
+        """Open `url` in Chrome and confirm the site's page actually
+        appeared (live-run D36/D37). If no Chrome window exists, the URL is
+        handed to Chrome directly; keystrokes are never typed into
+        whatever happens to have focus. Returns False only when the check
+        ran and the page is not there."""
+        import time as _time
+        from . import verify
+        self.log_action("navigate", {"url": url, "dry_run": self.dry_run})
+        if self.dry_run:
+            return True
+        backend = getattr(self, "backend", None)
+        site = self.SITE_NAME or "the page"
+        if backend.activate_window("Chrome"):
+            backend.hotkey("ctrl", "l")
+            _time.sleep(0.15)
+            backend.type_text(url)
+            backend.press("enter")
+        elif not backend.open_command(f'start "" chrome "{url}"'):
+            self.report(f"I couldn't start Chrome to open {site}.")
+            return False
+        if not self.PAGE_TITLE_PATTERN:
+            self.report(f"I opened {site}, but I couldn't check that it loaded.")
+            return True
+        title = verify.wait_for_title(self.PAGE_TITLE_PATTERN, timeout=20)
+        if title is None:
+            self.report(f"I opened {site}, but I couldn't read the screen to check it loaded.")
+            return True
+        if not title:
+            self.report(f"I tried to open {site}, but no {site} window appeared within 20 seconds.")
+            return False
+        self.report(f"{site} is open: {title[:80]}.")
+        return True
 
     @classmethod
     def supports(cls, action_name: str) -> bool:

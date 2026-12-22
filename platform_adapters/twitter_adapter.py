@@ -25,6 +25,8 @@ class TwitterAdapter(AdapterBase):
     # user having to say "twitter" explicitly -- a natural phrasing gap
     # found via testing, not from the original audit folder.
     PLATFORM_ALIASES = ["twitter", "twitter/x", "tweet"]
+    SITE_NAME = "X (Twitter)"
+    PAGE_TITLE_PATTERN = r"(^|\W)X($|\W)|Twitter"
     INSTALL_REQUIREMENT = REQUIRES_CHROME
     ACTIONS = [
         ActionSpec("open_app", verbs=["open", "launch", "start"]),
@@ -70,14 +72,5 @@ class TwitterAdapter(AdapterBase):
         return []  # not applicable; not declared in ACTIONS
 
     def _navigate(self, url: str) -> bool:
-        self.log_action("navigate", {"url": url, "dry_run": self.dry_run})
-        if self.dry_run:
-            return True
-        if not self.backend.activate_window("Chrome"):
-            self.backend.open_command("start chrome")
-            time.sleep(1.0)
-        self.backend.hotkey("ctrl", "l")
-        time.sleep(0.1)
-        self.backend.type_text(url)
-        self.backend.press("enter")
-        return True
+        # Phase 6: shared, checked page opening (adapter_base.open_url_verified).
+        return self.open_url_verified(url)

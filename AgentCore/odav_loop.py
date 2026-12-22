@@ -144,7 +144,9 @@ class ODAVLoop:
                             blocked=True,
                         )
 
-                    message = exec_result.error or f"{resolved_intent.action} on {resolved_intent.adapter}: {'OK' if exec_result.ok else 'FAILED'}"
+                    report = (exec_result.metadata or {}).get("report") or ""
+                    message = (exec_result.error or report
+                               or f"{resolved_intent.action} on {resolved_intent.adapter}: {'OK' if exec_result.ok else 'FAILED'}")
                     # DEC-002: an audit-write failure never blocks the
                     # action (see UIExecutor.execute_intent()), but it
                     # must not be silently lost in a log file either --
@@ -185,6 +187,21 @@ class ODAVLoop:
             else:
                 plan = self._create_simple_plan(command)
             
+            # Live-run D34: the planner produced steps with no target
+            # ("click: None", "type: None"), they "succeeded", and JARVIS
+            # said "Completed 2 steps successfully" after typing one word.
+            # A step that doesn't say what it acts on can't be done honestly.
+            if plan and plan.steps and any(
+                    step.action_type.value in ("click", "type", "type_text", "select")
+                    and not getattr(step, "target", None) for step in plan.steps):
+                return ODAVResult(
+                    success=False,
+                    message="I'm not sure exactly what to do there, so I didn't do anything. Try naming the app, like 'in Notepad'.",
+                    phase_reached=ODAVPhase.DECIDE,
+                    steps_executed=0,
+                    execution_time_ms=int((time.time() - start_time) * 1000)
+                )
+
             if not plan or not plan.steps:
                 return ODAVResult(
                     success=False,
@@ -255,10 +272,12 @@ class ODAVLoop:
                         reflection=reflection_msg
                     )
             
-            # All steps succeeded
+            # All steps ran. This generic path has no real check of the
+            # screen (VERIFY above only means "no error was raised"), so
+            # say exactly that instead of claiming success (live-run D34).
             return ODAVResult(
                 success=True,
-                message=f"Completed {steps_executed} steps successfully",
+                message=f"I did {steps_executed} step{'s' if steps_executed != 1 else ''}, but I couldn't check the result on screen.",
                 phase_reached=ODAVPhase.VERIFY,
                 steps_executed=steps_executed,
                 execution_time_ms=int((time.time() - start_time) * 1000)

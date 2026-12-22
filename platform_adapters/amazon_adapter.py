@@ -18,6 +18,8 @@ AMAZON_URL = "https://www.amazon.com"
 class AmazonAdapter(AdapterBase):
     WINDOW_TITLE = "Amazon"
     PLATFORM_ALIASES = ["amazon"]
+    SITE_NAME = "Amazon"
+    PAGE_TITLE_PATTERN = r"Amazon"
     INSTALL_REQUIREMENT = REQUIRES_CHROME
     ACTIONS = [
         ActionSpec("open_app", verbs=["open", "launch", "start"]),
@@ -54,14 +56,5 @@ class AmazonAdapter(AdapterBase):
         return []  # not applicable to Amazon; not declared in ACTIONS
 
     def _navigate(self, url: str) -> bool:
-        self.log_action("navigate", {"url": url, "dry_run": self.dry_run})
-        if self.dry_run:
-            return True
-        if not self.backend.activate_window("Chrome"):
-            self.backend.open_command("start chrome")
-            time.sleep(1.0)
-        self.backend.hotkey("ctrl", "l")
-        time.sleep(0.1)
-        self.backend.type_text(url)
-        self.backend.press("enter")
-        return True
+        # Phase 6: shared, checked page opening (adapter_base.open_url_verified).
+        return self.open_url_verified(url)

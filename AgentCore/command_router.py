@@ -168,7 +168,8 @@ class CommandRouter:
         # the backfill on requires_target stops it at the source instead
         # of trying to pattern-match the garbage back out afterwards.
         allow_message_backfill = not matched_action.requires_target
-        target, message = _extract_target(prefix_raw, prefix_lower, message, allow_message_backfill)
+        target, message = _extract_target(prefix_raw, prefix_lower, message, allow_message_backfill,
+                                          platform_alias=matched_alias)
 
         message_required_but_missing = (
             matched_action.requires_target and matched_action.requires_message and not message
@@ -241,7 +242,8 @@ def _split_message(raw: str, lower: str):
     return raw, lower, "", False
 
 
-def _extract_target(prefix_raw: str, prefix_lower: str, message: str, allow_message_backfill: bool = True):
+def _extract_target(prefix_raw: str, prefix_lower: str, message: str, allow_message_backfill: bool = True,
+                    platform_alias: str = ""):
     """Extract the target from the (already message-marker-truncated)
     prefix using whichever of _TARGET_MARKERS (" to ", " as ") appears
     last. If no message was split off by _split_message, the text before
@@ -285,7 +287,7 @@ def _extract_target(prefix_raw: str, prefix_lower: str, message: str, allow_mess
         # ("on spotify" here), then strip the verb, so the platform name
         # or other trailing context doesn't end up embedded in the
         # message content.
-        message = _strip_verb_prefix(_trim_trailing_clause(prefix_raw, prefix_lower))
+        message = _strip_verb_prefix(_trim_platform_clause(prefix_raw, prefix_lower, platform_alias))
 
     return target, message
 
@@ -351,6 +353,30 @@ def _trim_trailing_clause(text_raw: str, text_lower: str) -> str:
         if idx != -1:
             earliest = min(earliest, idx)
     return text_raw[:earliest].strip()
+
+
+def _trim_platform_clause(text_raw: str, text_lower: str, platform_alias: str) -> str:
+    """Live-run fix (D34, 2026-12-22): "type patient in bed four is
+    stable in notepad" was cut at the FIRST " in " (inside the dictated
+    text) and typed only "patient". Cut instead at the LAST trailing
+    marker whose clause names the platform ("in notepad"), so words like
+    in/on/to/about inside the dictated content survive. With no platform
+    clause after the content (e.g. "notepad type X"), fall back to the
+    old earliest-marker trim."""
+    if platform_alias:
+        best = -1
+        for marker in _TRAILING_CONTEXT_MARKERS:
+            start = 0
+            while True:
+                idx = text_lower.find(marker, start)
+                if idx == -1:
+                    break
+                if platform_alias in text_lower[idx + len(marker):]:
+                    best = max(best, idx)
+                start = idx + 1
+        if best != -1:
+            return text_raw[:best].strip()
+    return _trim_trailing_clause(text_raw, text_lower)
 
 
 def _strip_verb_prefix(text: str) -> str:
