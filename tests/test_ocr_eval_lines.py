@@ -19,3 +19,16 @@ def test_a_tilted_line_stays_one_line():
 
 def test_nothing_read_is_empty():
     assert as_lines([]) == ""
+
+
+def test_right_value_in_other_digits_is_told_apart_from_a_wrong_value():
+    from score import critical_found, same_digits
+    lines, want = ["\u0926\u0935\u093e 500 mg", "1 litre"], [[0, "500 mg"], [1, "1 litre"]]
+
+    def value(read):
+        return critical_found([[i, same_digits(v)] for i, v in want], [same_digits(l) for l in lines], same_digits(read))[0]
+    other_digits = "\u0926\u0935\u093e \u096b\u0966\u0966 mg\n\u0967 litre"
+    assert critical_found(want, lines, other_digits)[0] == 0 and value(other_digits) == 2
+    assert value("\u0926\u0935\u093e 500 mg\n7 litre") == 1
+    assert value("\u0926\u0935\u093e 50 mg\n1 litre") == 1
+    assert same_digits("\u09e9\u09e6 0-9") == "30 0-9"

@@ -24,7 +24,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from score import char_errors, critical_found  # noqa: E402
+from score import char_errors, critical_found, same_digits  # noqa: E402
 
 FONT = {"english": "Noto Sans", "hindi": "Noto Sans Devanagari", "bengali": "Noto Sans Bengali"}
 LANG = {"english": "eng", "hindi": "hin+eng", "bengali": "ben+eng"}
@@ -128,7 +128,9 @@ def main() -> None:
                     continue  # this engine has no model for this script
                 err, chars = char_errors("\n".join(doc["lines"]), read)
                 ok, want = critical_found(doc["critical"], doc["lines"], read)
-                rows.append({"id": doc["id"], "script": doc["script"], "version": version, "errors": err,
+                value_ok, _ = critical_found([[i, same_digits(v)] for i, v in doc["critical"]],
+                                             [same_digits(l) for l in doc["lines"]], same_digits(read))
+                rows.append({"value_ok": value_ok, "id": doc["id"], "script": doc["script"], "version": version, "errors": err,
                              "chars": chars, "critical_ok": ok, "critical": want, "seconds": round(seconds, 2),
                              "read": read})
     Path(args.out).write_text(json.dumps({"engine": args.engine, "rows": rows}, ensure_ascii=False, indent=1),
@@ -143,12 +145,12 @@ def main() -> None:
             e, c = sum(x["errors"] for x in r), sum(x["chars"] for x in r)
             ok, w = sum(x["critical_ok"] for x in r), sum(x["critical"] for x in r)
             print(f"RESULT {script:8} {version:9} docs={len(r)} char_error={100 * e / c:.1f}% "
-                  f"drug_names_and_numbers={ok}/{w} seconds_per_page={sum(x['seconds'] for x in r) / len(r):.1f}")
+                  f"drug_names_and_numbers={ok}/{w} right_value={sum(x['value_ok'] for x in r)}/{w} seconds_per_page={sum(x['seconds'] for x in r) / len(r):.1f}")
     for x in rows:
         print(f"DOC {x['id']:16} {x['version']:9} char_error={100 * x['errors'] / x['chars']:.1f}% {x['critical_ok']}/{x['critical']}")
     for x in rows:
-        if x["critical_ok"] < x["critical"]:
-            print(f"MISSED {x['id']} {x['version']} {x['critical_ok']}/{x['critical']} read={' / '.join(x['read'].split(chr(10)))[:300]}")
+        if x["value_ok"] < x["critical"]:
+            print(f"WRONG {x['id']} {x['version']} {x['value_ok']}/{x['critical']} read={' / '.join(x['read'].split(chr(10)))}")
 
 
 if __name__ == "__main__":
