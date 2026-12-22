@@ -139,7 +139,10 @@ def _is_app(w, want: str) -> bool:
 #: dialogs, though Windows calls them "Window" too (review B1).
 #: All but the last seen in live run 51084607226 with no dialog open.
 _FRAME_PARTS = {"Windows.UI.Core.CoreWindow", "ApplicationFrameTitleBarWindow", "SplitViewPane", "MMCChildFrm",
-                "ApplicationFrameInputSinkWindow"}
+                "ApplicationFrameInputSinkWindow",
+                # The "what's new" bubble of Windows 11's Notepad (run 51094346909).
+                # It asks nothing; the cursor check still has to pass before typing.
+                "Microsoft.UI.Xaml.Controls.TeachingTip"}
 
 
 def _class(el) -> str:

@@ -533,7 +533,7 @@ def test_an_ordinary_windows_11_app_window_is_not_a_dialog():
     assert ui.dialog_open("Calculator", desk(_calculator(El("Window", "Calculator", cls="#32770")))) is True
 
 
-@pytest.mark.parametrize("cls", ["SplitViewPane", "MMCChildFrm"])
+@pytest.mark.parametrize("cls", ["SplitViewPane", "MMCChildFrm", "Microsoft.UI.Xaml.Controls.TeachingTip"])
 def test_other_ordinary_inner_windows_are_not_dialogs(cls):
     assert ui.dialog_open("Settings", desk(Win("Settings", [El("Window", "", cls=cls)]))) is False
 
@@ -700,6 +700,12 @@ def test_no_enter_if_something_else_comes_to_the_front_while_typing_a_note():
     t.backend.type_text.assert_called_once()
     t.backend.press.assert_not_called()
     assert "without pressing Enter" in t.last_report
+
+
+def test_a_save_question_beside_the_tip_bubble_is_still_seen():
+    tip = El("Window", "What's new", cls="Microsoft.UI.Xaml.Controls.TeachingTip")
+    for real in (El("Window", "Notepad", cls="ContentDialog"), El("Button", "Don't save"), El("Window", "x", cls="Popup")):
+        assert ui.dialog_open("Notepad", desk(Win("a - Notepad", [tip, real]))) is True
 
 
 def test_dialog_found_names_the_kind_never_the_text():
