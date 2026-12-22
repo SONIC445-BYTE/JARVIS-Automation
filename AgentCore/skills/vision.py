@@ -188,7 +188,7 @@ def make_skills(vision: Optional[LocalVision] = None, imagegen: Optional[ImageGe
         return SkillResult(f"Done. I saved it as {path.name} in {path.parent}.", audit_warning=warn)
 
     return [
-        Skill("camera_describe", [r"^what (?:do you|can you) see\??$",
+        Skill("camera_describe", [r"^(?:describe |tell me )?what (?:do you|can you|you) see\??$",
                                   r"^(?:describe|look at) (?:what(?:'s| is) )?(?:in front of (?:me|you|the camera)|this|the camera)$",
                                   r"^read (?:this|what(?:'s| is) (?:in front of (?:me|you)|on the camera))$",
                                   r"^(?:use|open|check) the camera and (?:tell me what you see|describe it|read it)$"], see),

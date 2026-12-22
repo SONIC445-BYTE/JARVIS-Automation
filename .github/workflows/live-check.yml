@@ -27,5 +27,13 @@ jobs:
           pip install -r requirements.txt -c constraints.txt
       - shell: pwsh
         run: |
+          # Chrome as on a PC that has been used before (no first-run screens).
+          $ud = "$env:LOCALAPPDATA\Google\Chrome\User Data"
+          New-Item -ItemType Directory -Force -Path $ud | Out-Null
+          New-Item -ItemType File -Force -Path "$ud\First Run" | Out-Null
+          $pol = "HKLM:\SOFTWARE\Policies\Google\Chrome"
+          New-Item -Path $pol -Force | Out-Null
+          foreach ($n in "BrowserSignin","PromotionalTabsEnabled","DefaultBrowserSettingEnabled","PrivacySandboxPromptEnabled") {
+            Set-ItemProperty $pol -Name $n -Value 0 -Type DWord }
           $env:JARVIS_HMAC_KEY = [guid]::NewGuid().ToString("N") + [guid]::NewGuid().ToString("N")
           python tools/live_check.py ${{ matrix.part }}

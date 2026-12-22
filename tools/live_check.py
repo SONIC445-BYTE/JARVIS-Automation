@@ -60,15 +60,28 @@ def row(kind, name, status, detail=""):
 
 
 def any_app():
+    """Each app in its own process: one slow app must not stop the rest."""
+    for n, (name, _s, _b) in enumerate(APPS):
+        try:
+            p = subprocess.run([sys.executable, __file__, "app", str(n)], capture_output=True, text=True,
+                               encoding="utf-8", errors="replace", timeout=100)
+            print(p.stdout, end="", flush=True)
+            if "ROW|" not in p.stdout:
+                row("app", name, "CRASHED", (p.stderr or "").strip().splitlines()[-1:] or "")
+        except subprocess.TimeoutExpired:
+            row("app", name, "TOO SLOW", "no answer in 100 seconds")
+
+
+def one_app(n):
     from platform_adapters import any_app as ui
-    for name, start, buttons in APPS:
+    for name, start, buttons in [APPS[n]]:
         try:
             subprocess.Popen(start)
         except Exception as e:
             row("app", name, "NOT ON THIS PC", type(e).__name__)
             continue
         window, problem = None, ""
-        for _ in range(25):
+        for _ in range(20):
             time.sleep(1)
             window, problem = ui.find_window(name)
             if window is not None:
@@ -124,4 +137,7 @@ def commands():
 
 
 if __name__ == "__main__":
-    {"apps": any_app, "commands": commands}[sys.argv[1]]()
+    if sys.argv[1] == "app":
+        one_app(int(sys.argv[2]))
+    else:
+        {"apps": any_app, "commands": commands}[sys.argv[1]]()
