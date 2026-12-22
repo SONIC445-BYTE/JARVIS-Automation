@@ -63,6 +63,8 @@ from enum import Enum
 from typing import Optional, Dict, Any
 
 # Core imports
+from AgentCore import boundary_ledger
+
 # Phase 5b (v3.26): the old brain (co_brain.py, its browser speech
 # recogniser NetHyTechSTT, Automation_Brain.py and their feature files) is
 # gone. Every mode now runs PersistentWakeService below: local Vosk speech,
@@ -533,6 +535,14 @@ _NEGATIVE_WORDS = ("no", "nope", "don't", "do not", "cancel", "nevermind", "neve
 # these are service-level commands, not platform actions.
 RUN_SETUP_PHRASES = ("run setup again", "run setup", "redo setup", "start setup")
 RESCAN_PHRASES = ("check what's installed", "check whats installed", "scan for new apps", "rescan apps", "rescan for apps")
+
+
+def _ledger(outcome: str, text: str, intent: str, platform: str = "", action: str = "", reason: str = "") -> None:
+    """Boundary Ledger entry for a job that did not get done (S05-E3).
+    Results from UIExecutor are recorded there, not here, so nothing is
+    counted twice. Never raises."""
+    boundary_ledger.record(outcome, utterance=text, intent=intent, platform=platform,
+                           action=action, reason=reason)
 
 
 def _is_affirmative(text: str) -> bool:
@@ -1297,6 +1307,9 @@ class PersistentWakeService:
                 result = self._router.skills.run(text)
                 print(f"[Skill] {intent.extracted_entities.get('skill')}: ok={result.ok}")
                 response = result.spoken()
+                if not result.ok:
+                    _ledger(boundary_ledger.FAILED, text, "skill", action=intent.extracted_entities.get("skill", ""),
+                            reason=response)
 
             elif intent.handler == "code_engine" and CODE_ENGINE:
                 self._set_state(JarvisState.EXECUTION)
@@ -1376,6 +1389,7 @@ class PersistentWakeService:
                     # "Done." without anything running (D30).
                     response = ("I can't do actions right now: the action engine didn't load. "
                                 "Nothing was done.")
+                    _ledger(boundary_ledger.FAILED, text, "action", reason="action engine not loaded")
 
             elif intent.handler == "action_no_adapter":
                 # Phase 2c gate: platform recognized, no real adapter --
@@ -1383,6 +1397,8 @@ class PersistentWakeService:
                 # adapter means installing wouldn't make it controllable).
                 gate_result = intent.extracted_entities.get("gate_result")
                 response = gate_result.message if gate_result else "I don't know how to control that yet."
+                _ledger(boundary_ledger.NO_ADAPTER, text, "action",
+                        platform=getattr(gate_result, "adapter_key", "") or "", reason=response)
 
             elif intent.handler == "action_not_installed":
                 # Phase 2c gate: real adapter exists, app isn't installed.
@@ -1401,6 +1417,8 @@ class PersistentWakeService:
                     response = gate_result.message
                 else:
                     response = "That app isn't installed."
+                _ledger(boundary_ledger.NOT_INSTALLED, text, "action",
+                        platform=getattr(gate_result, "adapter_key", "") or "", reason=response)
 
             elif intent.handler == "action_platform_unknown":
                 # PLATFORM_UNKNOWN honest-failure fix (item 2): this text
@@ -1417,6 +1435,7 @@ class PersistentWakeService:
                 # fabricated, or even named adapter to install.
                 target = intent.extracted_entities.get("attempted_target") or "that"
                 response = f"I don't recognize '{target}' as an app or platform I can open."
+                _ledger(boundary_ledger.UNKNOWN_TARGET, text, "action", reason=response)
 
             elif intent.handler == "llm" and self._llm and self._llm.is_available():
                 # Check CPU before LLM
@@ -1456,6 +1475,8 @@ class PersistentWakeService:
             
             if not response:
                 response = "I'm not sure how to help with that."
+                _ledger(boundary_ledger.NOT_UNDERSTOOD, text, intent.handler or "",
+                        reason=f"no handler produced a reply ({intent.handler})")
 
             # SPEAK
             self._set_state(JarvisState.SPEAK)

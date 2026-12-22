@@ -20,6 +20,14 @@ class ODAVPhase(Enum):
     VERIFY = "verify"
 
 
+def _ledger(outcome: str, command: str, reason: str, action: str = "", workarounds=()) -> None:
+    """Boundary Ledger entry for ODAV paths that never reach
+    UIExecutor.execute_intent() (which records its own)."""
+    from AgentCore import boundary_ledger
+    boundary_ledger.record(outcome, utterance=command, intent="action", action=action,
+                           reason=reason, workarounds=workarounds)
+
+
 @dataclass
 class ODAVResult:
     """Result of ODAV execution."""
@@ -198,6 +206,7 @@ class ODAVLoop:
             if plan and plan.steps and any(
                     step.action_type.value in ("click", "type", "type_text", "select", "scroll", "press_key", "hotkey")
                     and not getattr(step, "target", None) for step in plan.steps):
+                _ledger("refused", command, "targetless step: " + ", ".join(s.action_type.value for s in plan.steps))
                 return ODAVResult(
                     success=False,
                     message="I'm not sure exactly what to do there, so I didn't do anything. Try naming the app, like 'in Notepad'.",
@@ -207,6 +216,7 @@ class ODAVLoop:
                 )
 
             if not plan or not plan.steps:
+                _ledger("not_understood", command, "could not create execution plan")
                 return ODAVResult(
                     success=False,
                     message="Could not create execution plan",
@@ -266,7 +276,9 @@ class ODAVLoop:
                     reflection_msg = None
                     if self._reflection:
                         reflection_msg = self._reflection.explain_failure(analysis)
-                    
+
+                    _ledger("failed", command, f"step {steps_executed + 1} ({step.action_type.value}): {last_error}",
+                            action=step.action_type.value, workarounds=[f"retry {i + 1}" for i in range(retries)])
                     return ODAVResult(
                         success=False,
                         message=f"Failed at step {steps_executed + 1}: {last_error}",
@@ -279,6 +291,7 @@ class ODAVLoop:
             # All steps ran. This generic path has no real check of the
             # screen (VERIFY above only means "no error was raised"), so
             # say exactly that instead of claiming success (live-run D34).
+            _ledger("unverified", command, f"{steps_executed} generic steps, no on-screen check")
             return ODAVResult(
                 success=True,
                 message=f"I did {steps_executed} step{'s' if steps_executed != 1 else ''}, but I couldn't check the result on screen.",
@@ -288,6 +301,7 @@ class ODAVLoop:
             )
             
         except Exception as e:
+            _ledger("failed", command, f"execution error: {type(e).__name__}")
             return ODAVResult(
                 success=False,
                 message=f"Execution error: {str(e)}",

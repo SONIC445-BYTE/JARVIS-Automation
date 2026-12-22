@@ -208,7 +208,7 @@ class UIExecutor:
         except Exception as e:
             from AgentCore.secure_key import KeyConfigurationError
             if isinstance(e, KeyConfigurationError):
-                return ExecutionResult(
+                refused = ExecutionResult(
                     status=ExecutionStatus.FAILED,
                     step_id=0,
                     action_type=getattr(intent, "action", ""),
@@ -219,6 +219,13 @@ class UIExecutor:
                     ),
                     duration_ms=(time.time() - start_time) * 1000,
                 )
+                from AgentCore import boundary_ledger
+                boundary_ledger.record(
+                    boundary_ledger.REFUSED, utterance=getattr(intent, "source_text", "") or "",
+                    intent="action", platform=getattr(intent, "adapter", ""), action=getattr(intent, "action", ""),
+                    reason="audit trail not configured",
+                )
+                return refused
             # Unexpected (not a KeyConfigurationError) -- don't silently
             # swallow, but don't treat as the same hard stop either;
             # log loudly and let the action proceed, matching the
@@ -229,6 +236,10 @@ class UIExecutor:
 
         result = self._execute_intent_inner(intent)
         self._emit_audit_for_intent(intent, result)
+        # Boundary Ledger (S05-E3): every job not provably done, at the same
+        # chokepoint as the audit trail. Never blocks or changes the result.
+        from AgentCore import boundary_ledger
+        boundary_ledger.record_execution_result(intent, result)
         return result
 
     def _emit_audit_for_intent(self, intent, result: "ExecutionResult") -> None:
