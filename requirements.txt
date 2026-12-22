@@ -9,7 +9,6 @@ selenium
 webdriver_manager
 playwright==1.58.0
 mcp==1.27.0
-webscout==2026.2.11
 lxml_html_clean
 colorlog
 yaspin
@@ -20,6 +19,10 @@ wmi
 comtypes
 pycaw
 beautifulsoup4
+# Used by the code engine and the fact lookups; were only installed indirectly
+# (by gradio_client and pywhatkit) until Phase 5b removed those.
+jinja2
+wikipedia
 vosk
 sounddevice
 pywinauto
