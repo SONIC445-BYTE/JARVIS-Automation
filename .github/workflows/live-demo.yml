@@ -7,7 +7,7 @@ name: JARVIS live run (recorded)
 on:
   push:
     branches: [demo/live-run]
-    paths: [.github/workflows/live-demo.yml, tools/demo/**]
+    paths: [.github/workflows/live-demo.yml, tools/demo/live_run.py, tools/demo/mux.py, tools/demo/prefetch_models.py]
   workflow_dispatch:
 
 permissions:
@@ -57,8 +57,16 @@ jobs:
       - name: Audio service and default devices
         shell: pwsh
         run: |
+          # Windows Settings > Privacy > Microphone > "Let desktop apps access
+          # your microphone" is OFF on this server; with it off every app is
+          # refused the mic (proved by the probe run). Turn it on, as a user would.
+          foreach ($k in "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\microphone",
+                         "HKCU:\Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\microphone",
+                         "HKCU:\Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\microphone\NonPackaged") {
+            New-Item -Path $k -Force | Out-Null; Set-ItemProperty -Path $k -Name Value -Value "Allow"
+          }
           Set-Service Audiosrv -StartupType Automatic
-          Start-Service Audiosrv
+          Restart-Service Audiosrv -Force
           Start-Sleep 5
           Install-Module AudioDeviceCmdlets -Force -Scope CurrentUser -AllowClobber
           Import-Module AudioDeviceCmdlets
