@@ -1,0 +1,31 @@
+1
+00:01:01,384 --> 00:01:05,384
+JARVIS log: [WakeDetector] Listening for 'Jarvis'...
+
+2
+00:01:31,284 --> 00:01:35,284
+Spoken to JARVIS: "Jarvis"
+
+3
+00:01:45,084 --> 00:01:49,084
+wake word not detected
+
+4
+00:01:47,084 --> 00:01:51,084
+Spoken to JARVIS: "Jarvis"
+
+5
+00:02:00,884 --> 00:02:04,884
+wake word not detected
+
+6
+00:02:02,884 --> 00:02:06,884
+Spoken to JARVIS: "Jarvis"
+
+7
+00:02:16,684 --> 00:02:20,684
+wake word not detected
+
+8
+00:02:18,684 --> 00:02:22,684
+JARVIS never woke up

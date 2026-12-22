@@ -1,0 +1,73 @@
+{
+ "screen_start": 0.015879154205322266,
+ "audio_start": {
+  "said.wav": 0.09995174407958984
+ },
+ "events": [
+  {
+   "t": 0.0,
+   "kind": "SETUP",
+   "text": "devices: speak-into=4 jarvis-mic=1 jarvis-voice=2"
+  },
+  {
+   "t": 1.0,
+   "kind": "START",
+   "text": "python jarvis.py --convo"
+  },
+  {
+   "t": 61.4,
+   "kind": "JARVIS",
+   "text": "[WakeDetector] Listening for 'Jarvis'..."
+  },
+  {
+   "t": 91.25,
+   "kind": "WAV",
+   "text": "D:\\a\\JARVIS-Automation\\JARVIS-Automation\\demo_out\\voice\\jarvis.wav"
+  },
+  {
+   "t": 91.3,
+   "kind": "SAY",
+   "text": "Jarvis"
+  },
+  {
+   "t": 105.1,
+   "kind": "RETRY",
+   "text": "wake word not detected"
+  },
+  {
+   "t": 107.08,
+   "kind": "WAV",
+   "text": "D:\\a\\JARVIS-Automation\\JARVIS-Automation\\demo_out\\voice\\jarvis.wav"
+  },
+  {
+   "t": 107.1,
+   "kind": "SAY",
+   "text": "Jarvis"
+  },
+  {
+   "t": 120.9,
+   "kind": "RETRY",
+   "text": "wake word not detected"
+  },
+  {
+   "t": 122.91,
+   "kind": "WAV",
+   "text": "D:\\a\\JARVIS-Automation\\JARVIS-Automation\\demo_out\\voice\\jarvis.wav"
+  },
+  {
+   "t": 122.9,
+   "kind": "SAY",
+   "text": "Jarvis"
+  },
+  {
+   "t": 136.7,
+   "kind": "RETRY",
+   "text": "wake word not detected"
+  },
+  {
+   "t": 138.7,
+   "kind": "FAIL",
+   "text": "JARVIS never woke up"
+  }
+ ]
+}
