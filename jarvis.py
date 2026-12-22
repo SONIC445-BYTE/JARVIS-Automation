@@ -237,6 +237,8 @@ def handle_rhinal_capture(text: str, capture_text: str) -> str:
 
     if audited.blocked:
         # Tier-1 audit failure: the vault write did not happen. Say so.
+        boundary_ledger.record(boundary_ledger.REFUSED, utterance=text, intent="rhinal",
+                               action="rhinal_capture", reason_code="rhinal_write_blocked")
         return audited.blocked_reason
 
     if audited.ok:
@@ -255,13 +257,19 @@ def handle_rhinal_capture(text: str, capture_text: str) -> str:
             response += f" (Rhinal's classifier flagged it as borderline{': ' + reason if reason else ''}, but saved it anyway.)"
     elif isinstance(audited.error, RhinalConfigError):
         response = str(audited.error)
+        boundary_ledger.record(boundary_ledger.FAILED, utterance=text, intent="rhinal",
+                               action="rhinal_capture", reason_code="rhinal_not_configured")
     elif isinstance(audited.error, RhinalCallError):
         response = f"Couldn't reach Rhinal to save that: {audited.error}"
+        boundary_ledger.record(boundary_ledger.FAILED, utterance=text, intent="rhinal",
+                               action="rhinal_capture", reason_code="rhinal_unreachable")
     else:
         # Neither known Rhinal error type. Never report success for
         # something that raised -- surface it honestly instead of
         # letting an unexpected exception type fall through as a save.
         response = f"Something went wrong saving that to Rhinal: {audited.error}"
+        boundary_ledger.record(boundary_ledger.FAILED, utterance=text, intent="rhinal",
+                               action="rhinal_capture", reason_code="rhinal_error")
 
     if audited.audit_warning:
         # Tier-2: the write happened (or genuinely failed) either way;
@@ -342,8 +350,12 @@ def handle_rhinal_other(handler: str, text: str, entities: Dict[str, Any]) -> st
         try:
             return fn()
         except RhinalConfigError as e:
+            boundary_ledger.record(boundary_ledger.FAILED, utterance=text, intent="rhinal", action=handler,
+                                   reason_code="rhinal_not_configured")
             return str(e)
         except RhinalCallError as e:
+            boundary_ledger.record(boundary_ledger.FAILED, utterance=text, intent="rhinal", action=handler,
+                                   reason_code="rhinal_unreachable")
             return f"Couldn't reach Rhinal: {e}"
 
     if handler == "rhinal_recall":
@@ -455,7 +467,7 @@ def handle_rhinal_other(handler: str, text: str, entities: Dict[str, Any]) -> st
             what_target="rhinal_vault", why=text, source="voice",
             call=lambda: client().decision_log(content),
         )
-        return _rhinal_write_response(audited, "Logged that decision to your Rhinal vault.")
+        return _rhinal_write_response(audited, "Logged that decision to your Rhinal vault.", action="rhinal_decision_log", text=text)
 
     if handler == "rhinal_idea_to_spec":
         content = entities.get("rhinal_text", "")
@@ -466,7 +478,7 @@ def handle_rhinal_other(handler: str, text: str, entities: Dict[str, Any]) -> st
             what_target="rhinal_vault", why=text, source="voice",
             call=lambda: client().idea_to_spec(content),
         )
-        return _rhinal_write_response(audited, "Turned that into a spec in your Rhinal vault.")
+        return _rhinal_write_response(audited, "Turned that into a spec in your Rhinal vault.", action="rhinal_idea_to_spec", text=text)
 
     if handler == "rhinal_start_case":
         title = entities.get("rhinal_text", "")
@@ -477,7 +489,7 @@ def handle_rhinal_other(handler: str, text: str, entities: Dict[str, Any]) -> st
             what_target="rhinal_vault", why=text, source="voice",
             call=lambda: client().start_case(title),
         )
-        return _rhinal_write_response(audited, f"Started a new case: {title}.")
+        return _rhinal_write_response(audited, f"Started a new case: {title}.", action="rhinal_start_case", text=text)
 
     if handler == "rhinal_tag_prediction":
         notion_id = entities.get("notion_id", "")
@@ -487,7 +499,7 @@ def handle_rhinal_other(handler: str, text: str, entities: Dict[str, Any]) -> st
             what_target="rhinal_vault", why=text, source="voice",
             call=lambda: client().tag_prediction(notion_id, confidence),
         )
-        return _rhinal_write_response(audited, f"Tagged that record as a prediction at {confidence}% confidence.")
+        return _rhinal_write_response(audited, f"Tagged that record as a prediction at {confidence}% confidence.", action="rhinal_tag_prediction", text=text)
 
     if handler == "rhinal_resolve_prediction":
         notion_id = entities.get("notion_id", "")
@@ -497,7 +509,7 @@ def handle_rhinal_other(handler: str, text: str, entities: Dict[str, Any]) -> st
             what_target="rhinal_vault", why=text, source="voice",
             call=lambda: client().resolve_prediction(notion_id, outcome),
         )
-        return _rhinal_write_response(audited, f"Resolved that prediction as {outcome}.")
+        return _rhinal_write_response(audited, f"Resolved that prediction as {outcome}.", action="rhinal_resolve_prediction", text=text)
 
     # Unreachable if IntentRouter and RHINAL_OTHER_HANDLERS stay in sync --
     # fails loudly rather than silently returning a fabricated success for
@@ -505,7 +517,7 @@ def handle_rhinal_other(handler: str, text: str, entities: Dict[str, Any]) -> st
     raise ValueError(f"handle_rhinal_other: no dispatch for handler {handler!r}")
 
 
-def _rhinal_write_response(audited, success_message: str) -> str:
+def _rhinal_write_response(audited, success_message: str, action: str = "", text: str = "") -> str:
     """Shared response-building for the 5 write-capable RHINAL tools --
     same three-way branch (blocked / ok / config-vs-call error) as
     handle_rhinal_capture, factored out since it doesn't vary per tool."""
@@ -513,14 +525,21 @@ def _rhinal_write_response(audited, success_message: str) -> str:
 
     if audited.blocked:
         response = audited.blocked_reason
+        code, outcome = "rhinal_write_blocked", boundary_ledger.REFUSED
     elif audited.ok:
         response = success_message
+        code, outcome = "", ""
     elif isinstance(audited.error, RhinalConfigError):
         response = str(audited.error)
+        code, outcome = "rhinal_not_configured", boundary_ledger.FAILED
     elif isinstance(audited.error, RhinalCallError):
         response = f"Couldn't reach Rhinal: {audited.error}"
+        code, outcome = "rhinal_unreachable", boundary_ledger.FAILED
     else:
         response = f"Something went wrong: {audited.error}"
+        code, outcome = "rhinal_error", boundary_ledger.FAILED
+    if outcome:
+        boundary_ledger.record(outcome, utterance=text, intent="rhinal", action=action, reason_code=code)
 
     if audited.audit_warning:
         response = f"{response} {audited.audit_warning}"
@@ -538,12 +557,12 @@ RUN_SETUP_PHRASES = ("run setup again", "run setup", "redo setup", "start setup"
 RESCAN_PHRASES = ("check what's installed", "check whats installed", "scan for new apps", "rescan apps", "rescan for apps")
 
 
-def _ledger(outcome: str, text: str, intent: str, platform: str = "", action: str = "", reason: str = "") -> None:
+def _ledger(outcome: str, text: str, intent: str, platform: str = "", action: str = "", reason_code: str = "") -> None:
     """Boundary Ledger entry for a job that did not get done (S05-E3).
     Results from UIExecutor are recorded there, not here, so nothing is
     counted twice. Never raises."""
     boundary_ledger.record(outcome, utterance=text, intent=intent, platform=platform,
-                           action=action, reason=reason)
+                           action=action, reason_code=reason_code)
 
 
 def _is_affirmative(text: str) -> bool:
@@ -1024,7 +1043,7 @@ class PersistentWakeService:
 
         if held:
             _ledger(boundary_ledger.CLINICAL_FACT_REFUSED, getattr(self, "_last_user_text", ""), "llm",
-                    reason="model answer stated a clinical quantity (answer check)")
+                    reason_code="answer_check:chat")
             from AgentCore import clinical_fact_guard
             return clinical_fact_guard.REFUSAL.format(reference=clinical_fact_guard.reference())
         return full_text.strip()
@@ -1318,6 +1337,7 @@ class PersistentWakeService:
                          continue
             except Exception as e:
                 print(f"[Level-6] Error: {e}")
+                _ledger(boundary_ledger.FAILED, text, "level6", reason_code=f"exception:{type(e).__name__.lower()}")
             # --- END LEVEL-6 ADDITION ---
 
             # Code Engine Hook
@@ -1330,7 +1350,7 @@ class PersistentWakeService:
                 response = result.spoken()
                 if not result.ok:
                     _ledger(boundary_ledger.FAILED, text, "skill", action=intent.extracted_entities.get("skill", ""),
-                            reason=response)
+                            reason_code="skill_failed")
 
             elif intent.handler == "code_engine" and CODE_ENGINE:
                 self._set_state(JarvisState.EXECUTION)
@@ -1343,6 +1363,7 @@ class PersistentWakeService:
                         response = f"I have written the file at {result.get('file_path')}"
                 else:
                     response = f"Code task failed: no output produced for '{text}'"
+                    _ledger(boundary_ledger.FAILED, text, "code_engine", reason_code="code_task_no_output")
 
             elif intent.handler == "rhinal_capture":
                 # RHINAL MCP integration: capture a thought into the
@@ -1410,7 +1431,7 @@ class PersistentWakeService:
                     # "Done." without anything running (D30).
                     response = ("I can't do actions right now: the action engine didn't load. "
                                 "Nothing was done.")
-                    _ledger(boundary_ledger.FAILED, text, "action", reason="action engine not loaded")
+                    _ledger(boundary_ledger.FAILED, text, "action", reason_code="action_engine_missing")
 
             elif intent.handler == "action_no_adapter":
                 # Phase 2c gate: platform recognized, no real adapter --
@@ -1419,7 +1440,7 @@ class PersistentWakeService:
                 gate_result = intent.extracted_entities.get("gate_result")
                 response = gate_result.message if gate_result else "I don't know how to control that yet."
                 _ledger(boundary_ledger.NO_ADAPTER, text, "action",
-                        platform=getattr(gate_result, "adapter_key", "") or "", reason=response)
+                        platform=getattr(gate_result, "adapter_key", "") or "", reason_code="gate:no_adapter")
 
             elif intent.handler == "action_not_installed":
                 # Phase 2c gate: real adapter exists, app isn't installed.
@@ -1439,7 +1460,7 @@ class PersistentWakeService:
                 else:
                     response = "That app isn't installed."
                 _ledger(boundary_ledger.NOT_INSTALLED, text, "action",
-                        platform=getattr(gate_result, "adapter_key", "") or "", reason=response)
+                        platform=getattr(gate_result, "adapter_key", "") or "", reason_code="gate:not_installed")
 
             elif intent.handler == "action_platform_unknown":
                 # PLATFORM_UNKNOWN honest-failure fix (item 2): this text
@@ -1456,7 +1477,7 @@ class PersistentWakeService:
                 # fabricated, or even named adapter to install.
                 target = intent.extracted_entities.get("attempted_target") or "that"
                 response = f"I don't recognize '{target}' as an app or platform I can open."
-                _ledger(boundary_ledger.UNKNOWN_TARGET, text, "action", reason=response)
+                _ledger(boundary_ledger.UNKNOWN_TARGET, text, "action", reason_code="gate:unknown_target")
 
             elif intent.handler == "llm" and clinical_fact_guard.check(text).refuse:
                 # Owner decision (22 Dec): JARVIS does not give clinical facts.
@@ -1465,12 +1486,13 @@ class PersistentWakeService:
                 # docs/clinical_fact_guard.md -- not complete coverage.
                 guard = clinical_fact_guard.check(text)
                 response = guard.message
-                _ledger(boundary_ledger.CLINICAL_FACT_REFUSED, text, "llm", reason=f"question type: {guard.category}")
+                _ledger(boundary_ledger.CLINICAL_FACT_REFUSED, text, "llm", reason_code=f"question_type:{guard.category}")
 
             elif intent.handler == "llm" and self._llm and self._llm.is_available():
                 # Check CPU before LLM
                 if self._cpu_guard and not self._cpu_guard.should_proceed("llm"):
                     response = "System is busy. Please try again."
+                    _ledger(boundary_ledger.FAILED, text, "llm", reason_code="cpu_busy")
                 else:
                     # Use RAG if available for grounded answers
                     self._last_user_text = text
@@ -1480,8 +1502,7 @@ class PersistentWakeService:
                         if any(clinical_fact_guard.check_answer(s)
                                for s in re.split(r"(?<=[.!?])\s+", response or "")):
                             response = clinical_fact_guard.REFUSAL.format(reference=clinical_fact_guard.reference())
-                            _ledger(boundary_ledger.CLINICAL_FACT_REFUSED, text, "llm",
-                                    reason="looked-up answer stated a clinical quantity (answer check)")
+                            _ledger(boundary_ledger.CLINICAL_FACT_REFUSED, text, "llm", reason_code="answer_check:lookup")
                     else:
                         # Standard LLM response -- streamed (S0-E9).
                         # chat() waited for the full response before
@@ -1511,8 +1532,13 @@ class PersistentWakeService:
             
             if not response:
                 response = "I'm not sure how to help with that."
-                _ledger(boundary_ledger.NOT_UNDERSTOOD, text, intent.handler or "",
-                        reason=f"no handler produced a reply ({intent.handler})")
+                if intent.handler == "llm":
+                    # Review L-2: the chat model being unavailable is a failure,
+                    # not "not understood".
+                    _ledger(boundary_ledger.FAILED, text, "llm", reason_code="llm_unavailable")
+                else:
+                    _ledger(boundary_ledger.NOT_UNDERSTOOD, text, intent.handler or "",
+                            reason_code=f"no_reply:{(intent.handler or 'none').lower()}")
 
             # SPEAK
             self._set_state(JarvisState.SPEAK)

@@ -223,7 +223,7 @@ class UIExecutor:
                 boundary_ledger.record(
                     boundary_ledger.REFUSED, utterance=getattr(intent, "source_text", "") or "",
                     intent="action", platform=getattr(intent, "adapter", ""), action=getattr(intent, "action", ""),
-                    reason="audit trail not configured",
+                    reason_code="audit_not_configured",
                 )
                 return refused
             # Unexpected (not a KeyConfigurationError) -- don't silently

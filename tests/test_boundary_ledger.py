@@ -33,7 +33,7 @@ def _raw_text():
 class TestRecord(unittest.TestCase):
     def test_entry_shape_and_no_fault_field(self):
         self.assertTrue(bl.record(bl.FAILED, utterance="open notepad", intent="action",
-                                  platform="notepad", action="open_app", reason="window never appeared"))
+                                  platform="notepad", action="open_app", reason_code="status:failed"))
         [e] = _entries()
         for field in ("schema", "id", "ts", "session", "channel", "outcome", "intent", "platform",
                       "action", "utterance_hmac", "utterance_chars", "reason", "verified", "workarounds"):
@@ -47,12 +47,30 @@ class TestRecord(unittest.TestCase):
     def test_what_was_said_is_never_stored(self):
         said = "type patient Ramesh Kumar has dengue fever in notepad"
         bl.record(bl.FAILED, utterance=said, intent="action", platform="notepad", action="send_message",
-                  reason="I couldn't type 'patient Ramesh Kumar has dengue fever' because Ramesh dengue was not found")
+                  reason_code="I couldn't type 'patient Ramesh Kumar has dengue fever'")
         raw = _raw_text()
         for word in ("Ramesh", "Kumar", "dengue", "fever", "patient"):
             self.assertNotIn(word, raw)
         [e] = _entries()
-        self.assertIn("because", e["reason"])  # the reason stays readable
+        self.assertEqual(e["reason"], "unspecified")  # free text is never stored, only codes
+
+    def test_screen_text_in_an_adapter_report_never_reaches_the_ledger(self):
+        # Review L-1: Notepad's failure report quotes the document's end;
+        # the old redaction only blanked words the user said.
+        intent = SimpleNamespace(adapter="text_editor", action="send_message", source_text="type note in notepad")
+        report = "I couldn't confirm the text. It shows: hb 6.2 pt ramesh kumar bed 12 hiv positive started art"
+        bl.record_execution_result(intent, _result(ExecutionStatus.FAILED, False, report))
+        raw = _raw_text()
+        for leaked in ("ramesh", "kumar", "hiv", "6.2", "positive", "shows"):
+            self.assertNotIn(leaked, raw.lower())
+        [e] = _entries()
+        self.assertEqual(e["reason"], "status:failed:checked_false")
+
+    def test_reason_codes_are_a_closed_shape(self):
+        for ok in ("cpu_busy", "gate:not_installed", "question_type:dose", "exception:timeouterror"):
+            self.assertEqual(bl.clean_reason_code(ok), ok)
+        for bad in ("Ramesh Kumar", "hb 6.2", "", "x" * 80, "status: failed"):
+            self.assertEqual(bl.clean_reason_code(bad), "unspecified")
 
     def test_same_request_same_hash_different_request_different_hash(self):
         bl.record(bl.FAILED, utterance="Open Notepad")
@@ -63,13 +81,18 @@ class TestRecord(unittest.TestCase):
         self.assertNotEqual(a["utterance_hmac"], c["utterance_hmac"])
         self.assertEqual(bl.summary(_entries())["same_request_repeated"], 1)
 
-    def test_hash_key_is_private_to_this_install(self):
+    def test_hash_key_is_private_to_this_install_and_not_beside_the_ledger(self):
         bl.record(bl.FAILED, utterance="open notepad")
         first = _entries()[0]["utterance_hmac"]
-        key = Path(os.environ["JARVIS_LEDGER_DIR"]) / ".hash_key"
+        key = bl.key_path()
         self.assertEqual(len(key.read_bytes()), 32)
+        ledger = Path(os.environ["JARVIS_LEDGER_DIR"]).resolve()
+        self.assertNotIn(ledger, key.resolve().parents)  # review L-3
+        self.assertEqual(list(ledger.glob(".*key*")), [])
+        self.assertEqual(bl._DEFAULT_KEY.parent.name, ".jarvis")
         other = Path(os.environ["JARVIS_LEDGER_DIR"]).parent / "other_install"
-        with mock.patch.dict(os.environ, {"JARVIS_LEDGER_DIR": str(other)}):
+        with mock.patch.dict(os.environ, {"JARVIS_LEDGER_DIR": str(other),
+                                          "JARVIS_LEDGER_KEY_PATH": str(other / "k" / "key")}):
             bl.record(bl.FAILED, utterance="open notepad")
             second = bl.read_entries(other)[0]["utterance_hmac"]
         self.assertNotEqual(first, second)
@@ -243,17 +266,33 @@ class TestTurnHandlerEntries(unittest.TestCase):
         [e] = _entries()
         self.assertEqual((e["outcome"], e["action"]), ("failed", "weather"))
 
-    def test_nothing_understood(self):
+    def test_chat_model_unavailable_is_a_failure_not_misunderstanding(self):
         s = self._service(self._intent("llm", kind="chat"), "blorp")  # LLM missing: no reply
         s._conversation_loop(single_command=True)
-        self.assertEqual([e["outcome"] for e in _entries()], ["not_understood"])
+        self.assertEqual([(e["outcome"], e["reason"]) for e in _entries()], [("failed", "llm_unavailable")])
+
+    def test_busy_cpu_is_recorded(self):
+        s = self._service(self._intent("llm", kind="chat"), "tell me a joke")
+        s._llm = mock.Mock()
+        s._llm.is_available.return_value = True
+        s._cpu_guard = mock.Mock()
+        s._cpu_guard.should_proceed.return_value = False
+        s._conversation_loop(single_command=True)
+        self.assertEqual([(e["outcome"], e["reason"]) for e in _entries()], [("failed", "cpu_busy")])
+
+    def test_rhinal_read_failure_is_recorded(self):
+        import jarvis
+        from AgentCore.rhinal_mcp_client import RhinalConfigError
+        with mock.patch("AgentCore.rhinal_mcp_client.RhinalMCPClient", side_effect=RhinalConfigError("not set up")):
+            jarvis.handle_rhinal_other("rhinal_recall", "what did I decide about bed seven", {"rhinal_text": "bed seven"})
+        [e] = _entries()
+        self.assertEqual((e["outcome"], e["intent"], e["reason"]), ("failed", "rhinal", "rhinal_not_configured"))
 
     def test_missing_action_engine(self):
         s = self._service(self._intent("action"), "open notepad")
         s._conversation_loop(single_command=True)
         [e] = _entries()
-        self.assertEqual(e["outcome"], "failed")
-        self.assertIn("action engine", e["reason"])
+        self.assertEqual((e["outcome"], e["reason"]), ("failed", "action_engine_missing"))
 
 
 if __name__ == "__main__":

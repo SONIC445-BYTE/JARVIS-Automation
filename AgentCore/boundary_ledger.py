@@ -17,10 +17,14 @@ What is stored, and what is not (channel row 19, default while the
 raw-text question is open):
   * never the words that were said. Only a keyed hash of them, so the same
     failing request can be counted, and their length. The key is random,
-    made on this PC, and never leaves it, so the hash cannot be looked up
-    against a list of common phrases elsewhere.
-  * the reason JARVIS gave, with every word that also appeared in what was
-    said blanked out, because reasons sometimes repeat dictated text.
+    made on this PC, and kept OUTSIDE the ledger folder (default
+    ~/.jarvis/ledger_hash_key; JARVIS_LEDGER_KEY_PATH overrides). Whoever
+    is given the ledger files must never be given the key: with both, they
+    could test guessed phrases against the hashes.
+  * never free text from JARVIS or the screen. The reason is a fixed CODE
+    ("status:failed", "gate:not_installed", "cpu_busy"...). Adapter reports
+    can quote what is on screen (a Notepad document, a video title), which
+    can be patient details (review L-1), so they are not stored here.
   * what was being attempted (intent kind, platform, action), the outcome
     kind, whether the result was checked on screen, workaround attempts.
   * nothing leaves the PC: plain local files, append-only, one per month.
@@ -61,8 +65,8 @@ OUTCOMES = frozenset({
 })
 
 _DEFAULT_DIR = Path(__file__).resolve().parent.parent / "data" / "boundary_ledger"
-_KEY_FILE = ".hash_key"
-_MAX_REASON = 300
+_DEFAULT_KEY = Path.home() / ".jarvis" / "ledger_hash_key"
+_REASON_CODE = re.compile(r"^[a-z0-9_]+(:[a-z0-9_.\-]+)*$")
 _SESSION_ID = uuid.uuid4().hex[:12]
 _lock = threading.Lock()
 
@@ -72,8 +76,13 @@ def ledger_dir() -> Path:
     return Path(override) if override else _DEFAULT_DIR
 
 
-def _hash_key(directory: Path) -> bytes:
-    path = directory / _KEY_FILE
+def key_path() -> Path:
+    override = os.environ.get("JARVIS_LEDGER_KEY_PATH")
+    return Path(override) if override else _DEFAULT_KEY
+
+
+def _hash_key() -> bytes:
+    path = key_path()
     try:
         key = path.read_bytes()
         if len(key) >= 32:
@@ -81,7 +90,7 @@ def _hash_key(directory: Path) -> bytes:
     except FileNotFoundError:
         pass
     key = secrets.token_bytes(32)
-    directory.mkdir(parents=True, exist_ok=True)
+    path.parent.mkdir(parents=True, exist_ok=True)
     # Exclusive create, so two processes cannot each write a different key.
     try:
         with open(path, "xb") as f:
@@ -95,21 +104,11 @@ def _words(text: str) -> List[str]:
     return re.findall(r"[^\W_]+", (text or "").lower())
 
 
-def redact_reason(reason: str, utterance: str) -> str:
-    """Blank every word of the reason that also occurs in what was said,
-    and anything in quotes (adapters quote dictated text). Short, generic
-    words are left alone so the reason stays readable."""
-    if not reason:
-        return ""
-    text = str(reason)
-    text = re.sub(r"'[^']*'|\"[^\"]*\"|‘[^’]*’|“[^”]*”", "'…'", text)
-    said = {w for w in _words(utterance) if len(w) >= 3}
-    if said:
-        def blank(m: re.Match) -> str:
-            return "…" if m.group(0).lower() in said else m.group(0)
-        text = re.sub(r"[^\W_]+", blank, text)
-    text = re.sub(r"(…\s*)+", "… ", text).strip()
-    return text[:_MAX_REASON]
+def clean_reason_code(code: str) -> str:
+    """Only fixed, lower-case codes are stored; anything else (free text,
+    which may quote the screen) becomes 'unspecified'."""
+    code = (code or "").strip().lower()
+    return code if code and len(code) <= 60 and _REASON_CODE.match(code) else "unspecified"
 
 
 def record(
@@ -119,7 +118,7 @@ def record(
     intent: str = "",
     platform: str = "",
     action: str = "",
-    reason: str = "",
+    reason_code: str = "",
     verified: Optional[bool] = None,
     workarounds: Iterable[str] = (),
     channel: str = "voice",
@@ -131,7 +130,7 @@ def record(
         directory = ledger_dir()
         now = datetime.now(timezone.utc)
         with _lock:
-            key = _hash_key(directory)
+            key = _hash_key()
             entry: Dict[str, Any] = {
                 "schema": SCHEMA_VERSION,
                 "id": uuid.uuid4().hex,
@@ -147,10 +146,11 @@ def record(
                     if utterance else ""
                 ),
                 "utterance_chars": len(utterance or ""),
-                "reason": redact_reason(reason, utterance),
+                "reason": clean_reason_code(reason_code),
                 "verified": verified,
                 "workarounds": [str(w)[:80] for w in workarounds][:10],
             }
+            directory.mkdir(parents=True, exist_ok=True)
             path = directory / f"{now:%Y-%m}.jsonl"
             with open(path, "a", encoding="utf-8") as f:
                 f.write(json.dumps(entry, ensure_ascii=False) + "\n")
@@ -182,7 +182,8 @@ def record_execution_result(intent, result) -> bool:
             intent="action",
             platform=getattr(intent, "adapter", "") or "",
             action=getattr(intent, "action", "") or "",
-            reason=(meta.get("report") or getattr(result, "error", "") or status or ""),
+            # A code, never the adapter's report: reports can quote the screen.
+            reason_code=f"status:{status or 'unknown'}" + (":checked_false" if meta.get("verified") is False else ""),
             verified=meta.get("verified"),
         )
     except Exception as e:

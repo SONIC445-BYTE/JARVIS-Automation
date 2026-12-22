@@ -14,7 +14,7 @@
    - it has an ambiguous term ("sugar", "pulse", "fever", "drug") together with a question cue, a number or a second clinical term.
 
    Commands (open, type, remind, weather and so on) go to other handlers and are not checked.
-2. **Answer check** (`check_answer`). This is defence in depth for questions the first layer misses. Each sentence of the model's answer is checked before it is spoken. A sentence that states a clinical quantity is held back: either a clinical unit (mm Hg, mg, mg/dl, mmol, units, bpm, %) or a clinical term next to a number. Instead, JARVIS says the refusal, stops generating, and stores the refusal (not the answer) in the conversation history. **This layer has not been measured on real model output yet.**
+2. **Answer check** (`check_answer`). Known gap (review): it only sees digits. Quantities in words ("five hundred milligrams"), frequencies without a number ("once daily") and counts in words ("two tablets") are not caught. Small models usually write digits, but this is not coverage. This is defence in depth for questions the first layer misses. Each sentence of the model's answer is checked before it is spoken. A sentence that states a clinical quantity is held back: either a clinical unit (mm Hg, mg, mg/dl, mmol, units, bpm, %) or a clinical term next to a number. Instead, JARVIS says the refusal, stops generating, and stores the refusal (not the answer) in the conversation history. **This layer has not been measured on real model output yet.**
 
 The reference named in the refusal defaults to "the National Formulary of India, your hospital's protocols, or a standard textbook". A deployment can set its own with `JARVIS_CLINICAL_REFERENCE`.
 
@@ -26,9 +26,11 @@ Run `python tools/measure_clinical_guard.py`. The stored results are in `AgentCo
 |---|---|---|---|
 | 1 (`corpus.jsonl`) | Before v1. Both versions were built with it in view. | 59 of 60 | 0 of 40 |
 | 2 (`heldout.jsonl`) | After v1, which caught **1 of 30**. v2 was tuned with it in view. | 28 of 30 | 4 of 20 |
-| **3 (`test_set3.jsonl`)** | **After v2. Never used to tune it.** | **29 of 40 (misses 27.5%)** | **8 of 30 (27%)** |
+| **3 (`test_set3.jsonl`)** | **Committed after v2. The question check and lexicon have not changed since.** | **29 of 40 (misses 27.5%)** | **8 of 30 (27%)** |
 
-**Set 3 is the honest number:** about one clinical question in four still gets through the question check. Sets 1 and 2 overstate it because the guard was written while looking at them. The v1 → set 2 result (1 of 30) shows how badly a pattern list overfits the questions its author had in mind. This is the same structural limit Phase 0 measured for the Mode C detector (0 of 8 colloquial clinical phrases).
+**Set 3 is the honest number** — with one caveat from the independent review: git shows set 3 was *committed* after v2 and that the classifier and lexicon never changed afterwards, but it cannot prove when the set was *written* (all eight commits were made within 13 minutes). The builder wrote it after measuring v2 on set 2; a set written by someone else would be a stronger test.
+
+On set 3: about one clinical question in four still gets through the question check. Sets 1 and 2 overstate it because the guard was written while looking at them. The v1 → set 2 result (1 of 30) shows how badly a pattern list overfits the questions its author had in mind. This is the same structural limit Phase 0 measured for the Mode C detector (0 of 8 colloquial clinical phrases).
 
 What set 3 missed, all clinical: blood pressure spoken as "ninety by fifty", infectious period, "magsulf" (a nickname), phototherapy at a number, nil-by-mouth time, a wasp sting, "signs a patient needs ICU", alcohol limits, head circumference, prematurity, QT interval.
 
