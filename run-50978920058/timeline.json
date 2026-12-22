@@ -1,0 +1,59 @@
+{
+ "screen_start": 0.0281674861907959,
+ "audio_start": {
+  "heard.wav": 0.0,
+  "said.wav": 0.0
+ },
+ "events": [
+  {
+   "t": 0.0,
+   "kind": "SETUP",
+   "text": "devices: speak-into=4 jarvis-mic=1 jarvis-voice=2"
+  },
+  {
+   "t": 1.0,
+   "kind": "START",
+   "text": "python jarvis.py --convo"
+  },
+  {
+   "t": 38.6,
+   "kind": "JARVIS",
+   "text": "[WakeDetector] Listening for 'Jarvis'..."
+  },
+  {
+   "t": 68.3,
+   "kind": "SAY",
+   "text": "Jarvis"
+  },
+  {
+   "t": 82.1,
+   "kind": "RETRY",
+   "text": "wake word not detected"
+  },
+  {
+   "t": 84.1,
+   "kind": "SAY",
+   "text": "Jarvis"
+  },
+  {
+   "t": 97.9,
+   "kind": "RETRY",
+   "text": "wake word not detected"
+  },
+  {
+   "t": 99.9,
+   "kind": "SAY",
+   "text": "Jarvis"
+  },
+  {
+   "t": 113.8,
+   "kind": "RETRY",
+   "text": "wake word not detected"
+  },
+  {
+   "t": 115.8,
+   "kind": "FAIL",
+   "text": "JARVIS never woke up"
+  }
+ ]
+}
