@@ -30,6 +30,9 @@ An item is only ✅ when confirmed from the **actual source of truth**, not from
 
 ## Closed items — with evidence
 
+### Any-app connector and one-by-one live check *(22 Dec 2026)*
+Branch `feat/any-app-control`. Owner direction: all apps, not a pick-list. `platform_adapters/any_app.py` opens any Start-menu app, lists, presses (exact name) and fills empty named boxes through Windows UI Automation; pressing and typing ask first; money, sign-in, passwords and human checks are refused; no visible change is unverified. Live run `51046583706`: 16 of 17 apps; 45 commands, table in `docs/LIVE_CHECK.md`.
+
 ### Stage 1 item 3 (start): document-reading test, Track A *(22 Dec 2026)*
 Branch `feat/indic-ocr-harness`. Scorer and 14 invented documents first, Tesseract as the first baseline; run `51042991564`; results and limits in `docs/ocr_track_a.md`. Main finding: on a clean Hindi page "1 litre" was read as "7 litre" although the character error was only 2.2%, so names and numbers are scored separately and must be checked by a person. Nothing in JARVIS uses OCR output yet.
 
