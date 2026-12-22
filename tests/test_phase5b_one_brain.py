@@ -321,7 +321,7 @@ class TestOneLoopForBothModes(unittest.TestCase):
             service._conversation_loop(single_command=True)
             service._router.classify.assert_called_once_with(command)
         for reply in ("cancel", "Cancel.", "never mind jarvis", "ok bye", "goodbye jarvis", "that's all for now",
-                      "Good night, Jarvis."):
+                      "Good night, Jarvis.", "see you", "see you later", "thank you, bye"):
             service = self._service([reply])
             service._conversation_loop(single_command=True)
             service._router.classify.assert_not_called()

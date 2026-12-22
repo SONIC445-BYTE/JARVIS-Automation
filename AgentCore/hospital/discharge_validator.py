@@ -19,7 +19,8 @@ medicine or date. Only which fields need attention.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import List
+from datetime import datetime, timezone
+from typing import List, Optional
 
 from .fhir_reader import Episode
 
@@ -44,6 +45,14 @@ def _is_icd10(coding) -> bool:
     return "icd10" in system
 
 
+def _when(value: str) -> Optional[datetime]:
+    try:
+        d = datetime.fromisoformat((value or "").replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return d if d.tzinfo else d.replace(tzinfo=timezone.utc)
+
+
 def validate(ep: Episode) -> List[Finding]:
     out: List[Finding] = []
     p, enc = ep.patient or {}, ep.encounter or {}
@@ -58,12 +67,17 @@ def validate(ep: Episode) -> List[Finding]:
     out.append(Finding("admission date", OK if start else MISSING))
     if not end:
         out.append(Finding("discharge date", MISSING, "the stay has no end date (still admitted, or not closed)"))
-    elif start and end[:19] < start[:19]:
+    elif start and _when(start) and _when(end) and _when(end) < _when(start):
         out.append(Finding("discharge date", INCONSISTENT, "discharge is before admission"))
+    elif start and not (_when(start) and _when(end)):
+        out.append(Finding("discharge date", CHECK, "dates could not be read as dates"))
     else:
         out.append(Finding("discharge date", OK))
 
-    if not ep.conditions:
+    unlinked = getattr(ep, "unlinked", {}) or {}
+    if not ep.conditions and unlinked.get("conditions"):
+        out.append(Finding("final diagnosis", CHECK, "the patient has diagnoses, but none is linked to this stay"))
+    elif not ep.conditions:
         out.append(Finding("final diagnosis", MISSING, "no diagnosis recorded"))
     elif not any(_is_icd10(c) for cond in ep.conditions for c in _codings(cond)):
         out.append(Finding("final diagnosis", CHECK, "recorded, but without an ICD-10 code"))
@@ -71,7 +85,7 @@ def validate(ep: Episode) -> List[Finding]:
         out.append(Finding("final diagnosis", OK))
 
     out.append(Finding("procedures", OK if ep.procedures else CHECK,
-                       "" if ep.procedures else "none recorded; fine if none were done"))
+                       "" if ep.procedures else "none linked to this stay; fine if none were done"))
 
     if not ep.practitioners:
         out.append(Finding("treating doctor", MISSING, "no clinician linked to the stay"))
@@ -80,11 +94,15 @@ def validate(ep: Episode) -> List[Finding]:
     else:
         out.append(Finding("treating doctor", OK))
 
+    # dischargeDisposition is WHERE the patient went (home, transfer), not
+    # their clinical condition (review). The clinical condition at discharge
+    # has no standard structured field, so it is "cannot check".
     disposition = ((enc.get("hospitalization") or {}).get("dischargeDisposition") or {})
-    out.append(Finding("condition at discharge", OK if (disposition.get("coding") or disposition.get("text")) else MISSING))
+    out.append(Finding("discharged to", OK if (disposition.get("coding") or disposition.get("text")) else MISSING))
+    out.append(Finding("condition at discharge", CANT_CHECK, "no standard structured field for it"))
 
     out.append(Finding("discharge medicines", OK if ep.medications else CHECK,
-                       "" if ep.medications else "none recorded; fine if none were prescribed"))
+                       "" if ep.medications else "none linked to this stay; fine if none were prescribed"))
 
     out.append(Finding("follow-up advice", CANT_CHECK, "not in the record's structured data"))
     out.append(Finding("signature", CANT_CHECK, "not in the record's structured data"))

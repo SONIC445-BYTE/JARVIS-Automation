@@ -30,11 +30,11 @@ STAY = {"resourceType": "Encounter", "id": "v1", "period": {"start": "2026-12-01
         "hospitalization": {"dischargeDisposition": {"text": "Stable"}},
         "participant": [{"individual": {"reference": "Practitioner/d1"}}]}
 OLDER = {"resourceType": "Encounter", "id": "v0", "period": {"start": "2026-10-01T09:00:00", "end": "2026-10-02T09:00:00"}}
-CONDITION = {"resourceType": "Condition", "code": {"coding": [{"system": "http://hl7.org/fhir/sid/icd-10", "code": "A90"}],
+CONDITION = {"resourceType": "Condition", "encounter": {"reference": "Encounter/v1"}, "code": {"coding": [{"system": "http://hl7.org/fhir/sid/icd-10", "code": "A90"}],
                                                    "text": "Dengue fever"}}
 DOCTOR = {"resourceType": "Practitioner", "id": "d1", "identifier": [{"value": "WBMC-12345"}]}
-MED = {"resourceType": "MedicationRequest", "id": "m1"}
-PROC = {"resourceType": "Procedure", "id": "pr1"}
+MED = {"resourceType": "MedicationRequest", "id": "m1", "encounter": {"reference": "Encounter/v1"}}
+PROC = {"resourceType": "Procedure", "id": "pr1", "encounter": {"reference": "Encounter/v1"}}
 
 
 class FakeResponse:
@@ -97,15 +97,20 @@ class TestReadOnlyByStructure(unittest.TestCase):
         self.assertEqual(len(calls), 1)
         self.assertEqual(calls[0].args[0].value, "GET")
 
+    def test_off_pc_systems_must_use_https(self):
+        with self.assertRaises(fr.RefusedRequest):
+            fr.ReadOnlyFHIRClient(base_url="http://hmis.local/R4", allowed_hosts=["hmis.local"], session=FakeSession({}))
+        fr.ReadOnlyFHIRClient(base_url="https://hmis.local/R4", allowed_hosts=["hmis.local"], session=FakeSession({}))
+
     def test_only_allowed_hosts(self):
         with self.assertRaises(fr.RefusedRequest):
             fr.ReadOnlyFHIRClient(base_url="https://fhir.example.com/R4", session=FakeSession({}))
         with self.assertRaises(fr.RefusedRequest):
             fr.ReadOnlyFHIRClient(base_url="ftp://localhost/R4", session=FakeSession({}))
-        c = fr.ReadOnlyFHIRClient(base_url="http://hmis.local/R4", allowed_hosts=["hmis.local"], session=FakeSession({}))
+        c = fr.ReadOnlyFHIRClient(base_url="https://hmis.local/R4", allowed_hosts=["hmis.local"], session=FakeSession({}))
         self.assertEqual(c.allowed_hosts, {"hmis.local"})
         with mock.patch.dict(os.environ, {"JARVIS_FHIR_ALLOWED_HOSTS": "10.0.0.5"}):
-            fr.ReadOnlyFHIRClient(base_url="http://10.0.0.5/R4", session=FakeSession({}))
+            fr.ReadOnlyFHIRClient(base_url="https://10.0.0.5/R4", session=FakeSession({}))
 
     def test_absolute_links_to_other_hosts_are_refused(self):
         c = _client()
@@ -144,6 +149,32 @@ class TestEpisode(unittest.TestCase):
         self.assertTrue(all(r.startswith("GET ") for r in c.requests_made))
         self.assertEqual({m for (m, *_rest) in c._session.calls}, {"GET"})
 
+    def test_only_this_stays_items_count(self):
+        # Review F-1: an old admission's diagnosis, medicine or doctor must
+        # never make this stay look complete.
+        old = lambda r: dict(r, encounter={"reference": "Encounter/v0"})
+        older = dict(OLDER, participant=[{"individual": {"reference": "Practitioner/d1"}}])
+        stay = dict(STAY, participant=[])
+        t = _table(Encounter=(200, _bundle(older, stay)), Condition=(200, _bundle(old(CONDITION))),
+                   MedicationRequest=(200, _bundle(old(MED))), Procedure=(200, _bundle(old(PROC))))
+        ep = _client(t).latest_episode("p1")
+        self.assertEqual((ep.conditions, ep.medications, ep.procedures, ep.practitioners), ([], [], [], []))
+        self.assertEqual(ep.unlinked, {"conditions": 1, "procedures": 1, "medications": 1})
+        s = {f.field: f.status for f in validate(ep)}
+        self.assertEqual(s["final diagnosis"], CHECK)
+        self.assertEqual(s["treating doctor"], MISSING)
+        self.assertEqual(s["discharge medicines"], CHECK)
+
+    def test_sub_encounters_of_the_stay_count(self):
+        sub = {"resourceType": "Encounter", "id": "e5", "partOf": {"reference": "Encounter/v1"},
+               "participant": [{"individual": {"reference": "Practitioner/d1"}}]}
+        stay = dict(STAY, participant=[])
+        t = _table(Encounter=(200, _bundle(OLDER, stay, sub)),
+                   Condition=(200, _bundle(dict(CONDITION, encounter={"reference": "Encounter/e5"}))))
+        ep = _client(t).latest_episode("p1")
+        self.assertEqual(len(ep.conditions), 1)
+        self.assertEqual(ep.practitioners[0]["id"], "d1")
+
     def test_missing_optional_resources_count_as_none_recorded(self):
         c = _client(_table(Procedure=(404, {}), MedicationRequest=(404, {})))
         ep = c.latest_episode("p1")
@@ -174,8 +205,20 @@ class TestValidator(unittest.TestCase):
         self.assertEqual(s["discharge date"], INCONSISTENT)
         self.assertEqual(s["final diagnosis"], CHECK)   # no ICD-10 code
         self.assertEqual(s["treating doctor"], MISSING)
-        self.assertEqual(s["condition at discharge"], MISSING)
+        self.assertEqual(s["discharged to"], MISSING)
         self.assertEqual(s["discharge medicines"], CHECK)
+
+    def test_dates_compare_as_dates_across_time_zones(self):
+        # 10:00 +05:30 is 04:30 UTC, i.e. AFTER 04:00 UTC: not inconsistent.
+        stay = dict(STAY, period={"start": "2026-12-01T04:00:00Z", "end": "2026-12-01T10:00:00+05:30"})
+        self.assertEqual(self._status(validate(self._ep(encounter=stay)))["discharge date"], OK)
+        stay = dict(STAY, period={"start": "2026-12-01T04:00:00Z", "end": "2026-12-01T09:00:00+05:30"})
+        self.assertEqual(self._status(validate(self._ep(encounter=stay)))["discharge date"], INCONSISTENT)
+
+    def test_where_discharged_is_not_called_clinical_condition(self):
+        s = self._status(validate(self._ep()))
+        self.assertEqual(s["discharged to"], OK)
+        self.assertEqual(s["condition at discharge"], CANT_CHECK)
 
     def test_open_stay_has_no_discharge_date(self):
         stay = dict(STAY, period={"start": "2026-12-01T09:00:00"})
@@ -204,18 +247,37 @@ class TestVoiceSkill(unittest.TestCase):
         with mock.patch("AgentCore.skills.discharge.audit_skill", return_value="") as audit:
             return reg.run(text), audit
 
-    def test_check_by_name(self):
+    def test_check_by_full_name_reads_back_the_id_tail(self):
         result, audit = self._run("check the discharge summary for asha synthetic")
         self.assertTrue(result.ok)
+        self.assertIn("ID ending 0001", result.text)
         self.assertIn("I can't check", result.text)
         self.assertNotIn("Asha", result.text)
         self.assertEqual(audit.call_args.args[2], "fhir:Patient/p1")
 
-    def test_ambiguous_name_stops(self):
+    def test_partial_name_is_not_accepted(self):
+        # Review F-2: FHIR name search is partial; "asha" alone must not pick
+        # Asha Synthetic.
+        result, audit = self._run("check the discharge summary for asha")
+        self.assertFalse(result.ok)
+        self.assertIn("exactly that full name", result.text)
+        self.assertEqual(audit.call_args.kwargs["error"], "no_match")  # failed attempts are audited too
+
+    def test_two_patients_with_the_same_full_name_stop(self):
         two = _bundle(PATIENT, dict(PATIENT, id="p2"))
-        result, _ = self._run("check the discharge summary for asha", _table(Patient=(200, two)))
+        result, _ = self._run("check the discharge summary for asha synthetic", _table(Patient=(200, two)))
         self.assertFalse(result.ok)
         self.assertIn("2 patients match", result.text)
+
+    def test_by_patient_id(self):
+        result, audit = self._run("check the discharge summary for patient id SYN-0001")
+        self.assertTrue(result.ok)
+        self.assertEqual(audit.call_args.args[2], "fhir:Patient/p1")
+
+    def test_failed_read_is_audited(self):
+        result, audit = self._run("check the discharge summary for asha synthetic", _table(Patient=(500, {})))
+        self.assertFalse(result.ok)
+        self.assertFalse(audit.call_args.kwargs["ok"])
 
     def test_not_connected(self):
         from AgentCore.skills.discharge import check_discharge

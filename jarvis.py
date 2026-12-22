@@ -1183,7 +1183,8 @@ class PersistentWakeService:
             # Whole reply only, ignoring filler: "ok bye jarvis" ends the
             # session; "send goodbye to mom on whatsapp" is a command.
             said = re.sub(r"[^\w\s']", " ", text.lower())
-            filler = {"jarvis", "ok", "okay", "thanks", "thank", "you", "alright", "now", "for", "please"}
+            said = said.replace("thank you", " ")
+            filler = {"jarvis", "ok", "okay", "thanks", "alright", "now", "for", "please"}
             said = " ".join(w for w in said.split() if w not in filler)
             if said in goodbye_phrases or said in whole_reply_only:
                 self._speak("Going to sleep." if single_command else "Goodbye.")

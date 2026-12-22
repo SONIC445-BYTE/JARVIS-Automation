@@ -30,6 +30,7 @@ from typing import Any, Dict, List, Optional
 from urllib.parse import urlparse
 
 DEFAULT_ALLOWED_HOSTS = ("localhost", "127.0.0.1", "::1")
+_LOOPBACK = {"localhost", "127.0.0.1", "::1"}
 _TIMEOUT_S = 15
 
 
@@ -52,10 +53,15 @@ class Episode:
     inferred or filled in."""
     patient: Dict[str, Any]
     encounter: Dict[str, Any]
+    # Only items LINKED to this stay (review F-1: an old admission's
+    # diagnosis must never make this stay look complete).
     conditions: List[Dict[str, Any]] = field(default_factory=list)
     procedures: List[Dict[str, Any]] = field(default_factory=list)
     medications: List[Dict[str, Any]] = field(default_factory=list)
     practitioners: List[Dict[str, Any]] = field(default_factory=list)
+    # How many of the patient's items exist but are not linked to any
+    # encounter of this stay (so the validator can say "check", not "ok").
+    unlinked: Dict[str, int] = field(default_factory=dict)
 
 
 class ReadOnlyFHIRClient:
@@ -87,8 +93,12 @@ class ReadOnlyFHIRClient:
         parsed = urlparse(url)
         if parsed.scheme not in ("http", "https"):
             raise RefusedRequest(f"not an http(s) address: {parsed.scheme or '?'}")
-        if (parsed.hostname or "").lower() not in self.allowed_hosts:
+        host = (parsed.hostname or "").lower()
+        if host not in self.allowed_hosts:
             raise RefusedRequest(f"host {parsed.hostname!r} is not on this PC's allowed list")
+        if parsed.scheme != "https" and host not in _LOOPBACK:
+            # Review: the sign-in would cross the network unencrypted.
+            raise RefusedRequest("a hospital system off this PC must use https")
 
     def _request(self, method: str, path: str, params: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
         if method != "GET":
@@ -121,7 +131,21 @@ class ReadOnlyFHIRClient:
         return self._request("GET", "metadata")
 
     def find_patients(self, name: str, limit: int = 5) -> List[Dict[str, Any]]:
-        return self._search("Patient", {"name": name}, limit)
+        """Patients whose FULL name is exactly what was said (review F-2):
+        FHIR's name search is partial, so "Ram" would match "Ramesh Kumar"."""
+        wanted = " ".join(name.lower().split())
+        found = self._search("Patient", {"name": name}, 20)
+
+        def full_names(p):
+            for n in p.get("name", []) or []:
+                parts = list(n.get("given", []) or []) + ([n["family"]] if n.get("family") else [])
+                yield " ".join(" ".join(parts).lower().split())
+                if n.get("text"):
+                    yield " ".join(n["text"].lower().split())
+        return [p for p in found if wanted in set(full_names(p))][:limit]
+
+    def find_by_identifier(self, identifier: str) -> List[Dict[str, Any]]:
+        return self._search("Patient", {"identifier": identifier}, 5)
 
     def patient(self, patient_id: str) -> Dict[str, Any]:
         return self._request("GET", f"Patient/{patient_id}")
@@ -134,9 +158,13 @@ class ReadOnlyFHIRClient:
             return None
         stays.sort(key=lambda e: (e.get("period") or {}).get("start", ""), reverse=True)
         stay = stays[0]
+        stay_id = stay.get("id", "")
+        in_stay = [e for e in encounters
+                   if e.get("id") == stay_id or (e.get("partOf") or {}).get("reference", "").split("/")[-1] == stay_id]
+        stay_ids = {e.get("id") for e in in_stay}
         practitioner_refs = {
             p.get("individual", {}).get("reference", "")
-            for e in encounters for p in e.get("participant", [])
+            for e in in_stay for p in e.get("participant", [])
             if p.get("individual", {}).get("reference", "").startswith("Practitioner/")
         }
         practitioners = []
@@ -145,13 +173,22 @@ class ReadOnlyFHIRClient:
                 practitioners.append(self._request("GET", ref))
             except ReadFailed:
                 pass
+        def linked(items):
+            mine = [i for i in items
+                    if (i.get("encounter") or {}).get("reference", "").split("/")[-1] in stay_ids]
+            return mine, len(items) - len(mine)
+
+        conditions, c_other = linked(self._search("Condition", {"patient": patient_id}))
+        procedures, p_other = linked(self._optional_search("Procedure", {"patient": patient_id}))
+        medications, m_other = linked(self._optional_search("MedicationRequest", {"patient": patient_id}))
         return Episode(
             patient=self.patient(patient_id),
             encounter=stay,
-            conditions=self._search("Condition", {"patient": patient_id}),
-            procedures=self._optional_search("Procedure", {"patient": patient_id}),
-            medications=self._optional_search("MedicationRequest", {"patient": patient_id}),
+            conditions=conditions,
+            procedures=procedures,
+            medications=medications,
             practitioners=practitioners,
+            unlinked={"conditions": c_other, "procedures": p_other, "medications": m_other},
         )
 
     def _optional_search(self, resource: str, params: Dict[str, Any]) -> List[Dict[str, Any]]:
