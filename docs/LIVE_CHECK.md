@@ -23,10 +23,14 @@ This proves it can find and press a named button. It does not prove whole tasks 
 | Attempted, not confirmed (9) | Open and close File Explorer; open Chrome; go to a website; new tab; close tab; open Gmail; read Gmail; type in Notepad a second time |
 | Failed (3) | Close Notepad with unsaved text, twice (it was asking whether to save; JARVIS says so once, and the second time couldn't find the window); play on Spotify |
 | Not proven (1) | Amazon search: the title was only a web address, which JARVIS wrongly accepted. Fixed after this run |
-| Not understood or refused (3) | "open powershell" (now refused on purpose); Microsoft Word (not on that PC); "what can I press in notepad" (Notepad's window could not be read at that moment) |
+| Not understood or refused (3) | "open powershell" (now refused on purpose); Microsoft Word (not on that PC); "what can I press in notepad" (JARVIS said Notepad wasn't open) |
 | Could not be tested there (13) | WhatsApp and Telegram, app and web (4); volume, mute, unmute, brightness, microphone, speaker (6, no such hardware); camera, image generation, hospital record (3, nothing connected) |
 
 On a Chrome that had never been opened, eight website commands failed (cancelled run `51045086090`), probably because of its first-run screen.
+
+**Unsaved text was probably lost.** After "close notepad" left Notepad open, JARVIS typed the next text without being able to read the document, and Notepad was then gone. The likely cause is that the typing answered the "Save?" prompt; the log doesn't show the prompt itself. JARVIS now types nothing when it can't read the document or sees that prompt.
+
+The run was on commit `246a945e`. Later commits changed the code it tested; see the execution log for reruns.
 
 ## To fix
 

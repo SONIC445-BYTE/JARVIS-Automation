@@ -30,6 +30,12 @@ An item is only ✅ when confirmed from the **actual source of truth**, not from
 
 ## Closed items — with evidence
 
+### Correction: the builder's Linux "full suite" runs stopped early *(22 Dec 2026)*
+From Phase 5b on, "Linux: no new failures" was based on runs that pytest interrupted at 7 display-related collection errors, so most tests did not run there. Windows CI ran everything and is the evidence for those phases. Run properly on this branch and on `main` aa7b0aab: 40 failures on both, the same ones, none new.
+
+### Any-app connector, second re-check *(22 Dec 2026)*
+FAIL, narrow, at 350e3d12. Fixed: the target is checked again right before the press and its content must match what was asked about; tab keys go out only when Chrome is the program in front; nothing is typed into a Notepad that can't be read or is asking to save. Known limit: a record screen with a fixed title that also changes by itself can't be compared, so not for real patient records yet.
+
 ### Any-app connector and one-by-one live check *(22 Dec 2026)*
 Branch `feat/any-app-control`. Owner direction: all apps, not a pick-list. `platform_adapters/any_app.py` opens any Start-menu app, lists, presses (exact name) and fills empty named boxes through Windows UI Automation; pressing and typing ask first; money, sign-in, passwords and human checks are refused; no visible change is unverified. Live run `51046583706`: 16 of 17 apps; 45 commands, table in `docs/LIVE_CHECK.md`. **Independent review of 9d12f136: FAIL**, correctly: "please don't" counted as a yes (an older bug, also used for installs), the press could land in another window, the pay/sign-in refusal was easy to pass, dictated numbers were rewritten before typing, and self-changing screens counted as proof. All fixed with a test per example. Rerun `51049828062` through the ask-then-yes path: 12 seen, 3 can't tell, 2 not working. Also: "close tab" used to press Ctrl+W in whatever window was in front.
 

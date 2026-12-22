@@ -79,6 +79,10 @@ class TextEditorAdapter(AdapterBase):
                 return False
             time.sleep(0.3)
         before = verify.document_text(r"Notepad$") if on_windows else None
+        if on_windows and (before is None or self._asking_to_save()):
+            # Keystrokes would answer the "Save?" prompt (review M3).
+            self.report("Notepad may be asking whether to save, so I didn't type anything.", verified=False)
+            return False
         self.backend.type_text(message)
         self.backend.press("enter")
         self.log_action("send_message_end", {"target": target})
@@ -94,6 +98,14 @@ class TextEditorAdapter(AdapterBase):
         self.report(f"I tried to type it, but Notepad doesn't show it. It shows: {verify.normalize_space(after)[-80:]}",
                     verified=False)
         return False
+
+    def _asking_to_save(self) -> bool:
+        from platform_adapters import any_app
+        window, _ = any_app.find_window("notepad")
+        if window is None:
+            return False
+        return any(any_app.clean(any_app._name(b)) in ("don't save", "dont save")
+                   for b in any_app.controls(window, ("Button",)))
 
     def read_unread(self, limit: int = 10) -> List[Dict[str, Any]]:
         self.log_action("read_unread", {"limit": limit, "dry_run": self.dry_run})

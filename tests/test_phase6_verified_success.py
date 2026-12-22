@@ -92,8 +92,8 @@ def test_notepad_text_that_was_already_there_doesnt_count():   # review F6
 
 def test_notepad_unreadable_document_says_so():
     a, b, p = _editor(None, None)
-    assert run_with(p, lambda: a.send_message("notepad", "x y")) is True
-    assert "couldn't read Notepad back" in a.last_report and a.last_verified is None
+    assert run_with(p, lambda: a.send_message("notepad", "x y")) is False
+    assert "didn't type anything" in a.last_report and b.typed == []
 
 
 def test_notepad_never_types_without_focus():                    # review F4

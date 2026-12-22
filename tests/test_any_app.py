@@ -317,7 +317,14 @@ def test_close_tab_never_presses_keys_in_another_window():
     b.log_action = mock.Mock()
     b.backend.activate_window.return_value = False
     assert b.close_tab() is False
+    b.backend.activate_window.return_value = True  # "chrome shortcuts.docx - Word"
+    b.open_app = lambda: True
+    with mock.patch("platform_adapters.verify.front_process", return_value="winword"), mock.patch("time.sleep"):
+        assert b.close_tab() is False and b.new_tab() is False
     b.backend.hotkey.assert_not_called()
+    with mock.patch("platform_adapters.verify.front_process", return_value="chrome"), mock.patch("time.sleep"):
+        b.close_tab()
+    b.backend.hotkey.assert_called_once_with("ctrl", "w")
 
 
 @pytest.mark.parametrize("after,ok", [(["Untitled - Notepad"], False), ([], True)])
@@ -345,3 +352,64 @@ def test_a_bare_address_is_not_a_loaded_page(title, loaded):
     from platform_adapters import verify
     with mock.patch.object(verify, "active_title", return_value=title + " - Google Chrome"):
         assert bool(verify.wait_for_active_page("amazon", timeout=0, browser_only=True)) is loaded
+
+
+def test_a_switch_during_the_last_screen_reads_is_caught():
+    # Review M1: the title changes while press() is reading the screen.
+    hit = []
+    w = Win("Letter A - Editor", [El("Button", "Delete", on=lambda: hit.append(1))])
+    t, _ = ui.aim("editor", "delete", ui.PRESSABLE, desk(w))
+    real, n = ui.snapshot, []
+
+    def reading(win):
+        n.append(1)
+        out = real(win)
+        if len(n) == 2:
+            w._n = "Patient B - Editor"
+        return out
+    with mock.patch.object(ui, "snapshot", side_effect=reading):
+        assert ui.press(t, desk(w), 0).code == "target_changed"
+    assert hit == []
+
+
+def test_same_title_other_patient_is_caught():
+    hit = []
+    w = Win("Hospital EMR", [El("Button", "Delete", on=lambda: hit.append(1)), El("Text", "Asha"), El("Edit", "Note", value="")])
+    d = desk(w)
+    t, _ = ui.aim("hospital emr", "delete", ui.PRESSABLE, d)
+    box, _ = ui.aim("hospital emr", "note", ui.TYPEABLE, d)
+    w.kids[1]._n = "Ramesh"
+    assert ui.press(t, d, 0).code == "target_changed" and hit == []
+    assert ui.type_into(box, "x", d).code == "target_changed"
+
+
+@pytest.mark.parametrize("label", ["PayNow", "Recharge", "Top up", "Place bid", "Book now", "Redeem", "Send \u20b9500", "Add to cart"])
+def test_more_money_buttons_are_refused(label):
+    assert ui.aim("shop", label, ui.PRESSABLE, desk(Win("Shop", [El("Button", label, on=lambda: 1 / 0)])))[0] is None
+
+
+def test_a_page_titled_like_an_app_is_still_a_page():
+    assert ui.find_window("notepad", desk(Win("Notepad", [], proc="chrome")))[0] is None
+    assert ui.find_window("microsoft word", desk(Win("Letter - Word", [], proc="winword")))[0] is not None
+
+
+@pytest.mark.parametrize("document,prompt", [(None, False), ("text", True)])
+def test_nothing_is_typed_into_a_notepad_it_cannot_read_or_that_asks_to_save(document, prompt):
+    from platform_adapters import text_editor_adapter as mod
+    t = mod.TextEditorAdapter.__new__(mod.TextEditorAdapter)
+    t.dry_run, t.backend, t.log_action, t.open_app = False, mock.Mock(), mock.Mock(), lambda: True
+    w = Win("*note - Notepad", [El("Button", "Don't Save")] if prompt else [])
+    with mock.patch.object(mod.sys, "platform", "win32"), mock.patch("time.sleep"), \
+            mock.patch("platform_adapters.verify.wait_for_title", return_value="x"), \
+            mock.patch("platform_adapters.verify.document_text", return_value=document), \
+            mock.patch("platform_adapters.verify._uia_desktop", return_value=desk(w)):
+        assert t.send_message("", "shopping list") is False
+    t.backend.type_text.assert_not_called()
+    t.backend.press.assert_not_called()
+
+
+@pytest.mark.parametrize("title", ["Booking.com", "Node.js"])
+def test_real_titles_with_a_dot_count_as_loaded(title):
+    from platform_adapters import verify
+    with mock.patch.object(verify, "active_title", return_value=title + " - Google Chrome"):
+        assert verify.wait_for_active_page(".", timeout=0, browser_only=True) == title

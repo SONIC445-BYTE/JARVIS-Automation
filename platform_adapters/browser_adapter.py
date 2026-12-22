@@ -121,6 +121,15 @@ class BrowserAdapter(AdapterBase):
 
     def _tab_key(self, key: str, change: int, done: str) -> bool:
         import time as _t
+        from platform_adapters import verify
+        # The keys go to whatever is in front, so that must BE Chrome, not a
+        # window with "chrome" in its title (review M2).
+        for _ in range(20):
+            if verify.front_process() == "chrome":
+                break
+            _t.sleep(0.25)
+        else:
+            return self.outcome("Chrome isn't the window in front, so I pressed nothing.", False)
         before = self._tabs()
         self.backend.hotkey("ctrl", key)
         if before is None:

@@ -131,7 +131,22 @@ def is_browser_title(title: str) -> bool:
     return bool(_BROWSER_SUFFIX.search((title or "").strip())) or bool(_BROWSER_ONLY.match((title or "").strip()))
 
 
-_BARE_ADDRESS = re.compile(r"^(?:https?://)?[\w-]+(?:\.[\w-]+)+(?:[/?#]\S*)?$")
+# Lower case only: browsers show addresses that way, while "Booking.com" and
+# "Node.js" are real page titles.
+_BARE_ADDRESS = re.compile(r"^(?:https?://)?[a-z0-9-]+(?:\.[a-z0-9-]+)+(?:[/?#]\S*)?$")
+
+
+def front_process() -> str:
+    """Program name of the window in front ("chrome"), "" if unknown."""
+    try:
+        import ctypes
+        import psutil
+        user32 = ctypes.windll.user32
+        pid = ctypes.c_ulong()
+        user32.GetWindowThreadProcessId(user32.GetForegroundWindow(), ctypes.byref(pid))
+        return re.sub(r"\.exe$", "", psutil.Process(pid.value).name().lower())
+    except Exception:
+        return ""
 
 
 def wait_for_active_page(pattern: str, timeout: float = 20.0, poll: float = 0.5,

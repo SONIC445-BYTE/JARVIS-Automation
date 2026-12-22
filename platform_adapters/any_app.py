@@ -20,6 +20,10 @@ Rules, enforced here and not left to the caller:
     screen changes by itself, is UNVERIFIED, never "done";
   * no mouse clicks at a position: only the control's own action.
 
+Not for real patient records yet: if a record screen has a fixed title AND
+changes by itself, a switch to another patient between question and yes can't
+be noticed.
+
 Limits: apps that draw their own screen (many games, some remote-desktop and
 older hospital programs) expose no controls, and JARVIS says so.
 """
@@ -39,13 +43,15 @@ TYPEABLE = ("Edit", "ComboBox", "Document")
 _WINDOW_BUTTONS = {"minimize", "maximize", "restore", "close", "system"}
 
 _HUMAN_ONLY = re.compile(
-    r"\b(pay|pays|payment|payments|paypal|buy|purchase|checkout|check out|order|subscribe|donate|withdraw|deposit|"
+    r"\b(pay|pays|paynow|payment|payments|paypal|buy|recharge|top up|bid|book now|redeem|add to cart|proceed to|rs|inr|"
+    r"purchase|checkout|check out|order|subscribe|donate|withdraw|deposit|"
     r"transfer|send money|approve|authori[sz]e|card|cvv|cvc|upi|account number|"
     r"sign (?:in|on|up)|log (?:in|on)|login|logon|signin|signup|continue with|register|"
     r"captcha|robot|human|verify|verification|otp|one time|password|passcode|passkey|pin|security code|secret)\b", re.I)
 _HUMAN_WINDOW = re.compile(r"\b(checkout|payment|pay|billing|sign in|log in|login|signin|password|verification|"
                            r"captcha|credential|user account control)\b", re.I)
 _REFUSED = "That one is for you to do: I don't pay, sign in, or enter passwords."
+_BROWSER_NAMES = {"chrome", "edge", "mozilla firefox", "firefox", "brave", "opera", "vivaldi"}
 _BROWSERS = {"chrome", "msedge", "firefox", "brave", "opera", "vivaldi", "iexplore"}
 _SHELLS = re.compile(r"\b(powershell|command prompt|terminal|cmd|wsl|bash)\b", re.I)
 
@@ -116,8 +122,9 @@ def _is_app(w, want: str) -> bool:
     title = re.sub("[\u200b-\u200d\ufeff]", "", _name(w))
     last = clean(re.split(r"\s+[-\u2013\u2014]\s+", title)[-1])
     names = {last, re.sub(r"^(microsoft|google) ", "", last)}
-    if proc in _BROWSERS:
-        return want in names or want == proc
+    if proc in _BROWSERS and names.isdisjoint(_BROWSER_NAMES):
+        return want == proc  # a bare page title, whatever it says
+    want = re.sub(r"^(microsoft|google) ", "", want)
     return want in names or want == proc
 
 
@@ -173,7 +180,7 @@ def list_names(window, limit: int = 12) -> List[str]:
 def find_control(window, name: str, types):
     """(control, problem). Exact match only."""
     want = clean(name)
-    if _HUMAN_ONLY.search(_plain(name)) or _HUMAN_WINDOW.search(_plain(_name(window))):
+    if _HUMAN_ONLY.search(_plain(name)) or re.search("[\u20b9$\u20ac\u00a3]", name) or _HUMAN_WINDOW.search(_plain(_name(window))):
         return None, _REFUSED
     boxes = controls(window, ("Edit",))
     if any(_is_password(e) and _visible(e) for e in boxes if types is not TYPEABLE or clean(_name(e)) == want):
@@ -186,6 +193,9 @@ def find_control(window, name: str, types):
     return hits[0], ""
 
 
+_CHANGED = "The {} window changed since I asked, so I didn't do it. Ask me again."
+
+
 @dataclass
 class Target:
     """The exact window and control a question was about."""
@@ -195,6 +205,7 @@ class Target:
     control: Any
     handle: Any
     title: str
+    seen: tuple = ()   # what the window showed when the question was asked
 
     def problem(self, desktop) -> str:
         """"" if it is still the same window, title and control."""
@@ -203,7 +214,7 @@ class Target:
         except Exception:
             return "I can't read the screen on this PC."
         if self.handle is None or open_now.get(self.handle) != self.title:
-            return f"The {self.app} window changed since I asked, so I didn't do it. Ask me again."
+            return _CHANGED.format(self.app)
         if clean(_name(self.control)) != clean(self.name) or not _visible(self.control):
             return f"'{self.name}' changed since I asked, so I didn't do it. Ask me again."
         return ""
@@ -224,7 +235,7 @@ def aim(app: str, name: str, types, desktop=None):
     el, problem = find_control(window, name, types)
     if el is None:
         return None, problem
-    return Target(app, name, window, el, _handle(window), _name(window)), ""
+    return Target(app, name, window, el, _handle(window), _name(window), snapshot(window)), ""
 
 
 def snapshot(window) -> tuple:
@@ -277,6 +288,13 @@ def press(target: Target, desktop=None, wait: float = 4.0) -> Outcome:
     time.sleep(1.2 if wait else 0)
     before, handles = snapshot(window), _handles(desktop)
     restless = first != before  # a clock, a graph: a later change proves nothing
+    if not restless and before != target.seen:
+        # Same title, other content: maybe another patient's record (review S1).
+        # A restless screen can't be compared; see the limits above.
+        return Outcome(False, False, _CHANGED.format(app), "target_changed")
+    problem = target.problem(desktop)  # again: those reads take time (review M1)
+    if problem:
+        return Outcome(False, False, problem, "target_changed")
     try:
         _activate(target.control)
     except LookupError:
@@ -315,9 +333,14 @@ def type_into(target: Target, text: str, desktop=None) -> Outcome:
     if problem:
         return Outcome(False, False, problem, "target_changed")
     app, field, el = target.app, target.name, target.control
+    if snapshot(target.window) != target.seen:
+        return Outcome(False, False, _CHANGED.format(app), "target_changed")
     old = _value(el)
     if old is None:
         return Outcome(False, False, f"I can't read the '{field}' box, so I won't type into it.", "unreadable")
+    problem = target.problem(desktop)
+    if problem:
+        return Outcome(False, False, problem, "target_changed")
     if old.strip():
         return Outcome(False, False, f"The '{field}' box already has something in it. I don't overwrite.", "not_empty")
     try:
