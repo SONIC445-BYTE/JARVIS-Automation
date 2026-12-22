@@ -201,7 +201,7 @@ def main():
 
     script = [
         ("open notepad", 40),
-        ("type patient in bed four is stable in notepad", 40),
+        ("type patient in bed seven is stable in notepad", 40),
         ("open calculator", 40),
         ("calculate twelve times eight", 40),
         ("play lofi music on youtube", 60),

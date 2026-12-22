@@ -78,6 +78,22 @@ jobs:
           Get-AudioDevice -List | Format-Table Index, Default, Type, Name -Auto
           python -c "import sounddevice as sd; print(sd.query_devices()); print('default', sd.default.device)"
 
+      - name: Chrome already set up, as on a used PC
+        shell: pwsh
+        run: |
+          # A fresh Chrome opens on "Sign in to Chrome" and loads no page
+          # (2nd recorded run). Mark first-run done and turn off the
+          # sign-in prompt, as a person who has used Chrome before would have.
+          $ud = "$env:LOCALAPPDATA\Google\Chrome\User Data"
+          New-Item -ItemType Directory -Force -Path $ud | Out-Null
+          New-Item -ItemType File -Force -Path "$ud\First Run" | Out-Null
+          $pol = "HKLM:\SOFTWARE\Policies\Google\Chrome"
+          New-Item -Path $pol -Force | Out-Null
+          Set-ItemProperty $pol -Name BrowserSignin -Value 0 -Type DWord
+          Set-ItemProperty $pol -Name PromotionalTabsEnabled -Value 0 -Type DWord
+          Set-ItemProperty $pol -Name DefaultBrowserSettingEnabled -Value 0 -Type DWord
+          Set-ItemProperty $pol -Name PrivacySandboxPromptEnabled -Value 0 -Type DWord
+
       - name: ffmpeg
         shell: pwsh
         run: |
