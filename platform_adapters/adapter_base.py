@@ -1,6 +1,7 @@
 import time
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
+import re
 from typing import Any, Dict, List, Optional
 
 
@@ -154,6 +155,7 @@ class AdapterBase(ABC):
             return True
         backend = getattr(self, "backend", None)
         site = self.SITE_NAME or "the page"
+        before = verify.page_part(verify.active_title() or "")
         opener = getattr(backend, "open_url_in_chrome", None)
         if opener is None or not opener(url):
             self.report(f"I couldn't start Chrome to open {site}.", verified=False)
@@ -162,12 +164,22 @@ class AdapterBase(ABC):
         if not pattern:
             self.report(f"I opened {site}, but I couldn't check that it loaded.")
             return True
-        title = verify.wait_for_active_page(pattern, timeout=20)
+        title = verify.wait_for_active_page(pattern, timeout=20, exclude=before or None)
         if title is None:
             self.report(f"I opened {site}, but I couldn't read the screen to check it loaded.")
             return True
         if not title:
             titles = verify.window_titles() or []
+            rx = re.compile(pattern, re.IGNORECASE)
+            current = verify.page_part(verify.active_title() or "")
+            if before and current == before and rx.search(before):
+                # Review M2: same page as before; can't tell it reloaded.
+                self.report(f"{site} is showing {before[:80]}, the same as before, so I couldn't confirm it loaded again.")
+                return True
+            if any(rx.search(verify.page_part(t) or "") and verify.page_part(t) != before for t in titles):
+                # Review M1: it opened, just not in front -- not a failure.
+                self.report(f"I opened {site}, but it isn't the window in front, so I couldn't check it.")
+                return True
             if any(verify.CHROME_SETUP.search(verify.page_part(t) or t) for t in titles):
                 self.report(f"I couldn't open {site}: Chrome is showing its first-time setup screen. "
                             f"Finish or close that once, then ask me again.", verified=False)

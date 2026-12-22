@@ -5,6 +5,7 @@ URL (google.com/search?q=<query>); no coordinate-based clicking needed.
 """
 from __future__ import annotations
 
+import re
 import time
 import urllib.parse
 from typing import Any, Dict, List
@@ -50,11 +51,12 @@ class GoogleAdapter(AdapterBase):
             return False
         url = f"{GOOGLE_URL}/search?q={urllib.parse.quote(query)}"
         self.log_action("send_message_start", {"target": query, "dry_run": self.dry_run})
-        return self._navigate(url)
+        # Review M2: the results page for THIS query, not any earlier search.
+        return self._navigate(url, expect=rf"^{re.escape(query)} - Google Search$")
 
     def read_unread(self, limit: int = 10) -> List[Dict[str, Any]]:
         return []  # not applicable to Google Search; not declared in ACTIONS
 
-    def _navigate(self, url: str) -> bool:
+    def _navigate(self, url: str, expect: str = "") -> bool:
         # Phase 6: shared, checked page opening (adapter_base.open_url_verified).
-        return self.open_url_verified(url)
+        return self.open_url_verified(url, expect=expect)

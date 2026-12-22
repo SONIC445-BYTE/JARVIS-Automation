@@ -364,3 +364,61 @@ def test_held_reminder_is_spoken_after_max_hold(tmp_path):        # review R1
     assert s.tick() == []
     now[0] += timedelta(minutes=6)
     assert len(s.tick()) == 1 and said[0].startswith("Missed reminder")
+
+
+# Review B1: the browser connector no longer types; it opens and checks
+@pytest.mark.parametrize("said,url", [
+    ("go to wikipedia.org in chrome", "https://wikipedia.org"),
+    ("navigate to https://nmc.org.in in chrome", "https://nmc.org.in"),
+    ("search chrome for sepsis guidelines", "https://www.google.com/search?q=sepsis%20guidelines"),
+    ("search chrome for a & b", "https://www.google.com/search?q=a%20%26%20b"),
+])
+def test_browser_opens_the_right_url_without_typing(said, url):
+    from platform_adapters.browser_adapter import BrowserAdapter
+    i = CommandRouter().resolve(said)
+    b = WebBackend()
+    a = BrowserAdapter(logger=Log(), backend=b)
+    with mock.patch.object(verify, "wait_for_active_page", return_value="page"), \
+            mock.patch.object(verify, "active_title", return_value=""):
+        assert a.send_message(i.target, i.message) is True
+    assert b.urls == [url] and b.typed == [] and b.keys == []
+
+
+def test_browser_empty_search_is_refused():
+    from platform_adapters.browser_adapter import BrowserAdapter
+    b = WebBackend()
+    a = BrowserAdapter(logger=Log(), backend=b)
+    assert a.send_message("chrome", "") is False and b.urls == []
+
+
+def test_page_opened_but_not_in_front_is_unverified_not_failed():      # review M1
+    a = YouTubeAdapter(logger=Log(), backend=WebBackend())
+    with mock.patch.object(verify, "wait_for_active_page", return_value=""), \
+            mock.patch.object(verify, "active_title", return_value="Untitled - Notepad"), \
+            mock.patch.object(verify, "window_titles", return_value=["YouTube - Google Chrome", "Untitled - Notepad"]):
+        assert a.open_url_verified("https://www.youtube.com") is True
+    assert "isn't the window in front" in a.last_report and a.last_verified is None
+
+
+def test_old_page_does_not_count_as_new():                            # review M2
+    from platform_adapters.google_adapter import GoogleAdapter
+    a = GoogleAdapter(logger=Log(), backend=WebBackend())
+    calls = {}
+
+    def wait(pattern, timeout=20, exclude=None, **k):
+        calls["exclude"], calls["pattern"] = exclude, pattern
+        return ""
+    with mock.patch.object(verify, "wait_for_active_page", side_effect=wait), \
+            mock.patch.object(verify, "active_title", return_value="sepsis - Google Search - Google Chrome"), \
+            mock.patch.object(verify, "window_titles", return_value=["sepsis - Google Search - Google Chrome"]):
+        assert a.send_message("google", "sepsis") is True
+    assert calls["exclude"] == "sepsis - Google Search"
+    assert calls["pattern"] == r"^sepsis - Google Search$"
+    assert "same as before" in a.last_report and a.last_verified is None
+
+
+def test_wait_for_active_page_skips_excluded_title():
+    with mock.patch.object(verify, "active_title", return_value="X - YouTube - Google Chrome"), \
+            mock.patch("platform_adapters.verify.time.sleep"):
+        assert verify.wait_for_active_page(r"YouTube$", timeout=0, exclude="X - YouTube") == ""
+        assert verify.wait_for_active_page(r"YouTube$", timeout=0) == "X - YouTube"

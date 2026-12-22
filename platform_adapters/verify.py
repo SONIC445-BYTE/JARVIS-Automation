@@ -126,7 +126,8 @@ def active_title() -> Optional[str]:
         return None
 
 
-def wait_for_active_page(pattern: str, timeout: float = 20.0, poll: float = 0.5) -> Optional[str]:
+def wait_for_active_page(pattern: str, timeout: float = 20.0, poll: float = 0.5,
+                         exclude: Optional[str] = None) -> Optional[str]:
     """F1: the page title of the FOREGROUND window (browser name removed)
     must match -- not any window anywhere, and never the browser's own
     name. Returns the page title, "" if it never matched, None if the
@@ -139,7 +140,7 @@ def wait_for_active_page(pattern: str, timeout: float = 20.0, poll: float = 0.5)
         if t is not None:
             readable = True
             p = page_part(t)
-            if p and rx.search(p):
+            if p and rx.search(p) and p != exclude:   # review M2: must be a NEW page
                 return p
         if time.time() >= end:
             return "" if readable else None

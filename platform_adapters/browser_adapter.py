@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import re
 import sys
 import time
+import urllib.parse
 from typing import Any, Dict, List
 
 from .adapter_base import ActionSpec, AdapterBase, REQUIRES_CHROME
@@ -11,6 +13,7 @@ from .gui_backend import GUIBackend
 class BrowserAdapter(AdapterBase):
     WINDOW_TITLE = "Chrome"
     PLATFORM_ALIASES = ["browser", "chrome"]
+    SITE_NAME = "the page"
     INSTALL_REQUIREMENT = REQUIRES_CHROME
     ACTIONS = [
         # new_tab/close_tab declared before open_app/close_app: "close tab"
@@ -52,22 +55,25 @@ class BrowserAdapter(AdapterBase):
         return closed
 
     def send_message(self, target: str, message: str) -> bool:
-        self.log_action(
-            "send_message_start",
-            {"target": target, "message": message, "dry_run": self.dry_run},
-        )
+        """Open a site or search the web, then check the page (review B1).
+        The old version pressed Ctrl+L and typed into whatever window had
+        focus, sent the search text un-encoded, and never checked."""
+        self.log_action("send_message_start", {"target": target, "message": message, "dry_run": self.dry_run})
+        t = (target or "").strip()
+        if t.lower().startswith(("http://", "https://")):
+            url, expect = t, r"^(?!New Tab$).+"
+        elif re.fullmatch(r"[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+(/\S*)?", t):
+            url, expect = "https://" + t, r"^(?!New Tab$).+"
+        else:
+            query = (message or ("" if t.lower() in self.PLATFORM_ALIASES else t)).strip()
+            if not query:
+                self.report("I didn't catch which site to open or what to search for.", verified=False)
+                return False
+            url = "https://www.google.com/search?q=" + urllib.parse.quote(query)
+            expect = rf"^{re.escape(query)} - Google Search$"
         if self.dry_run:
             return True
-        self.open_app()
-        self.backend.hotkey("ctrl", "l")
-        time.sleep(0.1)
-        if target.startswith("http://") or target.startswith("https://"):
-            self.backend.type_text(target)
-        else:
-            self.backend.type_text(f"https://www.google.com/search?q={message}")
-        self.backend.press("enter")
-        self.log_action("send_message_end", {"target": target, "success": True})
-        return True
+        return self.open_url_verified(url, expect=expect)
 
     def read_unread(self, limit: int = 10) -> List[Dict[str, Any]]:
         self.log_action("read_unread", {"limit": limit, "dry_run": self.dry_run})
