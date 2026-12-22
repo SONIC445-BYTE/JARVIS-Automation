@@ -1,0 +1,107 @@
+1
+00:00:58,582 --> 00:01:02,582
+JARVIS log: [WakeDetector] Listening for 'Jarvis'...
+
+2
+00:01:28,582 --> 00:01:32,582
+Spoken to JARVIS: "Jarvis"
+
+3
+00:01:30,382 --> 00:01:34,382
+JARVIS log: [WakeDetector] Wake word detected (partial)![Service] Wake word detected!
+
+4
+00:01:31,982 --> 00:01:35,982
+Spoken to JARVIS: "open notepad"
+
+5
+00:01:35,982 --> 00:01:39,982
+JARVIS heard: 'open notepad'
+
+6
+00:01:42,482 --> 00:01:46,482
+Spoken to JARVIS: "type patient in bed seven is stable in notepad"
+
+7
+00:01:49,082 --> 00:01:53,082
+JARVIS heard: 'type patient in bed seven is stable in notepad'
+
+8
+00:01:56,882 --> 00:02:00,882
+Spoken to JARVIS: "calculate twelve times eight"
+
+9
+00:02:01,482 --> 00:02:05,482
+JARVIS heard: 'calculate twelve times eight'
+
+10
+00:02:10,582 --> 00:02:14,582
+Spoken to JARVIS: "goodbye"
+
+11
+00:02:14,082 --> 00:02:18,082
+JARVIS heard: 'good bye'
+
+12
+00:03:23,982 --> 00:03:27,982
+JARVIS log: [WakeDetector] Listening for 'Jarvis'...
+
+13
+00:03:53,082 --> 00:03:57,082
+Spoken to JARVIS: "Jarvis"
+
+14
+00:03:54,882 --> 00:03:58,882
+JARVIS log: [WakeDetector] Wake word detected (partial)![Service] Wake word detected!
+
+15
+00:03:56,282 --> 00:04:00,282
+Spoken to JARVIS: "open calculator"
+
+16
+00:04:00,482 --> 00:04:04,482
+JARVIS heard: 'open calculator'
+
+17
+00:04:34,782 --> 00:04:38,782
+JARVIS log: did not go back to sleep after one command
+
+18
+00:05:07,982 --> 00:05:11,982
+Spoken to JARVIS: "Jarvis"
+
+19
+00:05:09,782 --> 00:05:13,782
+JARVIS log: [WakeDetector] Wake word detected (partial)!
+
+20
+00:05:11,982 --> 00:05:15,982
+Spoken to JARVIS: "set volume to forty"
+
+21
+00:05:16,482 --> 00:05:20,482
+JARVIS heard: 'set the volume to forty'
+
+22
+00:05:51,282 --> 00:05:55,282
+JARVIS log: did not go back to sleep after one command
+
+23
+00:06:24,382 --> 00:06:28,382
+Spoken to JARVIS: "Jarvis"
+
+24
+00:06:26,182 --> 00:06:30,182
+JARVIS log: [WakeDetector] Wake word detected (partial)![Service] Wake word detected!
+
+25
+00:06:27,782 --> 00:06:31,782
+Spoken to JARVIS: "never mind"
+
+26
+00:06:31,482 --> 00:06:35,482
+JARVIS heard: 'never mind'
+
+27
+00:07:04,782 --> 00:07:08,782
+JARVIS log: did not go back to sleep after one command

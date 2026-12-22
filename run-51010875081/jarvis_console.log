@@ -1,0 +1,303 @@
+Starting JARVIS in CONVERSATION mode...
+C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\site-packages\requests\__init__.py:113: RequestsDependencyWarning: urllib3 (2.6.3) or chardet (7.7.0)/charset_normalizer (3.4.4) doesn't match a supported version!
+  warnings.warn(
+[WakeDetector] Loading Vosk model...
+LOG (VoskAPI:ReadDataFiles():model.cc:213) Decoding params beam=10 max-active=3000 lattice-beam=2
+LOG (VoskAPI:ReadDataFiles():model.cc:216) Silence phones 1:2:3:4:5:6:7:8:9:10
+LOG (VoskAPI:RemoveOrphanNodes():nnet-nnet.cc:948) Removed 0 orphan nodes.
+LOG (VoskAPI:RemoveOrphanComponents():nnet-nnet.cc:847) Removing 0 orphan components.
+LOG (VoskAPI:ReadDataFiles():model.cc:248) Loading i-vector extractor from D:\a\JARVIS-Automation\JARVIS-Automation\WakeService\models\vosk-model-small-en-us-0.15/ivector/final.ie
+LOG (VoskAPI:ComputeDerivedVars():ivector-extractor.cc:183) Computing derived variables for iVector extractor
+LOG (VoskAPI:ComputeDerivedVars():ivector-extractor.cc:204) Done.
+LOG (VoskAPI:ReadDataFiles():model.cc:282) Loading HCL and G from D:\a\JARVIS-Automation\JARVIS-Automation\WakeService\models\vosk-model-small-en-us-0.15/graph/HCLr.fst D:\a\JARVIS-Automation\JARVIS-Automation\WakeService\models\vosk-model-small-en-us-0.15/graph/Gr.fst
+LOG (VoskAPI:ReadDataFiles():model.cc:308) Loading winfo D:\a\JARVIS-Automation\JARVIS-Automation\WakeService\models\vosk-model-small-en-us-0.15/graph/phones/word_boundary.int
+LOG (VoskAPI:UpdateGrammarFst():recognizer.cc:287) ["jarvis", "[unk]"]
+LOG (VoskAPI:Estimate():language_model.cc:142) Estimating language model with ngram-order=2, discount=0.5
+LOG (VoskAPI:OutputToFst():language_model.cc:209) Created language model with 3 states and 4 arcs.
+[WakeDetector] Vosk initialized with grammar: [jarvis]
+LOG (VoskAPI:ReadDataFiles():model.cc:213) Decoding params beam=13 max-active=7000 lattice-beam=6
+LOG (VoskAPI:ReadDataFiles():model.cc:216) Silence phones 1:2:3:4:5:11:12:13:14:15
+LOG (VoskAPI:RemoveOrphanNodes():nnet-nnet.cc:948) Removed 0 orphan nodes.
+LOG (VoskAPI:RemoveOrphanComponents():nnet-nnet.cc:847) Removing 0 orphan components.
+LOG (VoskAPI:ReadDataFiles():model.cc:248) Loading i-vector extractor from D:\a\JARVIS-Automation\JARVIS-Automation\WakeService\models\vosk-model-en-us-0.22/ivector/final.ie
+LOG (VoskAPI:ComputeDerivedVars():ivector-extractor.cc:183) Computing derived variables for iVector extractor
+LOG (VoskAPI:ComputeDerivedVars():ivector-extractor.cc:204) Done.
+LOG (VoskAPI:ReadDataFiles():model.cc:279) Loading HCLG from D:\a\JARVIS-Automation\JARVIS-Automation\WakeService\models\vosk-model-en-us-0.22/graph/HCLG.fst
+LOG (VoskAPI:ReadDataFiles():model.cc:297) Loading words from D:\a\JARVIS-Automation\JARVIS-Automation\WakeService\models\vosk-model-en-us-0.22/graph/words.txt
+LOG (VoskAPI:ReadDataFiles():model.cc:308) Loading winfo D:\a\JARVIS-Automation\JARVIS-Automation\WakeService\models\vosk-model-en-us-0.22/graph/phones/word_boundary.int
+LOG (VoskAPI:ReadDataFiles():model.cc:315) Loading subtract G.fst model from D:\a\JARVIS-Automation\JARVIS-Automation\WakeService\models\vosk-model-en-us-0.22/rescore/G.fst
+LOG (VoskAPI:ReadDataFiles():model.cc:317) Loading CARPA model from D:\a\JARVIS-Automation\JARVIS-Automation\WakeService\models\vosk-model-en-us-0.22/rescore/G.carpa
+LOG (VoskAPI:ReadDataFiles():model.cc:323) Loading RNNLM model from D:\a\JARVIS-Automation\JARVIS-Automation\WakeService\models\vosk-model-en-us-0.22/rnnlm/final.raw
+DEBUG LocalSTT: Vosk model loaded successfully
+[Service] Core components initialized
+[LLMEngine] Initialized with model: tinyllama
+[LLMEngine] Ollama available: True
+[TTSEngine] Backend: sapi
+[CPUGuard] Started monitoring
+[LLMEngine] Initialized with model: tinyllama
+[LLMEngine] Ollama available: True
+[RAGEngine] Initialized
+[RAGEngine] Knowledge docs: 0
+[RAGEngine] LLM available: True
+[Service] RAG + ODAV initialized
+[Service] Conversation components initialized
+[Service] LLM Available: True
+
+============================================================
+  ###   ###   ####   #   #  #####   ####
+   #   #   #  #   #  #   #    #    #    
+   #   #####  ####   #   #    #     ### 
+#  #   #   #  #  #    # #     #        #
+ ##    #   #  #   #    #    #####  #### 
+============================================================
+
+Hi, I'm JARVIS. This is a one-time setup so I know what I can help you with.
+[LLMEngine] Warm-up complete for tinyllama
+
+Here's what I'm doing right now:
+  - Checking this computer for apps I know how to control
+  - This only happens once -- after this, I start up fast and quiet
+
+Scanning your system for installed apps...
+  [x] Amazon               found
+  [x] Browser              found
+  [x] Calculator           found
+  [x] File Explorer        found
+  [x] Gmail                found
+  [x] Google Search        found
+  [x] Spotify              found
+  [ ] Telegram             not found
+  [ ] Telegram Web         not found
+  [x] Notepad              found
+  [x] Twitter              found
+  [ ] Whatsapp             not found
+  [ ] Whatsapp Web         not found
+  [x] Youtube              found
+
+  10 of 14 controllable platforms found on this machine.
+
+Setup's done. From now on I'll start up quietly -- no walkthrough.
+Anything not found above just isn't installed yet -- ask me to open it
+and I'll offer to install it if I can.
+
+You can run this full walkthrough again anytime: `python jarvis.py --setup`,
+or just say "run setup again".
+============================================================
+
+[State] sleep → sleep
+[WakeDetector] Listening for 'Jarvis'...
+                            
+                            
+       ####****!**!!!*      
+     *!*!!*!!!!======;;     
+    ====;::~-,.;~ ..,,~:    
+   :::~,. ==;::~-..,,,.     
+   --..,..;:::~-,~..        
+        .,:,,.=!;,.         
+                            
+                            
+                            
+                            
++----------------------------------------------------------------+
+| JARVIS v0.1.0                                                  |
+|                                                                |
+| Wake word:  listening                                          |
+| Model:      tinyllama (Fast) -- ready                          |
+| Platforms:  10 ready . 4 pending install . 148 not yet wired   |
+| Pending:    none                                               |
+| Last scan:  just now                                           |
++----------------------------------------------------------------+
+[Service] Listening for 'Jarvis'...
+[Service] Press Ctrl+C to stop
+[WakeDetector] Wake word detected (partial)![Service] Wake word detected!
+[State] sleep → wake
+
+[WakeDetector] Stopped
+[State] wake → listen
+[Convo] Entering conversation loop...
+[State] listen → listen
+[Convo] User: 'open notepad'
+[Convo] Intent: action → action
+[State] listen → think
+[State] think → execution
+[UIInspector] pywinauto UIA backend ready
+[ODAV] Modules initialized
+
+==================================================
+[ODAV] Command: open notepad
+==================================================
+
+[ODAV] Resolved adapter command: text_editor.open_app
+[clinical_audit] Generated and stored a new key in the OS keyring.
+2026-12-22 08:34:33,592 INFO {'action': 'open_app', 'meta': {'target': 'text_editor', 'dry_run': False}, 'ts': 1797928473.5927062}
+2026-12-22 08:34:34,101 INFO {'action': 'report', 'meta': {'text': 'Notepad is open.', 'verified': True}, 'ts': 1797928474.101523}
+[State] execution → speak
+[Convo] JARVIS: 'Notepad is open....'
+[State] speak → listen
+[Convo] User: 'type patient in bed seven is stable in notepad'
+[Convo] Intent: action → action
+[State] listen → think
+[State] think → execution
+
+==================================================
+[ODAV] Command: type patient in bed seven is stable in notepad
+==================================================
+
+[ODAV] Resolved adapter command: text_editor.send_message
+2026-12-22 08:34:44,569 INFO {'action': 'send_message_start', 'meta': {'target': 'notepad', 'message': 'patient in bed seven is stable', 'dry_run': False}, 'ts': 1797928484.569653}
+2026-12-22 08:34:44,570 INFO {'action': 'open_app', 'meta': {'target': 'text_editor', 'dry_run': False}, 'ts': 1797928484.5706534}
+2026-12-22 08:34:44,821 INFO {'action': 'report', 'meta': {'text': 'Notepad is open.', 'verified': True}, 'ts': 1797928484.8216033}
+2026-12-22 08:34:45,720 INFO {'action': 'send_message_end', 'meta': {'target': 'notepad'}, 'ts': 1797928485.7209659}
+2026-12-22 08:34:45,807 INFO {'action': 'report', 'meta': {'text': 'Typed in Notepad: patient in bed seven is stable', 'verified': True}, 'ts': 1797928485.8079937}
+[State] execution → speak
+[Convo] JARVIS: 'Typed in Notepad: patient in bed seven is stable...'
+[State] speak → listen
+[Convo] User: 'calculate twelve times eight'
+[Convo] Intent: action → action
+[State] listen → think
+[State] think → execution
+
+==================================================
+[ODAV] Command: calculate twelve times eight
+==================================================
+
+[ODAV] Resolved adapter command: calculator.calculate
+2026-12-22 08:34:56,973 INFO {'action': 'calculate', 'meta': {'expression': 'twelve times eight', 'normalized': '12*8', 'answer': 96, 'dry_run': False}, 'ts': 1797928496.9731185}
+2026-12-22 08:34:56,973 INFO {'action': 'open_app', 'meta': {'target': 'calculator', 'dry_run': False}, 'ts': 1797928496.9731185}
+2026-12-22 08:34:57,478 INFO {'action': 'report', 'meta': {'text': 'Calculator is open.', 'verified': True}, 'ts': 1797928497.478529}
+2026-12-22 08:34:58,931 INFO {'action': 'report', 'meta': {'text': 'twelve times eight is 96. Calculator shows the same.', 'verified': True}, 'ts': 1797928498.9311583}
+[State] execution → speak
+[Convo] JARVIS: 'twelve times eight is 96. Calculator shows the same....'
+[State] speak → listen
+[Convo] User: 'good bye'
+[Convo] Exiting after 4 turns
+[State] listen → sleep
+[WakeDetector] Listening for 'Jarvis'...
+[Service] Listening for 'Jarvis'...
+Starting JARVIS in SERVICE mode (one command per wake word)...
+C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\site-packages\requests\__init__.py:113: RequestsDependencyWarning: urllib3 (2.6.3) or chardet (7.7.0)/charset_normalizer (3.4.4) doesn't match a supported version!
+  warnings.warn(
+[WakeDetector] Loading Vosk model...
+LOG (VoskAPI:ReadDataFiles():model.cc:213) Decoding params beam=10 max-active=3000 lattice-beam=2
+LOG (VoskAPI:ReadDataFiles():model.cc:216) Silence phones 1:2:3:4:5:6:7:8:9:10
+LOG (VoskAPI:RemoveOrphanNodes():nnet-nnet.cc:948) Removed 0 orphan nodes.
+LOG (VoskAPI:RemoveOrphanComponents():nnet-nnet.cc:847) Removing 0 orphan components.
+LOG (VoskAPI:ReadDataFiles():model.cc:248) Loading i-vector extractor from D:\a\JARVIS-Automation\JARVIS-Automation\WakeService\models\vosk-model-small-en-us-0.15/ivector/final.ie
+LOG (VoskAPI:ComputeDerivedVars():ivector-extractor.cc:183) Computing derived variables for iVector extractor
+LOG (VoskAPI:ComputeDerivedVars():ivector-extractor.cc:204) Done.
+LOG (VoskAPI:ReadDataFiles():model.cc:282) Loading HCL and G from D:\a\JARVIS-Automation\JARVIS-Automation\WakeService\models\vosk-model-small-en-us-0.15/graph/HCLr.fst D:\a\JARVIS-Automation\JARVIS-Automation\WakeService\models\vosk-model-small-en-us-0.15/graph/Gr.fst
+LOG (VoskAPI:ReadDataFiles():model.cc:308) Loading winfo D:\a\JARVIS-Automation\JARVIS-Automation\WakeService\models\vosk-model-small-en-us-0.15/graph/phones/word_boundary.int
+LOG (VoskAPI:UpdateGrammarFst():recognizer.cc:287) ["jarvis", "[unk]"]
+LOG (VoskAPI:Estimate():language_model.cc:142) Estimating language model with ngram-order=2, discount=0.5
+LOG (VoskAPI:OutputToFst():language_model.cc:209) Created language model with 3 states and 4 arcs.
+[WakeDetector] Vosk initialized with grammar: [jarvis]
+LOG (VoskAPI:ReadDataFiles():model.cc:213) Decoding params beam=13 max-active=7000 lattice-beam=6
+LOG (VoskAPI:ReadDataFiles():model.cc:216) Silence phones 1:2:3:4:5:11:12:13:14:15
+LOG (VoskAPI:RemoveOrphanNodes():nnet-nnet.cc:948) Removed 0 orphan nodes.
+LOG (VoskAPI:RemoveOrphanComponents():nnet-nnet.cc:847) Removing 0 orphan components.
+LOG (VoskAPI:ReadDataFiles():model.cc:248) Loading i-vector extractor from D:\a\JARVIS-Automation\JARVIS-Automation\WakeService\models\vosk-model-en-us-0.22/ivector/final.ie
+LOG (VoskAPI:ComputeDerivedVars():ivector-extractor.cc:183) Computing derived variables for iVector extractor
+LOG (VoskAPI:ComputeDerivedVars():ivector-extractor.cc:204) Done.
+LOG (VoskAPI:ReadDataFiles():model.cc:279) Loading HCLG from D:\a\JARVIS-Automation\JARVIS-Automation\WakeService\models\vosk-model-en-us-0.22/graph/HCLG.fst
+LOG (VoskAPI:ReadDataFiles():model.cc:297) Loading words from D:\a\JARVIS-Automation\JARVIS-Automation\WakeService\models\vosk-model-en-us-0.22/graph/words.txt
+LOG (VoskAPI:ReadDataFiles():model.cc:308) Loading winfo D:\a\JARVIS-Automation\JARVIS-Automation\WakeService\models\vosk-model-en-us-0.22/graph/phones/word_boundary.int
+LOG (VoskAPI:ReadDataFiles():model.cc:315) Loading subtract G.fst model from D:\a\JARVIS-Automation\JARVIS-Automation\WakeService\models\vosk-model-en-us-0.22/rescore/G.fst
+LOG (VoskAPI:ReadDataFiles():model.cc:317) Loading CARPA model from D:\a\JARVIS-Automation\JARVIS-Automation\WakeService\models\vosk-model-en-us-0.22/rescore/G.carpa
+LOG (VoskAPI:ReadDataFiles():model.cc:323) Loading RNNLM model from D:\a\JARVIS-Automation\JARVIS-Automation\WakeService\models\vosk-model-en-us-0.22/rnnlm/final.raw
+DEBUG LocalSTT: Vosk model loaded successfully
+[Service] Core components initialized
+[LLMEngine] Initialized with model: tinyllama
+[LLMEngine] Ollama available: True
+[TTSEngine] Backend: sapi
+[CPUGuard] Started monitoring
+[LLMEngine] Initialized with model: tinyllama
+[LLMEngine] Ollama available: True
+[RAGEngine] Initialized
+[RAGEngine] Knowledge docs: 0
+[RAGEngine] LLM available: True
+[Service] RAG + ODAV initialized
+[Service] Conversation components initialized
+[Service] LLM Available: True
+[State] sleep → sleep
+[WakeDetector] Listening for 'Jarvis'...
+                            
+                            
+       ####****!**!!!*      
+     *!*!!*!!!!======;;     
+    ====;::~-,.;~ ..,,~:    
+   :::~,. ==;::~-..,,,.     
+   --..,..;:::~-,~..        
+        .,:,,.=!;,.         
+                            
+                            
+                            
+                            
++----------------------------------------------------------------+
+| JARVIS v0.1.0                                                  |
+|                                                                |
+| Wake word:  listening                                          |
+| Model:      tinyllama (Fast) -- ready                          |
+| Platforms:  10 ready . 4 pending install . 148 not yet wired   |
+| Pending:    none                                               |
+| Last scan:  2 min ago                                          |
++----------------------------------------------------------------+
+[LLMEngine] Warm-up complete for tinyllama
+[Service] Listening for 'Jarvis'...
+[Service] Press Ctrl+C to stop
+[WakeDetector] Wake word detected (partial)![Service] Wake word detected!
+[State] sleep → wake
+
+[WakeDetector] Stopped
+[State] wake → listen
+[Convo] Entering conversation loop...
+[State] listen → listen
+[Convo] User: 'open calculator'
+[Convo] Intent: action → action
+[State] listen → think
+[State] think → execution
+[UIInspector] pywinauto UIA backend ready
+[ODAV] Modules initialized
+
+==================================================
+[ODAV] Command: open calculator
+==================================================
+
+[ODAV] Resolved adapter command: calculator.open_app
+2026-12-22 08:36:56,390 INFO {'action': 'open_app', 'meta': {'target': 'calculator', 'dry_run': False}, 'ts': 1797928616.3901148}
+2026-12-22 08:36:56,642 INFO {'action': 'report', 'meta': {'text': 'Calculator is open.', 'verified': True}, 'ts': 1797928616.6424222}
+[State] execution → speak
+[Convo] JARVIS: 'Calculator is open....'
+[Convo] Exiting after 1 turns
+[State] speak → sleep
+[WakeDetector] Listening for 'Jarvis'...
+[Service] Listening for 'Jarvis'...
+[WakeDetector] Wake word detected (partial)!
+[Service] Wake word detected!
+[State] sleep → wake
+[WakeDetector] Stopped
+[State] wake → listen
+[Convo] Entering conversation loop...
+[State] listen → listen
+[Convo] User: 'set the volume to forty'
+[Convo] Intent: action → skill
+[State] listen → think
+[State] think → execution
+[Skill] volume_set: ok=True
+[State] execution → speak
+[Convo] JARVIS: 'Volume is now 40 percent....'
+[Convo] Exiting after 1 turns
+[State] speak → sleep
+[WakeDetector] Listening for 'Jarvis'...
+[Service] Listening for 'Jarvis'...
+[WakeDetector] Wake word detected (partial)![Service] Wake word detected!
+
+[State] sleep → wake
+[WakeDetector] Stopped
+[State] wake → listen
+[Convo] Entering conversation loop...
+[State] listen → listen
+[Convo] User: 'never mind'
+[Convo] Exiting after 1 turns
+[State] listen → sleep
+[WakeDetector] Listening for 'Jarvis'...
+[Service] Listening for 'Jarvis'...

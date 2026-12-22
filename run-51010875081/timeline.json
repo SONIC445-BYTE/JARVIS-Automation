@@ -1,0 +1,218 @@
+{
+ "screen_start": 0.017916440963745117,
+ "audio_start": {
+  "said.wav": 0.14327740669250488
+ },
+ "events": [
+  {
+   "t": 0.0,
+   "kind": "SETUP",
+   "text": "speak into CABLE Input (VB-Audio Virtual C | JARVIS mic CABLE Output (VB-Audio Virtual  | JARVIS voice Hi-Fi Cable Output (VB-Audio Hi"
+  },
+  {
+   "t": 1.0,
+   "kind": "START",
+   "text": "python jarvis.py"
+  },
+  {
+   "t": 58.6,
+   "kind": "JARVIS",
+   "text": "[WakeDetector] Listening for 'Jarvis'..."
+  },
+  {
+   "t": 88.6,
+   "kind": "WAV",
+   "text": "D:\\a\\JARVIS-Automation\\JARVIS-Automation\\demo_out\\voice\\jarvis.wav"
+  },
+  {
+   "t": 88.6,
+   "kind": "SAY",
+   "text": "Jarvis"
+  },
+  {
+   "t": 90.4,
+   "kind": "JARVIS",
+   "text": "[WakeDetector] Wake word detected (partial)![Service] Wake word detected!"
+  },
+  {
+   "t": 92.01,
+   "kind": "WAV",
+   "text": "D:\\a\\JARVIS-Automation\\JARVIS-Automation\\demo_out\\voice\\open_notepad.wav"
+  },
+  {
+   "t": 92.0,
+   "kind": "SAY",
+   "text": "open notepad"
+  },
+  {
+   "t": 96.0,
+   "kind": "HEARD",
+   "text": "[Convo] User: 'open notepad'"
+  },
+  {
+   "t": 102.52,
+   "kind": "WAV",
+   "text": "D:\\a\\JARVIS-Automation\\JARVIS-Automation\\demo_out\\voice\\type_patient_in_bed_seven_is_stable_in_n.wav"
+  },
+  {
+   "t": 102.5,
+   "kind": "SAY",
+   "text": "type patient in bed seven is stable in notepad"
+  },
+  {
+   "t": 109.1,
+   "kind": "HEARD",
+   "text": "[Convo] User: 'type patient in bed seven is stable in notepad'"
+  },
+  {
+   "t": 116.85,
+   "kind": "WAV",
+   "text": "D:\\a\\JARVIS-Automation\\JARVIS-Automation\\demo_out\\voice\\calculate_twelve_times_eight.wav"
+  },
+  {
+   "t": 116.9,
+   "kind": "SAY",
+   "text": "calculate twelve times eight"
+  },
+  {
+   "t": 121.5,
+   "kind": "HEARD",
+   "text": "[Convo] User: 'calculate twelve times eight'"
+  },
+  {
+   "t": 130.59,
+   "kind": "WAV",
+   "text": "D:\\a\\JARVIS-Automation\\JARVIS-Automation\\demo_out\\voice\\goodbye.wav"
+  },
+  {
+   "t": 130.6,
+   "kind": "SAY",
+   "text": "goodbye"
+  },
+  {
+   "t": 134.1,
+   "kind": "HEARD",
+   "text": "[Convo] User: 'good bye'"
+  },
+  {
+   "t": 167.1,
+   "kind": "STOP",
+   "text": "no-flag session stopped; restarting in --service mode"
+  },
+  {
+   "t": 172.1,
+   "kind": "START",
+   "text": "python jarvis.py --service"
+  },
+  {
+   "t": 204.0,
+   "kind": "JARVIS",
+   "text": "[WakeDetector] Listening for 'Jarvis'..."
+  },
+  {
+   "t": 233.12,
+   "kind": "WAV",
+   "text": "D:\\a\\JARVIS-Automation\\JARVIS-Automation\\demo_out\\voice\\jarvis.wav"
+  },
+  {
+   "t": 233.1,
+   "kind": "SAY",
+   "text": "Jarvis"
+  },
+  {
+   "t": 234.9,
+   "kind": "JARVIS",
+   "text": "[WakeDetector] Wake word detected (partial)![Service] Wake word detected!"
+  },
+  {
+   "t": 236.32,
+   "kind": "WAV",
+   "text": "D:\\a\\JARVIS-Automation\\JARVIS-Automation\\demo_out\\voice\\open_calculator.wav"
+  },
+  {
+   "t": 236.3,
+   "kind": "SAY",
+   "text": "open calculator"
+  },
+  {
+   "t": 240.5,
+   "kind": "HEARD",
+   "text": "[Convo] User: 'open calculator'"
+  },
+  {
+   "t": 274.8,
+   "kind": "JARVIS",
+   "text": "did not go back to sleep after one command"
+  },
+  {
+   "t": 307.98,
+   "kind": "WAV",
+   "text": "D:\\a\\JARVIS-Automation\\JARVIS-Automation\\demo_out\\voice\\jarvis.wav"
+  },
+  {
+   "t": 308.0,
+   "kind": "SAY",
+   "text": "Jarvis"
+  },
+  {
+   "t": 309.8,
+   "kind": "JARVIS",
+   "text": "[WakeDetector] Wake word detected (partial)!"
+  },
+  {
+   "t": 312.02,
+   "kind": "WAV",
+   "text": "D:\\a\\JARVIS-Automation\\JARVIS-Automation\\demo_out\\voice\\set_volume_to_forty.wav"
+  },
+  {
+   "t": 312.0,
+   "kind": "SAY",
+   "text": "set volume to forty"
+  },
+  {
+   "t": 316.5,
+   "kind": "HEARD",
+   "text": "[Convo] User: 'set the volume to forty'"
+  },
+  {
+   "t": 351.3,
+   "kind": "JARVIS",
+   "text": "did not go back to sleep after one command"
+  },
+  {
+   "t": 384.37,
+   "kind": "WAV",
+   "text": "D:\\a\\JARVIS-Automation\\JARVIS-Automation\\demo_out\\voice\\jarvis.wav"
+  },
+  {
+   "t": 384.4,
+   "kind": "SAY",
+   "text": "Jarvis"
+  },
+  {
+   "t": 386.2,
+   "kind": "JARVIS",
+   "text": "[WakeDetector] Wake word detected (partial)![Service] Wake word detected!"
+  },
+  {
+   "t": 387.84,
+   "kind": "WAV",
+   "text": "D:\\a\\JARVIS-Automation\\JARVIS-Automation\\demo_out\\voice\\never_mind.wav"
+  },
+  {
+   "t": 387.8,
+   "kind": "SAY",
+   "text": "never mind"
+  },
+  {
+   "t": 391.5,
+   "kind": "HEARD",
+   "text": "[Convo] User: 'never mind'"
+  },
+  {
+   "t": 424.8,
+   "kind": "JARVIS",
+   "text": "did not go back to sleep after one command"
+  }
+ ]
+}
