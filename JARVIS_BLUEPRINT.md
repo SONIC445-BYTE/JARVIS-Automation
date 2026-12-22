@@ -1,6 +1,6 @@
 # JARVIS Blueprint — Canonical Reference
 
-**Version:** 3.30 · **Date:** 2026-12-22
+**Version:** 3.31 · **Date:** 2026-12-22
 
 > ## ⚠ READ FIRST — custody and companion file
 >
@@ -12,6 +12,8 @@
 **Verified against:** commit `e63d86dc` on `phase-2-adapter-wiring` (JARVIS-Automation). Test baseline re-established at `e813ecb8` on `fix/phase-1-baseline` (v3.20).
 
 > **Open items noted 22 Dec (Planner rows 26–28):** (1) the Boundary Ledger will be the evidence for widening autonomy, so it should become tamper-evident (hash-chained like the audit trail) — not built; (2) the Ledger's hash key is per PC, so counts from several PCs can't be merged — fine for now; (3) the clinical-fact answer check must be measured on real output of the local model before any claim about it; (4) the FHIR harness has only been tested against OpenMRS demo data in a container — a harness test, not validation against a real hospital; findings on that data (no ICD-10 codes, no discharge disposition) describe the demo data, not hospitals; test against Bahmni's own distribution when possible; any real hospital connection stays BLOCKED pending Ayan, and everything it returns is clinical-class data (local only, never cloud); (5) messages read from WhatsApp/Telegram/Gmail are clinical-class by default (local only, never sent to a cloud model) and reading them always asks.
+
+> **What changed in v3.31.** **One way to act.** The old planner that guessed steps and ran them blind is removed; every action now goes through a registered connector or skill, or is refused (D7, review H1). Windows 11's new Notepad works for typing and saving in tests; closing asks the exact window instead of pressing Alt+F4. **Document reading (§3.3/§3.4, Track A):** PP-OCRv5 mobile is the choice for English and Hindi on the preliminary pages; Bengali is open (`docs/ocr_track_a.md`). **Open for the owner:** `daemon/` is a second start path without the audit trail; remove it or move it onto the main path.
 
 > **What changed in v3.30.** **Messages to other people are prepared, never sent.** One spoken sentence used to make JARVIS type a name, press Enter, type the message and press Enter again in WhatsApp, Telegram, Gmail or X, with no question, although the owner rule is that messages always ask. Now the person picks who gets it and presses Send ("press send in WhatsApp" works by voice and asks first). Connectors that reach people are marked `REACHES_PEOPLE`; the action engine reports anything they do that is not a draft as a failure, and the audit says `drafted_not_sent`. **Reading aloud** from apps is not built; it used to say "I did that". The live check now also runs on Windows 11. Design for online services: `docs/ONLINE_CONNECTIONS.md` (DRAFT, needs the owner's answers).
 
@@ -290,7 +292,7 @@ CROSS-CUTTING — GOVERN  ← the genuine differentiator
 | D4 | `rag_engine → serp_fetcher` scrapes Google HTML; fragile + ToS exposure | 🟠 High |
 | ~~D5~~ | ~~Hardcoded `C:\Users\chatu` path in `Brain/brain.py`~~ — **✅ RESOLVED**, commit `8ce7f044`. Blueprint named only one file; 3 more live occurrences found and fixed too (`Features/clap_with_music.py`, `Time_Operations/throw_alert.py`, `ui.py`). Verified zero remaining repo-wide. | ~~🟡 Medium~~ closed |
 | ~~D6~~ | ~~`LLMEngine` uses `subprocess(["curl", ...])`~~ — **✅ RESOLVED**, commit `fb332247`. Both `generate()` and `chat()` switched to `requests.post()`, matching `generate_stream()`/`chat_stream()`'s existing pattern. Live-verified against the real Ollama backend. | ~~🟡 Medium~~ closed |
-| D7 | `ODAVLoop.execute()` incomplete gate-outcome handling. **Corrected v3.14: "unreachable from live loop today" was stale/wrong** — live-reproduced via voice ("open warfare" going through `PersistentWakeService` → `self._odav.execute()`), which is exactly how the v3.14 smoke test found and fixed two crash-causing attribute mismatches in this method (see execution log). Reachable whenever a command doesn't resolve to a known adapter via `ResolutionGate` and falls through to the generic `ACTION_PATTERNS`/OBSERVE-DECIDE-ACT path. | 🟡 Low |
+| ~~D7~~ | **✅ RESOLVED v3.31**: the generic OBSERVE/DECIDE/ACT path this row was about is removed (review H1). It could type into whatever window was in front, press Enter, run spoken words as a Windows command and force-close programs. `ODAVLoop` now runs one registered action or refuses. | ~~🔴 High~~ closed |
 | ~~D8~~ | ~~`co_brain.py` legacy system #1 not retired~~ — **✅ RESOLVED v3.26** (Phase 5b): deleted with its recogniser and 25 files only it used. | ~~🟡 Low~~ closed |
 | D9 | Default branch is stale `feature/improve-readme-presentation-…`, 30+ commits behind | 🟡 Low |
 | D10 | Level6 enablement flipped outside version control | 🟡 Low |

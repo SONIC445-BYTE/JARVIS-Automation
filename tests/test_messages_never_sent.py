@@ -215,6 +215,35 @@ def test_the_older_background_program_has_the_same_guard():
     assert not r.ok and logged["result"] == "refused_not_built"
 
 
+def test_a_crash_while_messaging_never_says_only_a_technical_error():
+    # Review F2: the page crashed or went offline; was it sent?
+    class Crash(Rogue):
+        def send_message(self, target, message):
+            raise RuntimeError("Target page, context or browser has been closed")
+    r, _, _ = _run(Crash())
+    assert r.status is ExecutionStatus.FAILED and "can't tell whether that message went out" in r.error
+    r, logged = _dispatch(Crash(), "send_message")
+    assert not r.ok and logged["result"] == "crashed"
+
+
+@pytest.mark.parametrize("key", ["whatsapp_web", "telegram_web"])
+def test_a_blank_message_is_not_called_typed(key):
+    session = mock.Mock()
+    a = type(ADAPTERS[key])(logger=mock.Mock(), session=session)
+    assert a.send_message("mom", "   ") is False and not a.drafted
+    session.goto.assert_not_called()
+
+
+@pytest.mark.parametrize("key", ["whatsapp_web", "telegram_web"])
+def test_stopping_halfway_says_part_may_be_left(key):
+    session = mock.Mock()
+    session.page.get_by_role.return_value.type.side_effect = RuntimeError("x")
+    a = type(ADAPTERS[key])(logger=mock.Mock(), session=session)
+    with mock.patch("time.sleep"):
+        assert a.send_message("mom", "hello") is False
+    assert "part of it may still be in the box" in a.last_report
+
+
 # ---- the engine's own guard ----
 def _run(adapter, action="send_message", key="whatsapp_desktop"):
     ex = UIExecutor.__new__(UIExecutor)

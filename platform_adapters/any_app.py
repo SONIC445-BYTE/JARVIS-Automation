@@ -55,6 +55,8 @@ _MONEY = re.compile(
     r"\b(?:place|confirm|submit|increase|raise|enter|make|review|my|your|new|max(?:imum)?|auto|quick|swift|instant|fast|proxy) (?:an? |my |your |the )?bids?\b|"
     r"\bbids? (?:now|again|higher|more|amount|\d)|\bbidding\b|"
     r"\btop ups?\b(?! (?:the |iv |with )?(?:fluids?|feeds?|dose|saline|insulin|epidural|infusion|analgesia)\b)", re.I)
+#: "Aspirin 75 mg bid": a dose twice a day, not an auction.
+_DOSE_BID = re.compile(r"\b\d[\d.,]*\s*(?:mg|mcg|g|ml|units?|iu|tab(?:let)?s?|cap(?:sule)?s?|puffs?|drops?)\s+bid\b", re.I)
 _HUMAN_WINDOW = re.compile(r"\b(checkout|payment|pay|billing|sign in|log in|login|signin|password|verification|"
                            r"captcha|credential|user account control)\b", re.I)
 _REFUSED = "That one is for you to do: I don't pay, sign in, or enter passwords."
@@ -259,7 +261,8 @@ def find_control(window, name: str, types):
         return None, f"There are {len(hits)} called '{name}', so I can't tell which one."
     # What the button really says, not only how it was spoken: "Bid" is an
     # auction, "BID" is twice a day.
-    if _for_a_person(_name(hits[0])) or re.search(r"\b(?:[Bb]ids?|BIDS)\b", _plain(_name(hits[0]))):
+    real = _DOSE_BID.sub("", _plain(_name(hits[0])))
+    if _for_a_person(real) or re.search(r"\b(?:[Bb]ids?|BIDS)\b", real):
         return None, _REFUSED
     return hits[0], ""
 

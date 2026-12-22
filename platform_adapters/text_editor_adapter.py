@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 import sys
 import time
 from typing import Any, Dict, List
@@ -34,7 +35,7 @@ class TextEditorAdapter(AdapterBase):
         if sys.platform.startswith("win"):
             from . import verify
             self.backend.open_command("start notepad")
-            seen = verify.wait_for_title(r"Notepad$", timeout=8)
+            seen = verify.wait_for_title(r"Notepad$", timeout=20)
             if seen is None:
                 self.report("I opened Notepad, but couldn't check the screen.")
                 return True
@@ -62,6 +63,7 @@ class TextEditorAdapter(AdapterBase):
         )
         if self.dry_run:
             return True
+        message = re.sub(r"[\r\n]+", " ", message)  # a line break is an Enter key (review F1)
         if not message.strip():
             self.report("I didn't catch what to type.", verified=False)
             return False
@@ -71,7 +73,7 @@ class TextEditorAdapter(AdapterBase):
         # Never type before the editor really has focus (live-run D34,
         # review F4): keystrokes would land in whatever window has focus.
         if on_windows:
-            if verify.wait_for_title(r"Notepad$", timeout=8) == "":
+            if verify.wait_for_title(r"Notepad$", timeout=20) == "":
                 self.report("Notepad didn't open, so I didn't type anything.", verified=False)
                 return False
             if not self.backend.activate_window(self.WINDOW_TITLE):
@@ -99,7 +101,13 @@ class TextEditorAdapter(AdapterBase):
             self.report(f"I typed it, but couldn't read Notepad back to check: {message}")
             return True
         want = verify.normalize_space(message)
-        added = verify.normalize_space(after).count(want) - verify.normalize_space(before or "").count(want)
+        had = verify.normalize_space(before or "").count(want)
+        for _ in range(6):  # Windows 11's Notepad can show it a moment late
+            if verify.normalize_space(after).count(want) > had:
+                break
+            time.sleep(0.4)
+            after = verify.document_text(r"Notepad$") or after
+        added = verify.normalize_space(after).count(want) - had
         if want and added >= 1:
             self.report(f"Typed in Notepad: {message}", verified=True)
             return True
@@ -134,6 +142,7 @@ class TextEditorAdapter(AdapterBase):
         given, target falls back to the platform alias itself
         ("notepad") -- filtered out below as "no filename provided"
         rather than saved as a literal filename."""
+        target = " ".join(target.split())  # a line break is an Enter key (review F1)
         filename = target if target.lower() not in (a.lower() for a in self.PLATFORM_ALIASES) else ""
         self.log_action("save_file", {"filename": filename, "dry_run": self.dry_run})
         if not filename:
@@ -151,6 +160,7 @@ class TextEditorAdapter(AdapterBase):
         if not self.backend.activate_window(self.WINDOW_TITLE) or self.asking_to_save("Notepad") or not self._in_text():
             return self.outcome("I couldn't get to Notepad's text, or it has a question open, so I didn't save "
                                 "anything.", False)
+        before = {t.lower() for t in verify.window_titles() or []}
         self.backend.hotkey("ctrl", "s")
         end = time.time() + 4
         while any_app.dialog_open("Notepad") is not True:
@@ -165,7 +175,7 @@ class TextEditorAdapter(AdapterBase):
         self.backend.type_text(filename)
         if not self._in_text():
             return self.outcome("Something else came to the front while I was typing the file name, so I stopped. "
-                                "Nothing was saved yet.", False)
+                                "I didn't press Save.", False)
         self.backend.press("enter")
         names = {f"{n} - notepad" for n in (filename.lower(), filename.rsplit(".", 1)[0].lower(),
                                             f"{filename.lower()}.txt")}
@@ -174,6 +184,9 @@ class TextEditorAdapter(AdapterBase):
             titles = verify.window_titles() or []
             if any_app.dialog_open("Notepad") is False and any(
                     t.lower() in names for t in titles):
+                if names & before:  # that name was on screen already: proves nothing (review F5)
+                    return self.outcome(f"I pressed Save for {filename}, but a note with that name was already open, "
+                                        "so I can't tell if it worked.", None)
                 return self.outcome(f"Saved as {filename}.", True)
             time.sleep(0.3)
         return self.outcome(f"I typed the name {filename}, but I can't see that it was saved. Notepad may be asking "

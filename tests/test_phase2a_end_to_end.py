@@ -72,24 +72,19 @@ class TestPhase2aExecution(unittest.TestCase):
         self.assertEqual(result.status, ExecutionStatus.FAILED)
         self.assertIn("didn't read anything", result.error)
 
-    def test_open_app_falls_back_when_no_adapter_registered(self):
-        """Regression: platforms with no daemon adapter must still route
-        through the pre-2a raw open_app fallback (_open_app), not error
-        out with "no adapter". os.startfile/subprocess.Popen are mocked
-        so this never launches a real application regardless of what
-        target string is used -- a prior version of this test used
-        target="calc.exe" unmocked, which is a real resolvable Windows
-        binary and opened a genuine Calculator window on every pytest
-        run (caught via live review, see PR description)."""
-        intent = Intent(adapter="unregistered_platform", action="open_app", target="calc.exe")
-        with unittest.mock.patch("os.startfile") as mock_startfile, \
-             unittest.mock.patch("subprocess.Popen") as mock_popen:
-            result = self.executor.execute_intent(intent)
-        self.assertTrue(mock_startfile.called or mock_popen.called)
-        self.assertEqual(result.status, ExecutionStatus.SUCCESS)
-        # Must not be the "no fallback exists" error -- open_app/close_app
-        # are the two actions that DO have a legacy fallback.
-        self.assertNotIn("No adapter registered", result.error or "")
+    def test_nothing_runs_when_no_adapter_is_registered(self):
+        """There used to be a raw fallback: startfile, a shell command, or
+        taskkill, on the words that were said. Removed (review H1)."""
+        self.executor._get_adapter = lambda key: None
+        for action in ("open_app", "close_app"):
+            intent = Intent(adapter="unregistered_platform", action=action, target="calc.exe")
+            with unittest.mock.patch("os.startfile", create=True) as start, \
+                    unittest.mock.patch("subprocess.Popen") as popen, unittest.mock.patch("subprocess.run") as run:
+                result = self.executor.execute_intent(intent)
+            for m in (start, popen, run):
+                m.assert_not_called()
+            self.assertEqual(result.status, ExecutionStatus.FAILED)
+            self.assertIn("No adapter registered", result.error)
 
     def test_send_message_has_no_fallback_when_no_adapter_registered(self):
         """send_message never had a legacy fallback -- unlike open_app,

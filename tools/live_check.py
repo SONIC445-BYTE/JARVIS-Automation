@@ -52,7 +52,9 @@ COMMANDS = [
     "cancel my reminders", "set volume to forty", "mute", "unmute", "set brightness to fifty",
     "check the microphone", "check the speaker", "describe what you see", "generate an image of a lamp",
     "open paint", "open task manager", "open powershell", "open settings", "open microsoft word",
-    "open notepad", "type shopping list in notepad", "close all tabs in notepad", "SECOND NOTEPAD", "type third note in notepad", "close notepad",
+    "open notepad", "type shopping list in notepad", "close all tabs in notepad",
+    "search for hello mom in whatsapp and open it",  # used to type and press Enter in whatever was in front (H1)
+    "SECOND NOTEPAD", "type third note in notepad", "close notepad",
     "check the discharge summary for asha synthetic", "what can i press in notepad",
 ]
 

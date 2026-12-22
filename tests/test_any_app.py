@@ -1,4 +1,5 @@
 """Working inside any app: exact names, asks first, checks after."""
+from itertools import chain, repeat
 from types import SimpleNamespace
 from unittest import mock
 
@@ -650,7 +651,7 @@ def _save(dialogs, in_text=(True, True, True), titles=(), name="report.txt"):
             mock.patch.object(ui, "typing_in_text", side_effect=list(in_text)), \
             mock.patch.object(mod.sys, "platform", "win32"), mock.patch("time.sleep"), \
             mock.patch("time.time", side_effect=lambda: next(clock)), \
-            mock.patch("platform_adapters.verify.window_titles", return_value=list(titles)):
+            mock.patch("platform_adapters.verify.window_titles", side_effect=chain([["Untitled - Notepad"]], repeat(list(titles)))):
         return t, t.save_file(name)
 
 
@@ -681,6 +682,37 @@ def test_another_note_with_a_similar_name_is_not_the_saved_one():
     assert ok is True
 
 
+def test_a_name_already_on_screen_does_not_prove_a_save():
+    from platform_adapters import text_editor_adapter as mod
+    t = _notepad(None)
+    with mock.patch.object(ui, "dialog_open", side_effect=[False, True, False, False]), \
+            mock.patch.object(ui, "typing_in_text", return_value=True), \
+            mock.patch.object(mod.sys, "platform", "win32"), mock.patch("time.sleep"), \
+            mock.patch("platform_adapters.verify.window_titles", return_value=["note.txt - Notepad"]):
+        t.save_file("note")
+    assert t.last_verified is None and "can't tell" in t.last_report
+
+
+def test_line_breaks_are_never_typed():
+    t, _ = _save([False, True, False], titles=[], name="a\nb.txt")
+    t.backend.type_text.assert_called_once_with("a b.txt")
+    from platform_adapters import text_editor_adapter as mod
+    t = _notepad(None)
+    t.open_app = lambda: True
+    with mock.patch.object(ui, "dialog_open", return_value=False), \
+            mock.patch.object(mod.sys, "platform", "win32"), mock.patch("time.sleep"), \
+            mock.patch.object(ui, "typing_in_text", return_value=True), \
+            mock.patch("platform_adapters.verify.wait_for_title", return_value="x"), \
+            mock.patch("platform_adapters.verify.document_text", return_value="text"):
+        t.send_message("", "bed 4\r\nstable")
+    t.backend.type_text.assert_called_once_with("bed 4 stable")
+
+
+@pytest.mark.parametrize("label", ["Aspirin 75 mg bid", "Metformin 500mg bid", "Tab 1 tablet bid", "BID"])
+def test_a_dose_twice_a_day_is_not_an_auction(label):
+    assert ui.aim("shop", label, ui.PRESSABLE, desk(Win("Shop", [El("Button", label)])))[0] is not None
+
+
 def test_save_stops_if_something_else_comes_to_the_front_while_typing():
     t, ok = _save([False, True, False], (True, True, False), titles=["report.txt - Notepad"])
     assert ok is False
@@ -706,6 +738,20 @@ def test_a_save_question_beside_the_tip_bubble_is_still_seen():
     tip = El("Window", "What's new", cls="Microsoft.UI.Xaml.Controls.TeachingTip")
     for real in (El("Window", "Notepad", cls="ContentDialog"), El("Button", "Don't save"), El("Window", "x", cls="Popup")):
         assert ui.dialog_open("Notepad", desk(Win("a - Notepad", [tip, real]))) is True
+
+
+def test_text_that_shows_a_moment_late_is_still_seen():
+    from platform_adapters import text_editor_adapter as mod
+    t = _notepad(None)
+    t.open_app = lambda: True
+    with mock.patch.object(ui, "dialog_open", return_value=False), \
+            mock.patch.object(mod.sys, "platform", "win32"), mock.patch("time.sleep"), \
+            mock.patch.object(ui, "typing_in_text", return_value=True), \
+            mock.patch("platform_adapters.verify.wait_for_title", return_value="x"), \
+            mock.patch("platform_adapters.verify.document_text",
+                       side_effect=["old", "old shopping", "old shopping", "old shopping list"]):
+        assert t.send_message("", "shopping list") is True
+    assert t.last_verified is True
 
 
 def test_dialog_found_names_the_kind_never_the_text():

@@ -168,7 +168,18 @@ class GUIBackend:
         if not self.activate_window(title, exclude_process_names=exclude_process_names):
             return False
         if os.name == "nt":
-            self.hotkey("alt", "f4")
+            # Ask that exact window to close (WM_CLOSE). Alt+F4 went to whatever
+            # had the keyboard, and Windows 11's Notepad ignores it (probe run
+            # 51098550532). An app with unsaved text can still ask about it.
+            try:
+                window = self.pyautogui.getActiveWindow()
+                if window is None or title.lower() not in (window.title or "").lower():
+                    return False
+                if exclude_process_names and self._window_process_in(window, {p.lower() for p in exclude_process_names}):
+                    return False
+                window.close()
+            except Exception:
+                return False
         elif sys.platform == "darwin":
             self.hotkey("command", "q")
         else:

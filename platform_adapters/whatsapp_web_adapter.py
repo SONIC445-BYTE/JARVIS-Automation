@@ -66,7 +66,7 @@ class WhatsAppWebAdapter(AdapterBase):
 
     def send_message(self, target: str, message: str) -> bool:
         query_target = clean_recipient(target, self.PLATFORM_ALIASES)
-        text = message
+        text = (message or "").strip()
         self.log_action("send_message_start", {"characters": len(text or ""), "dry_run": self.dry_run})
         if not query_target or not text:
             self.log_action("send_message_failed", {"reason": "missing target or message"})
@@ -96,7 +96,8 @@ class WhatsAppWebAdapter(AdapterBase):
             compose.type(" ".join(text.split()))  # a new line would send it
         except Exception as e:
             self.log_action("send_message_failed", {"reason": type(e).__name__})
-            return self.not_drafted("I couldn't type your message in WhatsApp Web. Nothing was sent.")
+            return self.not_drafted("I couldn't finish typing your message in WhatsApp Web. Nothing was sent, "
+                                    "but part of it may still be in the box.")
         return self.draft_ready(f"I typed your message in WhatsApp Web, not sent. Check that the chat is with "
                                 f"{query_target}, then press Send yourself.")
 

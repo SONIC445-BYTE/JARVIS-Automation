@@ -198,7 +198,7 @@ class AdapterBase(ABC):
         only when the check ran and the page is not there."""
         from . import verify
         # The host only: an address can hold a post or a search (review W6).
-        self.log_action("navigate", {"site": urllib.parse.urlsplit(url).netloc, "dry_run": self.dry_run})
+        self.log_action("navigate", {"site": urllib.parse.urlsplit(url).hostname, "dry_run": self.dry_run})
         if self.dry_run:
             return True
         backend = getattr(self, "backend", None)

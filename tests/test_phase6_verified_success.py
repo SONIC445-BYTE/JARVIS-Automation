@@ -1,6 +1,7 @@
 """Phase 6 (v3.25): JARVIS must not say "done" unless it checked.
 Each test is one of the failures seen in the recorded live run
 (run 50983551661, 2026-12-22)."""
+from itertools import chain, repeat
 from unittest import mock
 
 import pytest
@@ -55,7 +56,7 @@ def _editor(before, after, focus=True, platform="win32"):
     b = Backend()
     b.activate_window = lambda *a, **k: focus
     a = TextEditorAdapter(logger=Log(), backend=b)
-    docs = iter([before, after])
+    docs = chain([before], repeat(after))
     p = [mock.patch("platform_adapters.text_editor_adapter.sys.platform", platform),
          mock.patch.object(verify, "wait_for_title", return_value="Untitled - Notepad"),
          mock.patch.object(verify, "document_text", side_effect=lambda *x: next(docs)),

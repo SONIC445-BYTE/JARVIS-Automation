@@ -99,13 +99,8 @@ class IntentRouter:
     # Subset of ACTION_PATTERNS that names an app to launch/stop by name.
     # When ResolutionGate can't find ANY recognized platform for text
     # matching this (see GateOutcome.PLATFORM_UNKNOWN in classify()
-    # below), falling through to the generic ACTION_PATTERNS match lands
-    # in ODAVLoop's OBSERVE/DECIDE/ACT pipeline, whose open_app fallback
-    # (UIExecutor._open_app, via _create_simple_plan's literal "open "/
-    # "close " string check) shells out via subprocess.Popen(target,
-    # shell=True) with no honest check first -- Windows' own cryptic
-    # error then surfaces almost verbatim. Reported live via the v3.14
-    # smoke test's "open warfare" reproduction.
+    # below), it gets an honest "I don't know that app" here. (It used to reach
+    # a raw Windows command; that path is gone, review H1.)
     #
     # Deliberately just open/close, NOT the full open/close/launch/
     # start/run ACTION_PATTERNS subset an earlier draft of this pattern
@@ -114,10 +109,7 @@ class IntentRouter:
     # "run (the) tests/checks" and RHINAL_START_CASE_PATTERNS' "start a
     # new case: ...", both confirmed misrouted to this handler instead
     # during this fix's own test run before being narrowed. open/close
-    # have no such collision anywhere in this file's other pattern
-    # lists, and are the only two verbs _create_simple_plan actually
-    # maps to the raw-shell-out path today, so this stays exactly as
-    # wide as the reported gap, not wider.
+    # have no such collision anywhere in this file's other pattern lists.
     PLATFORM_UNKNOWN_LAUNCH_PATTERN = r"^(?:open|close)\s+(.+)$"
 
     # Question indicators

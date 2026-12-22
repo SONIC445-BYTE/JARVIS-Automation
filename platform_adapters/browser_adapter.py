@@ -58,7 +58,7 @@ class BrowserAdapter(AdapterBase):
         """Open a site or search the web, then check the page (review B1).
         The old version pressed Ctrl+L and typed into whatever window had
         focus, sent the search text un-encoded, and never checked."""
-        self.log_action("send_message_start", {"target": target, "message": message, "dry_run": self.dry_run})
+        self.log_action("send_message_start", {"characters": len(target or "") + len(message or ""), "dry_run": self.dry_run})
         t = (target or "").strip()
         if t.lower().startswith(("http://", "https://")) or re.fullmatch(r"[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+(/\S*)?", t):
             url = t if t.lower().startswith(("http://", "https://")) else "https://" + t

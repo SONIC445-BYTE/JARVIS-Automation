@@ -1,14 +1,8 @@
-"""
-ODAV Loop - Simplified Orchestrator
-=====================================
-Lightweight ODAV wrapper that uses existing Sprint modules.
-
-Sprint 7: Gap Fixes - Agent Loop Integration
-"""
+"""Runs one spoken action through the registered connectors, and nothing else."""
 
 import time
-from typing import Dict, Any, Optional, List
-from dataclasses import dataclass, field
+from typing import Optional
+from dataclasses import dataclass
 from enum import Enum
 
 
@@ -45,56 +39,23 @@ class ODAVResult:
 
 
 class ODAVLoop:
-    """
-    Simplified ODAV orchestrator using Sprint 2-6 modules.
-    
-    Observe → Decide → Act → Verify (with self-correction)
-    
-    This wraps existing modules into a coherent loop:
-    - ui_inspector for OBSERVE
-    - intent_planner + task_graph for DECIDE  
-    - ui_executor for ACT
-    - action_recovery + self_reflection for VERIFY
-    """
-    
-    MAX_RETRIES = 3
-    
+    """Runs ONE command: route it, and if it names a registered connector and
+    action, run that through UIExecutor and report what was seen. Anything else
+    is refused. (It once guessed steps of its own; see execute().)"""
+
     def __init__(self):
-        # Lazy load modules
-        self._inspector = None
-        self._planner = None
         self._executor = None
-        self._recovery = None
-        self._reflection = None
         self._router = None
-        
-        self._execution_log: List[Dict] = []
-    
+
     def _init_modules(self):
         """Initialize modules on first use."""
-        if self._planner is not None:
+        if self._router is not None:
             return
-        
-        try:
-            from .ui_inspector import UIInspector
-            from .intent_planner import IntentPlanner
-            from .ui_executor import UIExecutor
-            from .action_recovery import ActionRecovery
-            from .self_reflection import SelfReflection
-            from .intent_router import IntentRouter
-            
-            self._inspector = UIInspector()
-            self._planner = IntentPlanner()
-            self._executor = UIExecutor()
-            self._recovery = ActionRecovery()
-            self._reflection = SelfReflection()
-            self._router = IntentRouter()
-            
-            print("[ODAV] Modules initialized")
-            
-        except ImportError as e:
-            print(f"[ODAV] Module import error: {e}")
-    
+        from .ui_executor import UIExecutor
+        from .intent_router import IntentRouter
+        self._executor = UIExecutor()
+        self._router = IntentRouter()
+
     def execute(self, command: str) -> ODAVResult:
         """
         Execute a command through ODAV loop.
@@ -106,13 +67,13 @@ class ODAVLoop:
             ODAVResult with execution details
         """
         start_time = time.time()
-        self._init_modules()
-        
+
         print(f"\n{'='*50}")
         print(f"[ODAV] Command: {command}")
         print(f"{'='*50}")
         
         try:
+            self._init_modules()
             # Route intent first
             if self._router:
                 intent_result = self._router.classify(command)
@@ -176,130 +137,22 @@ class ODAVLoop:
                         execution_time_ms=int((time.time() - start_time) * 1000)
                     )
             
-            # ============ OBSERVE ============
-            print("\n[OBSERVE] Scanning environment...")
-            ui_state = {}
-            if self._inspector:
-                ui_state = self._inspector.get_current_state()
-                print(f"  Active window: {ui_state.get('active_window', 'unknown')}")
-                print(f"  Elements found: {len(ui_state.get('elements', []))}")
-            
-            # ============ DECIDE ============
-            print("\n[DECIDE] Planning actions...")
-            plan = None
-            if self._planner:
-                plan = self._planner.plan(command)
-                if plan and plan.steps:
-                    print(f"  Steps planned: {len(plan.steps)}")
-                    for i, step in enumerate(plan.steps[:3]):
-                        print(f"    {i+1}. {step.action_type.value}: {step.target}")
-                else:
-                    # Fallback: treat as simple command
-                    plan = self._create_simple_plan(command)
-            else:
-                plan = self._create_simple_plan(command)
-            
-            # Live-run D34: the planner produced steps with no target
-            # ("click: None", "type: None"), they "succeeded", and JARVIS
-            # said "Completed 2 steps successfully" after typing one word.
-            # A step that doesn't say what it acts on can't be done honestly.
-            if plan and plan.steps and any(
-                    step.action_type.value in ("click", "type", "type_text", "select", "scroll", "press_key", "hotkey")
-                    and not getattr(step, "target", None) for step in plan.steps):
-                _ledger("refused", command, "targetless_step")
-                return ODAVResult(
-                    success=False,
-                    message="I'm not sure exactly what to do there, so I didn't do anything. Try naming the app, like 'in Notepad'.",
-                    phase_reached=ODAVPhase.DECIDE,
-                    steps_executed=0,
-                    execution_time_ms=int((time.time() - start_time) * 1000)
-                )
-
-            if not plan or not plan.steps:
-                _ledger("not_understood", command, "no_plan")
-                return ODAVResult(
-                    success=False,
-                    message="Could not create execution plan",
-                    phase_reached=ODAVPhase.DECIDE,
-                    steps_executed=0,
-                    execution_time_ms=int((time.time() - start_time) * 1000)
-                )
-            
-            # ============ ACT + VERIFY (loop) ============
-            steps_executed = 0
-            last_error = None
-            
-            for step in plan.steps:
-                retries = 0
-                step_success = False
-                
-                while retries < self.MAX_RETRIES and not step_success:
-                    print(f"\n[ACT] Step {steps_executed + 1}: {step.action_type.value} - {step.target}")
-                    
-                    # Execute
-                    if self._executor:
-                        result = self._executor.execute_step(step)
-                    else:
-                        result = self._execute_fallback(step)
-                    
-                    # ============ VERIFY ============
-                    print(f"[VERIFY] Checking result...")
-                    
-                    if result.ok:
-                        print(f"  ✓ Step succeeded")
-                        steps_executed += 1
-                        step_success = True
-                    else:
-                        print(f"  ✗ Step failed: {result.error}")
-                        last_error = result.error
-                        
-                        # Self-reflection
-                        if self._reflection:
-                            analysis = self._reflection.analyze(
-                                {"type": step.action_type.value, "target": step.target},
-                                result.error,
-                                ui_state
-                            )
-                            print(f"  [REFLECT] {analysis.root_cause}")
-                            
-                            if analysis.should_retry:
-                                retries += 1
-                                print(f"  [RETRY] Attempt {retries}/{self.MAX_RETRIES}")
-                                time.sleep(0.5 * retries)
-                            else:
-                                break
-                        else:
-                            retries += 1
-                
-                if not step_success:
-                    # Recovery failed
-                    reflection_msg = None
-                    if self._reflection:
-                        reflection_msg = self._reflection.explain_failure(analysis)
-
-                    _ledger("failed", command, f"step_failed:{step.action_type.value}",
-                            action=step.action_type.value, workarounds=[f"retry_{i + 1}" for i in range(retries)])
-                    return ODAVResult(
-                        success=False,
-                        message=f"Failed at step {steps_executed + 1}: {last_error}",
-                        phase_reached=ODAVPhase.VERIFY,
-                        steps_executed=steps_executed,
-                        execution_time_ms=int((time.time() - start_time) * 1000),
-                        reflection=reflection_msg
-                    )
-            
-            # All steps ran. This generic path has no real check of the
-            # screen (VERIFY above only means "no error was raised"), so
-            # say exactly that instead of claiming success (live-run D34).
-            _ledger("unverified", command, "generic_steps_unchecked")
+            # Nothing registered fits. There used to be a second engine here that
+            # guessed steps and ran them blind: it typed into whatever window was
+            # in front and pressed Enter ("search for hello mom in whatsapp and
+            # open it" could send a message), gave spoken words to a Windows
+            # command, and force-closed programs. Removed 22 Dec 2026 (review H1).
+            # Actions run only through registered connectors and skills.
+            _ledger("not_understood", command, "no_registered_action")
             return ODAVResult(
-                success=True,
-                message=f"I did {steps_executed} step{'s' if steps_executed != 1 else ''}, but I couldn't check the result on screen.",
-                phase_reached=ODAVPhase.VERIFY,
-                steps_executed=steps_executed,
+                success=False,
+                message="I'm not sure exactly what to do there, so I didn't do anything. Ask for one thing at a time "
+                        "and name the app, like 'open Chrome'.",
+                phase_reached=ODAVPhase.DECIDE,
+                steps_executed=0,
                 execution_time_ms=int((time.time() - start_time) * 1000)
             )
-            
+
         except Exception as e:
             _ledger("failed", command, f"exception:{type(e).__name__.lower()}")
             return ODAVResult(
@@ -309,94 +162,3 @@ class ODAVLoop:
                 steps_executed=0,
                 execution_time_ms=int((time.time() - start_time) * 1000)
             )
-    
-    def _create_simple_plan(self, command: str):
-        """Create a minimal plan for simple commands."""
-        from .intent_planner import ActionPlan, ExecutionStep
-        
-        # Parse simple commands
-        command_lower = command.lower()
-        
-        steps = []
-        
-        if "open " in command_lower:
-            app_name = command_lower.split("open ", 1)[1].strip()
-            steps.append(ExecutionStep(
-                action="open_app",
-                target=app_name,
-                parameters={}
-            ))
-        elif "close " in command_lower:
-            steps.append(ExecutionStep(
-                action="close_app",
-                target="current",
-                parameters={}
-            ))
-        elif "click " in command_lower:
-            target = command_lower.split("click ", 1)[1].strip()
-            steps.append(ExecutionStep(
-                action="click",
-                target=target,
-                parameters={}
-            ))
-        elif "type " in command_lower:
-            text = command.split("type ", 1)[1].strip()
-            steps.append(ExecutionStep(
-                action="type",
-                target=text,
-                parameters={}
-            ))
-        elif "play " in command_lower:
-            query = command.split("play ", 1)[1].strip()
-            import urllib.parse
-            url = f"https://www.youtube.com/results?search_query={urllib.parse.quote(query)}"
-            steps.append(ExecutionStep(
-                action="navigate",
-                target=url,
-                parameters={"url": url}
-            ))
-
-        return ActionPlan(plan_id="simple", intent_text=command, steps=steps)
-    
-    def _execute_fallback(self, step) -> Any:
-        """Fallback execution without full executor."""
-        import subprocess
-        from dataclasses import dataclass
-        
-        @dataclass
-        class FallbackResult:
-            ok: bool
-            error: str = ""
-
-        try:
-            if step.action_type.value == "open_app":
-                subprocess.Popen(f'start "" "{step.target}"', shell=True)
-                time.sleep(1)
-                return FallbackResult(ok=True)
-
-            return FallbackResult(ok=False, error="Action not supported in fallback")
-
-        except Exception as e:
-            return FallbackResult(ok=False, error=str(e))
-
-
-def run_odav(command: str) -> ODAVResult:
-    """Convenience function to run ODAV loop."""
-    loop = ODAVLoop()
-    return loop.execute(command)
-
-
-def test_odav():
-    """Test ODAV loop."""
-    print("ODAV Loop Test")
-    print("=" * 50)
-    
-    result = run_odav("open notepad")
-    print(f"\nResult: {result.success}")
-    print(f"Message: {result.message}")
-    print(f"Phase: {result.phase_reached.value}")
-    print(f"Steps: {result.steps_executed}")
-
-
-if __name__ == "__main__":
-    test_odav()

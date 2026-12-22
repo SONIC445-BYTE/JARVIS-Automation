@@ -59,10 +59,16 @@ class CommandDispatcher:
             return DispatchResult(False, "reading aloud isn't built; nothing was read", latency)
 
         drafted = False
-        if intent.action == "send_message":
-            ok, drafted = send_or_draft(adapter, intent.target, intent.message)
-        else:
-            ok = self._invoke_adapter(adapter, intent)
+        try:
+            if intent.action == "send_message":
+                ok, drafted = send_or_draft(adapter, intent.target, intent.message)
+            else:
+                ok = self._invoke_adapter(adapter, intent)
+        except Exception as e:  # a crash is a failure to log, not the end of the program
+            latency = (time.perf_counter() - start) * 1000
+            self.logger.log_action(action=intent.action, target=intent.adapter, result="crashed",
+                                   dry_run_flag=self.config.dry_run, meta={"error": type(e).__name__})
+            return DispatchResult(False, "it stopped with an error; check the app before trying again", latency)
         latency = (time.perf_counter() - start) * 1000
         self.logger.log_action(
             action=intent.action,

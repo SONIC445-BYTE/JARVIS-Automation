@@ -212,16 +212,11 @@ class TestExecutorChokepoint(unittest.TestCase):
 
 
 class TestOdavPathsOutsideTheExecutor(unittest.TestCase):
-    def test_no_plan_is_recorded_as_not_understood(self):
+    def test_an_unclear_command_is_recorded_as_not_understood(self):
         from AgentCore.odav_loop import ODAVLoop
-        loop = ODAVLoop.__new__(ODAVLoop)
-        loop._init_modules = lambda: None
-        loop._router = None
-        loop._inspector = None
-        loop._planner = None
-        loop._executor = None
-        loop._reflection = None
-        loop._create_simple_plan = lambda command: None
+        loop = ODAVLoop()
+        loop._router = mock.Mock()
+        loop._router.classify.return_value = SimpleNamespace(handler="action", extracted_entities={})
         result = loop.execute("do the thing")
         self.assertFalse(result.success)
         [e] = _entries()
