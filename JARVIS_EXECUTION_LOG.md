@@ -30,6 +30,9 @@ An item is only ✅ when confirmed from the **actual source of truth**, not from
 
 ## Closed items — with evidence
 
+### Stage 1 item 3 (start): document-reading test, Track A *(22 Dec 2026)*
+Branch `feat/indic-ocr-harness`. Scorer and 14 invented documents first, Tesseract as the first baseline; run `51042991564`; results and limits in `docs/ocr_track_a.md`. Main finding: on a clean Hindi page "1 litre" was read as "7 litre" although the character error was only 2.2%, so names and numbers are scored separately and must be checked by a person. Nothing in JARVIS uses OCR output yet.
+
 ### Open chat off by default, Stage 1 list frozen, review page, app pick-list *(22 Dec 2026)*
 Branch `feat/open-chat-off`, on top of `feat/measure-answer-check`.
 - **Owner decision (Ayan, 22 Dec):** open-ended AI chat is off by default, because about 1 in 4 clinical questions still got a model answer with both checks on (run `51038472577`). `feature_flags/open_chat.yaml` (`enabled: false`), `AgentCore/open_chat.py`: only a literal `true` turns it on; missing, broken or odd values mean off. Off blocks both the chat model and looked-up (RAG) answers; the clinical-fact refusal still comes first, so it still names a reference. Ledger: `refused` / `open_chat_off`. Tests: `tests/test_open_chat_off.py`; four existing chat-path tests now turn chat on explicitly.
