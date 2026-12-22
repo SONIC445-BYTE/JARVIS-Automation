@@ -8,14 +8,32 @@ As of this commit, no physician has used JARVIS in a clinic.
 
 ## Ranked
 
-| # | Item | From the plan | Gate before it can ship |
-|---|---|---|---|
-| 1 | **1a — one real clinical system, read first.** Bahmni/OpenMRS local test harness as the learning target; ABDM/FHIR adapter as the primary path to certified HMIS. Read-only before any write. | Stage 1a | Clinical **writes** gated on UNK-03′ (liability). Note: the ABDM-at-Stage-2 argument (LAW05 / Commit Gap) is still an open strategy question, not settled here. |
-| 2 | **Clinical speech that hears clinical words.** Local medical + place vocabulary for the offline recogniser (the live run heard "ceftriaxone" as "triax one" and "Jhargram" as "johar graham"). | Live run D38; NORTH STAR (paperwork, not judgment) | None |
-| 3 | **Boundary Ledger in shadow mode** on whatever system #1 reaches: records every place the work stops, acts on nothing. | Stage 0.5 build list, v3.0 reframe ("may be the first shippable product") | None to build; its *usage* criterion (S05-E3) needs a real OPD |
-| 4 | **1c — remote access.** The physician messages or calls JARVIS over WhatsApp/Telegram; same pipeline; queued when the PC is off. | Stage 1c; telephony = physician calls JARVIS (not JARVIS calling others) | **Authentication first**: second factor, session timeout, full audit trail |
-| 5 | **1b — ambient mode, suggestions only.** Explicit per-session activation, visible indicator for everyone in the room, timeout. | Stage 1b | Recording → RHINAL stays **consent-blocked** (DPDP, medical council, hospital policy) |
-| 6 | **Indic medical OCR, Track A corpus** (non-patient documents only). | §3.4, "the unclaimed moat" | Track B blocked on DPDP consent |
+**Working order since 2026-12-22 (Planner, shared channel row 13; Ayan: "keep development rolling, don't change the plan").** It replaces the builder's first draft, which is kept below so the change stays visible. Still DRAFT until Ayan ticks the approval box.
+
+| # | Item | From the plan | Gate before it can ship | Status (22 Dec) |
+|---|---|---|---|---|
+| 1 | **Boundary Ledger instrumentation**: records every place the work stops and acts on nothing. | Stage 0.5 S05-E3 | None to build; its *usage* criterion needs a real OPD | Built, merged (`main` 579fcae3) |
+| 2 | **Read-only Bahmni/OpenMRS harness + discharge-summary validator** (flag only, DRAFT field list). | Stage 1a; Ayan kept "claim-denial prevention at the point of documentation" | Clinical **writes** gated on UNK-03′; a real hospital connection needs Ayan's decision | Built; live against OpenMRS 3 demo data; in review |
+| 3 | **Indic OCR, Track A** (non-patient documents only): PP-OCRv5_mobile as resolver Tier 2, UI-TARS-2B as Tier 3, the 20-document comparison. | §3.4 | Track B blocked on DPDP consent | Next |
+| 4 | **Speech vocabulary** (D38: "ceftriaxone", "Jhargram"): measure the large Vosk model on a target-class PC, try a vocabulary boost, tier by first-run probe; Whisper only as a measured comparison with Ayan's go-ahead. | Row 11; live run D38 | None | After 3 |
+| 5 | **1c remote access** over WhatsApp/Telegram. | Stage 1c | **Authentication first** (second factor, timeout, audit) | |
+| 6 | **1b ambient, suggestions only.** | Stage 1b | Recording consent-blocked | |
+| — | **ABDM/FHIR exchange** moves to **Stage 2** (claims rail; Phase Omega LAW05: standards govern exchange between institutions, not operations inside them). | Row 8 | | |
+
+### Builder's first draft (superseded 2026-12-22, kept for the record)
+
+| # | Item |
+|---|---|
+| 1 | 1a — one real clinical system, read first (Bahmni/OpenMRS harness; ABDM/FHIR as primary path) |
+| 2 | Clinical speech vocabulary (D38) |
+| 3 | Boundary Ledger in shadow mode |
+| 4 | 1c remote access, authentication first |
+| 5 | 1b ambient, suggestions only |
+| 6 | Indic OCR Track A |
+
+## Freezing
+
+Before any physician session: commit this file as final, record that commit's SHA in the Stage 0.5 section of `JARVIS_BLUEPRINT.md`, and from then on only add dated "changed after feedback" notes below. Stage 0.5 as a pre-launch gate must never be used to lower S05-E2.
 
 ## Not in Stage 1 (kept out on purpose)
 
