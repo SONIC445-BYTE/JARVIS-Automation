@@ -1,0 +1,27 @@
+name: ocr-eval
+
+# Track A document-reading test (Stage 1 item 3): invented documents only,
+# no patient data. Preliminary; not the plan's 3.3 test on real documents.
+
+on:
+  workflow_dispatch:
+  push:
+    paths: ["tools/ocr_eval/**", ".github/workflows/ocr-eval.yml"]
+
+jobs:
+  tesseract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q tesseract-ocr tesseract-ocr-hin tesseract-ocr-ben fonts-noto-core pango1.0-tools
+          pip install numpy pillow
+          tesseract --version | head -1
+          fc-match "Noto Sans Bengali"; fc-match "Noto Sans Devanagari"
+      - run: python tools/ocr_eval/run.py --out results.json
+      - uses: actions/upload-artifact@v4
+        with: {name: ocr-results, path: results.json}

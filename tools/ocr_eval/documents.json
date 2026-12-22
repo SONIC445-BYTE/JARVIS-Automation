@@ -1,0 +1,19 @@
+{
+ "about": "Track A only: invented, non-patient documents. Text is known in advance, so any reading error can be counted. 'critical' lists the drug names and numbers scored separately. Written by the builder; the Bengali and Hindi wording has NOT been checked by a native reader.",
+ "documents": [
+  {"id":"en_label","script":"english","kind":"pharmacy label","lines":["PARACETAMOL TABLETS IP 500 mg","Each uncoated tablet contains:","Paracetamol IP 500 mg","Store below 30 C. Protect from light.","Batch No. PX4471  Exp. 08/2027","M.R.P. Rs. 18.60 for 15 tablets"],"critical":["PARACETAMOL","500","30","PX4471","08/2027","18.60","15"]},
+  {"id":"en_insert","script":"english","kind":"drug insert","lines":["Ceftriaxone for Injection IP 1 g","For intravenous or intramuscular use","Reconstitute with 10 ml sterile water","Do not mix with calcium-containing fluids","Use within 6 hours at 25 C"],"critical":["Ceftriaxone","1","10","6","25"]},
+  {"id":"en_form","script":"english","kind":"blank form","lines":["OUT PATIENT DEPARTMENT","Registration No. ____________","Name ____________  Age ____  Sex ____","Department: Medicine / Surgery / Skin","Date of visit ____ / ____ / 20____"],"critical":[]},
+  {"id":"en_notice","script":"english","kind":"notice","lines":["NOTICE","The skin OPD will remain closed on 26 January.","Emergency services will run as usual.","Helpline: 1800 555 0142"],"critical":["26","1800","555","0142"]},
+  {"id":"hi_label","script":"hindi","kind":"pharmacy label","lines":["पैरासिटामोल टैबलेट 500 मि.ग्रा.","प्रत्येक गोली में पैरासिटामोल 500 मि.ग्रा.","30 डिग्री से कम तापमान पर रखें","बच्चों की पहुँच से दूर रखें","बैच संख्या 4471","मूल्य 18.60 रुपये"],"critical":["पैरासिटामोल","500","30","4471","18.60"]},
+  {"id":"hi_insert","script":"hindi","kind":"drug insert","lines":["ओ.आर.एस. घोल बनाने की विधि","एक पैकेट को 1 लीटर साफ पानी में घोलें","घोल को 24 घंटे के अंदर उपयोग करें","बचा हुआ घोल फेंक दें"],"critical":["1","24"]},
+  {"id":"hi_form","script":"hindi","kind":"blank form","lines":["बाह्य रोगी विभाग","पंजीकरण संख्या","नाम और आयु","पता और मोबाइल नंबर","चिकित्सक के हस्ताक्षर"],"critical":[]},
+  {"id":"hi_notice","script":"hindi","kind":"notice","lines":["सूचना","अस्पताल 26 जनवरी को बंद रहेगा","आपातकालीन सेवा चालू रहेगी","समय सुबह 9 बजे से 2 बजे तक"],"critical":["26","9","2"]},
+  {"id":"hi_digits","script":"hindi","kind":"native digits","lines":["दवा दिन में ३ बार लें","कुल ४५ गोलियाँ","कमरा संख्या १२०"],"critical":["३","४५","१२०"]},
+  {"id":"bn_label","script":"bengali","kind":"pharmacy label","lines":["প্যারাসিটামল ট্যাবলেট ৫০০ মি.গ্রা.","প্রতিটি ট্যাবলেটে আছে প্যারাসিটামল ৫০০ মি.গ্রা.","৩০ ডিগ্রির নিচে রাখুন","শিশুদের নাগালের বাইরে রাখুন","ব্যাচ নম্বর ৪৪৭১","মূল্য ১৮.৬০ টাকা"],"critical":["প্যারাসিটামল","৫০০","৩০","৪৪৭১","১৮.৬০"]},
+  {"id":"bn_insert","script":"bengali","kind":"drug insert","lines":["ওআরএস তৈরির নিয়ম","এক প্যাকেট ১ লিটার পরিষ্কার জলে মেশান","২৪ ঘণ্টার মধ্যে ব্যবহার করুন","বাকি অংশ ফেলে দিন"],"critical":["১","২৪"]},
+  {"id":"bn_form","script":"bengali","kind":"blank form","lines":["বহির্বিভাগ","রেজিস্ট্রেশন নম্বর","নাম ও বয়স","ঠিকানা ও মোবাইল নম্বর","চিকিৎসকের স্বাক্ষর"],"critical":[]},
+  {"id":"bn_notice","script":"bengali","kind":"notice","lines":["বিজ্ঞপ্তি","হাসপাতাল ২৬ জানুয়ারি বন্ধ থাকবে","জরুরি পরিষেবা চালু থাকবে","সময় সকাল ৯টা থেকে দুপুর ২টা"],"critical":["২৬","৯","২"]},
+  {"id":"bn_latin_digits","script":"bengali","kind":"Latin digits","lines":["ওষুধ দিনে 3 বার খাবেন","মোট 45টি ট্যাবলেট","ঘর নম্বর 120"],"critical":["3","45","120"]}
+ ]
+}
