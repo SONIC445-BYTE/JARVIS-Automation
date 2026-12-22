@@ -31,12 +31,60 @@ _WORD_OPERATORS = [
 ]
 
 
+def _words_to_digits(text: str) -> str:
+    """'twelve times eight' -> '12 times 8' (live-run D35: the words were
+    sent to Calculator as-is and it showed 0). Uses the same spoken-number
+    normaliser as JARVIS's skills when available."""
+    try:
+        from AgentCore.skills.spoken import normalize
+        return normalize(text)
+    except Exception:
+        return text
+
+
 def _normalize_expression(expression: str) -> str:
-    result = expression.lower()
+    result = _words_to_digits(expression).lower()
+    result = re.sub(r"\bx\b|×", "*", result)
     for pattern, symbol in _WORD_OPERATORS:
         result = re.sub(pattern, symbol, result)
     result = re.sub(r"\s+", "", result)
     return result
+
+
+_SAFE_EXPR = re.compile(r"^[0-9.+\-*/()%]+$")
+
+
+def evaluate(expr: str):
+    """Exact answer for a plain arithmetic expression, or None. No eval()."""
+    import ast
+    import operator as op
+    if not expr or not _SAFE_EXPR.match(expr):
+        return None
+    ops = {ast.Add: op.add, ast.Sub: op.sub, ast.Mult: op.mul, ast.Div: op.truediv, ast.Mod: op.mod,
+           ast.USub: op.neg, ast.UAdd: op.pos}
+
+    def ev(n):
+        if isinstance(n, ast.Expression):
+            return ev(n.body)
+        if isinstance(n, ast.Constant) and isinstance(n.value, (int, float)):
+            return n.value
+        if isinstance(n, ast.BinOp) and type(n.op) in ops:
+            return ops[type(n.op)](ev(n.left), ev(n.right))
+        if isinstance(n, ast.UnaryOp) and type(n.op) in ops:
+            return ops[type(n.op)](ev(n.operand))
+        raise ValueError("unsupported")
+    try:
+        return ev(ast.parse(expr, mode="eval"))
+    except Exception:
+        return None
+
+
+def format_number(v) -> str:
+    if isinstance(v, float) and v.is_integer():
+        v = int(v)
+    if isinstance(v, int):
+        return str(v)
+    return f"{v:.10g}"
 
 
 class CalculatorAdapter(AdapterBase):
@@ -83,15 +131,38 @@ class CalculatorAdapter(AdapterBase):
             self.log_action("calculate_failed", {"reason": "no expression extracted", "target": target, "message": message})
             return False
         normalized = _normalize_expression(expression)
-        self.log_action("calculate", {"expression": expression, "normalized": normalized, "dry_run": self.dry_run})
+        answer = evaluate(normalized)
+        self.log_action("calculate", {"expression": expression, "normalized": normalized,
+                                      "answer": answer, "dry_run": self.dry_run})
+        if answer is None:
+            self.report(f"I couldn't turn \"{expression}\" into a sum I can calculate.")
+            return False
         if self.dry_run:
             return True
+        shown = format_number(answer)
         if not self.open_app():
+            self.report(f"{expression} is {shown}, but Calculator wouldn't open.")
             return False
+        from . import verify
+        import sys
+        if sys.platform.startswith("win") and verify.wait_for_title(r"^Calculator$", timeout=8) == "":
+            self.report(f"{expression} is {shown}. Calculator didn't open, so I didn't type into it.")
+            return False
+        self.backend.activate_window(self.WINDOW_TITLE)
         time.sleep(0.3)
+        self.backend.press("escape")          # clear anything already entered
         self.backend.type_text(normalized)
         self.backend.press("enter")
-        return True
+        time.sleep(0.4)
+        seen = verify.window_text(r"^Calculator$") if sys.platform.startswith("win") else None
+        if seen is None:
+            self.report(f"{expression} is {shown}. I typed it into Calculator but couldn't read its display.")
+            return True
+        if re.search(rf"(?<![0-9.]){re.escape(shown[:12])}", seen.replace(",", "")):
+            self.report(f"{expression} is {shown}. Calculator shows the same.")
+            return True
+        self.report(f"{expression} should be {shown}, but Calculator's display doesn't show it.")
+        return False
 
     def send_message(self, target: str, message: str) -> bool:
         raise NotImplementedError("Calculator has no messaging concept")

@@ -300,7 +300,9 @@ class ReminderScheduler:
         # long conversation is announced as missed, not as just now.
         while self._waiting and self._can_speak():
             item = self._waiting.pop(0)
-            self._speak(self._message(item, self._clock()))
+            msg = self._message(item, self._clock())
+            print(f"[Reminders] Speaking: {msg}", flush=True)   # D40: provable from the log
+            self._speak(msg)
             spoken.append(item)
         return spoken
 

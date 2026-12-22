@@ -52,11 +52,32 @@ class TextEditorAdapter(AdapterBase):
         )
         if self.dry_run:
             return True
+        if not message.strip():
+            self.report("I didn't catch what to type.")
+            return False
+        from . import verify
         self.open_app()
+        # Never type before the editor is really there (live-run D34):
+        # keystrokes would land in whatever window has focus.
+        if sys.platform.startswith("win"):
+            ready = verify.wait_for_title(r"Notepad$", timeout=8)
+            if ready == "":
+                self.report("Notepad didn't open, so I didn't type anything.")
+                return False
+            self.backend.activate_window(self.WINDOW_TITLE)
+            time.sleep(0.3)
         self.backend.type_text(message)
         self.backend.press("enter")
         self.log_action("send_message_end", {"target": target})
-        return True
+        seen = verify.window_text(r"Notepad$") if sys.platform.startswith("win") else None
+        if seen is None:
+            self.report(f"I typed it, but couldn't read Notepad back to check: {message}")
+            return True
+        if verify.normalize_space(message) in verify.normalize_space(seen):
+            self.report(f"Typed in Notepad: {message}")
+            return True
+        self.report(f"I tried to type it, but Notepad doesn't show it. It shows: {verify.normalize_space(seen)[:80]}")
+        return False
 
     def read_unread(self, limit: int = 10) -> List[Dict[str, Any]]:
         self.log_action("read_unread", {"limit": limit, "dry_run": self.dry_run})

@@ -293,17 +293,21 @@ class UIExecutor:
 
         if adapter is not None and adapter.supports(intent.action):
             try:
+                if hasattr(adapter, "last_report"):
+                    adapter.last_report = ""
                 value = self._invoke_adapter_action(adapter, intent)
                 # read_unread returning an empty list is a normal outcome
                 # (no unread messages), not a failure.
                 ok = True if intent.action == "read_unread" else bool(value)
+                report = getattr(adapter, "last_report", "") or ""
                 return ExecutionResult(
                     status=ExecutionStatus.SUCCESS if ok else ExecutionStatus.FAILED,
                     step_id=0,
                     action_type=intent.action,
                     target=intent.target,
+                    error=None if ok else (report or None),
                     duration_ms=(time.time() - start_time) * 1000,
-                    metadata={"adapter": intent.adapter, "value": value},
+                    metadata={"adapter": intent.adapter, "value": value, "report": report},
                 )
             except Exception as e:
                 # Phase 2g: a CAPTCHA/login-wall is a pause, not a

@@ -161,11 +161,14 @@ class TestPlayActionHonestFailure(unittest.TestCase):
                 pass
 
         adapter = YouTubeAdapter(logger=NullLogger(), dry_run=False)
-        with mock.patch.object(adapter, "_navigate", return_value=True), \
-             mock.patch("platform_adapters.youtube_adapter.find_first_clickable_center", return_value=None), \
+        # v3.25: no blind screen click any more; "not found" = no video ID
+        # on the results page. Still an honest failure, with a reason.
+        with mock.patch.object(adapter, "open_url_verified", return_value=True), \
+             mock.patch("platform_adapters.youtube_adapter.first_video_id", return_value=None), \
              mock.patch("time.sleep"):
             result = adapter.play(message="some video")
         self.assertFalse(result)
+        self.assertIn("couldn't pick a video", adapter.last_report)
 
     def test_calculator_normalizes_word_operators(self):
         # Found via a live end-to-end test: Windows Calculator's text

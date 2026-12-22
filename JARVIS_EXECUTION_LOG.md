@@ -30,6 +30,19 @@ An item is only ✅ when confirmed from the **actual source of truth**, not from
 
 ## Closed items — with evidence
 
+### Phase 6 — verified success: no "done" without checking *(v3.25)*
+**Status: built, Linux suite green (no new failures), Windows CI + review pending.** Branch `fix/phase-6-verified-success` from `main` `a3bba585`. Owner decision same day: fix the false successes before any new feature.
+
+| Live-run defect | Cause found | Fix |
+|---|---|---|
+| D34 Notepad typed "patient", said "Completed 2 steps successfully" | (1) `CommandRouter` cut the dictated text at the **first** " in " ("patient **in** bed…"); (2) when a word was misheard and nothing resolved, ODAV's generic planner made steps with **no target**, ran them, and its "VERIFY" only meant "no exception" | (1) cut at the trailing clause that names the platform ("…**in notepad**"); (2) targetless click/type steps are refused with a plain sentence; the generic path now says "I did N steps, but I couldn't check the result on screen"; (3) Notepad waits until it really has focus before typing, then reads its text back (UIA) and reports seen / not seen / couldn't read |
+| D35 Calculator got `twelve*eight`, showed 0, said OK | number words never converted | spoken numbers → digits (same normaliser as the skills), answer computed by a safe AST evaluator (no `eval`), non-arithmetic refused; Calculator cleared, typed, display read back; JARVIS says the answer and whether the display agrees |
+| D36 YouTube "play" opened the Start menu, said OK | the five web connectors shared a copy-pasted `_navigate`: if Chrome wasn't focused it ran `start chrome`, slept 1 s, then typed the URL into **whatever had focus**; YouTube then clicked the "first clickable element" on the whole screen — the screen scanner can't see inside Chrome, so that was the Start button | one shared `AdapterBase.open_url_verified()`: URL handed to Chrome directly, then the site's window title must appear (20 s) or it's a failure; YouTube play reads the results page for the first real `videoId`, opens it, and confirms a video title (not the results title) |
+| D37 Google: "Error code from Windows: 0 – The operation completed successfully" | pygetwindow's `activate()` raises that text when Windows refuses focus | `GUIBackend._bring_to_front()`: retry via minimise/restore, then check the real foreground window; never raises |
+| D40 reminders not provable from the log | scheduler spoke without printing | prints `[Reminders] Speaking: …` |
+
+New: `platform_adapters/verify.py` (window titles, window text via UIA; returns None when the screen can't be read, so "couldn't check" is never reported as "failed" or "done"). Every connector has `last_report`; `UIExecutor` clears it before each action and passes it through; ODAV speaks it instead of "OK"/"FAILED". Spotify play now says it can't hear whether music started. **17 new tests** (`tests/test_phase6_verified_success.py`), one existing YouTube test updated to the new rule. Still open: D38 (medical/place vocabulary), D39 (slow RAG scrape), D41 (false wake right after "goodbye"), D33 (silent deafness when Windows mic access is off). **Not live-verified yet** — next: re-run the recorded live run on this branch.
+
 ### First recorded live run on Windows *(2026-12-22, branch `demo/live-run`)*
 Workflow `JARVIS live run (recorded)`, run `50983551661`, on `main` = `16b4cd8a`. Fresh GitHub Windows Server 2025 machine; nothing in JARVIS mocked or patched. `python jarvis.py --convo` was started in a visible console and driven only by speech: Windows' Zira voice played into the VB-CABLE virtual mic (JARVIS's default microphone), JARVIS's replies went to a second cable (VB-Audio Hi-Fi Cable) so it couldn't hear itself. Screen recorded with ffmpeg; video, console log and timeline on branch `demo-recordings/run-50983551661`. No real microphone, speaker or camera: what this proves is the software path, not hardware.
 
@@ -44,6 +57,7 @@ Workflow `JARVIS live run (recorded)`, run `50983551661`, on `main` = `16b4cd8a`
 - **D38 (Medium):** offline recogniser mishears local names ("Jhargram" → "johar graham", "ceftriaxone" → "triax one"), so weather and clinical logging get wrong words; needs a custom vocabulary/grammar.
 - **D39 (Low):** a factual question ("normal blood pressure range") took ~60 s because RAG tried a Selenium web scrape first (no search key configured), which timed out.
 - **D40 (Low):** reminders/alarms spoken by the scheduler are not written to the console log, so a run can't prove they fired.
+- **D41 (Low):** after the final "good bye", the wake detector fired ("Wake word detected (partial)!") with nobody saying "Jarvis".
 
 ### Phase 5a re-review — PASS WITH NOTES; P1 and C1 fixed *(v3.24)*
 Re-review of `b0a912ed` (CI `50962864855`, 816/0/3): F1–F8 and L2 confirmed closed; the reviewer's 300-reminder race now keeps 300/300 in 5 of 5 runs; 22 reminder phrasings and the time edge cases behave; no router or connector regression (same 61 environment failures on Linux before and after).
