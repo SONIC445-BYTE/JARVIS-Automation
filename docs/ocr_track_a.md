@@ -31,10 +31,28 @@ On clean pages the English error is almost all one blank form, whose dotted line
 ## What to use
 
 - **English and Hindi: PaddleOCR** (PP-OCRv5 mobile). It misread no value here, and tilt and blur barely affected it.
-- **Bengali: nothing is good enough yet.** EasyOCR has the lower letter error on photos but **dropped a decimal point: 18.60 was read as 1860**, and misread a batch number. Tesseract kept the decimal but lost whole lines on photos. Next to try: ApsisNet, a Bengali model reported to beat both in its own paper.
+- **Bengali: Tesseract on a straightened page, checked by EasyOCR** (see below). On its own, EasyOCR **dropped a decimal point: 18.60 was read as 1860**; plain Tesseract lost whole lines on photos.
 - Nothing is connected to JARVIS yet.
 
 **A low error rate can hide a dangerous error.** With Tesseract on clean pages, Hindi has the best character score and the worst score on names and numbers. On a *clean* page, "dissolve in **1** litre" was read as "**7** litre" in the ORS instructions. So numbers read from a document must never be used without a person checking them, and any engine must be compared on the names-and-numbers column, not on character error alone.
+
+## Bengali: straighten first, then two readers *(23 Dec 2026, run `51154793463`)*
+
+Tesseract lost lines on photos because of the shadow and the tilt, not the letters. `straighten()` removes both, then Tesseract reads the page as before.
+
+| Bengali, 5 pages | Plain Tesseract | Straightened, then Tesseract |
+|---|---|---|
+| Names and numbers right, clean | 14 of 15 | **15 of 15** |
+| Names and numbers right, simulated photo | 13 of 15 | **14 of 15** |
+| Wrong characters, clean / photo | 5.4% / 27.6% | 5.2% / **0.6%** |
+
+The one miss is "৫০০" read as the letters "coo". English on photos also rose from 13 to 17 of 18; PaddleOCR stays the choice there (18).
+
+**Two readers.** A number is believed only when both saw it; the rest go to a person. Over all three scripts (84 numbers, clean and photo together), both readers agreed on 72, and **never on a wrong one**. For Bengali: 21 of 26 agreed, 5 to check by eye. Two readers can still make the same mistake, so this narrows what a person checks; it does not replace the check.
+
+Tried and dropped:
+- **ApsisNet.** Its package page says MIT, but its own README limits it to non-commercial research. It can't go in a product. It was not run.
+- **PaddleOCR finding the lines, Tesseract reading each one.** Worse: 11 of 15 clean, 2 of 15 on photos (run `51117369884`).
 
 ## What these numbers are not
 
@@ -45,7 +63,7 @@ On clean pages the English error is almost all one blank form, whose dotted line
 
 ## Next
 
-1. A Bengali engine (ApsisNet) on the same pages.
+1. More Bengali pages: five are too few to trust one item's difference, and the settings were chosen on these same pages.
 2. Public specimen forms and labels, photographed, scored separately.
 3. A separate test set for screen text, then PaddleOCR as the resolver's second step (plan 3.2).
 4. A native reader for the Hindi and Bengali pages.

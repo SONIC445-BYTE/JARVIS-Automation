@@ -30,6 +30,15 @@ An item is only ✅ when confirmed from the **actual source of truth**, not from
 
 ## Closed items — with evidence
 
+### Notes go into Notepad's own box; Bengali reading chosen *(23 Dec 2026)*
+**Merged:** `main` 243ba90c -> `9a85334b` (`fix/remove-daemon-ask-before-play`). Windows CI `51115684425` 1433/0. Reviewer: PASS at that exact SHA, four small follow-ups.
+**Paused** from about 23:30 to 00:50: the 5-hour credit limit ran out in the middle of that review.
+Branch `feat/bengali-reading` (includes `fix/notepad-own-box`):
+- **F4: a note never goes through the keyboard now.** Keys go to whatever window is in front at that instant, and on Windows 11 part of a note went elsewhere. The text is sent to Notepad's one text box, on its own line at the end, and read back from the same box. Hindi and Bengali work, which the keyboard route could not type. Live run `51116206316`: every note typed and read back on Windows Server and Windows 11, including one in Bengali. "Save as" still types the file name with keys.
+- **Bengali documents:** straighten the page, read with Tesseract, compare numbers with EasyOCR. 15 of 15 clean, 14 of 15 on simulated photos; the two readers never agreed on a wrong number. ApsisNet was dropped: its licence is non-commercial. Details in `docs/ocr_track_a.md`. Not connected to JARVIS yet.
+- **Reviewer's follow-ups:** song titles keep "please", "now" and "on the line"; "ok, play ..." is a request; Spotify without Chrome no longer offers to install the Spotify app, which would not have helped.
+- Windows CI on `62fe1402`: `51154793488` 1448/0.
+
 ### The old background program removed; JARVIS asks before guessing YouTube *(22 Dec 2026)*
 **Merged:** `main` 3eaad4ed -> `243ba90c` (`fix/window-and-reminder-followups`). Windows CI `51108975979` 1357/0. Reviewer: PASS at that exact SHA, follow-ups S1-S4.
 **Correction:** that commit's title says "'play' never sends a person's message or name to YouTube". Not true: "play what Asha Devi sent me" still did (S1). A list of forbidden words can't catch every sentence.
