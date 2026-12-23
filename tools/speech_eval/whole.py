@@ -5,7 +5,8 @@ run.py gives each ear a finished recording, so it can't see what goes wrong betw
 a sentence cut after a loud noise, a soft ending lost, a decimal point dropped, or a wait
 that is too long (review of 61bab84d). Computer voices, invented sentences.
 
-  python tools/speech_eval/whole.py models/en_US-arctic-medium.onnx models
+  python tools/speech_eval/whole.py models/en_US-arctic-medium.onnx models              doses, three voices, five ways
+  python tools/speech_eval/whole.py models/en_US-arctic-medium.onnx models numbers      seven voices, a quiet room
 """
 from __future__ import annotations
 
@@ -77,7 +78,7 @@ def plain(text: str) -> str:
     return " ".join(re.sub(r"[^\w./ ]", " ", text).split())
 
 
-def main(voice_file: str, models: str) -> None:
+def main(voice_file: str, models: str, part: str = "doses") -> None:
     from piper import PiperVoice
     sys.modules["sounddevice"] = types.SimpleNamespace(InputStream=InputStream)
     from WakeService.local_stt import LocalSTT
@@ -87,25 +88,30 @@ def main(voice_file: str, models: str) -> None:
         time.sleep(0.2)
     print(f"RESULT ears ready after {time.time() - begun:.0f} s: Whisper {ears._whisper is not None}, second ear {ears._second is not None}")
     voice = PiperVoice.load(voice_file)
-    items = json.loads((HERE / "words.json").read_text(encoding="utf-8"))["doses"]
+    items = json.loads((HERE / "words.json").read_text(encoding="utf-8"))[part]
+    voices, only = (VOICES, None) if part == "doses" else ({**INDIAN, **OTHER}, "plain")
     rows = []
     for item in items:
-        for name, speaker in VOICES.items():
+        for name, speaker in voices.items():
             for way, sound in ways(say(voice, item["said"], speaker)).items():
+                if only and way != only:
+                    continue
                 now["sound"] = sound
                 text = ears.listen_once(8.0) or ""
                 took, doubt = time.time() - now["ended"], ears.take_doubt()
                 want, got = plain(item["means"]), plain(text)
                 numbers = lambda t: re.findall(r"\d[\d./:]*", t)  # noqa: E731
-                row = {"way": way, "exact": got == want, "numbers": numbers(got) == numbers(want), "end": got.split()[-2:] == want.split()[-2:], "asks": doubt is not None, "took": took}
+                row = {"way": way, "exact": got == want, "numbers": numbers(got) == numbers(want), "end": got.split()[-2:] == want.split()[-2:], "asks": doubt is not None, "took": took,
+                       "asks_number": doubt is not None and any(re.fullmatch(r"\d[\d.:/ ]*", o) for o in [doubt.options[0], *(m[2][0] for m in doubt.more)])}
                 rows.append(row)
-                print("WHOLE|" + json.dumps({**row, "took": round(took, 2), "voice": name, "want": want, "got": got}), flush=True)
+                print("WHOLE|" + json.dumps({**row, "took": round(took, 2), "voice": name, "want": want, "got": got, "options": doubt and doubt.options, **ears.last_heard}), flush=True)
     for way in dict.fromkeys(r["way"] for r in rows):
         r = [x for x in rows if x["way"] == way]
         waits = sorted(x["took"] for x in r)
         print(f"RESULT {way:26} n={len(r)} exact={sum(x['exact'] for x in r)} numbers_right={sum(x['numbers'] for x in r)} last_two_words_right={sum(x['end'] for x in r)} asks={sum(x['asks'] for x in r)} "
+              f"wrong_number_not_asked={sum(not x['numbers'] and not x['asks_number'] for x in r)} needless_number_question={sum(x['numbers'] and x['asks_number'] for x in r)} "
               f"wait: middle {waits[len(waits) // 2]:.1f} s, longest {waits[-1]:.1f} s")
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:3])
+    main(*sys.argv[1:4])

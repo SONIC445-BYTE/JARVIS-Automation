@@ -325,5 +325,39 @@
   {"said": "note for this patient stop aspirin today and give seventy five milligrams from tomorrow after food", "means": "note for this patient stop aspirin today and give 75 milligrams from tomorrow after food"},
   {"said": "type give heparin five thousand units twice a day in notepad", "means": "type give heparin 5000 units twice a day in notepad"},
   {"said": "note for this patient warfarin one point two five milligrams at night", "means": "note for this patient warfarin 1.25 milligrams at night"}
+ ],
+ "numbers_note": "For whole.py: when to ask about a number may be tuned on these.",
+ "numbers": [
+  {"said": "note for this patient pulse eighty four and blood pressure one thirty over ninety", "means": "note for this patient pulse 84 and blood pressure 130/90"},
+  {"said": "type sodium one forty one and potassium four point two in notepad", "means": "type sodium 141 and potassium 4.2 in notepad"},
+  {"said": "note for this patient sugar two hundred and forty six", "means": "note for this patient sugar 246"},
+  {"said": "type give furosemide forty milligrams twice a day in notepad", "means": "type give furosemide 40 milligrams twice a day in notepad"},
+  {"said": "note for this patient weight sixty two point five kilograms", "means": "note for this patient weight 62.5 kilograms"},
+  {"said": "type urea thirty eight and creatinine one point four in notepad", "means": "type urea 38 and creatinine 1.4 in notepad"},
+  {"said": "note for this patient platelets one lakh twenty thousand", "means": "note for this patient platelets 120000"},
+  {"said": "type review after ten days in notepad", "means": "type review after 10 days in notepad"},
+  {"said": "note for this patient saturation ninety two on two litres", "means": "note for this patient saturation 92 on 2 litres"},
+  {"said": "type total count eleven thousand five hundred in notepad", "means": "type total count 11500 in notepad"},
+  {"said": "note for this patient bilirubin twelve point six", "means": "note for this patient bilirubin 12.6"},
+  {"said": "type give half a tablet for three days in notepad", "means": "type give half a tablet for 3 days in notepad"},
+  {"said": "note for this patient the wound is clean and dry", "means": "note for this patient the wound is clean and dry"},
+  {"said": "type call the lab about the report in notepad", "means": "type call the lab about the report in notepad"}
+ ],
+ "numbers_test_note": "Only for scoring.",
+ "numbers_test": [
+  {"said": "note for this patient pulse one hundred and ten and blood pressure ninety over sixty", "means": "note for this patient pulse 110 and blood pressure 90/60"},
+  {"said": "type sodium one twenty eight and potassium five point nine in notepad", "means": "type sodium 128 and potassium 5.9 in notepad"},
+  {"said": "note for this patient sugar three hundred and twelve", "means": "note for this patient sugar 312"},
+  {"said": "type give prednisolone thirty milligrams in the morning in notepad", "means": "type give prednisolone 30 milligrams in the morning in notepad"},
+  {"said": "note for this patient weight nine point eight kilograms", "means": "note for this patient weight 9.8 kilograms"},
+  {"said": "type urea ninety six and creatinine seven point one in notepad", "means": "type urea 96 and creatinine 7.1 in notepad"},
+  {"said": "note for this patient platelets forty five thousand", "means": "note for this patient platelets 45000"},
+  {"said": "type review after six weeks in notepad", "means": "type review after 6 weeks in notepad"},
+  {"said": "note for this patient saturation eighty eight on room air", "means": "note for this patient saturation 88 on room air"},
+  {"said": "type total count four thousand two hundred in notepad", "means": "type total count 4200 in notepad"},
+  {"said": "note for this patient temperature one hundred and one point four", "means": "note for this patient temperature 101.4"},
+  {"said": "type give two tablets for five days in notepad", "means": "type give 2 tablets for 5 days in notepad"},
+  {"said": "note for this patient the family was told about the plan", "means": "note for this patient the family was told about the plan"},
+  {"said": "type the doctor is on leave today in notepad", "means": "type the doctor is on leave today in notepad"}
  ]
 }

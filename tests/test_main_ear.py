@@ -98,6 +98,9 @@ def _words(text):
     ("type fever in notepad and type fever in notepad", "type fever in notepad and type fever in notepad"), ("set an alarm for 6 a m", "set an alarm for 6 am"), ("remind me to eat at 5 p m", "remind me to eat at 5 pm"),
     ("set an alarm for 6:30 p m", "set an alarm for 6:30 pm"), ("set an alarm for 6a", "set an alarm for 6 am"), ("ckd stage 3a", "ckd stage 3a"), ("open bed 6a", "open bed 6a"), ("give a m tablet", "give a m tablet"), ("open what's up", "open whatsapp"),
     ("send hi to mom on what's up", "send hi to mom on whatsapp"), ("type he said what's up in notepad", "type he said what's up in notepad"), ("", ""),
+    ("calculate 2.5 times 4 calculate 2.5 times 4 calculate 2", "calculate 2.5 times 4"), ("calculate 10 divided by 2.5 calculate", "calculate 10 divided by 2.5"), ("give 25 and 2", "give 25 and 2"),
+    ("note for the station temperature 38.5", "note for this patient temperature 38.5"), ("note for the space in temperature 38.5", "note for this patient temperature 38.5"), ("note for the station master", "note for this patient master"),
+    ("go to the station", "go to the station"), ("type haemoglobin 8.4 and notepad", "type haemoglobin 8.4 in notepad"),
     ("tape give paracetamol in notepad", "type give paracetamol in notepad"), ("tape the wound", "tape the wound"), ("the word round starts at 9", "the ward round starts at 9"), ("open word", "open word"),
 ])
 def test_small_slips_of_whisper(wrote, means):
@@ -265,11 +268,11 @@ class Second:
     def guesses(self):
         return [self.bytes]
 
-    def compare(self, words, guesses, whisper=False):
+    def compare(self, words, guesses, whisper=False, numbers=()):
         self.asked.append([w.text for w in words])
         return "doubt"
 
-    def doubt(self, words, sound, whisper=False):
+    def doubt(self, words, sound, whisper=False, numbers=()):
         return self.compare(words, [len(sound)])
 
 
@@ -456,7 +459,7 @@ def test_two_never_use_the_second_ear_at_once(ears):
             self._in(0.3)
             return [0]
 
-        def doubt(self, words, sound, whisper=False):
+        def doubt(self, words, sound, whisper=False, numbers=()):
             self._in(0.05)
             return "doubt"
     s = ears(["give ceftriaxone"], whisper="give ceftriaxone")
@@ -548,14 +551,88 @@ def test_the_quick_ear_is_not_asked_for_the_times_of_unfinished_words():
     assert "SetPartialWords(" not in inspect.getsource(local_stt)
 
 
-@pytest.mark.parametrize("words,a,b,name,left", [
-    ("refer to jarragram for x ray", 2, 4, "jhargram", "jarragram"), ("refer to jarragram for x ray", 1, 4, "jhargram", "jarragram"), ("give in de mythason today", 1, 4, "indomethacin", "in de mythason"),
-    ("give metal prednisolone and rest", 1, 4, "methylprednisolone", "metal prednisolone"), ("give for formin now", 1, 3, "metformin", "formin"), ("to", 0, 1, "tobramycin", "to"),
+@pytest.mark.parametrize("words,a,b,options,left", [
+    ("refer to jarragram for x ray", 2, 4, ["jhargram", "jangipur"], "jarragram"), ("give mxs cylinder and metronidazole", 1, 4, ["amoxycillin", "ampicillin"], "mxs cylinder"),
+    ("give in de mythason today", 1, 4, ["indomethacin"], "in de mythason"), ("give metal prednisolone and rest", 1, 3, ["methylprednisolone"], "metal prednisolone"), ("refer to bishnup for tests", 2, 4, ["bishnupur"], "bishnup for"),
+    ("give sephirox on today", 1, 3, ["cefuroxime"], "sephirox on"), ("give ceftriax and today", 1, 3, ["ceftriaxone"], "ceftriax and"), ("give a zithromycin", 1, 3, ["azithromycin"], "a zithromycin"),
+    ("give album in today", 1, 3, ["albumin"], "album in"), ("give on them zetron", 1, 4, ["estrone", "ondansetron"], "on them zetron"), ("give for formin now", 1, 3, ["metformin"], "formin"), ("to", 0, 1, ["tobramycin"], "to"),
 ])
-def test_little_words_beside_a_name_are_kept(words, a, b, name, left):
+def test_a_little_word_beside_a_name_is_kept_unless_it_is_the_name(words, a, b, options, left):
     """"give for metformin now" is the price: a word too many is heard in the question and
-    seen in the note, a lost one is not."""
+    seen in the note, a lost one is not. The examples are from the hearing test."""
     from WakeService.second_ear import _edges
     line = _words(words)
-    x, y = _edges(line, a, b, name)
+    x, y = _edges(line, a, b, options)
     assert " ".join(w.text for w in line[x:y]) == left
+
+
+# ------------------------------------------------------------ numbers need two ears
+
+@pytest.mark.parametrize("text,digits", [
+    ("one twenty over eighty", ["120", "80"]), ("bp 120/80", ["120", "80"]), ("three point one and sodium one thirty two", ["3.1", "132"]), ("one hundred and thirty two", ["132"]), ("five thousand units", ["5000"]), ("5 thousand", ["5000"]),
+    ("six thirty am", ["630"]), ("at 6:30 am", ["630"]), ("zero point two five", ["0.25"]), ("point five", ["0.5"]), ("one lakh twenty thousand", ["120000"]), ("one oh one", ["101"]), ("nineteen ninety eight", ["1998"]), ("vitamin b12", ["12"]),
+    ("five to seven days", ["5", "7"]), ("the patient is stable", []), ("point to it", []), ("", []),
+])
+def test_the_digits_of_a_sentence(text, digits):
+    from WakeService.numbers import runs
+    assert [d for _, _, d in runs(text.split())] == digits
+
+
+@pytest.mark.parametrize("main,quick,asks", [
+    ("potassium 3.21 today", "potassium three point one today", [(1, 2, ["3.21", "3.1"])]), ("sodium 1.32", "sodium one thirty two", [(1, 2, ["1.32", "132"])]), ("give 0.25 mg", "give zero point two five milligrams", []),
+    ("bp 120/80", "b p one twenty over eighteen", [(1, 2, ["120/80"])]), ("give 5 to 7 days", "give five two seven days", [(1, 2, ["5"]), (3, 4, ["7"])]), ("give 25 mg", "give the mg", [(1, 2, ["25"])]), ("no number", "number one", []),
+])
+def test_where_the_ears_heard_different_numbers(main, quick, asks):
+    from WakeService.numbers import differences
+    assert differences(main.split(), quick.split()) == asks
+
+
+def _settle(doubt, *replies):
+    import jarvis
+    from unittest import mock
+    s = jarvis.PersistentWakeService.__new__(jarvis.PersistentWakeService)
+    from AgentCore.intent_router import IntentRouter
+    said, queue = [], list(replies)
+    s._router, s._set_state, s._speak = IntentRouter(), lambda state: None, said.append
+    s._stt = types.SimpleNamespace(listen_once=lambda timeout=0, answer=False: queue.pop(0))
+    with mock.patch.object(jarvis, "_ledger"):
+        return s._settle_names(" ".join([*doubt.before, *doubt.said, *doubt.after]), doubt), said
+
+
+def test_a_number_the_ears_disagree_about_is_asked_and_never_swapped_in(ears):
+    """Hearing test 51310122542: 3.1 was written 3.21, with no question."""
+    s = ears(["type potassium three point one today in notepad"], whisper="type potassium 3.21 today in notepad")
+    text = s.listen_once(5)
+    doubt = s.take_doubt()
+    assert text == "type potassium 3.21 today in notepad" and doubt.options == ["3.21", "3.1"] and doubt.about_a_number
+    heard, said = _settle(doubt, "no", "yes")
+    assert heard == "type potassium 3.1 today in notepad"
+    assert said == ["Let me check the number. Did you say: type potassium 3.21 today in notepad? Say yes or no.", "Let me check the number. Did you say: type potassium 3.1 today in notepad? Say yes or no."]
+    assert _settle(doubt, "yes")[0] == text
+    for reply in ("two", "", "maybe", "3.1"):  # "two" could be the number or the second choice
+        assert _settle(doubt, reply)[0] is None
+    nothing, said = _settle(doubt, "no", "no")
+    assert nothing is None and "type the number yourself" in said[-1]
+
+
+def test_a_number_and_a_name_are_asked_in_the_order_they_were_said():
+    from WakeService.second_ear import with_numbers
+    line = _words("type give gifts 3.21 mg in notepad")
+    d = with_numbers(line, [(2, 3, ["ceftriaxone", "cefixime"], False)], [(3, 4, ["3.21", "3.1"])])
+    assert d.options == ["ceftriaxone", "cefixime"] and not d.about_a_number
+    d = d.then("type give ceftriaxone 3.21 mg in notepad")
+    assert d.about_a_number and d.with_word("3.1") == "type give ceftriaxone 3.1 mg in notepad"
+
+
+def test_a_plain_order_with_a_number_is_not_questioned(ears):
+    s = ears(["set volume to fourteen"], whisper="set volume to 40")
+    text = s.listen_once(5)
+    assert _settle(s.take_doubt())[1] == [] and text == "set volume to 40"
+
+
+def test_it_stops_listening_when_nothing_new_is_said_for_five_seconds(ears):
+    """Once Vosk never noticed the end, and JARVIS listened for 25 seconds."""
+    s = ears([("open notepad",)] * 400, whisper="open notepad", loud=[LOUD, LOUD, QUIET])
+    assert s.listen_once(5) == "open notepad" and len(s._recognizer.script) > 380
+    s = ears([("open notepad",)] * 400, whisper="open notepad", loud=[LOUD, 0.3])  # and in a noisy room
+    assert s.listen_once(5) == "open notepad" and len(s._recognizer.script) > 365
