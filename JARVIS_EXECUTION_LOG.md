@@ -30,6 +30,25 @@ An item is only ✅ when confirmed from the **actual source of truth**, not from
 
 ## Closed items — with evidence
 
+### Review of the two ears; notes that lost words; the supervised agent *(23 Dec 2026, morning)*
+**Reviewer: FAIL on `e0522b98`** (Windows CI `51239444194` 1499/0 was green). The main claim held: no way was found for a name to enter a sentence without a clear choice. Three blockers, all real, all fixed on the next branch:
+- **B1** after JARVIS asked, "cancel", "stop" or "no i said penicillin" ran the original sentence. Now only a bare "no" or "none" keeps it, and only when the first ear was sure.
+- **B2** a plain order could get stuck in the same question for ever ("what can I press in calculator" sounded like "depressant"). Understood orders get no question now, and names just refused are not offered again.
+- **B3** "numbskull", "beheading" and others were still on the list. They came from Wikidata's second names for illnesses; those are gone, and the block list is longer. Illnesses are listened for only if they look medical or are on a hand-made list.
+- **F1** the weekly job ran other people's code with a token that could write to `main`. Now such jobs can only read; the job that writes runs only our code, checks the data with JARVIS's own rules, and only `main` can publish what JARVIS reads. **F2** the score counted names, not notes: see the table. **F3** two hidden names are two questions, and the question repeats the whole sentence so that a lost dose is noticed. F4, F5 fixed.
+
+**What "223 of 300" meant for whole notes** (reviewer's count on the same run, Indian-English computer voices, in silence):
+
+| Of 300 | At once | After the question | Together |
+|---|---|---|---|
+| Right name heard or offered | 84 | 139 | 223 |
+| Understood as a note containing that name | 49 | 77 | 126 |
+| Whole note exactly right | 34 | 45 | 79 |
+
+**Dictated notes lost words (on `main` today).** "Type relatives will search for the old report in notepad" typed only "the old report". "Type patient will open the file tomorrow in notepad" opened Notepad and typed nothing; "type close the window in notepad" closed it. The router looked for orders, apps and people inside the note. Now everything between "type" and "in Notepad" is the note, and otherwise the first word of a sentence decides the order. 52 cases in `tests/test_first_word_decides.py`.
+
+**Agent, stage 2: supervised** (`AgentCore/agent_loop.py`, `tests/test_agent_supervised.py`). JARVIS says the plan and starts after a yes; steps that open, navigate or read run; every other step is asked about just before it; it stops at the first step that failed or could not be seen to work, and says what was not done. **Built and OFF** (`feature_flags/agent_loop.yaml`): turning it on is the owner's decision (channel row 15). Not yet run on a real Windows screen.
+
 ### JARVIS listens twice and asks; the word list covers all of India *(23 Dec 2026, morning)*
 Ayan, 07:39: "whole india must be covered with all medicines known till date + regular update."
 Branch `feat/medical-words`, second part.
@@ -47,7 +66,7 @@ Branch `feat/medical-words`, second part.
 | JARVIS asks, but the right name is not offered | 17 |
 | Not noticed: wrong everyday words, no question | 60 |
 
-- Together 223 of 300, against 84. Needless questions: 17 of 140 ordinary sentences in the practice half, 25 of 140 in the other half. A later tweak for conditions was chosen on the practice half (15 of 140) and has not been scored on the other half.
+- Together 223 of 300, against 84. This counts names, with computer voices in silence; for whole notes see the entry above. Needless questions: 17 of 140 ordinary sentences in the practice half, 25 of 140 in the other half. A later tweak for conditions was chosen on the practice half (15 of 140) and has not been scored on the other half.
 - **The largest gap:** the speech model has no pronunciation for 3,087 of the 6,364 names it should listen for, Jhargram, aceclofenac and rabeprazole among them.
 - Newer models were tried and not taken: Parakeet 0.6B (87 of 100 ordinary sentences exact, but 22 of 300 names) and a Zipformer (79 and 22), even when leaned towards the list.
 - The second listening adds about 0.1 s for each second of speech on GitHub's machine; a real PC is not measured. It needs one more download of 128 MB. `JARVIS_SECOND_EAR=0` turns it off.
