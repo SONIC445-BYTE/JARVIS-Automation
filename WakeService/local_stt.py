@@ -145,7 +145,7 @@ class LocalSTT:
         self._ahead = None       # Whisper at work on it, if it seems to be finished
         self._second_free = threading.Lock()  # one second ear, one listener at a time
         self._main_ear, self._failures, self._begun = "", 0, time.time()  # "", "ready", "missing"; failures in a row
-        self._told = False
+        self._told, self.last_heard = False, {}
         self._audio_queue = queue.Queue()
 
         self._initialize()
@@ -216,10 +216,10 @@ class LocalSTT:
             short = self._answers(sound, text)
             if short:
                 return short
-        by_whisper = False
+        by_whisper, quick_words = False, [w.text for w in words]
         if self._whisper is not None:
             try:
-                from .whisper_ear import sentence
+                from .whisper_ear import sentence, with_am_or_pm
                 until = words[-1].end if words else 0.0  # the quick ear's last word: loudness alone can't tell the end
                 ahead, self._ahead = self._ahead, None
                 if ahead is not None and until > ahead.length:
@@ -228,22 +228,30 @@ class LocalSTT:
                 better, its_words = sentence((ahead or _Ahead(self._whisper, sound)).result(), sound, until)
                 self._failures = 0
                 if better:
-                    text, words, by_whisper = better, its_words, True
+                    words = with_am_or_pm(its_words, quick_words)
+                    text, by_whisper = " ".join(w.text for w in words), True
             except Exception as e:
                 self._failures += 1
                 print(f"[Ear] Whisper failed this time ({type(e).__name__}); used the quick ear")
+        from .digits import differences
+        apart = differences([w.text for w in words], quick_words) if by_whisper else []
+        self.last_heard = {"quick": quick_words, "main": [(w.text, round(w.sure, 2)) for w in words]}  # for the hearing tests
+        checked = False
         if beside is not None:
             guesses = beside.guesses()
             if guesses is not None:
-                self._doubt = self._second.compare(words, guesses, by_whisper)
+                self._doubt, checked = self._second.compare(words, guesses, by_whisper, apart), True
         elif self._second is not None:
             if self._second_free.acquire(timeout=5):
                 try:
-                    self._doubt = self._second.doubt(words, sound, by_whisper)
+                    self._doubt, checked = self._second.doubt(words, sound, by_whisper, apart), True
                 finally:
                     self._second_free.release()
             else:
                 print("[Second ear] still busy; not used this time")
+        if apart and not checked:
+            from .second_ear import with_numbers
+            self._doubt = with_numbers(words, [], apart)
         return no_yes_from(text) if answer else text
 
     def trouble(self) -> str:
@@ -376,6 +384,8 @@ class LocalSTT:
                             self._forget_ahead()
                         if answer and quiet >= 3 and meaning(so_far):
                             break  # a whole answer and a pause: no need to wait longer
+                        if speaking and (quiet >= 10 and same >= 10 or same >= 25):
+                            break  # Vosk once missed the end and listened on for 25 seconds
                         if (speaking and self._ahead is None and not answer and self._whisper is not None
                                 and (quiet == 2 or quiet > 2 and same >= 2)):
                             self._ahead = _Ahead(self._whisper, bytes(sound))

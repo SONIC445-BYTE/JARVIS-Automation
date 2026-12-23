@@ -1141,12 +1141,15 @@ class PersistentWakeService:
             chosen = unsure.answer(reply)
             if chosen:
                 text = unsure.with_word(chosen)
-            elif not (unsure.sure and unsure.refused(reply)) and not (unsure.refused(reply) and self._right_as_heard(text)):
-                if unsure.refused(reply):
+            elif unsure.about_a_number and unsure.refused(reply) and unsure.next_option():
+                unsure = unsure.next_option()  # the number as the other ear heard it
+                continue
+            elif unsure.about_a_number or not (unsure.sure and unsure.refused(reply)) and not (unsure.refused(reply) and self._right_as_heard(text)):
+                if unsure.refused(reply) and not unsure.about_a_number:
                     self._refused_names = tuple(unsure.options)
                     self._name_missing = True  # perhaps a newer list has it
-                _ledger(boundary_ledger.NOT_UNDERSTOOD, text, "speech", reason_code="unsure_of_a_name")
-                self._speak("Okay, I didn't do anything. Please say the whole sentence again, or type that word yourself.")
+                _ledger(boundary_ledger.NOT_UNDERSTOOD, text, "speech", reason_code="unsure_of_a_number" if unsure.about_a_number else "unsure_of_a_name")
+                self._speak("Okay, I didn't do anything. Please say the whole sentence again, or type " + ("the number" if unsure.about_a_number else "that word") + " yourself.")
                 return None
             # else: an ordinary word the first ear was sure of, or right as it was heard; keep it.
             unsure = unsure.then(text)

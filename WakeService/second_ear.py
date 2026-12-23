@@ -11,6 +11,7 @@ doubt, and JARVIS asks.
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass, field
 from difflib import SequenceMatcher
 from pathlib import Path
@@ -78,8 +79,19 @@ class Doubt:
     def with_word(self, option: str) -> str:
         return " ".join([*self.before, option, *self.after])
 
+    @property
+    def about_a_number(self) -> bool:
+        """The ears heard different numbers (digits.py). Asked one at a time, with yes or
+        no: to "One, 2. Two, 3." the answer "two" would mean either."""
+        return all(re.fullmatch(r"\d[\d.:/ ]*", o) for o in self.options)
+
+    def next_option(self) -> Optional["Doubt"]:
+        return Doubt(self.before, self.said, self.after, self.options[1:], self.sure, self.more) if len(self.options) > 1 else None
+
     def question(self) -> str:
         """With the whole sentence, so a word that got lost (a dose!) is noticed."""
+        if self.about_a_number:
+            return f"Let me check the number. Did you say: {self.with_word(self.options[0])}? Say yes or no."
         if len(self.options) == 1:
             return f"Did you say: {self.with_word(self.options[0])}? Say yes or no."
         return (f"I'm not sure of one word: {self.with_word('blank')}. Which is it? "
@@ -96,8 +108,10 @@ class Doubt:
         """The chosen name, or None for anything that isn't a clear choice."""
         said = [w for w in "".join(c if c.isalnum() else " " for c in (reply or "").lower()).split()
                 if w not in ("the", "number", "please", "jarvis", "option", "it's", "its", "it", "is", "s")]
-        if len(self.options) == 1 and " ".join(said) in RIGHT_NAME:
+        if (len(self.options) == 1 or self.about_a_number) and " ".join(said) in RIGHT_NAME:
             return self.options[0]
+        if self.about_a_number:
+            return None
         if " ".join(said) in self.options:
             return " ".join(said)
         if len(self.options) > 1 and len(said) == 1:
@@ -221,14 +235,31 @@ def _trim(first: Sequence[Word], a: int, b: int, name: Word, line: Sequence[Word
 _LITTLE = {"a", "an", "and", "at", "by", "for", "from", "in", "is", "it", "of", "on", "or", "the", "to", "was", "with"}
 
 
-def _edges(first: Sequence[Word], a: int, b: int, name: str) -> Tuple[int, int]:
-    """The same for a little word that doesn't make the words sound more like the name:
-    "refer to jarragram for x ray" once became "refer to jhargram x ray"."""
-    like = lambda x, y: _alike(_sound("".join(w.text for w in first[x:y])), _sound(name))  # noqa: E731
-    while b - a > 1 and first[b - 1].text in _LITTLE and like(a, b - 1) >= like(a, b):
-        b -= 1
-    while b - a > 1 and first[a].text in _LITTLE and like(a + 1, b) >= like(a, b):
-        a += 1
+def _edges(first: Sequence[Word], a: int, b: int, options: Sequence[str]) -> Tuple[int, int]:
+    """The same for a little word that is no part of the name: "refer to jarragram for x
+    ray" once became "refer to jhargram x ray". In "sephirox on" the "on" is the end of
+    cefuroxime, misheard, and must go. So a little word stays in the sentence only if the
+    rest sounds clearly more like a name without it, and the name has no such sound there."""
+    alike = str.maketrans("dmv", "tnf")
+
+    def near(x: int, y: int) -> Tuple[float, str]:
+        said = _sound("".join(w.text for w in first[x:y]))
+        return max((_alike(said, _sound(o)), o) for o in options)
+
+    def stranger(word: str, name: str, last: bool) -> bool:
+        sounds = [c for c in _sound(word).translate(alike) if c not in "aeiou"]
+        there = _sound(name).translate(alike)
+        return bool(sounds) and (sounds[-1] not in there[-2:] if last else sounds[0] not in there[:2])
+    if b - a > 1 and re.fullmatch(r"\d+[.:/]\d+|\d{2,}", first[b - 1].text):
+        b -= 1  # "create a 97.1" is creatinine and a number; "create a 9" is all creatinine
+    if b - a > 1 and first[b - 1].text in _LITTLE:
+        without, name = near(a, b - 1)
+        if without >= near(a, b)[0] + 0.05 and stranger(first[b - 1].text, name, True):
+            b -= 1
+    if b - a > 1 and first[a].text in _LITTLE:
+        without, name = near(a + 1, b)
+        if without >= near(a, b)[0] + 0.05 and stranger(first[a].text, name, False):
+            a += 1
     return a, b
 
 
@@ -351,11 +382,17 @@ def _together(known: List[Hidden], by_sound: List[Hidden], first: Sequence[Word]
     return sorted(out)
 
 
+def with_numbers(first: Sequence[Word], found: List[Hidden], numbers: Sequence[tuple]) -> Optional[Doubt]:
+    """Names and numbers in one row of questions, in the order they were said."""
+    apart = [(a, b, options, False) for a, b, options in numbers if not any(x < b and a < y for x, y, _, _ in found)]
+    return _question(first, sorted([*found, *apart]))
+
+
 def _question(first: Sequence[Word], found: List[Hidden]) -> Optional[Doubt]:
     if not found:
         return None
     text = [w.text for w in first]
-    found = [(*_edges(first, a, b, options[0]), options, sure) for a, b, options, sure in found]
+    found = [(*_edges(first, a, b, options), options, sure) for a, b, options, sure in found]
     a, b, options, sure = found[0]
     return Doubt(text[:a], text[a:b], text[b:], options, sure,
                  more=[(len(text) - x, len(text) - y, o, sure_too) for x, y, o, sure_too in found[1:3]])
@@ -422,19 +459,20 @@ class SecondEar:
         """What each of the two listenings may have heard since begin(), best first."""
         return [[ear.words(a) for a in json.loads(ear.ear.FinalResult()).get("alternatives", [])] for ear, _ in self._ears]
 
-    def compare(self, first: Sequence[Word], guesses: List[List[List[Word]]], whisper: bool = False) -> Optional[Doubt]:
-        """`whisper`: the first ear was Whisper, so its certainty is read differently."""
+    def compare(self, first: Sequence[Word], guesses: List[List[List[Word]]], whisper: bool = False, numbers: Sequence[tuple] = ()) -> Optional[Doubt]:
+        """`whisper`: the first ear was Whisper, so its certainty is read differently.
+        `numbers`: where the ears heard different numbers (digits.py)."""
         found = [_hidden(first, lines, self.listed, spoken, whisper) for lines, (_, spoken) in zip(guesses, self._ears)]
         together = _together(found[0], found[1] if len(found) > 1 else [], first, self.listed) if found else []
         if whisper:
             together = _add_by_likeness(together, self._like.hidden(first, lambda w: not self.is_a_word(w)))
-        return _question(first, together)
+        return with_numbers(first, together, numbers)
 
-    def doubt(self, first: Sequence[Word], sound: bytes, whisper: bool = False) -> Optional[Doubt]:
+    def doubt(self, first: Sequence[Word], sound: bytes, whisper: bool = False, numbers: Sequence[tuple] = ()) -> Optional[Doubt]:
         try:
             self.begin()
             self.accept(sound)
-            return self.compare(first, self.guesses(), whisper)
+            return self.compare(first, self.guesses(), whisper, numbers)
         except Exception as e:
             print(f"[Second ear] not used this time: {type(e).__name__}")
             return None

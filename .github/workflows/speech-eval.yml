@@ -61,6 +61,10 @@ jobs:
     # The three ears together through JARVIS's own listening, at the speed of speech.
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix: {part: [doses, numbers, numbers_test]}
+    name: whole, ${{ matrix.part }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -72,4 +76,4 @@ jobs:
           mkdir -p models && cd models
           [ -d vosk-model-en-us-0.22-lgraph ] || { curl -fsSLO https://alphacephei.com/vosk/models/vosk-model-en-us-0.22-lgraph.zip && unzip -q vosk-model-en-us-0.22-lgraph.zip; }
           [ -f en_US-arctic-medium.onnx ] || for f in onnx onnx.json; do curl -fsSLO https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/arctic/medium/en_US-arctic-medium.$f; done
-      - run: python tools/speech_eval/whole.py models/en_US-arctic-medium.onnx models
+      - run: python tools/speech_eval/whole.py models/en_US-arctic-medium.onnx models ${{ matrix.part }}

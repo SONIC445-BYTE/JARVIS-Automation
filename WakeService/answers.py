@@ -26,7 +26,7 @@ WHOLE_YES = frozenset(_SIMPLE + _DO_IT + tuple(f"{a} {b}" for a in _SIMPLE for b
 RIGHT_NAME = frozenset(("yes", "yeah", "yes yes", "yep", "correct", "right", "yes right", "yes correct"))
 
 YES = ("yes", "yeah", "yep", "sure", "ok", "okay", "confirm", "correct", "right", "continue", "go ahead", "do it", "yes please", "yes do it", "yes go ahead", "ok do it", "okay do it",
-       "okay go ahead", "yes yes", "yes confirm", "yes correct", "yes right", "install it", "apply it", "press it", "type it")
+       "okay go ahead", "yes yes", "yes confirm", "yes correct", "yes right")
 NO = ("no", "nope", "none", "cancel", "stop", "wait", "never mind", "no thanks", "not now", "do not", "don't", "none of these", "none of them", "neither", "no no")
 WHICH = ("one", "two", "three", "first", "second", "third", "number one", "number two", "number three", "the first", "the second", "the third", "the first one", "the second one", "the third one")
 #: Everyday words, so that other speech has somewhere to go than a yes.
