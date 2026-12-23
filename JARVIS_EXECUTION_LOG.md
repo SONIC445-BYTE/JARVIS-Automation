@@ -44,7 +44,7 @@ An item is only ✅ when confirmed from the **actual source of truth**, not from
 
 Most of the wrong ones are headings with the same words as a button. That is why JARVIS says it only sees a word, and checks afterwards. The first question takes 4 to 8 seconds (the readers start), later ones about one.
 
-*Real presses* (`tools/screen_text/press_check.py`), in a stand-in for an old hospital program that draws its own buttons and writes down which one was hit: 11 of 11 cases right on Windows Server and 11 of 11 on Windows 11 (same run): the right one of "Save" and "Save as", a button that changes nothing (said so), the same name twice, a name that isn't there, another patient appearing before the yes, something lying on top, a moved window, a running clock, a password on the screen, "pay now". It is one small program made for this test; no real hospital program was tried.
+*Real presses* (`tools/screen_text/press_check.py`), in a stand-in for an old hospital program that draws its own buttons and writes down which one was hit: 15 of 15 cases right on Windows Server and 15 of 15 on Windows 11 (run `51266851812`): the right one of "Save" and "Save as", a button that changes nothing (said so), the same name twice, a name that isn't there, another patient appearing before the yes, something lying on top, a moved window, a running clock, a password or a PIN asked for on the screen, one digit of a record number or the bed number changing before the yes, "pay now". It is one small program made for this test; no real hospital program was tried.
 
 One of the readers crashed the whole program on Windows when another library was loaded first (run `51252063161`). The readers now run in a program of their own, so that can't stop JARVIS. The newer PaddleOCR package was not used: it brings a library that the Level6 sandbox's lock doesn't allow.
 
@@ -62,7 +62,9 @@ One of the readers crashed the whole program on Windows when another library was
 - **B3** Pages asking for a PIN, a code, a card or an account number weren't recognised as such.
 - **F1** "On Monday at 9 am" was planned for today. The whole sentence must be understood now; otherwise JARVIS asks and neither opens nor plans. **F2** The audit trail says "phone" or "schedule" and leaves the words out. **F3** Setting up the phone again makes a new key, so a lost phone and old copies of the login file are worthless. **F4** An edited plan can't stop JARVIS. **F5** Plans and the phone wait until nobody has typed for ten seconds. **F6** double plans, codes in Bengali digits, the token in detailed logs.
 
-The older draft of a "front door" for phones (`AgentCore/comm_gateway/`) isn't used by the new phone access: its pairing lives in memory only and it leads nowhere yet. Joining the two is a later decision. **Unused code** (D29): `docs/UNUSED_FILES.md` lists 100 files that nothing starts, with a recommendation; removing them is the owner's decision.
+The older draft of a "front door" for phones (`AgentCore/comm_gateway/`) isn't used by the new phone access: its pairing lives in memory only and it leads nowhere yet. Joining the two is a later decision. **The weekly word list works on `main`:** run `51262787579` published a list of 14,087 words, and a fresh copy of JARVIS fetched it by itself. (The run started by the merge itself stopped, as it should: 414 words would have gone, more than its limit, until a person had looked.)
+
+**Unused code** (D29): `docs/UNUSED_FILES.md` lists 100 files that nothing starts, with a recommendation; removing them is the owner's decision.
 
 ### Second review of this branch: FAIL on `6899ab8b`, fixed *(23 Dec 2026, midday)*
 Windows CI `51254286058`: 1653/0. The earlier blockers B1-B3 were confirmed fixed, and in 900 two-part requests no agent step that writes, closes or messages ran without its own yes. New blockers, all fixed with tests:
