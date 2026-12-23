@@ -43,21 +43,35 @@ def main(path: str) -> None:
     from AgentCore.intent_router import IntentRouter
     from WakeService.second_ear import Doubt
     router = IntentRouter()
+    from AgentCore.vocabulary import listen_for
+    from WakeService import second_ear
+    from WakeService.whisper_ear import once as one_copy
+    every = listen_for()
+    ways = ({n: [n] for n in every}, second_ear.only_by_sound(every))
     me = jarvis.PersistentWakeService.__new__(jarvis.PersistentWakeService)
     me._router, me._set_state = router, lambda state: None
     rows = [json.loads(t[6:]) for t in Path(path).read_text(encoding="utf-8").splitlines() if t.startswith("TRACE|")]
 
-    def meet(r, names):
+    def ask_about(r):
+        first = one_copy([second_ear.Word(*w) for w in r["words"]])
+        r["heard"] = " ".join(w.text for w in first)
+        found = [second_ear._hidden(first, [[second_ear.Word(*w) for w in line] for line in lines], every, way, True) for lines, way in zip(r["guesses"], ways)]
+        return second_ear._question(first, second_ear._together(found[0], found[1], first, every))
+
+    def meet(r, right):
         """Plays the conversation with a person who picks the right name when it is offered, and says none when not."""
         d, asked = r["doubt"], []
-        unsure = d and Doubt(d["before"], d["said"], d["after"], d["options"], d["sure"], [tuple(m) for m in d["more"]])
+        if "guesses" in r:  # judged by the rules as they are now, not as they were when it was heard
+            unsure = ask_about(r)
+        else:
+            unsure = d and Doubt(d["before"], d["said"], d["after"], d["options"], d["sure"], [tuple(m) for m in d["more"]])
 
         def speak(text):
             asked.append(text)
 
         def listen(timeout=0, answer=False):
             options = meet.now.options
-            hit = [n for n, o in enumerate(options) if o in names]
+            hit = [n for n, o in enumerate(options) if o in right]
             return "none" if not hit else "yes" if len(options) == 1 else ("one", "two", "three")[hit[0]]
         me._speak, me._stt, me._refused_names = speak, SimpleNamespace(listen_once=listen), ()
         question = Doubt.question

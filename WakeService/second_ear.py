@@ -180,15 +180,33 @@ def doubt(first: Sequence[Word], guesses: Sequence[Sequence[Word]], listed: Dict
 Hidden = Tuple[int, int, List[str], bool]  # first and last word (first ear), the names it may be, was the first ear sure
 
 
-def _hidden(first: Sequence[Word], guesses: Sequence[Sequence[Word]], listed: Dict[str, dict], spoken: Dict[str, List[str]]) -> List[Hidden]:
-    """Tuned on the "tune" words of tools/speech_eval only: a short name, or a name
-    that sounds nothing like words the first ear was sure of, is not worth a question."""
+def _worth_asking(said: str, name: str, kind: str, sure: float, long: float, whisper: bool) -> bool:
+    """Tuned on the "tune" words of tools/speech_eval only. How sure an ear says it is
+    means different things: Vosk says 1.0 of most words; Whisper is below 0.7 for nine in
+    ten names it got wrong, and above 0.7 for three in four words it got right."""
+    a, b = _sound(said), _sound(name)
+    bones = _alike(*("".join(c for c in s if c not in "aeiou") for s in (a, b)))
+    if not whisper:
+        if len(name) < 6 or long < 0.4 or sure >= 1.0 and bones < 0.6:
+            return False
+        return kind != "condition" or sure < 0.99 and bones >= 0.5  # illnesses sound like ordinary speech the most ("bleeding", "plague")
+    alike = max(bones, _alike(a, b))
+    if len(name) < 5 or long < (0.25 if sure < SURE else 0.4):
+        return False
+    return alike >= (LOW if sure < SURE else MIDDLE if sure < VERY_SURE else HIGH)
+
+
+#: For Whisper: how alike the words and the name must sound, by how sure it was.
+SURE, VERY_SURE, LOW, MIDDLE, HIGH = 0.7, 0.9, 0.5, 0.7, 0.8
+
+
+def _hidden(first: Sequence[Word], guesses: Sequence[Sequence[Word]], listed: Dict[str, dict], spoken: Dict[str, List[str]], whisper: bool = False) -> List[Hidden]:
     if not first or not guesses:
         return []
     heard = " " + " ".join(w.text for w in first) + " "
     found, taken = [], 0
     for name in _names(guesses[0], spoken):
-        if f" {name.text} " in heard or len(name.text) < 6 or name.end - name.start < 0.4:
+        if f" {name.text} " in heard:
             continue
         inside = [i for i, w in enumerate(first) if name.start < (w.start + w.end) / 2 < name.end]
         if not inside or inside[0] < taken:
@@ -197,12 +215,9 @@ def _hidden(first: Sequence[Word], guesses: Sequence[Sequence[Word]], listed: Di
         if a == 0 and first[0].text in _ORDERS:
             continue  # "type please" is not diabetes
         said = [w.text for w in first[a:b]]
-        bones = ["".join(c for c in _sound(t) if c not in "aeiou") for t in ("".join(said), name.text)]
-        sure, alike = min(w.sure for w in first[a:b]), _alike(*bones)
-        if sure >= 1.0 and alike < 0.6:
+        sure = min(w.sure for w in first[a:b])
+        if not _worth_asking("".join(said), name.text, listed[name.text]["kind"], sure, name.end - name.start, whisper):
             continue
-        if listed[name.text]["kind"] == "condition" and (sure >= 0.99 or alike < 0.5):
-            continue  # illnesses sound like ordinary speech the most ("bleeding", "plague")
         options = [name.text]
         for line in guesses:
             for other in _names(line, spoken):
@@ -211,7 +226,7 @@ def _hidden(first: Sequence[Word], guesses: Sequence[Sequence[Word]], listed: Di
         if listed[name.text]["kind"] == "medicine":
             options += look_alikes(name.text, " ".join(said), listed)
         options = list({SAME.get(x, x): x for x in reversed(options)}.values())[::-1]  # one choice for each medicine
-        found.append((a, b, options[:3], sure >= 0.99))
+        found.append((a, b, options[:3], sure >= (VERY_SURE if whisper else 0.99)))
         taken = b
     return found
 
@@ -271,6 +286,7 @@ class SecondEar:
             listed = listen_for()
         model = model or Model(str(model_dir / MODEL_NAME))
         self.listed = listed
+        self.is_a_word = lambda w: model.vosk_model_find_word(w) >= 0  # an ordinary word, or something Whisper made up?
         # Two listenings. With both kinds of names in one, the ear offered the right
         # one of 59 ordinary medicine names 62 times instead of 100 (runs 51250371518 and
         # 51253071524): thousands of phrases of everyday words drowned them.
@@ -300,15 +316,16 @@ class SecondEar:
         """What each of the two listenings may have heard since begin(), best first."""
         return [[ear.words(a) for a in json.loads(ear.ear.FinalResult()).get("alternatives", [])] for ear, _ in self._ears]
 
-    def compare(self, first: Sequence[Word], guesses: List[List[List[Word]]]) -> Optional[Doubt]:
-        found = [_hidden(first, lines, self.listed, spoken) for lines, (_, spoken) in zip(guesses, self._ears)]
+    def compare(self, first: Sequence[Word], guesses: List[List[List[Word]]], whisper: bool = False) -> Optional[Doubt]:
+        """`whisper`: the first ear was Whisper, so its certainty is read differently."""
+        found = [_hidden(first, lines, self.listed, spoken, whisper) for lines, (_, spoken) in zip(guesses, self._ears)]
         return _question(first, _together(found[0], found[1] if len(found) > 1 else [], first, self.listed) if found else [])
 
-    def doubt(self, first: Sequence[Word], sound: bytes) -> Optional[Doubt]:
+    def doubt(self, first: Sequence[Word], sound: bytes, whisper: bool = False) -> Optional[Doubt]:
         try:
             self.begin()
             self.accept(sound)
-            return self.compare(first, self.guesses())
+            return self.compare(first, self.guesses(), whisper)
         except Exception as e:
             print(f"[Second ear] not used this time: {type(e).__name__}")
             return None

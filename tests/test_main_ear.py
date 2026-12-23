@@ -177,11 +177,11 @@ class Second:
     def guesses(self):
         return [self.bytes]
 
-    def compare(self, words, guesses):
+    def compare(self, words, guesses, whisper=False):
         self.asked.append([w.text for w in words])
         return "doubt"
 
-    def doubt(self, words, sound):
+    def doubt(self, words, sound, whisper=False):
         return self.compare(words, [len(sound)])
 
 

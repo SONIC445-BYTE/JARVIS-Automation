@@ -160,9 +160,10 @@ def jarvis(args) -> None:
                 second.begin()
                 second.accept(sound)
                 guesses = second.guesses()
-                d = second.compare(words, guesses)
+                d = second.compare(words, guesses, args.first.startswith("whisper:"))
                 firsts, seconds, spoken = firsts + [t - before], seconds + [time.time() - t], spoken + len(sound) / 32000
                 print("TRACE|" + json.dumps({"part": part, "item": item, "voice": name, "heard": text, "words": [[w.text, round(w.start, 2), round(w.end, 2), round(w.sure, 3)] for w in words],
+                                             "made_up": sorted({w.text for w in words if not second.is_a_word(w.text)}),
                                              "guesses": [[[[w.text, round(w.start, 2), round(w.end, 2)] for w in line] for line in lines] for lines in guesses], "doubt": d and {
                     "before": d.before, "said": d.said, "after": d.after, "options": d.options, "sure": d.sure, "more": d.more}}, ensure_ascii=False), flush=True)
     slow = lambda x: sorted(x)[int(len(x) * 0.9)]  # noqa: E731

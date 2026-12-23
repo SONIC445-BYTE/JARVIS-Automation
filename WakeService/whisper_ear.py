@@ -49,6 +49,16 @@ def as_spoken(text: str) -> str:
     return " ".join(text.split())
 
 
+def once(words: List[Word]) -> List[Word]:
+    """Given only the length of the sentence, Whisper sometimes writes it again and again.
+    One copy, if the same four words or more simply follow each other."""
+    texts = [w.text for w in words]
+    for size in range(4, len(texts) // 2 + 1):
+        if all(texts[i] == texts[i % size] for i in range(len(texts))):
+            return words[:size]
+    return words
+
+
 def _good(path: Path, sha: str) -> bool:
     if not path.exists():
         return False
@@ -104,7 +114,8 @@ class WhisperEar:
         audio = np.frombuffer(sound, dtype="int16").astype("float32") / 32768
         self._model.frames = min(3000, max(500, int(len(audio) / 160 + 100 * self._margin) // 2 * 2)) if self._fit else 3000
         parts, _ = self._model.transcribe(audio, language="en", beam_size=self._beam, temperature=0.0, word_timestamps=True, condition_on_previous_text=False,
-                                          initial_prompt=self._prompt)
+                                          initial_prompt=self._prompt, max_new_tokens=20 + len(audio) // 2000)  # 8 pieces of words a second is more than anyone says
         words = [Word(piece, float(w.start), float(w.end), float(w.probability))
                  for p in parts for w in p.words or [] for piece in as_spoken(w.word).split()]
+        words = once(words)
         return " ".join(w.text for w in words), words

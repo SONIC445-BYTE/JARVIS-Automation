@@ -19,13 +19,11 @@ jobs:
       matrix:
         # Ways to run Whisper small.en, each with JARVIS's second ear behind it.
         # The ear before and other sizes: runs 51278849293 and 51285769236.
-        how: ["beam 5, 30 s", "beam 5, fit", "beam 1, fit", "beam 5, fit, prompt"]
-        parts: ["tune,commands", "test"]
+        how: ["fit 2 s", "fit 5 s"]
+        parts: ["tune,commands,ordinary", "test,ordinary_test,notes"]
         include:
-          - {how: "beam 5, 30 s", options: "--beam 5 --window 30"}
-          - {how: "beam 5, fit", options: "--beam 5 --window fit"}
-          - {how: "beam 1, fit", options: "--beam 1 --window fit"}
-          - {how: "beam 5, fit, prompt", options: "--beam 5 --window fit", prompt: "Open Notepad. Type the patient is stable in Notepad. Open WhatsApp, Gmail, PubMed, Paint, Spotify, YouTube. Auto mode. Word list. Jhargram."}
+          - {how: "fit 2 s", options: "--window fit --margin 2"}
+          - {how: "fit 5 s", options: "--window fit --margin 5"}
     env: {MODEL: vosk-model-en-us-0.22, SECOND: vosk-model-en-us-0.22-lgraph}
     name: ${{ matrix.how }} (${{ matrix.parts }})
     steps:

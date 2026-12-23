@@ -169,19 +169,20 @@ class LocalSTT:
             short = self._answers(sound, text)
             if short:
                 return short
+        by_whisper = False
         if self._whisper is not None:
             try:
                 better, its_words = self._whisper.hear(sound)
                 if better:
-                    text, words = better, its_words
+                    text, words, by_whisper = better, its_words, True
             except Exception as e:
                 print(f"[Ear] Whisper failed this time ({type(e).__name__}); used the quick ear")
         if self._beside is not None:
             guesses = self._beside.guesses()
             if guesses is not None:
-                self._doubt = self._second.compare(words, guesses)
+                self._doubt = self._second.compare(words, guesses, by_whisper)
         elif self._second is not None and answer:
-            self._doubt = self._second.doubt(words, sound)
+            self._doubt = self._second.doubt(words, sound, by_whisper)
         return no_yes_from(text) if answer and self._answers is not None else text
 
     def take_doubt(self):
