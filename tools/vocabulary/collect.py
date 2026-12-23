@@ -102,6 +102,8 @@ def wikidata(name: str) -> list[dict]:
         items = sorted(items)
         print(f"INSIDE INDIA: {len(items)}", flush=True)
         items = sorted(set(states) | {r["item"] for r in batches(KINDS, items) if A_PLACE.search(r["what"])})
+    else:
+        items = sorted({r["item"] for q in ITEMS[name] for r in ask(q)})
     found: dict[str, dict] = {}
     for r in batches(NAMES, items):
         row = found.setdefault(r["item"], {"item": r["item"], "known": r["known"]})
