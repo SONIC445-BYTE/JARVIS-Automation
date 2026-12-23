@@ -1,6 +1,6 @@
 # JARVIS from your phone
 
-**Built 23 Dec 2026. Off. Never tried with the real Telegram yet** (it needs a bot of yours and a PC); tested with a stand-in, 64 tests.
+**Built 23 Dec 2026. Off. Never tried with the real Telegram yet** (it needs a bot of yours and a PC); tested with a stand-in, 65 tests.
 
 It uses a Telegram bot, because that is free and lets JARVIS ask for messages: nothing on the internet can reach the PC, and no port is opened. WhatsApp only offers this to businesses, through a paid service and a public server, so it isn't built.
 

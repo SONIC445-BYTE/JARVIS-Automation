@@ -309,3 +309,17 @@ def test_a_phone_waits_while_someone_types(service, monkeypatch):  # F5
     with pytest.raises(Busy):
         service._at_the_pc(lambda: ran.append(1), wait=0.2)
     assert ran == []
+
+
+def test_logins_and_strangers_are_recorded_as_phone_too(service, monkeypatch, tmp_path):  # review of c7c774e9, F3
+    from AgentCore import audit_trail
+    monkeypatch.setenv("JARVIS_REMOTE_KEY", "a" * 43 + "=")
+    monkeypatch.setenv("JARVIS_REMOTE_DIR", str(tmp_path))
+    monkeypatch.setattr(telegram, "enabled", lambda: True)
+    monkeypatch.setattr(telegram, "token", lambda: "k")
+    monkeypatch.setattr(telegram.Telegram, "start", lambda self: None)
+    service._router = IntentRouter()
+    service._start_remote()
+    assert service._remote.gate.answer(Asked(STRANGER, True, "hello", time.time())) is None
+    e = audit_trail.get_clinical_audit_log().get_entries()[-1]
+    assert e["source"] == "phone" and e["outcome"]["ok"] is False and "hello" not in json.dumps(e)

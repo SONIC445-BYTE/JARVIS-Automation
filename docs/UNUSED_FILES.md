@@ -6,7 +6,7 @@ Made on 23 Dec 2026 by following every import from the programs that really star
 
 44 files, about 8,918 lines. Nothing starts them and most have no tests. Nearly all are pieces of the first design ("brain", "planner", "executor"), whose jobs are done today by the router, the action engine, the skills and the agent loop. Keeping them costs reading time, and an old unsafe path could be connected again by mistake. Git keeps them, so any file can be brought back.
 
-| Part | Files | Lines | Has tests |
+| Part (only the files named below) | Files | Lines | Has tests |
 |---|---|---|---|
 | `AgentCore/agent_brain` | 1 | 487 | no |
 | `AgentCore/intent_parser` | 1 | 441 | no |
@@ -48,6 +48,53 @@ Made on 23 Dec 2026 by following every import from the programs that really star
 | `Features/get_jokes` | 1 | 8 | no |
 | `Features/find_my_ip` | 1 | 6 | no |
 | `Features/get_advice` | 1 | 5 | no |
+
+Every file by name, so that nothing beside it is removed (`jarvis.py` uses other files of `ui_agent` and `level6`):
+
+- `AgentCore/action_executor.py`
+- `AgentCore/action_recovery.py`
+- `AgentCore/agent_brain.py`
+- `AgentCore/audit_log.py`
+- `AgentCore/checkpoint.py`
+- `AgentCore/clarifier.py`
+- `AgentCore/conversation_loop.py`
+- `AgentCore/element_selector.py`
+- `AgentCore/execution_logger.py`
+- `AgentCore/fact_fetcher.py`
+- `AgentCore/feedback_engine.py`
+- `AgentCore/intent_parser.py`
+- `AgentCore/intent_planner.py`
+- `AgentCore/level6/test_generator.py`
+- `AgentCore/llm_command_parser.py`
+- `AgentCore/network_guard.py`
+- `AgentCore/optimizer.py`
+- `AgentCore/pattern_engine.py`
+- `AgentCore/permission_engine.py`
+- `AgentCore/planner_adapter.py`
+- `AgentCore/platform_adapters/base_adapter.py`
+- `AgentCore/policy_manager.py`
+- `AgentCore/self_reflection.py`
+- `AgentCore/session_manager.py`
+- `AgentCore/task_api.py`
+- `AgentCore/task_graph.py`
+- `AgentCore/task_planner.py`
+- `AgentCore/turn_manager.py`
+- `AgentCore/ui_agent/audit_adapters.py`
+- `AgentCore/ui_agent/context/ui_context.py`
+- `AgentCore/ui_agent/planner/followup_guard.py`
+- `AgentCore/ui_agent/selector/fuzzy_matcher.py`
+- `AgentCore/ui_agent/selector/selector_dsl.py`
+- `AgentCore/ui_inspector.py`
+- `AgentCore/validation_engine.py`
+- `AgentCore/web_search.py`
+- `AgentCore/working_memory.py`
+- `Features/clap_d.py`
+- `Features/clap_with_music.py`
+- `Features/find_my_ip.py`
+- `Features/get_advice.py`
+- `Features/get_jokes.py`
+- `Real_Time/google_big.py`
+- `Real_Time/google_small.py`
 
 ## Recommended to keep
 
