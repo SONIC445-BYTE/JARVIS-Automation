@@ -185,8 +185,15 @@ def test_a_sentence_that_makes_no_sense_either_way_gets_no_question():
 
 
 def test_after_none_the_same_question_is_not_asked_again():  # review B2: it used to go round for ever
-    done, spoken = _talk(HEARD, [_unsure(), _unsure()], "none", HEARD)
+    done, spoken = _talk(HEARD, [_unsure(), _unsure()], "none", "no", HEARD)
     assert sum("Which is it?" in t for t in spoken) == 1 and done == [HEARD]
+
+
+@pytest.mark.parametrize("reply,done_as_heard", [("yes", True), ("no", False), ("", False), ("cancel", False), ("yes but later", False)])
+def test_after_none_it_asks_whether_it_is_right_as_heard(reply, done_as_heard):
+    """Without this, "none" was a dead end for an ordinary word that only looked doubtful."""
+    done, spoken = _talk(HEARD, [_unsure()], "none", reply)
+    assert any(f"right as I heard it: '{HEARD}'" in t for t in spoken) and done == ([HEARD] if done_as_heard else [])
 
 
 def test_two_hidden_names_are_two_questions():  # review F3

@@ -51,13 +51,30 @@ def as_spoken(text: str) -> str:
 
 
 def once(words: List[Word]) -> List[Word]:
-    """Given only the length of the sentence, Whisper sometimes writes it again and again.
-    One copy, if the same four words or more simply follow each other."""
+    """Given only the length of the sentence, Whisper sometimes writes it again and again:
+    "close tab close tab". One copy, if the whole is nothing but copies."""
     texts = [w.text for w in words]
-    for size in range(4, len(texts) // 2 + 1):
-        if all(texts[i] == texts[i % size] for i in range(len(texts))):
+    for size in range(1, len(texts) // 2 + 1):
+        if all(texts[i] == texts[i % size] for i in range(len(texts))) and (size >= 4 or len(texts) % size == 0):
             return words[:size]
     return words
+
+
+def tidy(words: List[Word]) -> List[Word]:
+    """Times and one app, as the orders expect them: "5 p m" is "5 pm", "6a" is "6 am",
+    "open what's up" is "open whatsapp"."""
+    out: List[Word] = []
+    for w in words:
+        before = out[-1].text if out else ""
+        if w.text == "m" and before in ("a", "p") and len(out) > 1 and re.fullmatch(r"\d{1,2}(?::\d\d)?", out[-2].text):
+            out[-1] = Word(before + "m", out[-1].start, w.end, min(out[-1].sure, w.sure))
+        elif re.fullmatch(r"\d{1,2}(?::\d\d)?a", w.text):
+            out += [Word(w.text[:-1], w.start, w.end, w.sure), Word("am", w.start, w.end, w.sure)]
+        elif w.text == "up" and before == "what's" and len(out) > 1 and out[-2].text in ("open", "close", "launch", "start", "on", "in"):
+            out[-1] = Word("whatsapp", out[-1].start, w.end, min(out[-1].sure, w.sure))
+        else:
+            out.append(w)
+    return out
 
 
 def _good(path: Path, sha: str) -> bool:
@@ -123,5 +140,5 @@ class WhisperEar:
                                           initial_prompt=self._prompt, max_new_tokens=20 + len(audio) // 2000)  # 8 pieces of words a second is more than anyone says
         words = [Word(piece, float(w.start), float(w.end), float(w.probability))
                  for p in parts for w in p.words or [] for piece in as_spoken(w.word).split()]
-        words = once(words)
+        words = tidy(once(words))
         return " ".join(w.text for w in words), words

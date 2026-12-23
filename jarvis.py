@@ -1113,6 +1113,13 @@ class PersistentWakeService:
         except Exception:
             return False
 
+    def _right_as_heard(self, text: str) -> bool:
+        """None of the names JARVIS offered: then the words themselves may be right."""
+        self._set_state(JarvisState.SPEAK)
+        self._speak(f"Then is it right as I heard it: '{text}'? Say yes or no.")
+        self._set_state(JarvisState.LISTEN)
+        return _is_affirmative(self._stt.listen_once(timeout=8.0, answer=True) or "")
+
     def _settle_names(self, text: str, unsure) -> Optional[str]:
         """The sentence to act on, with every doubtful name chosen by the person.
         None: nothing is done."""
@@ -1128,14 +1135,14 @@ class PersistentWakeService:
             chosen = unsure.answer(reply)
             if chosen:
                 text = unsure.with_word(chosen)
-            elif not (unsure.sure and unsure.refused(reply)):
+            elif not (unsure.sure and unsure.refused(reply)) and not (unsure.refused(reply) and self._right_as_heard(text)):
                 if unsure.refused(reply):
                     self._refused_names = tuple(unsure.options)
                     self._name_missing = True  # perhaps a newer list has it
                 _ledger(boundary_ledger.NOT_UNDERSTOOD, text, "speech", reason_code="unsure_of_a_name")
                 self._speak("Okay, I didn't do anything. Please say the whole sentence again, or type that word yourself.")
                 return None
-            # else: an ordinary word the first ear was sure of; keep it.
+            # else: an ordinary word the first ear was sure of, or right as it was heard; keep it.
             unsure = unsure.then(text)
         return text
 

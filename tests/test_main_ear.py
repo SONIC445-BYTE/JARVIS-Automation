@@ -87,6 +87,20 @@ def test_every_file_of_the_model_is_known_by_its_hash():
     assert all(len(sha) == 64 for sha in whisper_ear.FILES.values()) and len(whisper_ear.REVISION) == 40
 
 
+def _words(text):
+    return [Word(w, i, i + 1, 0.9) for i, w in enumerate(text.split())]
+
+
+@pytest.mark.parametrize("wrote,means", [
+    ("close tab close tab", "close tab"), ("mute mute mute", "mute"), ("type fever in notepad type fever in notepad type fever", "type fever in notepad"), ("open notepad", "open notepad"),
+    ("type fever in notepad and type fever in notepad", "type fever in notepad and type fever in notepad"), ("set an alarm for 6 a m", "set an alarm for 6 am"), ("remind me to eat at 5 p m", "remind me to eat at 5 pm"),
+    ("set an alarm for 6:30 p m", "set an alarm for 6:30 pm"), ("set an alarm for 6a", "set an alarm for 6 am"), ("give a m tablet", "give a m tablet"), ("open what's up", "open whatsapp"),
+    ("send hi to mom on what's up", "send hi to mom on whatsapp"), ("type he said what's up in notepad", "type he said what's up in notepad"), ("", ""),
+])
+def test_small_slips_of_whisper(wrote, means):
+    assert " ".join(w.text for w in whisper_ear.tidy(whisper_ear.once(_words(wrote)))) == means
+
+
 # ------------------------------------------------------------ listening
 
 class Quick:

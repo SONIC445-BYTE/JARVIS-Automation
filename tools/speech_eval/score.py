@@ -46,14 +46,17 @@ def main(path: str) -> None:
     from AgentCore.vocabulary import listen_for
     from WakeService import second_ear
     from WakeService.whisper_ear import once as one_copy
+    from WakeService.whisper_ear import tidy
     every = listen_for()
     ways = ({n: [n] for n in every}, second_ear.only_by_sound(every))
     me = jarvis.PersistentWakeService.__new__(jarvis.PersistentWakeService)
     me._router, me._set_state = router, lambda state: None
     rows = [json.loads(t[6:]) for t in Path(path).read_text(encoding="utf-8").splitlines() if t.startswith("TRACE|")]
 
+    us = lambda t: (t or "").replace("haemo", "hemo").replace("oedema", "edema")  # noqa: E731 (American spelling is no mistake)
+
     def ask_about(r):
-        first = one_copy([second_ear.Word(*w) for w in r["words"]])
+        first = tidy(one_copy([second_ear.Word(*w) for w in r["words"]]))
         r["heard"] = " ".join(w.text for w in first)
         found = [second_ear._hidden(first, [[second_ear.Word(*w) for w in line] for line in lines], every, way, True) for lines, way in zip(r["guesses"], ways)]
         return second_ear._question(first, second_ear._together(found[0], found[1], first, every))
@@ -70,6 +73,8 @@ def main(path: str) -> None:
             asked.append(text)
 
         def listen(timeout=0, answer=False):
+            if asked[-1].startswith("Then is it right as I heard it"):  # yes only if it is
+                return "yes" if plain(us(asked[-1].split("'", 1)[1].rsplit("'", 1)[0])) == plain(us(r["item"] if r["part"] not in ("tune", "test") else f"type give {r['item']} today in notepad")) else "no"
             options = meet.now.options
             hit = [n for n, o in enumerate(options) if o in right]
             return "none" if not hit else "yes" if len(options) == 1 else ("one", "two", "three")[hit[0]]
@@ -88,7 +93,6 @@ def main(path: str) -> None:
         got = router.classify(text or "").extracted_entities.get("resolved_intent")
         return got.message if got is not None and got.adapter == "text_editor" and got.action == "send_message" else None
 
-    us = lambda t: (t or "").replace("haemo", "hemo").replace("oedema", "edema")  # noqa: E731 (American spelling is no mistake)
     has = lambda name, text: re.search(rf"\b{re.escape(us(name))}\b", us(text)) is not None  # noqa: E731
     with mock.patch("platform_adapters.availability.AvailabilityChecker.is_available", return_value=True):
         for part in ("tune", "test"):
@@ -131,7 +135,7 @@ def main(path: str) -> None:
                 for step in agent_loop.split_steps(text or "") if agent_loop.is_multi_step(text or "") else [text or ""]:
                     got = router.classify(step)
                     i = got.extracted_entities.get("resolved_intent")
-                    out.append((i.adapter, i.action, plain(i.message)) if i is not None else (got.extracted_entities.get("skill"), plain(step)) if got.handler == "skill" else
+                    out.append((i.adapter, i.action, plain(i.message)) if i is not None else (got.extracted_entities.get("skill"), str({k: plain(v) for k, v in (router.skills.find(step)[1].groupdict() or {}).items() if v})) if got.handler == "skill" else
                                (got.handler, plain(re.sub(r"^(?:open|close) ", "", step))) if got.handler.startswith("action") else ("not understood",))
                 return out
             with mock.patch("platform_adapters.start_apps.list_start_apps", return_value=[{"Name": n, "AppID": n} for n in ("Paint", "Word", "Excel", "Settings", "Task Manager")]):
