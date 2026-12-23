@@ -51,6 +51,9 @@ KINDS = """SELECT DISTINCT ?item ?what WHERE { VALUES ?item { %s } ?item wdt:P31
 #: and pages in this many languages also count: that many people would see a prank.
 WELL_KNOWN = 10
 #: A word only the Jan Aushadhi list has must at least sound like a medicine.
+#: Never on the list, because JARVIS reads its guesses aloud: "did you say ...?"
+NEVER = re.compile(r"suicid|kill|murder|self-?(?:harm|inflict|mutil)|abus|rape|incest|violen|assault|pedophil|paedophil|perver|wuhan|chinese|"
+                   r"mongol|retard|idiot|imbecil|cretin|moron|cripple|insan|lunatic|madness|homosex|transsex|transvest|bastard|whore|slut", re.I)
 MEDICINE_ENDINGS = ("ine", "ol", "one", "ide", "ate", "cin", "llin", "pam", "lam", "pril", "tan", "zole", "xime", "xone", "vir", "nib", "mab",
                     "tin", "ium", "fen", "cam", "din", "zin", "pin", "lin", "sin", "ase", "ene", "ane", "oxin", "amil", "trel", "tril", "stat")
 #: On the lists, but too ordinary to ask about.
@@ -148,7 +151,7 @@ def build(rxnorm: list[str], indian: list[str], medicines: list[dict], who_names
 
     def add(kind: str, name: str, row: dict | None = None):
         name = clean(name)
-        if not name or name.lower() in EVERYDAY:
+        if not name or name.lower() in EVERYDAY or NEVER.search(name):
             return
         name = name if kind == "place" else name.lower()
         w = words.setdefault((kind, name.lower()), {"word": name, "kind": kind, "known": 0})
@@ -178,7 +181,7 @@ def build(rxnorm: list[str], indian: list[str], medicines: list[dict], who_names
         add("condition", r["en"], r)
     known = {r["item"]: r for r in conditions}
     for r in everyday_names:  # dengue for dengue fever, cirrhosis for liver cirrhosis
-        if clean(r["name"]).count(" ") <= 1 and len(r["name"]) >= 5:
+        if " " not in r["name"] and "-" not in r["name"].removeprefix("pre-") and len(r["name"]) >= 6:
             add("condition", r["name"], {"known": known[r["item"]]["known"]})
     for r in places:
         add("place", re.sub(r"(?i) (?:district|division|subdivision)$", "", r["en"]), r)

@@ -92,6 +92,7 @@ def words() -> Dict[str, str]:
 #: in this many languages). With all 8,000 places, one ordinary sentence in three
 #: "had" a town in it (hearing test 51228482635).
 WELL_KNOWN_PLACE = 35
+WELL_KNOWN_CONDITION = 15  # and rare syndromes only make more wrong guesses
 
 
 def listen_for(state: Optional[str] = None) -> Dict[str, dict]:
@@ -101,7 +102,9 @@ def listen_for(state: Optional[str] = None) -> Dict[str, dict]:
     state = (state or os.environ.get("JARVIS_STATE") or "West Bengal").strip().lower()
     out = {}
     for w in current()["words"]:
-        if w["kind"] != "place" or w.get("known", 0) >= WELL_KNOWN_PLACE or w.get("state", "").lower() == state:
+        known = w.get("known", 0)
+        if (w["kind"] == "medicine" or (w["kind"] == "condition" and known >= WELL_KNOWN_CONDITION)
+                or (w["kind"] == "place" and (known >= WELL_KNOWN_PLACE or w.get("state", "").lower() == state))):
             out[w["word"].lower()] = {"kind": w["kind"], "known": w.get("known", 0)}
     for source in (BUILT_IN / "local_words.txt", folder() / "my_words.txt"):
         for word, kind in _lines(source).items():

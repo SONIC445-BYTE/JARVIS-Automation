@@ -103,3 +103,15 @@ def test_only_two_fixed_files_are_asked_for_and_nothing_is_sent():
     for call in get.call_args_list:
         assert call.args[0].startswith(v.ADDRESS) and "?" not in call.args[0]
         assert not set(call.kwargs) & {"params", "data", "json", "headers", "cookies"} and call.kwargs["allow_redirects"] is False
+
+
+def test_nothing_on_the_list_would_be_awful_to_hear_aloud():
+    # JARVIS reads its guesses out: "did you say ...?", perhaps beside a patient.
+    import importlib.util
+    from pathlib import Path
+    spec = importlib.util.spec_from_file_location("collect", Path(__file__).resolve().parent.parent / "tools" / "vocabulary" / "collect.py")
+    collect = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(collect)
+    assert not [w for w in v.words() if collect.NEVER.search(w)]
+    for bad in ("self-murder", "suicide", "wuhan pneumonia", "killing oneself"):
+        assert collect.NEVER.search(bad)
