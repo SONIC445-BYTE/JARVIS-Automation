@@ -1,0 +1,153 @@
+"""Voice commands for the practice discharge board (AgentCore/hospital/discharge_board.py).
+Invented patients only. Every change is an event and can be undone, so none of
+them asks first, except starting again when a board is open, and a patient
+leaving while something is still open."""
+from __future__ import annotations
+
+import re
+from datetime import datetime
+from typing import Callable, List
+
+from .base import Skill, SkillResult, audit_skill
+from .opd import _NUMBER
+from .spoken import normalize
+
+_BED = rf"(?:the patient in )?bed (?:number )?(?P<bed>{_NUMBER})"
+_BOARD = r"(?:practice )?discharge (?:board|list|screen)"
+_DONE = r"(?:ready|done|finished|completed?|given|signed|settled|paid|approved|received|cleared|here|in)"
+#: Who may be named, and whose step that is on the board.
+_ROLES = {"doctor": "doctors?", "pharmacy": "pharmacy|pharmacist", "billing": "billing(?: desk| office)?|accounts", "insurance desk": "insurance(?: desk)?|insurer|t\\.?p\\.?a\\.?(?: desk)?",
+          "nurse": "nurses?|nursing(?: staff)?", "housekeeping": "housekeeping|cleaners?", "family": "family|relatives?", "patient": "patient"}
+_WHO = "(?:the )?(?P<who>" + "|".join(_ROLES.values()) + ")"
+
+
+def _role(said: str) -> str:
+    return next(role for role, words in _ROLES.items() if re.fullmatch(words, said.strip(), re.I))
+
+
+def make_skills(board=None, screen=None, clock: Callable[[], datetime] = datetime.now) -> List[Skill]:
+    from AgentCore.hospital import discharge_board
+    if screen is None:
+        from AgentCore.hospital import discharge_screen as screen
+    steps = discharge_board.read_steps()
+    words = {w: s["id"] for s in steps for w in s["words"]}
+    step = "(?P<step>" + "|".join(re.escape(w) for w in sorted(words, key=len, reverse=True)) + ")"
+
+    def the_board():
+        return board or discharge_board.DischargeBoard(clock=clock)
+
+    def on_the_screen(b) -> str:
+        """"" or what is wrong with the screen; that never means the change wasn't saved."""
+        from AgentCore.event_log import Damaged
+        try:
+            events = b.log.events()
+            screen.write(events, b.view(), b.log.path.parent)
+            return " The board on the screen hasn't changed yet." if screen.is_open() and screen.shows(len(events)) is False else ""
+        except Damaged:
+            return " That was saved, but the record was changed outside JARVIS just now, so please check the board."
+        except OSError as e:
+            return f" That is saved, but I couldn't update the board on the screen ({type(e).__name__})."
+
+    def do(action: str, run) -> SkillResult:
+        from AgentCore.event_log import Damaged, SaveUnknown
+        try:
+            b = the_board()
+            say, changed = run(b)
+        except Damaged:
+            return SkillResult("The discharge board's record was changed outside JARVIS, so I won't use it. Say 'start the practice discharge board' to begin a new one.", ok=False)
+        except SaveUnknown as e:
+            return SkillResult(f"The disk had a problem ({e}), so I can't tell whether that was saved. Ask what is holding that bed, and check before you go on.", ok=False)
+        except OSError as e:
+            return SkillResult(f"I couldn't save that ({type(e).__name__}), so nothing has changed.", ok=False)
+        warning = audit_skill("practice_discharge", action, "practice_discharge", action, ok=True) if changed else ""
+        return SkillResult(say + (on_the_screen(b) if changed else ""), ok=changed or action == "ask", audit_warning=warning)
+
+    ask = lambda run: lambda m, text: do("ask", lambda b: (run(b, m), False))
+    bed = lambda m: int(normalize(m.group("bed").replace("-", " ")))
+
+    def start(m, text):
+        from AgentCore.event_log import Damaged
+        try:
+            busy = [b for b in the_board().view() if b["state"] in ("held", "ready")]
+        except Damaged:
+            return SkillResult("The discharge board's record was changed outside JARVIS. Put it aside, keep it, and begin a new one? Say yes or no.",
+                               confirm=lambda: do("start", lambda b: (b.log.set_aside(), b.start())[1]))
+        if busy:
+            return SkillResult(f"A discharge board is open with {len(busy)} patient{'s' if len(busy) > 1 else ''} still to leave. Close it and start again? Say yes or no.",
+                               confirm=lambda: do("start", lambda b: b.start()))
+        return do("start", lambda b: b.start())
+
+    def show(m, text):
+        from AgentCore.event_log import Damaged
+        try:
+            b = the_board()
+            events, where = b.log.events(), b.log.path.parent
+            if not events:
+                return SkillResult(discharge_board.NO_BOARD, ok=False)
+            screen.write(events, b.view(), where)
+        except Damaged:
+            return do("ask", lambda b: (b.who_can_leave(), False))  # says so
+        except OSError as e:
+            return SkillResult(f"I couldn't write the board's page ({type(e).__name__}).", ok=False)
+        if not screen.is_open() and not screen.open_window(where):
+            return SkillResult("I can't open the board's window on this computer.", ok=False)
+        seen = screen.shows(len(events), 15.0)
+        return SkillResult("The discharge board is on the screen." if seen else "I opened the discharge board, but I can't see it on the screen.", ok=seen is not False, verified=seen)
+
+    def told(m, text):
+        """"the summary for bed 4 is (not) ready", with or without who says so."""
+        which, no, by = words[m.group("step").lower()], m.groupdict().get("no"), m.groupdict().get("who")
+        role = _role(by) if by else ""
+        its = next(s["who"] for s in steps if s["id"] == which)
+        if no:
+            return do("not_done", lambda b: b.not_done(bed(m), which, by=role))
+        if role and role != its:
+            return do("confirm", lambda b: b.confirm(bed(m), which, role))
+        return do("done", lambda b: b.done(bed(m), which))
+
+    def confirms(m, text):
+        which, role = words[m.group("step").lower()], _role(m.group("who"))
+        if role == next(s["who"] for s in steps if s["id"] == which):
+            return SkillResult(f"That is the {role}'s own step, so somebody else has to confirm it. I changed nothing.", ok=False)
+        return do("confirm", lambda b: b.confirm(bed(m), which, role))
+
+    def left(m, text):
+        try:
+            still = the_board().open_before_leaving(bed(m))
+        except Exception:
+            still = []  # `do` says what is wrong
+        if still:
+            names = discharge_board._and(still)
+            return SkillResult(f"Still open for bed {bed(m)}: {names}. Write down that the patient has left anyway? Say yes or no.",
+                               confirm=lambda: do("done", lambda b: b.done(bed(m), "left")))
+        return do("done", lambda b: b.done(bed(m), "left"))
+
+    fact = lambda which: lambda m, text: do("done", lambda b: b.done(bed(m), which))
+    says = rf"(?:{_WHO} (?:says?|said)(?: that)? )?"
+    state = rf"(?:is|are|was|were|has been|have been) (?:now |all )?(?P<no>not (?:yet )?)?(?:been )?{_DONE}(?: yet| now)?"
+    return [
+        Skill("board_start", [rf"^(?:start|begin|make|open) (?:a |the )?new {_BOARD}$", rf"^(?:start|begin) (?:a |the )?{_BOARD}$"], start, changes_state=True),
+        Skill("board_show", [rf"^(?:show|open|bring up|display)(?: me)?(?: the| my)? {_BOARD}(?: on (?:the )?screen)?$"], show),
+        Skill("board_may_go", [rf"^(?:(?:the )?doctor says (?:that )?)?{_BED} (?:can|may) (?:now )?(?:go(?: home)?|leave|be discharged)(?: today| now)?$",
+                               rf"^(?:please )?(?:start (?:the )?discharge (?:of|for)|discharge) {_BED}(?: today| now)?$"], fact("may_go"), changes_state=True),
+        Skill("board_stop", [rf"^(?:(?:the )?doctor says (?:that )?)?{_BED} (?:can't|cannot|can not|may not|must not|should not|shouldn't) (?:go(?: home)?|leave|be discharged)(?: today| now| yet)?$",
+                             rf"^(?:please )?(?:stop|cancel|hold) (?:the )?discharge (?:of|for) {_BED}$"], lambda m, text: do("not_done", lambda b: b.not_done(bed(m), "may_go")), changes_state=True),
+        Skill("board_told", [rf"^{says}(?:the |its )?{step} (?:for|of) {_BED} {state}$", rf"^{says}{_BED}(?:'s| has (?:its|the|their)) {step} {state}$", rf"^{says}(?:the )?{step} {state} for {_BED}$"], told, changes_state=True),
+        Skill("board_confirm", [rf"^{_WHO} (?:confirms?|confirmed) (?:the )?{step} (?:for|of) {_BED}$"], confirms, changes_state=True),
+        Skill("board_paid", [rf"^{_BED} (?:has |have )?(?:paid|settled)(?: the bill)?$"], fact("payment"), changes_state=True),
+        Skill("board_approved", [rf"^(?:the )?(?:insurer|insurance|t\.?p\.?a\.?)(?: has)? approved {_BED}$"], fact("insurer"), changes_state=True),
+        Skill("board_asked", [rf"^(?:we |i )?(?:have |has )?asked (?:the )?(?:insurer|insurance|t\.?p\.?a\.?) (?:for|about) {_BED}$", rf"^(?:the )?(?:insurer|insurance|t\.?p\.?a\.?) (?:is|was|has been) asked (?:for|about) {_BED}$"],
+              lambda m, text: do("asked", lambda b: b.asked(bed(m))), changes_state=True),
+        Skill("board_left", [rf"^{_BED} (?:has |is )?(?:left|gone(?: home)?|discharged)(?: now)?$"], left, changes_state=True),
+        Skill("board_clean", [rf"^bed (?:number )?(?P<bed>{_NUMBER}) (?:is|has been) (?:now )?(?:clean|cleaned)(?: now)?$"], fact("clean"), changes_state=True),
+        Skill("board_held", [rf"^(?:what|who)(?:'s| is) (?:holding|blocking|delaying|keeping)(?: up| back)? (?:the discharge of )?{_BED}(?:'s discharge)?(?: up| back)?\??$",
+                             rf"^what(?:'s| is) (?:still )?(?:left|missing|pending|open) (?:for|on|with) {_BED}\??$", rf"^what does {_BED} (?:still )?need\??$",
+                             rf"^why is {_BED} (?:still (?:here|waiting)|waiting|not gone(?: home)?)(?: yet)?\??$", rf"^why has(?:n't| not) {_BED} (?:left|gone(?: home)?)(?: yet)?\??$"],
+              ask(lambda b, m: b.held(bed(m)))),
+        Skill("board_role", [rf"^what(?:'s| is) (?:still )?(?:waiting|pending|open|left) (?:for|with|on) {_WHO}\??$"], ask(lambda b, m: b.waiting_for(_role(m.group("who"))))),
+        Skill("board_can_leave", [r"^who (?:can|could|may) (?:leave|go home)(?: now| today)?\??$", r"^who(?:'s| is) (?:ready to (?:leave|go home)|going home)(?: now| today)?\??$"], ask(lambda b, m: b.who_can_leave())),
+        Skill("board_longest", [r"^(?:what|which (?:discharge|step|bed)) (?:has been|has|is) wait(?:ed|ing) (?:the )?longest\??$"], ask(lambda b, m: b.longest())),
+        Skill("board_late", [r"^(?:what|which) discharges? (?:is|are) (?:late|delayed)\??$", r"^(?:what|which) discharge steps? (?:is|are) late\??$"], ask(lambda b, m: b.longest(only_late=True))),
+        Skill("board_numbers", [r"^how long (?:do|did|are|does) (?:the |our |a )?discharges? tak(?:e|ing)(?: today| now)?\??$", r"^(?:show|tell me|what are) (?:me )?(?:the )?discharge (?:numbers|times)\??$"], ask(lambda b, m: b.numbers())),
+        Skill("board_undo", [r"^undo (?:the )?(?:last )?discharge (?:change|step)$"], lambda m, text: do("undo", lambda b: b.undo()), changes_state=True),
+    ]

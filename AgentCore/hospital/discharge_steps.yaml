@@ -1,0 +1,21 @@
+# What has to be done before a patient can leave, and by whom.
+#
+# DRAFT. Nobody who works in a ward or a billing office has corrected it yet.
+# A hospital changes this file, not the program (blueprint, Stage 2, principle 4).
+#
+#   after:   the steps that must be done first
+#   only:    for these patients only (self = pays by themselves)
+#   minutes: later than this is "late". Guesses, except the insurer's 180: the
+#            regulator's circular of 29 May 2024 gives an insurer three hours
+#            for the final approval, counted from when the hospital asked.
+#   words:   how people call it, in lower case
+
+- {id: may_go, name: the doctor's word, who: doctor, words: []}
+- {id: summary, name: the summary, who: doctor, after: [may_go], minutes: 60, words: [discharge summary, summary]}
+- {id: medicines, name: the medicines, who: pharmacy, after: [may_go], minutes: 45, words: [discharge medicines, medicines, medicine, medication, medications, drugs]}
+- {id: bill, name: the final bill, who: billing, after: [summary, medicines], minutes: 30, words: [final bill, bill]}
+- {id: insurer, name: the insurer's approval, who: insurance desk, after: [summary, bill], only: [insurer, scheme], minutes: 180, from_asking: true, words: [insurer's approval, insurers approval, insurance approval, final approval, approval]}
+- {id: payment, name: the payment, who: billing, after: [bill, insurer], minutes: 30, words: [payment]}
+- {id: papers, name: the papers, who: nurse, after: [summary, payment], minutes: 20, words: [discharge papers, papers, documents]}
+- {id: left, name: leaving the ward, who: nurse, after: [papers], minutes: 30, words: []}
+- {id: clean, name: cleaning the bed, who: housekeeping, after: [left], minutes: 45, words: []}

@@ -179,6 +179,7 @@ def conversations():
     separate look at the PC found."""
     import threading
     os.environ.setdefault("JARVIS_PRACTICE_OPD_DIR", str(Path(os.environ.get("RUNNER_TEMP", ".")) / "practice_opd"))
+    os.environ.setdefault("JARVIS_DISCHARGE_DIR", str(Path(os.environ.get("RUNNER_TEMP", ".")) / "practice_discharge"))
     for run in ("first", "second"):  # D3: 16 s when last measured, on another PC; the aim is under 3 s
         t = time.time()
         subprocess.run([sys.executable, "-c", "import jarvis; from AgentCore.intent_router import IntentRouter; from AgentCore.odav_loop import ODAVLoop; "
@@ -245,6 +246,10 @@ def conversations():
     want = ("invented", "Waiting", "Bimal", "Done", "Asha", "fever for seven days", "Booked for later")
     row("check", "practice OPD page, read from a picture", "RIGHT" if all(x.lower() in text.lower() for x in want) else "LOOK",
         "missing: " + ", ".join(x for x in want if x.lower() not in text.lower()) + " | " + text[:120])
+
+    talk("practice discharge board", "start the practice discharge board", "show the discharge board", "bed 4 can go home", "the summary for bed 4 is ready", "the family says the medicines for bed 4 are given",
+         "the medicines for bed 4 are given", "the family confirms the medicines for bed 4", "asked the insurer for bed 4", "what is holding bed 4", "bed 4 has left", "no", "who can leave now")
+    row("check", "discharge board window", "SEEN" if any("Practice discharge board, step 6" in t for t in window_titles() or []) else "NOT SEEN", [t for t in window_titles() or [] if "discharge" in t])
 
     subprocess.run(["taskkill", "/im", "notepad.exe", "/f"], capture_output=True)
     note = "patient will open the file tomorrow"

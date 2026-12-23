@@ -64,7 +64,7 @@ _PEOPLE_ADAPTERS = {"whatsapp_desktop", "whatsapp_web", "telegram_desktop", "tel
 _AUTO_ACTIONS = {("text_editor", "send_message"), ("calculator", "calculate")}
 _AUTO_SKILLS = {"reminders", "alarm", "volume_set", "volume_step", "mute", "brightness_set", "brightness_step", "mic_check", "speaker_check"}
 _SEARCH_ADAPTERS = {"browser", "google", "youtube", "amazon", "spotify"}
-_READ_ONLY_SKILLS = {"weather", "opd_who", "opd_show", "opd_appointments", "schedule_show", "reminder_list", "reminders_list", "list_reminders", "brightness_get", "volume_get"}
+_READ_ONLY_SKILLS = {"weather", "opd_who", "opd_show", "opd_appointments", "board_show", "board_held", "board_role", "board_can_leave", "board_longest", "board_late", "board_numbers", "schedule_show", "reminder_list", "reminders_list", "list_reminders", "brightness_get", "volume_get"}
 
 # Words that start a new step. Adapter verbs plus the skills' openers.
 _STEP_VERBS = (

@@ -1,0 +1,312 @@
+"""The practice discharge board: what is still missing before a patient can leave,
+who has to do it, and since when (docs/STAGE2_DISCHARGE_DESIGN.md, part 2.1).
+
+Invented patients only, known by bed number; nothing goes to hospital software.
+JARVIS writes down what people say. It never decides that a patient may go, never
+marks a step by itself and holds no clinical facts: "summary not ready", never
+what is in it.
+
+The board is worked out from its events (AgentCore/event_log.py), so every change
+has a time and a source and can be undone. A step one person called done is
+"said"; it is "confirmed" only when somebody whose step it isn't says so too.
+"""
+from __future__ import annotations
+
+import os
+from datetime import datetime
+from pathlib import Path
+from statistics import median
+from typing import Any, Callable, Dict, List, Optional, Tuple
+
+from AgentCore.event_log import EventLog
+
+STEPS_FILE = Path(__file__).with_name("discharge_steps.yaml")
+WAITS, OPEN, SAID, CONFIRMED = "waits", "open", "said", "confirmed"
+NO_BOARD = "No discharge board is open. Say 'start the practice discharge board' to try one with invented patients."
+#: Eight invented patients: bed, and who pays.
+_INVENTED = ((1, "self"), (2, "insurer"), (3, "scheme"), (4, "insurer"), (5, "self"), (6, "scheme"), (7, "self"), (8, "insurer"))
+PAYER = {"self": "pays themselves", "insurer": "insured", "scheme": "government scheme"}
+
+
+def folder() -> Path:
+    return Path(os.environ.get("JARVIS_DISCHARGE_DIR") or Path.home() / ".jarvis" / "practice_discharge")
+
+
+def read_steps(path: Path = STEPS_FILE) -> List[Dict[str, Any]]:
+    """The steps, checked: a wrong file must stop here, not hide a step on the board."""
+    import yaml
+    steps, known = [], set()
+    for raw in yaml.safe_load(path.read_text(encoding="utf-8")):
+        s = {"after": [], "only": None, "minutes": None, "from_asking": False, "words": [], **raw}
+        late = [a for a in s["after"] if a not in known]
+        if late or s["id"] in known or not s["name"] or not s["who"]:
+            raise ValueError(f"{path.name}: step '{s['id']}' is written wrong" + (f"; it comes after '{late[0]}', which must stand above it" if late else ""))
+        known.add(s["id"])
+        steps.append(s)
+    if [s["id"] for s in steps][:1] != ["may_go"] or "left" not in known:
+        raise ValueError(f"{path.name}: the first step must be 'may_go', and 'left' must be there")
+    return steps
+
+
+def for_how_long(seconds: float) -> str:
+    m = max(0, int(seconds // 60))
+    h, m = divmod(m, 60)
+    parts = [f"{n} {word}{'' if n == 1 else 's'}" for n, word in ((h, "hour"), (m, "minute")) if n]
+    return " ".join(parts) or "less than a minute"
+
+
+def _is(name: str) -> str:
+    return "are" if name.endswith(("medicines", "papers")) or name.endswith("s") and not name.endswith("ss") else "is"
+
+
+def _big(name: str) -> str:
+    return name[:1].upper() + name[1:]
+
+
+def _and(things: List[str]) -> str:
+    return ", ".join(things[:-1]) + " and " + things[-1] if len(things) > 1 else "".join(things)
+
+
+class DischargeBoard:
+    def __init__(self, log: Optional[EventLog] = None, clock: Callable[[], datetime] = datetime.now, steps: Optional[List[Dict[str, Any]]] = None):
+        self.log, self._clock = log or EventLog(folder() / "events.jsonl"), clock
+        self.steps = steps or read_steps()
+        self._by_id = {s["id"]: s for s in self.steps}
+
+    # -- the board as it is, worked out from the events --------------------
+    @staticmethod
+    def _standing(events: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+        """Since the board was opened, without what was undone."""
+        out: List[Dict[str, Any]] = []
+        for e in events:
+            if e["what"] == "opened":
+                out = [e]
+            elif e["what"] == "undone":
+                out = [x for x in out if x["seq"] != e["undoes"]]
+            else:
+                out.append(e)
+        return out
+
+    def _beds(self, events: List[Dict[str, Any]]) -> Dict[int, Dict[str, Any]]:
+        beds: Dict[int, Dict[str, Any]] = {}
+        for e in self._standing(events):
+            if e["what"] == "opened":
+                beds = {p["bed"]: {**p, "facts": {}} for p in e["patients"]}
+                continue
+            fact = beds[e["bed"]]["facts"].setdefault(e["step"], {"done": None, "by": None, "asked": None, "again": None})
+            if e["what"] == "done":
+                fact.update(done=e["at"], by=None)
+            elif e["what"] == "confirmed":
+                fact["by"] = e["by"]
+            elif e["what"] == "reopened":
+                fact.update(done=None, by=None, asked=None, again=e["at"])
+            elif e["what"] == "asked":
+                fact["asked"] = e["at"]
+        for b in beds.values():
+            self._work_out(b)
+        return beds
+
+    def _work_out(self, bed: Dict[str, Any]) -> None:
+        mine = [s for s in self.steps if not s["only"] or bed["payer"] in s["only"]]
+        ids, steps = {s["id"] for s in mine}, []
+        for s in mine:
+            fact = bed["facts"].get(s["id"]) or {"done": None, "by": None, "asked": None, "again": None}
+            before = [bed["facts"].get(a, {}).get("done") for a in s["after"] if a in ids]
+            state = (CONFIRMED if fact["by"] else SAID) if fact["done"] else OPEN if all(before) else WAITS
+            steps.append({"id": s["id"], "name": s["name"], "who": s["who"], "state": state, "at": fact["done"], "by": fact["by"], "asked": fact["asked"],
+                          "since": max([t for t in before if t] + [fact["again"] or 0]) or None if state != WAITS else None,
+                          "limit": s["minutes"], "from_asking": s["from_asking"]})
+        bed["steps"] = steps
+        done = {s["id"] for s in steps if s["at"]}
+        until = [s["id"] for s in steps][:[s["id"] for s in steps].index("left")]
+        bed["state"] = ("empty" if done >= {"left", "clean"} & ids else "left") if "left" in done else "in" if "may_go" not in done else "ready" if done >= set(until) else "held"
+
+    def view(self) -> List[Dict[str, Any]]:
+        return [{k: b[k] for k in ("bed", "payer", "state", "steps")} for b in self._beds(self.log.events()).values()]
+
+    def _open(self, bed: Dict[str, Any]) -> List[Dict[str, Any]]:
+        """Its open steps. A bed whose doctor hasn't said "may go" has none."""
+        return [] if bed["state"] in ("in", "empty") else [s for s in bed["steps"] if s["state"] == OPEN]
+
+    def _late(self, s: Dict[str, Any]) -> bool:
+        start = s["asked"] if s["from_asking"] else s["since"]
+        return bool(s["limit"] and start and self._clock().timestamp() - start > s["limit"] * 60)
+
+    def _how_long(self, s: Dict[str, Any], say_late: bool = True) -> str:
+        now = self._clock().timestamp()
+        if s["from_asking"]:
+            how = f"asked {for_how_long(now - s['asked'])} ago" if s["asked"] else f"not asked yet, for {for_how_long(now - s['since'])}"
+        else:
+            how = f"for {for_how_long(now - s['since'])}"
+        return how + (", late" if say_late and self._late(s) else "")
+
+    # -- changes: each is one event ----------------------------------------
+    def _change(self, why: str, bed: Optional[int], decide) -> Tuple[str, bool]:
+        """`decide(the bed)` returns (event or None, what to say)."""
+        def at_once(events):
+            beds = self._beds(events)
+            if not beds:
+                return None, (NO_BOARD, False)
+            if bed not in beds:
+                return None, (f"There is no bed {bed} on the board.", False)
+            event, say = decide(beds[bed])
+            if event is None:
+                return None, (say, False)
+            event = {"list": "practice_discharge", "why": why, "bed": bed, "at": round(self._clock().timestamp(), 3), **event}
+            after = self._beds(events + [{**event, "seq": len(events)}])[bed]
+            return event, (f"{say}{self._next(beds[bed], after)}", True)
+        return self.log.change(at_once)
+
+    @staticmethod
+    def _next(before: Dict[str, Any], after: Dict[str, Any]) -> str:
+        """Who can start now because of this change."""
+        was = {s["id"] for s in before["steps"] if s["state"] == OPEN} if before["state"] != "in" else set()
+        new = [f"{s['who']}, {s['name']}" for s in after["steps"] if s["state"] == OPEN and s["id"] not in was | {"may_go"}] if after["state"] != "in" else []
+        return f" Next: {_and(new)}." if new else ""
+
+    def start(self) -> Tuple[str, bool]:
+        beds = [{"bed": n, "payer": payer} for n, payer in _INVENTED]
+        return self.log.change(lambda events: ({"list": "practice_discharge", "why": "start", "what": "opened", "patients": beds},
+                               (f"The practice discharge board is open: {len(beds)} beds with invented patients. Say 'bed 4 can go home' to begin.", True)))
+
+    def _step(self, bed: Dict[str, Any], step: str) -> Optional[Dict[str, Any]]:
+        return next((s for s in bed["steps"] if s["id"] == step), None)
+
+    def done(self, bed: int, step: str) -> Tuple[str, bool]:
+        name = self._by_id[step]["name"]
+
+        def decide(b):
+            s = self._step(b, step)
+            if s is None:
+                return None, f"The patient in bed {bed} {PAYER[b['payer']]}, so {name} {_is(name)} not needed. I changed nothing." if b["payer"] == "self" else f"Bed {bed} doesn't need {name}. I changed nothing."
+            if s["at"]:
+                return None, f"{_big(name)} for bed {bed}: already done at {self._clock_time(s['at'])}."
+            if step == "may_go":
+                return {"what": "done", "step": step}, f"Written down: the doctor says bed {bed} can go home."
+            first = [x["name"] for x in b["steps"] if x["id"] in self._by_id[step]["after"] and not x["at"]]
+            said = {"left": f"Bed {bed} has left.", "clean": f"Bed {bed} is clean."}.get(step, f"Written down: {name} for bed {bed}, done.")
+            return {"what": "done", "step": step}, said + (f" Still open before it: {_and(first)}." if first else "")
+        return self._change("done", bed, decide)
+
+    def open_before_leaving(self, bed: int) -> List[str]:
+        b = self._beds(self.log.events()).get(bed)
+        return [s["name"] for s in b["steps"][:[s["id"] for s in b["steps"]].index("left")] if not s["at"]] if b and not self._step(b, "left")["at"] else []
+
+    def not_done(self, bed: int, step: str, by: str = "") -> Tuple[str, bool]:
+        name = self._by_id[step]["name"]
+
+        def decide(b):
+            s = self._step(b, step)
+            if s is None or not s["at"]:
+                return None, f"The doctor hasn't said that bed {bed} can go home, so there is nothing to stop." if step == "may_go" else f"{_big(name)} for bed {bed} {_is(name)} not marked as done. I changed nothing."
+            event = {"what": "reopened", "step": step, "by": by or None}
+            if step == "may_go":
+                return event, f"The discharge of bed {bed} is stopped. What was done stays written down."
+            if by and by != s["who"]:
+                return event, f"It was called done at {self._clock_time(s['at'])}, but the {by} says no. {_big(name)} for bed {bed} {_is(name)} open again."
+            return event, f"{_big(name)} for bed {bed} {_is(name)} open again."
+        return self._change("not_done", bed, decide)
+
+    def confirm(self, bed: int, step: str, by: str) -> Tuple[str, bool]:
+        name = self._by_id[step]["name"]
+
+        def decide(b):
+            s = self._step(b, step)
+            if s is None or not s["at"]:
+                return None, f"{_big(name)} for bed {bed} {_is(name)} not marked as done yet, so there is nothing to confirm."
+            if s["by"]:
+                return None, f"The {s['by']} already confirmed that."
+            return {"what": "confirmed", "step": step, "by": by}, f"{_big(name)} for bed {bed}: confirmed by the {by}."
+        return self._change("confirm", bed, decide)
+
+    def asked(self, bed: int) -> Tuple[str, bool]:
+        def decide(b):
+            s = next((x for x in b["steps"] if x["from_asking"]), None)
+            if s is None:
+                return None, f"The patient in bed {bed} {PAYER[b['payer']]}, so there is no insurer to ask. I changed nothing."
+            if s["at"] or s["asked"]:
+                return None, f"{_big(s['name'])} for bed {bed}: already " + (f"done at {self._clock_time(s['at'])}." if s["at"] else f"asked for at {self._clock_time(s['asked'])}.")
+            limit = f" They have {for_how_long(s['limit'] * 60)}." if s["limit"] else ""
+            return {"what": "asked", "step": s["id"]}, f"Written down: the insurer was asked for bed {bed}.{limit}"
+        return self._change("asked", bed, decide)
+
+    def undo(self) -> Tuple[str, bool]:
+        def at_once(events):
+            standing = self._standing(events)
+            if not standing:
+                return None, (NO_BOARD, False)
+            last = standing[-1]
+            if last["what"] == "opened":
+                return None, ("There is nothing to undo.", False)
+            what = {"done": "open again", "confirmed": "no longer confirmed", "reopened": "done again", "asked": "not asked yet"}[last["what"]]
+            return {"list": "practice_discharge", "why": "undo", "what": "undone", "undoes": last["seq"]}, (f"Undone. {_big(self._by_id[last['step']]['name'])} for bed {last['bed']}: {what}.", True)
+        return self.log.change(at_once)
+
+    # -- questions ----------------------------------------------------------
+    def _clock_time(self, stamp: float) -> str:
+        from AgentCore.hospital.opd_queue import clock_time
+        return clock_time(datetime.fromtimestamp(stamp).isoformat(timespec="minutes"))
+
+    def held(self, bed: int) -> str:
+        beds = self._beds(self.log.events())
+        if not beds:
+            return NO_BOARD
+        if bed not in beds:
+            return f"There is no bed {bed} on the board."
+        b = beds[bed]
+        if b["state"] == "in":
+            ready = [s["name"] for s in b["steps"] if s["at"]]
+            return f"The doctor hasn't said that bed {bed} can go home." + (f" Ready already: {_and(ready)}." if ready else "")
+        if b["state"] == "empty":
+            return f"Bed {bed} is empty and clean."
+        now = self._open(b)
+        after = sum(s["state"] == WAITS and s["id"] != "clean" for s in b["steps"])
+        if b["state"] == "ready":
+            return f"Nothing is holding bed {bed}. Every step before leaving is done."
+        text = f"Bed {bed} has left. Still open: " if b["state"] == "left" else f"Bed {bed} is waiting for "
+        return text + _and([f"{s['name']} ({s['who']}, {self._how_long(s)})" for s in now]) + "." + (f" {after} more step{'s' if after > 1 else ''} come{'' if after > 1 else 's'} after that." if after else "")
+
+    def _all_open(self) -> List[Tuple[Dict[str, Any], Dict[str, Any]]]:
+        """(bed, step), the one open longest first."""
+        beds = self._beds(self.log.events())
+        return sorted(((b, s) for b in beds.values() for s in self._open(b)), key=lambda x: (x[1]["since"], x[0]["bed"]))
+
+    def waiting_for(self, who: str) -> str:
+        if not self.log.events():
+            return NO_BOARD
+        rows = [f"bed {b['bed']}, {s['name']}, {self._how_long(s)}" for b, s in self._all_open() if s["who"] == who]
+        return f"Waiting for the {who}: " + "; ".join(rows) + "." if rows else f"Nothing is waiting for the {who}."
+
+    def longest(self, only_late: bool = False) -> str:
+        if not self.log.events():
+            return NO_BOARD
+        rows = [f"bed {b['bed']}, {s['name']} ({s['who']}, {self._how_long(s, not only_late)})" for b, s in self._all_open() if not only_late or self._late(s)]
+        if not rows:
+            return "Nothing is late." if only_late else "No discharge step is open."
+        more = f" And {len(rows) - 3} more." if len(rows) > 3 else ""
+        return ("Late: " if only_late else "Waiting longest: ") + "; ".join(rows[:3]) + "." + more
+
+    def who_can_leave(self) -> str:
+        beds = self._beds(self.log.events())
+        if not beds:
+            return NO_BOARD
+        ready, held = ([b["bed"] for b in beds.values() if b["state"] == s] for s in ("ready", "held"))
+        names = lambda ns: ("bed " if len(ns) == 1 else "beds ") + _and([str(n) for n in ns])
+        return (f"Ready to leave: {names(ready)}." if ready else "Nobody is ready to leave.") + (f" Still waiting for something: {names(held)}." if held else "")
+
+    def numbers(self) -> str:
+        beds = self._beds(self.log.events())
+        if not beds:
+            return NO_BOARD
+        took = [self._step(b, "left")["at"] - self._step(b, "may_go")["at"] for b in beds.values() if b["state"] in ("left", "empty") and self._step(b, "may_go")["at"]]
+        if not took:
+            return "Nobody on the board has left yet, so there is nothing to count."
+        spent: Dict[str, List[float]] = {}
+        for b in beds.values():
+            for s in b["steps"]:
+                if s["at"] and s["since"] and s["id"] not in ("may_go", "clean"):
+                    spent.setdefault(s["name"], []).append(max(0, s["at"] - s["since"]))
+        name = max(spent, key=lambda n: median(spent[n])) if spent else ""
+        n = len(took)
+        return (f"{n} patient{'s have' if n > 1 else ' has'} left. From the doctor's word to leaving took {for_how_long(median(took))}" + (" in the middle case." if n > 1 else ".")
+                + (f" The slowest step was {name}, {for_how_long(median(spent[name]))}." if name else ""))

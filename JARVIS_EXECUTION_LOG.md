@@ -30,6 +30,15 @@ An item is only ✅ when confirmed from the **actual source of truth**, not from
 
 ## Closed items — with evidence
 
+### Stage 2 design, and its first part: the practice discharge board *(23 Dec 2026, afternoon)*
+Branch `discharge-board`, on top of `appointments`.
+
+- **Design:** `docs/STAGE2_DISCHARGE_DESIGN.md`. DRAFT; the owner and the Planner decide. The four outside numbers in it were looked up today and are linked. The state of the national claims exchange (NHCX) could not be confirmed and is marked so.
+- **Built (2.1 only):** eight invented patients, known by bed number. Nine steps in `AgentCore/hospital/discharge_steps.yaml` (a draft no ward has corrected; every time limit in it is a guess except the insurer's three hours). Eighteen kinds of voice command, a page, and numbers worked out from the events.
+- **Kept from the blueprint:** "said" and "confirmed" are different; the family can say no and the step opens again; leaving with something open asks first; the insurer's time counts from when the hospital asked; numbers show steps, never people.
+- **Shared, not copied:** both boards use the same event log and the same page plumbing (`AgentCore/hospital/screen.py`, taken out of `opd_screen.py`).
+- **Not built:** reading from a hospital system (2.2), a real ward, more than one PC, claims, ABDM.
+
 ### Appointments on the practice list *(23 Dec 2026, afternoon)*
 Branch `appointments`, from `45a0cf24` with `whisper-ear` merged in.
 
