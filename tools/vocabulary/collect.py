@@ -26,6 +26,7 @@ import urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
+from AgentCore import vocabulary  # noqa: E402
 from AgentCore.vocabulary import NEVER  # noqa: E402
 
 AGENT = "JARVIS-Automation vocabulary builder (https://github.com/SONIC445-BYTE/JARVIS-Automation)"
@@ -146,7 +147,7 @@ def clean(name: str) -> str:
 
 
 def build(rxnorm: list[str], indian: list[str], medicines: list[dict], who_names: dict[str, str], other_names: list[dict], conditions: list[dict], everyday_names: list[dict],
-          places: list[dict]) -> list[dict]:
+          places: list[dict], by_hand: dict[str, str]) -> list[dict]:
     words: dict[tuple[str, str], dict] = {}
 
     def add(kind: str, name: str, row: dict | None = None):
@@ -183,6 +184,8 @@ def build(rxnorm: list[str], indian: list[str], medicines: list[dict], who_names
     for r in everyday_names:  # dengue for dengue fever, cirrhosis for liver cirrhosis
         if " " not in r["name"] and "-" not in r["name"].removeprefix("pre-") and len(r["name"]) >= 6:
             add("condition", r["name"], {"known": known[r["item"]]["known"]})
+    for word, kind in by_hand.items():
+        add(kind, word, {"known": 40})
     for r in places:
         add("place", re.sub(r"(?i) (?:district|division|subdivision)$", "", r["en"]), r)
     return [words[k] for k in sorted(words)]
@@ -219,7 +222,7 @@ def main() -> None:
     others = list(batches(OTHER_NAMES, [r["item"] for r in medicines]))
     conditions = wikidata("conditions")
     common = [r["item"] for r in conditions if int(r["known"]) >= 40]
-    words = build(rx, indian, medicines, who, others, conditions, list(batches(OTHER_NAMES, common)), wikidata("places"))
+    words = build(rx, indian, medicines, who, others, conditions, list(batches(OTHER_NAMES, common)), wikidata("places"), vocabulary._lines(vocabulary.BUILT_IN / "local_words.txt"))
     already = {w["word"].lower() for w in words}
     print("JAN AUSHADHI words left out: " + ", ".join(w for w in indian if w not in already)[:3000])
     for kind in MUST_HAVE:
@@ -229,6 +232,11 @@ def main() -> None:
     bad = problems(words, [] if args.rules_changed else before)
     if bad:
         sys.exit("NOT UPDATED. " + "; ".join(bad))
+    # What a computer voice sounded like saying each name (sounds_like.py) stays with it.
+    sounds = {w["word"].lower(): w["as"] for w in before if "as" in w}
+    for w in words:
+        if w["word"].lower() in sounds:
+            w["as"] = sounds[w["word"].lower()]
     old, new = ({(w["kind"], w["word"]) for w in x} for x in (before, words))
     print(f"CHANGED {len(new - old)} new, {len(old - new)} gone; e.g. new: {', '.join(w for _, w in sorted(new - old)[:15])}")
     if words != before:

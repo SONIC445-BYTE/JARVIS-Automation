@@ -28,7 +28,8 @@ ADDRESS = "https://raw.githubusercontent.com/SONIC445-BYTE/JARVIS-Automation/voc
 BUILT_IN = Path(__file__).resolve().parent / "data"
 EVERY = 7 * 24 * 3600
 _MAX_BYTES = 5_000_000
-_KINDS = {"medicine", "condition", "place"}
+_KINDS = {"medicine", "condition", "place", "test", "finding", "scheme"}
+_HEARD_AS = re.compile(r"[a-z][a-z' ]{2,59}")
 _PLAIN = re.compile(r"[A-Za-z][A-Za-z0-9'\- ]{1,79}")
 #: Never on the list and never asked, because JARVIS reads its guesses aloud: "did you say ...?"
 NEVER = re.compile(r"suicid|kill|murder|self-?(?:harm|inflict|mutil)|abus|rape|incest|violen|assault|pedophil|paedophil|perver|wuhan|chinese|"
@@ -46,7 +47,8 @@ def check(raw: bytes) -> Optional[dict]:
         data = json.loads(raw)
         words = data["words"]
         good = (isinstance(data["made"], str) and re.fullmatch(r"\d{4}-\d\d-\d\d", data["made"]) and 1000 <= len(words) <= 50_000
-                and all(w["kind"] in _KINDS and _PLAIN.fullmatch(w["word"]) for w in words))
+                and all(w["kind"] in _KINDS and _PLAIN.fullmatch(w["word"]) for w in words)
+                and all(len(w["as"]) <= 4 and all(_HEARD_AS.fullmatch(t) for t in w["as"]) for w in words if "as" in w))
     except (ValueError, KeyError, TypeError):
         return None
     if not good:
@@ -108,10 +110,11 @@ def listen_for(state: Optional[str] = None) -> Dict[str, dict]:
         known = w.get("known", 0)
         if (w["kind"] == "medicine" or (w["kind"] == "condition" and known >= WELL_KNOWN_CONDITION)
                 or (w["kind"] == "place" and (known >= WELL_KNOWN_PLACE or w.get("state", "").lower() == state))):
-            out[w["word"].lower()] = {"kind": w["kind"], "known": w.get("known", 0)}
+            out[w["word"].lower()] = {"kind": w["kind"], "known": w.get("known", 0), "as": w.get("as", [])}
     for source in (BUILT_IN / "local_words.txt", folder() / "my_words.txt"):
         for word, kind in _lines(source).items():
-            out[word] = {"kind": kind, "known": max(WELL_KNOWN_PLACE, out.get(word, {}).get("known", 0))}
+            old = out.get(word, {})
+            out[word] = {"kind": kind, "known": max(WELL_KNOWN_PLACE, old.get("known", 0)), "as": old.get("as", [])}
     return {w: about for w, about in out.items() if not NEVER.search(w)}
 
 

@@ -57,6 +57,19 @@ def test_no_question_when_both_ears_agree_or_nothing_is_listed():
     assert se.doubt([], [], LISTED) is None
 
 
+def test_a_name_the_model_cannot_pronounce_is_heard_by_its_sound():
+    listed = {**LISTED, "jhargram": {"kind": "place", "known": 40, "as": ["jar gram", "john graham"]}}
+    first, second = _pair("search for", "jargon", "jar gram", "on google")
+    d = se.doubt(first, [second], listed)
+    assert d.options == ["jhargram"] and d.with_word("jhargram") == "search for jhargram on google"
+
+
+def test_one_sound_that_may_mean_two_names_offers_both():
+    listed = {"rampur": {"kind": "place", "known": 40, "as": ["ram poor"]}, "rajpur": {"kind": "place", "known": 40, "as": ["ram poor"]}}
+    first, second = _pair("search for", "ram pour", "ram poor", "on google")
+    assert se.doubt(first, [second], listed).options == ["rampur", "rajpur"]
+
+
 def test_an_order_word_is_not_a_disease():
     first, second = _pair("", "type please", "diabetes", "bring the file")
     assert se.doubt(first, [second], LISTED) is None

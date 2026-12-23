@@ -37,3 +37,47 @@ jobs:
           git diff --cached --quiet && { echo "No change."; exit 0; }
           git -c user.name="vocabulary bot" -c user.email="noreply@github.com" commit -qm "Word list $(date -u +%F)"
           git push -q origin HEAD:vocabulary
+
+  # New names the speech model can't pronounce: a computer voice says them, the
+  # model writes what it hears. Nothing to do in most weeks.
+  sounds:
+    needs: collect
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      matrix: {shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - uses: actions/cache@v4
+        with: {path: models, key: speech-lgraph-and-voice}
+      - run: |
+          pip install -q vosk piper-tts numpy
+          mkdir -p models && cd models
+          m=vosk-model-en-us-0.22-lgraph
+          [ -d $m ] || { curl -fsSLO https://alphacephei.com/vosk/models/$m.zip && unzip -q $m.zip && rm $m.zip; }
+          [ -f en_US-arctic-medium.onnx ] || for f in onnx onnx.json; do curl -fsSLO https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/arctic/medium/en_US-arctic-medium.$f; done
+          cd .. && git fetch -q --depth 1 origin vocabulary && git show origin/vocabulary:medical_words.json > words.json
+      - run: >
+          python tools/vocabulary/sounds_like.py --words words.json --model models/vosk-model-en-us-0.22-lgraph
+          --voice models/en_US-arctic-medium.onnx --shard ${{ matrix.shard }}/12 --out part-${{ matrix.shard }}.json
+      - uses: actions/upload-artifact@v4
+        with: {name: "part-${{ matrix.shard }}", path: "part-${{ matrix.shard }}.json"}
+
+  merge:
+    needs: sounds
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - uses: actions/download-artifact@v4
+        with: {path: parts}
+      - run: |
+          git fetch -q --depth 1 origin vocabulary && git worktree add -q -B vocabulary out origin/vocabulary
+          python tools/vocabulary/sounds_like.py --words out/medical_words.json --merge parts
+          cd out && git add -A
+          git diff --cached --quiet && { echo "No change."; exit 0; }
+          git -c user.name="vocabulary bot" -c user.email="noreply@github.com" commit -qm "Second ways to hear new names $(date -u +%F)"
+          git push -q origin HEAD:vocabulary

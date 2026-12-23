@@ -90,15 +90,26 @@ def _alike(a: str, b: str) -> float:
     return SequenceMatcher(None, a, b).ratio()
 
 
-def _names(line: Sequence[Word], listed: Dict[str, dict]) -> List[Word]:
-    """The listed names in one guess, the longest first ("pleural effusion")."""
+def ways_to_hear(listed: Dict[str, dict]) -> Dict[str, List[str]]:
+    """{what the ear writes: the names it may mean}. "jar gram" means Jhargram."""
+    out: Dict[str, List[str]] = {name: [name] for name in listed}
+    for name, about in listed.items():
+        for text in about.get("as", ()):
+            if text not in listed and text not in EVERYDAY:
+                out.setdefault(text, []).append(name)
+    return out
+
+
+def _names(line: Sequence[Word], spoken: Dict[str, List[str]]) -> List[Word]:
+    """The names in one guess, the longest first ("pleural effusion"). One sound
+    may mean several names; they follow each other at the same time."""
     found, i = [], 0
     while i < len(line):
-        for size in (4, 3, 2, 1):
+        for size in (5, 4, 3, 2, 1):
             part = line[i:i + size]
-            name = " ".join(w.text for w in part)
-            if len(part) == size and name in listed and name not in EVERYDAY:
-                found.append(Word(name, part[0].start, part[-1].end))
+            text = " ".join(w.text for w in part)
+            if len(part) == size and text in spoken and text not in EVERYDAY:
+                found += [Word(name, part[0].start, part[-1].end) for name in spoken[text]]
                 i += size
                 break
         else:
@@ -123,7 +134,8 @@ def look_alikes(name: str, said: str, listed: Dict[str, dict], most: int = 2) ->
     return out[:most]
 
 
-def doubt(first: Sequence[Word], guesses: Sequence[Sequence[Word]], listed: Dict[str, dict]) -> Optional[Doubt]:
+def doubt(first: Sequence[Word], guesses: Sequence[Sequence[Word]], listed: Dict[str, dict],
+          spoken: Optional[Dict[str, List[str]]] = None) -> Optional[Doubt]:
     """The first listed name the second ear heard and the first ear didn't.
 
     Tuned on the "tune" words of tools/speech_eval only: a short name, or a name
@@ -131,8 +143,9 @@ def doubt(first: Sequence[Word], guesses: Sequence[Sequence[Word]], listed: Dict
     """
     if not first or not guesses:
         return None
+    spoken = spoken if spoken is not None else ways_to_hear(listed)
     heard = " " + " ".join(w.text for w in first) + " "
-    for name in _names(guesses[0], listed):
+    for name in _names(guesses[0], spoken):
         if f" {name.text} " in heard or len(name.text) < 6 or name.end - name.start < 0.4:
             continue
         inside = [i for i, w in enumerate(first) if name.start < (w.start + w.end) / 2 < name.end]
@@ -149,8 +162,8 @@ def doubt(first: Sequence[Word], guesses: Sequence[Sequence[Word]], listed: Dict
         if listed[name.text]["kind"] == "condition" and (sure >= 0.99 or alike < 0.5):
             continue  # illnesses sound like ordinary speech the most ("bleeding", "plague")
         options = [name.text]
-        for line in guesses[1:]:
-            for other in _names(line, listed):
+        for line in guesses:
+            for other in _names(line, spoken):
                 if min(other.end, name.end) - max(other.start, name.start) > 0.5 * (name.end - name.start) and other.text not in options:
                     options.append(other.text)
         if listed[name.text]["kind"] == "medicine":
@@ -190,8 +203,9 @@ class SecondEar:
             listed = listen_for()
         model = model or Model(str(model_dir / MODEL_NAME))
         self.listed = listed
-        known = sorted(w for w in listed if all(model.vosk_model_find_word(p) >= 0 for p in w.split()))
-        self.knows = len(known)
+        self.spoken = ways_to_hear(listed)
+        known = sorted(w for w in self.spoken if all(model.vosk_model_find_word(p) >= 0 for p in w.split()))
+        self.knows = len({name for w in known for name in self.spoken[w]})
         ear = KaldiRecognizer(model, 16000, json.dumps(known + EVERYDAY + ["[unk]"]))
         ear.SetWords(True)
         ear.SetMaxAlternatives(10)
@@ -202,7 +216,7 @@ class SecondEar:
             self._ear.begin()
             self._ear.accept(sound)
             answer = json.loads(self._ear.ear.FinalResult())
-            return doubt(first, [self._ear.words(a) for a in answer.get("alternatives", [])], self.listed)
+            return doubt(first, [self._ear.words(a) for a in answer.get("alternatives", [])], self.listed, self.spoken)
         except Exception as e:
             print(f"[Second ear] not used this time: {type(e).__name__}")
             return None
