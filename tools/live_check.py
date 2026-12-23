@@ -178,7 +178,6 @@ def conversations():
     replies as text. Rows quote JARVIS; the last row of each says what a second,
     separate look at the PC found."""
     import threading
-    from unittest import mock
     os.environ.setdefault("JARVIS_PRACTICE_OPD_DIR", str(Path(os.environ.get("RUNNER_TEMP", ".")) / "practice_opd"))
     for run in ("first", "second"):  # D3: 16 s when last measured, on another PC; the aim is under 3 s
         t = time.time()
@@ -199,7 +198,12 @@ def conversations():
             GUIBackend().press("escape")
         time.sleep(1)
 
-    def talk(title, *said, mode="dry_run"):
+    here = Path(os.environ.get("RUNNER_TEMP", ".")) / "jarvis_choices"
+    os.environ.setdefault("JARVIS_PERMISSIONS_FILE", str(here / "permissions.json"))
+    os.environ.setdefault("JARVIS_WORDS_DIR", str(here / "words"))
+    os.environ["JARVIS_WORDS_UPDATE"] = "0"  # until its own part below
+
+    def talk(title, *said):
         s = jarvis.PersistentWakeService.__new__(jarvis.PersistentWakeService)
         s.state, s._state_lock, s._running, s._last_activity = jarvis.JarvisState.LISTEN, threading.Lock(), True, time.time()
         replies = list(said)
@@ -217,8 +221,7 @@ def conversations():
         s._pending_install = s._pending_resume = s._pending_level6_apply = s._pending_skill = None
         s._availability_rescanner = s._session_memory = s._learning = None
         try:
-            with mock.patch.object(agent_loop, "mode", return_value=mode):
-                s._conversation_loop(single_command=False)
+            s._conversation_loop(single_command=False)
         except Exception as e:
             row("said", title, "CRASHED", f"{type(e).__name__}: {e}")
 
@@ -245,16 +248,41 @@ def conversations():
 
     subprocess.run(["taskkill", "/im", "notepad.exe", "/f"], capture_output=True)
     note = "patient will open the file tomorrow"
-    talk("agent, all yes", f"open notepad and type {note} in notepad", "yes", "yes", mode="supervised")
+    talk("agent, all yes", f"open notepad and type {note} in notepad", "yes", "yes")
     time.sleep(1)
     text = window_text("Notepad") or ""
     row("check", "agent: the note in Notepad", "RIGHT" if note in text else "WRONG", text[:160])
-    talk("agent, no at the writing step", "open notepad and type this must not appear in notepad", "yes", "no", mode="supervised")
+    talk("agent, no at the writing step", "open notepad and type this must not appear in notepad", "yes", "no")
     time.sleep(1)
     row("check", "agent: a refused step", "RIGHT" if "must not appear" not in (window_text("Notepad") or "") else "WRONG")
-    talk("agent, no at the start", "open calculator and type hello in notepad", "no", mode="supervised")
+    talk("agent, no at the start", "open calculator and type hello in notepad", "no")
     time.sleep(1)
     row("check", "agent: a refused plan", "RIGHT" if ui.find_window("Calculator")[0] is None else "WRONG")
+
+    # The permission choices, by voice: auto needs a yes, then works without questions.
+    from AgentCore import permissions, vocabulary
+    talk("permission", "what are your permissions", "switch to auto mode", "no", "switch to auto mode", "yes", "which mode are you in")
+    row("check", "auto is on after a yes", "RIGHT" if agent_loop.mode() == "auto" else "WRONG", agent_loop.mode())
+    subprocess.run(["taskkill", "/im", "notepad.exe", "/f"], capture_output=True)
+    note = "the ward round starts at nine"
+    talk("agent, auto", f"open paint and then open calculator and then open notepad and type {note} in notepad")
+    time.sleep(1)
+    text = window_text("Notepad") or ""
+    row("check", "auto: the note in Notepad", "RIGHT" if note in text else "WRONG", text[:160])
+    for name in ("Paint", "Calculator"):
+        row("check", f"auto: {name} is open", "RIGHT" if ui.find_window(name)[0] is not None else "WRONG")
+    talk("agent, auto, a step that always asks", "open notepad and then close notepad", "no")
+    row("check", "auto: closing was refused", "RIGHT" if ui.find_window("Notepad")[0] is not None else "WRONG")
+    talk("permission", "ask me every time")
+    row("check", "asking again", "RIGHT" if agent_loop.mode() == "supervised" else "WRONG", agent_loop.mode())
+
+    # The list of medicines: only after a yes, really from GitHub.
+    os.environ["JARVIS_WORDS_UPDATE"] = "1"
+    looked = here / "words" / "last_look.txt"
+    talk("words, no", "open notepad", "goodbye", "no")
+    row("check", "words: a no doesn't connect", "RIGHT" if not looked.exists() else "WRONG")
+    talk("words, an order", "how old is your word list", "update your word list")
+    row("check", "words: an order connects once", "RIGHT" if looked.exists() and permissions.get("words") == "ask" else "WRONG", vocabulary.age())
 
 
 if __name__ == "__main__":

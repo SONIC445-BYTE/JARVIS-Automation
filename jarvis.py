@@ -887,7 +887,7 @@ class PersistentWakeService:
             self._wake_detector = WakeDetector(callback=self._signal_wake_detected)
             self._stt = LocalSTT()
             from AgentCore import vocabulary
-            vocabulary.refresh_in_background()  # weekly; a new list is used from the next start
+            vocabulary.refresh_in_background()  # only if the person allowed it once and for all
 
             print("[Service] Core components initialized")
             
@@ -1003,9 +1003,9 @@ class PersistentWakeService:
 
         return f"Installed {pending.platform_display_name}."
 
-    def _run_plan(self, plan) -> str:
-        """Supervised agent: the owner is watching and answers before each step
-        that changes anything (AgentCore/agent_loop.py)."""
+    def _run_plan(self, plan, auto: bool = False) -> str:
+        """The agent at work. Unless `auto`, it starts after a yes and asks before
+        each step that changes anything (AgentCore/agent_loop.py)."""
         from AgentCore import agent_loop
 
         def say(text: str) -> None:
@@ -1027,6 +1027,10 @@ class PersistentWakeService:
                     return agent_loop.Done(False, False, "the action engine didn't load.")
                 r = self._odav.run_intent(step.intent)
                 return agent_loop.Done(r.success and not r.blocked, r.verified, r.message)
+            if step.tool == agent_loop.START_MENU:
+                if not self._try_start_menu(step.text):
+                    return agent_loop.Done(False, False, "I can't find that app any more.")
+                return agent_loop.Done(self._start_menu_out.ok, self._start_menu_out.verified, self._start_menu_reply)
             r = self._router.skills.run(step.text)
             if getattr(r, "confirm", None) is not None:  # the skill's own question comes on top
                 if not ask(r.spoken()):
@@ -1035,7 +1039,31 @@ class PersistentWakeService:
             if not r.ok and not r.recorded:
                 _ledger(boundary_ledger.FAILED, step.text, "skill", action=step.tool, reason_code="skill_failed")
             return agent_loop.Done(r.ok, r.verified, r.spoken())
-        return agent_loop.run(plan, do, ask, say, going=lambda: self._running)
+        return agent_loop.run(plan, do, ask, say, going=lambda: self._running, auto=auto)
+
+    def _offer_new_words(self) -> None:
+        """The work is over: if the medicine list is old, ask whether to connect to
+        GitHub for the newest. Nothing connects without a yes (owner, 23 Dec 2026)."""
+        from AgentCore import vocabulary
+        try:
+            if not self._running or not vocabulary.should_ask(needed=getattr(self, "_name_missing", False)):
+                return
+            self._set_state(JarvisState.SPEAK)
+            self._speak(f"One more thing. {vocabulary.age()} {vocabulary.QUESTION}")
+            self._set_state(JarvisState.LISTEN)
+            reply = self._stt.listen_once(timeout=8.0) or ""
+            yes = _is_affirmative(reply)
+            vocabulary.asked(refused=not yes and _is_negative(reply))
+            self._name_missing = False
+            if yes:
+                self._speak("Thank you. One moment.")
+                said = vocabulary.look_now()[1]
+            else:
+                said = "Okay, I didn't connect."
+            self._set_state(JarvisState.SPEAK)
+            self._speak(said)
+        except Exception as e:
+            print(f"[Words] couldn't ask: {type(e).__name__}: {e}")
 
     #: Skills whose words are the person's own; the rest are plain orders.
     _FREE_TEXT_SKILLS = ("reminders", "weather", "app_type", "opd_note")
@@ -1078,6 +1106,7 @@ class PersistentWakeService:
             elif not (unsure.sure and unsure.refused(reply)):
                 if unsure.refused(reply):
                     self._refused_names = tuple(unsure.options)
+                    self._name_missing = True  # perhaps a newer list has it
                 _ledger(boundary_ledger.NOT_UNDERSTOOD, text, "speech", reason_code="unsure_of_a_name")
                 self._speak("Okay, I didn't do anything. Please say the whole sentence again, or type that word yourself.")
                 return None
@@ -1522,15 +1551,16 @@ class PersistentWakeService:
             else:
                 self._refused_names = ()  # a refusal counts for the next sentence only
 
-            # Agent loop, stage 1 (owner decision, channel row 15): a request
-            # with several steps is planned over registered tools only, said,
-            # logged, and NOT run (dry run). It used to do only its first step.
+            # Agent loop: a request with several steps is planned over registered
+            # tools only (owner decision, channel row 15). What then runs, and with
+            # how many questions, is the person's choice (AgentCore/permissions.py).
             from AgentCore import agent_loop
             if agent_loop.is_multi_step(text):
                 self._set_state(JarvisState.THINK)
-                if agent_loop.mode() == "supervised":
+                chosen = agent_loop.mode()
+                if chosen in ("supervised", "auto"):
                     agent_plan = agent_loop.plan(text, self._router)
-                    response = self._run_plan(agent_plan)
+                    response = self._run_plan(agent_plan, auto=chosen == "auto")
                 else:
                     response, agent_plan = agent_loop.respond(text, self._router)
                 if not agent_plan.ok:
@@ -1854,6 +1884,9 @@ class PersistentWakeService:
             self._pending_level6_apply = None
             self._pending_skill = None
 
+        if turn_count:  # not after a false wake-up
+            self._offer_new_words()
+
         # Return to sleep
         print(f"[Convo] Exiting after {turn_count} turns")
         self._return_to_sleep()
@@ -1869,6 +1902,7 @@ class PersistentWakeService:
         warning = audit_skill("any_app", "open", "app:start_menu", "open an app from the Start menu", ok=out.ok,
                               error="" if out.ok else out.code)
         self._start_menu_reply = f"{out.text} ({warning})" if warning else out.text
+        self._start_menu_out = out
         if not out.ok:
             _ledger(boundary_ledger.FAILED, text, "action", action="open_app", reason_code="start_menu:" + out.code)
         elif out.verified is None:

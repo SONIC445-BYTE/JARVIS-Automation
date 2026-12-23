@@ -147,7 +147,6 @@ class TestPlanning(unittest.TestCase):
         self.assertFalse(p.ok)
 
     def test_unbuilt_modes_fall_back_to_dry_run(self):
-        self.assertEqual(a.mode(), "dry_run")
         with mock.patch("yaml.safe_load", return_value={"mode": "limited"}):
             self.assertEqual(a.mode(), "dry_run")
 
@@ -172,7 +171,8 @@ class TestInTheConversationLoop(unittest.TestCase):
 
     def test_multi_step_request_is_planned_and_nothing_runs(self):
         s = self._service("open notepad and type patient is stable", FakeRouter())
-        s._conversation_loop(single_command=True)
+        with mock.patch.object(a, "mode", return_value="dry_run"):  # "switch to plan only"
+            s._conversation_loop(single_command=True)
         s._odav.execute.assert_not_called()
         spoken = s._speak.call_args_list[0].args[0]
         self.assertIn("Here's my plan, 2 steps", spoken)

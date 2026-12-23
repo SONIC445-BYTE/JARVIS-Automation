@@ -21,3 +21,6 @@ def _isolate_repo_log_writers(tmp_path, monkeypatch):
     # Boundary Ledger (v3.27): same rule, never write into data/boundary_ledger.
     monkeypatch.setenv("JARVIS_LEDGER_DIR", str(tmp_path / "boundary_ledger"))
     monkeypatch.setenv("JARVIS_LEDGER_KEY_PATH", str(tmp_path / "ledger_key" / "ledger_hash_key"))
+    # The person's own choices and word list, and no connection to GitHub.
+    monkeypatch.setenv("JARVIS_PERMISSIONS_FILE", str(tmp_path / "permissions.json"))
+    monkeypatch.setenv("JARVIS_WORDS_UPDATE", "0")

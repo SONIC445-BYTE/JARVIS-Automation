@@ -467,6 +467,21 @@ def match_start_app(name: str, apps) -> tuple:
     return None, f"I can't find an app called {name} in the Start menu."
 
 
+def would_open(text: str, apps=None) -> tuple:
+    """For a plan: (the app "open ..." would start, or ""; why not, or ""). Opens nothing."""
+    m = _OPEN.match((text or "").strip())
+    if not m:
+        return "", ""
+    from platform_adapters import start_apps
+    apps = start_apps.list_start_apps() if apps is None else apps
+    if not apps:
+        return "", ""
+    entry, problem = match_start_app(m.group("app"), apps)
+    if entry is None:
+        return "", problem
+    return ("", f"I don't open {entry['Name']}") if _SHELLS.search(entry["Name"]) else (entry["Name"], "")
+
+
 def open_from_words(text: str, apps=None, desktop=None, launch=None, wait: float = 20.0) -> Optional[Outcome]:
     """"open <any app>" for apps with no connector. None if the words are not
     an open request. Only starts what the Start menu lists: never a path, a

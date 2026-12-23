@@ -1,8 +1,10 @@
 """JARVIS's own list of medicines, conditions, tests and local places.
 
-It lives on this PC and works without the internet. Once a week JARVIS looks for
-a newer list and, if it passes the checks here, uses it from then on. The request
-is always the same address and carries nothing about anyone.
+It lives on this PC and works without the internet. The list on GitHub renews
+itself every week. JARVIS connects to it only with permission (AgentCore/permissions.py):
+by default it asks when its own list is old, and looks after a yes. A newer list is
+used if it passes the checks here. The request is always the same address and
+carries nothing about anyone.
 
 The list holds SPELLINGS ONLY: no dose, no use, no warning. It exists so that
 JARVIS can ask "did you say ceftriaxone?". It never changes a word by itself.
@@ -11,7 +13,7 @@ Kept in ~/.jarvis/words (or JARVIS_WORDS_DIR):
   medical_words.json   the newest list that passed the checks
   previous.json        the one before it, used if the newest is damaged
   my_words.txt         your own words, one per line; never touched by an update
-Set JARVIS_WORDS_UPDATE=0 to never look online.
+Set JARVIS_WORDS_UPDATE=0 to never look online, whatever was said.
 """
 from __future__ import annotations
 
@@ -21,12 +23,14 @@ import os
 import re
 import threading
 import time
+from datetime import datetime
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Tuple
 
 ADDRESS = "https://raw.githubusercontent.com/SONIC445-BYTE/JARVIS-Automation/vocabulary/"
 BUILT_IN = Path(__file__).resolve().parent / "data"
-EVERY = 7 * 24 * 3600
+DAY = 24 * 3600
+EVERY = 7 * DAY
 _MAX_BYTES = 5_000_000
 _KINDS = {"medicine", "condition", "place", "test", "finding", "scheme"}
 _HEARD_AS = re.compile(r"[a-z'][a-z' -]{2,59}")  # the model's own words: "fill-in", "'em"
@@ -157,42 +161,127 @@ def _put(path: Path, raw: bytes) -> None:
     os.replace(part, path)  # never a half-written list
 
 
-def refresh(now: Optional[float] = None) -> str:
-    """Look for a newer list. Returns what happened, in plain words. Any trouble
-    leaves the present list in use."""
-    if os.environ.get("JARVIS_WORDS_UPDATE", "1").strip() == "0":
-        return "off"
-    home, now = folder(), now if now is not None else time.time()
-    looked = home / "last_look.txt"
+def switched_off() -> bool:
+    return os.environ.get("JARVIS_WORDS_UPDATE", "1").strip() == "0"
+
+
+def _allowed() -> str:
+    """"ask", "auto" or "off"."""
+    from AgentCore import permissions
+    return "off" if switched_off() else permissions.get("words")
+
+
+def _since(name: str, now: float) -> float:
+    """Seconds since this was noted; very long if never, or if the clock went back."""
     try:
-        if now - float(looked.read_text()) < EVERY:
-            return "looked this week"
+        gone = now - float((folder() / name).read_text())
     except (OSError, ValueError):
-        pass
+        return float("inf")
+    return gone if gone >= 0 else float("inf")
+
+
+def _note(name: str, now: float) -> None:
+    folder().mkdir(parents=True, exist_ok=True)
+    (folder() / name).write_text(str(now))
+
+
+def look(now: Optional[float] = None) -> Tuple[str, str]:
+    """Connect and take a newer list if there is one. Only call this with permission.
+    ("new" | "same" | "damaged" | "failed", what happened). Any trouble leaves the
+    present list in use."""
+    now = now if now is not None else time.time()
+    home = folder()
     try:
         latest = json.loads(_fetch("latest.json", 2000))
         have = current()["made"]
         if not isinstance(latest.get("made"), str) or latest["made"] <= have:
-            result = f"already the newest ({have})"
+            result = "same", f"already the newest ({have})"
         else:
             raw = _fetch("medical_words.json", _MAX_BYTES)
             new = check(raw) if hashlib.sha256(raw).hexdigest() == latest.get("sha256") else None
             if new is None or new["made"] != latest["made"]:
-                return "the new list is damaged, so I kept the old one"
+                return "damaged", "the new list is damaged, so I kept the old one"
             home.mkdir(parents=True, exist_ok=True)
             old = home / "medical_words.json"
             if _read(old):
                 os.replace(old, home / "previous.json")
             _put(old, raw)
-            result = f"new list from {new['made']}: {len(new['words'])} words"
-        home.mkdir(parents=True, exist_ok=True)
-        looked.write_text(str(now))
+            result = "new", f"new list from {new['made']}: {len(new['words'])} words"
+        _note("last_look.txt", now)
         return result
-    except Exception as e:  # no internet, GitHub down, disk full: try again next start
-        return f"couldn't look ({type(e).__name__}), so I kept the present list"
+    except Exception as e:  # no internet, GitHub down, disk full
+        return "failed", f"couldn't look ({type(e).__name__}), so I kept the present list"
 
 
-def refresh_in_background() -> threading.Thread:
+def refresh(now: Optional[float] = None) -> str:
+    """The weekly look, for someone who allowed it once and for all ("auto")."""
+    now = now if now is not None else time.time()
+    if _allowed() != "auto":
+        return "off"
+    return "looked this week" if _since("last_look.txt", now) < EVERY else look(now)[1]
+
+
+def refresh_in_background() -> Optional[threading.Thread]:
+    """At the start. Without the standing permission nothing connects."""
+    if _allowed() != "auto":
+        return None
     t = threading.Thread(target=lambda: print(f"[Words] {refresh()}"), name="jarvis-words", daemon=True)
     t.start()
     return t
+
+
+def should_ask(needed: bool = False, now: Optional[float] = None) -> bool:
+    """Is it time for the question? Once a week; the next day if a name was missing
+    ("needed"). Never twice in a day, and not again for a week after a no."""
+    now = now if now is not None else time.time()
+    if _allowed() != "ask":
+        return False
+    return (_since("last_look.txt", now) >= (DAY if needed else EVERY)
+            and _since("last_no.txt", now) >= EVERY and _since("last_asked.txt", now) >= DAY)
+
+
+def asked(refused: bool, now: Optional[float] = None) -> None:
+    now = now if now is not None else time.time()
+    try:
+        _note("last_asked.txt", now)
+        if refused:
+            _note("last_no.txt", now)
+    except OSError as e:
+        print(f"[Words] couldn't note that I asked: {type(e).__name__}")
+
+
+def _day(made: str) -> str:
+    try:
+        d = datetime.fromisoformat(made)
+        return f"{d.day} {d:%B %Y}"
+    except ValueError:
+        return "an unknown day"
+
+
+def age() -> str:
+    """One sentence about the list on this PC."""
+    have = current()
+    return f"My list of medicines and places is from {_day(have['made'])} and has {len(have['words'])} words."
+
+
+QUESTION = "May I connect to GitHub and get the newest one? Nothing about you or a patient is sent. Say yes or no."
+_WAIT = 60
+
+
+def look_now() -> Tuple[bool, str]:
+    """After a yes, or on an order. (did it work, what to say)"""
+    got: List[Tuple[str, str]] = []
+    t = threading.Thread(target=lambda: got.append(look()), name="jarvis-words", daemon=True)
+    t.start()
+    t.join(_WAIT)
+    if not got:
+        return True, "It's taking long. I'll go on trying in the background and use the new list from my next start if it arrives."
+    how, what = got[0]
+    print(f"[Words] {what}")
+    if how == "new":
+        return True, f"I have the new list of medicines and places: {len(current()['words'])} words, from {_day(current()['made'])}. I'll use it from my next start."
+    if how == "same":
+        return True, f"I already have the newest list of medicines and places, from {_day(current()['made'])}."
+    if how == "damaged":
+        return False, "The new list arrived damaged, so I kept the one I have."
+    return False, "I couldn't reach GitHub, so I kept the list I have."

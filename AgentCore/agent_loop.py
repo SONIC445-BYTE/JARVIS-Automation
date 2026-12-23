@@ -1,5 +1,8 @@
 """
-Agent loop, stages 1 and 2 of 3: plan only (dry run), and supervised.
+Agent loop: plan only ("dry_run"), ask every time ("supervised"), and auto.
+
+The person chooses by voice (AgentCore/permissions.py; owner's order, 23 Dec 2026).
+feature_flags/agent_loop.yaml is the most that may be chosen on this installation.
 
 Owner decisions (shared channel rows 12 and 15, 22 Dec 2026):
   * the agent may only use REGISTERED tools: the platform adapters and the
@@ -12,12 +15,18 @@ Owner decisions (shared channel rows 12 and 15, 22 Dec 2026):
   * "done" is decided by each step's on-screen check (Phase 6), never by
     a model saying so.
 
-Supervised (built 23 Dec 2026, off until the owner turns it on): JARVIS says the
+Supervised ("ask every time", the default since 23 Dec 2026): JARVIS says the
 plan and starts only after a yes. Steps that open an app, navigate or only read
 then run one after another; every other step is asked about just before it. The
 action planned is the action run: a step's words are never read as a command a
 second time. It stops at the first step that failed, was refused, or could not
 be SEEN to work, and says which steps were not done.
+
+Auto: JARVIS says the plan and starts. A step is run without its own question only
+if it is on the short lists below: things JARVIS already does at once when they are
+said as a single order, and that can be undone. Messages, closing, saving, pressing
+in other apps, patient lists and everything not on the lists still ask. A doubtful
+medicine name is settled before the plan is made, in every mode.
 
 What the dry run does: when a request has several steps ("open Notepad and
 type X"), it breaks the request into steps, maps every step to a
@@ -32,12 +41,13 @@ never go to a cloud planner (row 15).
 from __future__ import annotations
 
 import re
+import time
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, List, Optional
 
 FLAG_FILE = Path(__file__).resolve().parent.parent / "feature_flags" / "agent_loop.yaml"
-BUILT_MODES = ("dry_run", "supervised")  # limited is a later stage
+BUILT_MODES = ("dry_run", "supervised", "auto")
 
 # Action classes. Only the first three may ever run unattended (row 15).
 OPEN, NAVIGATE, READ_ONLY = "open app", "navigate", "read only"
@@ -45,8 +55,12 @@ LOCAL_WRITE, SETTING, CLOSE, MESSAGE_PEOPLE, READ_MESSAGES, OTHER = (
     "write on this PC", "change a setting", "close something", "message people",
     "read people's messages", "other")
 UNATTENDED_CLASSES = (OPEN, NAVIGATE, READ_ONLY)
+START_MENU = "start_menu:open"  # an app without a connector: it can be opened, nothing more
 
 _PEOPLE_ADAPTERS = {"whatsapp_desktop", "whatsapp_web", "telegram_desktop", "telegram_web", "gmail_browser", "twitter"}
+#: In auto, besides opening, navigating and reading.
+_AUTO_ACTIONS = {("text_editor", "send_message"), ("calculator", "calculate")}
+_AUTO_SKILLS = {"reminders", "alarm", "volume_set", "volume_step", "mute", "brightness_set", "brightness_step", "mic_check", "speaker_check"}
 _SEARCH_ADAPTERS = {"browser", "google", "youtube", "amazon", "spotify"}
 _READ_ONLY_SKILLS = {"weather", "opd_who", "opd_show", "schedule_show", "reminder_list", "reminders_list", "list_reminders", "brightness_get", "volume_get"}
 
@@ -57,6 +71,7 @@ _STEP_VERBS = (
     "navigate to", "new tab", "close tab", "remind", "set", "turn", "mute", "unmute", "test", "what",
     "what's", "whats", "describe", "generate", "show", "tell", "increase", "decrease", "raise", "lower",
     "next patient", "find", "look up", "log", "capture", "remember", "print", "fill", "submit", "download", "upload",
+    "click", "press", "tap", "clear", "cancel", "delete", "switch", "update", "call", "bring",
 )
 # Verbs that carry free text after them (a message, a reminder, a note, a
 # search). "and" inside that text never starts a new step; only an explicit
@@ -70,10 +85,11 @@ _AND = r"(?:,?\s+and\s+)"
 @dataclass
 class Step:
     text: str
-    tool: str            # "adapter:<key>.<action>" or "skill:<name>"
+    tool: str            # "adapter:<key>.<action>", "skill:<name>" or START_MENU
     action_class: str
     runs_alone_later: bool  # would it run unattended in the limited stage?
     intent: object = None   # the resolved action itself, for an adapter step
+    free_in_auto: bool = False  # runs without its own question in auto mode
 
 
 @dataclass
@@ -87,16 +103,22 @@ class Plan:
         return bool(self.steps) and not self.problem
 
 
-def mode() -> str:
-    """Current stage from feature_flags/agent_loop.yaml. Anything not yet
-    built falls back to dry_run: a flag can never switch on code that does
-    not exist."""
+def _most_allowed() -> str:
+    """feature_flags/agent_loop.yaml. Anything not built falls back to dry_run: a
+    flag can never switch on code that does not exist."""
     try:
         import yaml
         value = (yaml.safe_load(FLAG_FILE.read_text(encoding="utf-8")) or {}).get("mode", "dry_run")
     except Exception:
         value = "dry_run"
     return value if value in BUILT_MODES else "dry_run"
+
+
+def mode() -> str:
+    """What the person chose, but never more than the flag allows."""
+    from AgentCore import permissions
+    chosen = {"off": "dry_run", "ask": "supervised", "auto": "auto"}[permissions.get("agent")]
+    return min(chosen, _most_allowed(), key=BUILT_MODES.index)
 
 
 def max_steps() -> int:
@@ -125,14 +147,18 @@ def _starts_with_verb(clause: str) -> bool:
     return _starts_with(clause, _STEP_VERBS)
 
 
-def _names_an_app(clause: str) -> bool:
+def _aliases() -> set:
+    """What the apps with a connector are called."""
     try:
         from AgentCore.command_router import CommandRouter
-        aliases = [a.lower() for cls in CommandRouter()._adapter_classes.values() for a in cls.PLATFORM_ALIASES]
+        return {a.lower() for cls in CommandRouter()._adapter_classes.values() for a in cls.PLATFORM_ALIASES}
     except Exception:
-        return False
+        return set()
+
+
+def _names_an_app(clause: str) -> bool:
     c = f" {clause.lower()} "
-    return any(f" {a} " in c for a in aliases)
+    return any(f" {a} " in c for a in _aliases())
 
 
 def split_steps(text: str) -> List[str]:
@@ -143,7 +169,12 @@ def split_steps(text: str) -> List[str]:
     once the free text has named its app: "remind me to open the
     window and then close the door" stays ONE reminder; "send hi to mom on
     whatsapp and then open notepad" is two steps (review A-1)."""
-    tokens = re.split(f"({_SEQUENCE}|{_AND})", text.strip(), flags=re.I)
+    text = text.strip()
+    if _OPENING.match(_clean(text)):  # "open notepad, type ..., and ...": the first comma ends the opening
+        head, comma, rest = text.partition(",")
+        if comma and _app_name(_OPENING.sub("", _clean(head))) and _starts_with_verb(rest):
+            text = f"{head} and {rest.strip()}"
+    tokens = re.split(f"({_SEQUENCE}|{_AND})", text, flags=re.I)
     out: List[str] = []
     current = tokens[0]
     i = 1
@@ -155,13 +186,90 @@ def split_steps(text: str) -> List[str]:
         # named its app ("send hi to mom on whatsapp | and then open notepad");
         # "type if pressure drops then open the valve in notepad" stays one.
         explicit = bool(re.fullmatch(_SEQUENCE, sep, flags=re.I))
-        if _starts_with_verb(piece) and (not dictating or (explicit and _names_an_app(current))):
+        # After an order, "and then ..." is a step whatever its first word is. If no
+        # tool can do it the plan says so; it used to be dropped without a word.
+        ordered = explicit and _starts_with_verb(current) and not _QUESTION.match(_clean(current))
+        same = _same_order(current, piece)
+        # "open notepad and take a note": the opening is complete, so the rest is a step.
+        opened = _OPENING.match(_clean(current))
+        if opened and not same and _app_name(_clean(current)[opened.end():]) and not _one_app(_clean(current)[opened.end():], piece):
+            ordered = True
+        if same:
+            out.append(current)
+            current = same
+        elif (_starts_with_verb(piece) or ordered) and (not dictating or (explicit and _names_an_app(current))):
             out.append(current)
             current = piece
         else:
             current = f"{current}{sep}{piece}"
     out.append(current)
     return [c.strip(" ,.;") for c in out if c.strip(" ,.;")]
+
+
+_OPENING = re.compile(r"^(open|launch|start|close|quit|exit)\b", re.I)
+_LITTLE = r"^(?:the|my|also|up)\s+|\s+(?:app|application|program|please|now|for me|too|as well)$"
+_start_apps_seen = [0.0, []]
+
+
+def _start_apps() -> list:
+    """The Start menu, read at most twice a minute."""
+    from platform_adapters import start_apps
+    if time.time() - _start_apps_seen[0] > 30:
+        _start_apps_seen[:] = [time.time(), start_apps.list_start_apps()]
+    return _start_apps_seen[1]
+
+
+def _app_name(words: str) -> str:
+    """Just the name, if these words are nothing but the name of an app that has a
+    connector or is in the Start menu; else ""."""
+    name = words.strip(" ,.!?").lower()
+    for _ in range(3):
+        name = re.sub(_LITTLE, "", name)
+    if name in _aliases():
+        return name
+    from platform_adapters import any_app
+    apps = _start_apps() if name and len(name.split()) <= 4 else []
+    return name if apps and any_app.match_start_app(name, apps)[0] is not None else ""
+
+
+def _one_app(first: str, second: str) -> bool:
+    """"Snip & Sketch" is one app."""
+    return bool(_app_name(f"{first} and {second}") or _app_name(f"{first} & {second}"))
+
+
+def _same_order(current: str, piece: str) -> str:
+    """"open WhatsApp and Word": the second name means "open Word". "" if it isn't
+    that ("open Snip and Sketch" is one app)."""
+    said = _clean(current)
+    verb = _OPENING.match(said)
+    if not verb or _starts_with_verb(piece) and not _app_name(piece):
+        return ""
+    first, second = said[verb.end():], piece
+    if not _app_name(second) or not _app_name(first) or _one_app(first, second):
+        return ""
+    return f"{verb.group(1).lower()} {piece.strip()}"
+
+
+_AROUND_A_NAME = frozenset("a an the my your this new another again also too up please now for me us in on with to app apps application program window "
+                           "web website site desktop browser computer pc laptop google microsoft ms version once more right quickly tab page".split())
+
+
+def _too_much(clause: str) -> bool:
+    """Words are left over after "open <app>", so something would be dropped."""
+    said = _clean(clause).lower()
+    verb = _OPENING.match(said)
+    if not verb or not _names_another_thing(clause):
+        return False
+    rest = f" {re.sub(r'[^a-z0-9 ]', ' ', said[verb.end():])} "
+    for name in sorted(_aliases(), key=len, reverse=True):
+        rest = rest.replace(f" {name} ", " ")
+    return bool(set(rest.split()) - _AROUND_A_NAME)
+
+
+def _names_another_thing(clause: str) -> bool:
+    """"open paint", "close paint": not the app of the step before. "close it" is."""
+    c = _clean(clause)
+    return bool(_OPENING.match(c)) and not re.fullmatch(r"\w+(?: (?:it|that|this|them|(?:the|this|that) (?:app|window|program)))?(?: again)?\W*", c, re.I)
 
 
 def is_multi_step(text: str) -> bool:
@@ -214,6 +322,8 @@ def _verb_matches(clause: str, resolved) -> bool:
         return True
     # Review A-2: the clause must START with one of the action's own verbs.
     # "my note says open notepad" is not an instruction to open Notepad.
+    c = re.sub(r"^(?:open|start) (?:a |the )?(?:new|another) tab\b", "new tab", c)
+    c = re.sub(r"^close (?:the |this )tab\b", "close tab", c)
     return any(c == v or c.startswith(v + " ") for v in verbs)
 
 
@@ -228,7 +338,7 @@ def plan(goal: str, router) -> Plan:
     for clause in clauses:
         routed = router.classify(clause)
         resolved = routed.extracted_entities.get("resolved_intent") if routed.handler == "action" else None
-        if resolved is None and routed.handler != "skill" and last_adapter:
+        if resolved is None and routed.handler != "skill" and last_adapter and not _names_another_thing(clause):
             # "open notepad and type X": the second step means the same app.
             alias = _alias(last_adapter)
             if alias:
@@ -240,16 +350,31 @@ def plan(goal: str, router) -> Plan:
             # router read a word of the dictated text as the action.
             result.problem = f"I'm not sure what you mean by the step '{clause}'."
             return result
+        if resolved is not None and resolved.action in ("open_app", "close_app") and _too_much(clause):
+            # "open notepad, blah": only the opening would be done, and the rest dropped.
+            result.problem = f"I'm not sure what you mean by the step '{clause}'."
+            return result
         if resolved is not None:
             cls = _classify_action(resolved.adapter, resolved.action)
             result.steps.append(Step(clause, f"adapter:{resolved.adapter}.{resolved.action}", cls,
-                                     cls in UNATTENDED_CLASSES, resolved))
+                                     cls in UNATTENDED_CLASSES, resolved,
+                                     cls in UNATTENDED_CLASSES or (resolved.adapter, resolved.action) in _AUTO_ACTIONS))
             last_adapter = resolved.adapter
         elif routed.handler == "skill":
             name = routed.extracted_entities.get("skill", "") or "skill"
+            if name.startswith(("permissions_", "words_")) and not name.endswith(("_show", "_age")):
+                result.problem = "I change what I'm allowed to do only when you say that by itself."
+                return result
             cls = READ_ONLY if name in _READ_ONLY_SKILLS else SETTING
-            result.steps.append(Step(clause, f"skill:{name}", cls, cls in UNATTENDED_CLASSES))
+            result.steps.append(Step(clause, f"skill:{name}", cls, cls in UNATTENDED_CLASSES,
+                                     free_in_auto=cls in UNATTENDED_CLASSES or name in _AUTO_SKILLS))
         else:
+            from platform_adapters import any_app
+            app, why_not = any_app.would_open(_clean(clause))
+            if app:  # no connector, but the Start menu has it
+                result.steps.append(Step(_clean(clause), START_MENU, OPEN, True, free_in_auto=True))
+                last_adapter = ""
+                continue
             gate = routed.extracted_entities.get("gate_result")
             name = getattr(gate, "platform_display_name", "") or ""
             if routed.handler == "action_not_installed" and name:
@@ -260,6 +385,7 @@ def plan(goal: str, router) -> Plan:
                 why = "it doesn't say which app should play it"
             else:
                 why = "none of my tools can do that"
+            why = why_not.rstrip(".") or why
             result.problem = f"I can't plan the step '{clause}': {why}."
             return result
     return result
@@ -304,12 +430,22 @@ def offer(p: Plan) -> str:
     return f"Here's my plan, {len(p.steps)} steps: {steps}. Shall I start? Say yes or no."
 
 
+def announce(p: Plan) -> str:
+    """Auto: the plan, and which steps will still be asked about."""
+    steps = "; ".join(f"{i}, {s.text}" for i, s in enumerate(p.steps, 1))
+    asks = [str(i) for i, s in enumerate(p.steps, 1) if not s.free_in_auto]
+    later = f" I'll ask you before step {' and '.join(asks)}." if asks else ""
+    return f"I'm starting, {len(p.steps)} steps: {steps}.{later}"
+
+
 def run(p: Plan, do: Callable[[Step], Done], ask: Callable[[str], bool], say: Callable[[str], None],
-        going: Callable[[], bool] = lambda: True) -> str:
-    """Runs an accepted plan one step at a time. Returns the closing sentence."""
+        going: Callable[[], bool] = lambda: True, auto: bool = False) -> str:
+    """Runs a plan one step at a time. Returns the closing sentence."""
     if not p.ok:
         return describe(p)
-    if not ask(offer(p)):
+    if auto:
+        say(announce(p))
+    elif not ask(offer(p)):
         return "Okay, I haven't done any of it."
     total = len(p.steps)
 
@@ -321,7 +457,8 @@ def run(p: Plan, do: Callable[[Step], Done], ask: Callable[[str], bool], say: Ca
     for i, step in enumerate(p.steps, 1):
         if not going():
             return stopped(i - 1, "I was told to stop.")
-        if step.action_class not in UNATTENDED_CLASSES and not ask(f"Step {i} of {total}: {_will_do(step)}. Go ahead? Say yes or no."):
+        free = step.free_in_auto if auto else step.action_class in UNATTENDED_CLASSES
+        if not free and not ask(f"Step {i} of {total}: {_will_do(step)}. Go ahead? Say yes or no."):
             return stopped(i - 1, f"Okay, not step {i}.")
         try:
             result = do(step)

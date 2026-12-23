@@ -63,8 +63,7 @@ def _talk(*replies, notepad=None, calculator=None, mode="supervised"):
 NOTE = "open notepad and type patient in bed four is stable in notepad"
 
 
-def test_it_is_off_until_the_owner_turns_it_on():
-    assert agent_loop.mode() == "dry_run"
+def test_plan_only_runs_nothing():
     n, _, spoken = _talk(NOTE, "yes", mode="dry_run")
     assert n.calls == [] and any("plan-only mode" in t for t in spoken)
 

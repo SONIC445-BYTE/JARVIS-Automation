@@ -5,6 +5,7 @@ from unittest import mock
 
 import pytest
 
+from AgentCore import permissions
 from AgentCore import vocabulary as v
 
 WEEK = 8 * 24 * 3600
@@ -22,6 +23,7 @@ def _list(made, extra=()):
 def home(tmp_path, monkeypatch):
     monkeypatch.setenv("JARVIS_WORDS_DIR", str(tmp_path / "words"))
     monkeypatch.delenv("JARVIS_WORDS_UPDATE", raising=False)
+    permissions.choose("words", "auto")  # what happens after permission; asking for it: test_permissions.py
     return tmp_path / "words"
 
 

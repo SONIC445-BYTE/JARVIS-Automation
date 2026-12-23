@@ -1,7 +1,9 @@
-# Agent loop stage (owner decision, shared channel row 15):
-#   dry_run    -> plan, say it, log it, run nothing        (BUILT, current)
-#   supervised -> ask before every step that is not open/navigate/read-only (BUILT 23 Dec 2026, off)
-#   limited    -> open app, navigate, read-only run alone; everything else asks (not built yet)
-# A mode that isn't built yet is treated as dry_run. Widening is Ayan's decision.
-mode: dry_run
+# The most the agent may be allowed to do on this installation. What it really does
+# is chosen by voice and kept on the PC (AgentCore/permissions.py): "ask me every
+# time" (the default), "switch to auto mode", "switch to plan only".
+#   dry_run    -> only says the plan, whatever was chosen
+#   supervised -> at most "ask every time"
+#   auto       -> "auto" may be chosen (owner's order, 23 Dec 2026)
+# A mode that isn't built is treated as dry_run.
+mode: auto
 max_steps: 6
