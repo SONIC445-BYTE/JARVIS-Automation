@@ -218,3 +218,23 @@ def test_one_medicine_with_two_spellings_is_one_choice():
 def test_in_one_command_mode_it_can_be_said_again():
     done, _ = _talk(HEARD, _unsure(), "what", "open calculator", single=True)
     assert done == ["open calculator"]
+
+
+def test_names_with_and_without_a_pronunciation_are_listened_for_apart():
+    """Runs 51250371518 and 51253071524: in one listening, the phrases for names the
+    model can't pronounce drowned the ones it can."""
+    listed = {"ceftriaxone": {"kind": "medicine", "known": 40}, "aceclofenac": {"kind": "medicine", "known": 20, "as": ["a sick love in act", "ceftriaxone", "today"]}}
+    assert se.only_by_sound(listed) == {"a sick love in act": ["aceclofenac"]}
+    assert se.ways_to_hear(listed) == {"ceftriaxone": ["ceftriaxone"], "aceclofenac": ["aceclofenac"], "a sick love in act": ["aceclofenac"]}
+
+
+@pytest.mark.parametrize("known,by_sound,want", [
+    ([], [(1, 3, ["aceclofenac"], False)], [(1, 3, ["aceclofenac"], False)]),
+    ([(1, 3, ["ceftriaxone", "cefixime", "cefazolin"], False)], [(2, 4, ["aceclofenac"], True)], [(1, 3, ["ceftriaxone", "cefixime", "aceclofenac"], False)]),
+    ([(1, 3, ["ceftriaxone"], False)], [(1, 3, ["ceftriaxone"], False)], [(1, 3, ["ceftriaxone"], False)]),
+    ([(4, 5, ["ceftriaxone"], False)], [(1, 2, ["aceclofenac"], False)], [(1, 2, ["aceclofenac"], False), (4, 5, ["ceftriaxone"], False)]),
+    ([], [(5, 6, ["aceclofenac"], False)], []),  # the first ear wrote "metformin" there
+])
+def test_the_two_listenings_become_one_question(known, by_sound, want):
+    first = [Word(w, i, i + 1, 0.9) for i, w in enumerate("give a sick love today metformin".split())]
+    assert se._together(known, by_sound, first, {"metformin": {}, "ceftriaxone": {}, "aceclofenac": {}}) == want

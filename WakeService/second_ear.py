@@ -14,7 +14,7 @@ import json
 from dataclasses import dataclass, field
 from difflib import SequenceMatcher
 from pathlib import Path
-from typing import Dict, List, Optional, Sequence
+from typing import Dict, List, Optional, Sequence, Tuple
 
 MODEL_NAME = "vosk-model-en-us-0.22-lgraph"
 MODEL_URL = "https://alphacephei.com/vosk/models/vosk-model-en-us-0.22-lgraph.zip"
@@ -121,7 +121,13 @@ def _alike(a: str, b: str) -> float:
 
 def ways_to_hear(listed: Dict[str, dict]) -> Dict[str, List[str]]:
     """{what the ear writes: the names it may mean}. "jar gram" means Jhargram."""
-    out: Dict[str, List[str]] = {name: [name] for name in listed}
+    return {**{name: [name] for name in listed}, **only_by_sound(listed)}
+
+
+def only_by_sound(listed: Dict[str, dict]) -> Dict[str, List[str]]:
+    """The same for names the model has no pronunciation for, by what it writes
+    when it hears them."""
+    out: Dict[str, List[str]] = {}
     for name, about in listed.items():
         for text in about.get("as", ()):
             if text not in listed and text not in EVERYDAY:
@@ -166,14 +172,18 @@ def look_alikes(name: str, said: str, listed: Dict[str, dict], most: int = 2) ->
 def doubt(first: Sequence[Word], guesses: Sequence[Sequence[Word]], listed: Dict[str, dict],
           spoken: Optional[Dict[str, List[str]]] = None) -> Optional[Doubt]:
     """The listed names the second ear heard and the first ear didn't: the first
-    one, with the next in `.more`.
+    one, with the next in `.more`."""
+    return _question(first, _hidden(first, guesses, listed, spoken if spoken is not None else ways_to_hear(listed)))
 
-    Tuned on the "tune" words of tools/speech_eval only: a short name, or a name
-    that sounds nothing like words the first ear was sure of, is not worth a question.
-    """
+
+Hidden = Tuple[int, int, List[str], bool]  # first and last word (first ear), the names it may be, was the first ear sure
+
+
+def _hidden(first: Sequence[Word], guesses: Sequence[Sequence[Word]], listed: Dict[str, dict], spoken: Dict[str, List[str]]) -> List[Hidden]:
+    """Tuned on the "tune" words of tools/speech_eval only: a short name, or a name
+    that sounds nothing like words the first ear was sure of, is not worth a question."""
     if not first or not guesses:
-        return None
-    spoken = spoken if spoken is not None else ways_to_hear(listed)
+        return []
     heard = " " + " ".join(w.text for w in first) + " "
     found, taken = [], 0
     for name in _names(guesses[0], spoken):
@@ -202,6 +212,26 @@ def doubt(first: Sequence[Word], guesses: Sequence[Sequence[Word]], listed: Dict
         options = list({SAME.get(x, x): x for x in reversed(options)}.values())[::-1]  # one choice for each medicine
         found.append((a, b, options[:3], sure >= 0.99))
         taken = b
+    return found
+
+
+def _together(known: List[Hidden], by_sound: List[Hidden], first: Sequence[Word], listed: Dict[str, dict]) -> List[Hidden]:
+    """What both listenings found. In the same place, the second adds one choice.
+    Where the first ear itself wrote a listed name, a mere likeness doesn't count."""
+    out = list(known)
+    for a, b, options, sure in by_sound:
+        if any(w.text in listed for w in first[a:b]):
+            continue
+        same = [i for i, (x, y, _, _) in enumerate(out) if x < b and a < y]
+        if not same:
+            out.append((a, b, options, sure))
+        elif options[0] not in out[same[0]][2]:
+            x, y, theirs, sure_too = out[same[0]]
+            out[same[0]] = (x, y, theirs[:2] + options[:1], sure_too)
+    return sorted(out)
+
+
+def _question(first: Sequence[Word], found: List[Hidden]) -> Optional[Doubt]:
     if not found:
         return None
     text = [w.text for w in first]
@@ -240,20 +270,31 @@ class SecondEar:
             listed = listen_for()
         model = model or Model(str(model_dir / MODEL_NAME))
         self.listed = listed
-        self.spoken = ways_to_hear(listed)
-        known = sorted(w for w in self.spoken if all(model.vosk_model_find_word(p) >= 0 for p in w.split()))
-        self.knows = len({name for w in known for name in self.spoken[w]})
-        ear = KaldiRecognizer(model, 16000, json.dumps(known + EVERYDAY + ["[unk]"]))
-        ear.SetWords(True)
-        ear.SetMaxAlternatives(10)
-        self._ear = Timed(ear)
+        # Two listenings. With both kinds of names in one, the ear offered the right
+        # one of 59 ordinary medicine names about half as often (runs 51250371518 and
+        # 51253071524): thousands of phrases of everyday words drowned them.
+        self._ears = []
+        names = set()
+        for spoken in ({n: [n] for n in listed}, only_by_sound(listed)):
+            known = sorted(w for w in spoken if all(model.vosk_model_find_word(p) >= 0 for p in w.split()))
+            names |= {name for w in known for name in spoken[w]}
+            if not known:
+                continue
+            ear = KaldiRecognizer(model, 16000, json.dumps(known + EVERYDAY + ["[unk]"]))
+            ear.SetWords(True)
+            ear.SetMaxAlternatives(10)
+            self._ears.append((Timed(ear), spoken))
+        self.knows = len(names)
 
     def doubt(self, first: Sequence[Word], sound: bytes) -> Optional[Doubt]:
         try:
-            self._ear.begin()
-            self._ear.accept(sound)
-            answer = json.loads(self._ear.ear.FinalResult())
-            return doubt(first, [self._ear.words(a) for a in answer.get("alternatives", [])], self.listed, self.spoken)
+            found: List[List[Hidden]] = []
+            for ear, spoken in self._ears:
+                ear.begin()
+                ear.accept(sound)
+                answer = json.loads(ear.ear.FinalResult())
+                found.append(_hidden(first, [ear.words(a) for a in answer.get("alternatives", [])], self.listed, spoken))
+            return _question(first, _together(found[0], found[1] if len(found) > 1 else [], first, self.listed) if found else [])
         except Exception as e:
             print(f"[Second ear] not used this time: {type(e).__name__}")
             return None
