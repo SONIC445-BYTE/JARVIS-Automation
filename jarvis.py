@@ -898,6 +898,9 @@ class PersistentWakeService:
             self._stt = LocalSTT()
             from AgentCore import vocabulary
             vocabulary.refresh_in_background()  # only if the person allowed it once and for all
+            from AgentCore import agent_loop
+            # Windows can need many seconds for its list of apps; not while someone waits.
+            threading.Thread(target=agent_loop._start_apps, name="jarvis-start-menu", daemon=True).start()
 
             print("[Service] Core components initialized")
             

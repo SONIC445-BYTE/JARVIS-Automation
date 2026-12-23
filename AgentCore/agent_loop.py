@@ -482,7 +482,7 @@ def plan(goal: str, router) -> Plan:
             result.steps.append(Step(clause, f"skill:{name}", cls, cls in UNATTENDED_CLASSES,
                                      free_in_auto=cls in UNATTENDED_CLASSES or name in _AUTO_SKILLS))
         else:
-            from platform_adapters import any_app
+            from platform_adapters import any_app, start_apps
             app, why_not = any_app.would_open(_clean(clause), _start_apps() if _OPENING.match(_clean(clause)) else [])
             if app:  # no connector, but the Start menu has it
                 result.steps.append(Step(_clean(clause), START_MENU, OPEN, True, free_in_auto=True))
@@ -496,6 +496,8 @@ def plan(goal: str, router) -> Plan:
                 why = f"I can't control {name} yet"
             elif routed.handler == "ask_to_play":
                 why = "it doesn't say which app should play it"
+            elif _OPENING.match(_clean(clause)) and not start_apps.answered():
+                why = "Windows didn't give me its list of apps in time, so I can't tell whether it is there. Please try again"
             else:
                 why = "none of my tools can do that"
             why = why_not.rstrip(".") or why

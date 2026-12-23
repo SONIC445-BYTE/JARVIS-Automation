@@ -18,19 +18,34 @@ from typing import Dict, Iterable, List, Optional
 _SCRIPT = "Get-StartApps | Select-Object Name, AppID | ConvertTo-Json -Compress"
 
 
+#: The last list Windows gave, for when it doesn't answer (a busy PC can need over
+#: 15 seconds), and whether the last question was answered.
+_seen: Dict[str, object] = {"apps": [], "answered": True}
+
+
+def answered() -> bool:
+    """False: the last list is an old one or empty because Windows didn't answer, so an
+    app that isn't in it may still be there."""
+    return bool(_seen["answered"])
+
+
 def list_start_apps(timeout: float = 15.0) -> List[Dict[str, str]]:
-    """[] if not on Windows or the cmdlet is unavailable."""
+    """The apps of the Start menu; the last list again if Windows doesn't answer now;
+    [] if it never did (or this isn't Windows)."""
+    apps = _ask_windows(timeout)
+    _seen["answered"] = apps is not None
+    if apps is not None:
+        _seen["apps"] = apps
+    return list(_seen["apps"])  # type: ignore[call-overload]
+
+
+def _ask_windows(timeout: float) -> Optional[List[Dict[str, str]]]:
     try:
         out = subprocess.run(["powershell", "-NoProfile", "-Command", _SCRIPT],
                              capture_output=True, text=True, timeout=timeout).stdout.strip()
-    except Exception:
-        return []
-    if not out:
-        return []
-    try:
         data = json.loads(out)
-    except ValueError:
-        return []
+    except Exception:
+        return None
     if isinstance(data, dict):
         data = [data]
     return [{"Name": str(d.get("Name") or ""), "AppID": str(d.get("AppID") or "")} for d in data if isinstance(d, dict)]

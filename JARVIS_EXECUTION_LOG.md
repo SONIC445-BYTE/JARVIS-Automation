@@ -38,6 +38,8 @@ Branch `discharge-board`, on top of `appointments`.
 - **Kept from the blueprint:** "said" and "confirmed" are different; the family can say no and the step opens again; leaving with something open asks first; the insurer's time counts from when the hospital asked; numbers show steps, never people.
 - **Shared, not copied:** both boards use the same event log and the same page plumbing (`AgentCore/hospital/screen.py`, taken out of `opd_screen.py`).
 - **Not built:** reading from a hospital system (2.2), a real ward, more than one PC, claims, ABDM.
+- **Seen on real Windows** (live check `51306951055`): the whole conversation with the board, on Windows Server and Windows 11, and the window showed the latest step.
+- **Found in the same run, also on main:** Windows once needed over 15 seconds for its list of apps, and JARVIS said none of its tools could open Paint. The last good list is used now, it is read once at the start, and without one JARVIS says that Windows didn't answer.
 
 ### Appointments on the practice list *(23 Dec 2026, afternoon)*
 Branch `appointments`, from `45a0cf24` with `whisper-ear` merged in.

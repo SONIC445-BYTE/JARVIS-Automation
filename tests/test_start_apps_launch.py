@@ -84,3 +84,34 @@ def test_store_package_beats_same_named_shortcut():   # review L2
             {"Name": "WhatsApp", "AppID": "SomeOther.WhatsAppLauncher"},
             {"Name": "WhatsApp", "AppID": "5319275A.WhatsAppDesktop_cv1g1gvanyjgm!App"}]
     assert start_apps.find_app_id([r"^5319275A\.WhatsAppDesktop_", r"^WhatsApp$"], apps) == apps[2]["AppID"]
+
+
+def test_a_slow_windows_is_not_a_missing_app(monkeypatch):
+    """Live check 51306951055: Get-StartApps needed over 15 seconds, and JARVIS said it had no
+    way to open Paint. The last good list is used; without one it says what happened."""
+    import subprocess
+    import types
+
+    from AgentCore import agent_loop
+    from AgentCore.intent_router import IntentRouter
+    monkeypatch.setattr(start_apps, "_seen", {"apps": [], "answered": True})
+    slow = [True]
+
+    def run(*a, **k):
+        if slow[0]:
+            raise subprocess.TimeoutExpired("powershell", 15)
+        return types.SimpleNamespace(stdout='[{"Name": "Paint", "AppID": "paint!App"}, {"Name": "Frame Studio", "AppID": "frame"}]')
+    monkeypatch.setattr(start_apps.subprocess, "run", run)
+
+    def plan():
+        agent_loop._start_apps_seen[:] = [0.0, []]
+        return agent_loop.plan("open frame studio and then open notepad", IntentRouter())
+    assert "list of apps in time" in plan().problem and not start_apps.answered()
+    slow[0] = False
+    assert plan().ok and start_apps.answered()
+    slow[0] = True
+    assert plan().ok and not start_apps.answered()
+    slow[0] = False
+    agent_loop._start_apps_seen[:] = [0.0, []]
+    assert "none of my tools" in agent_loop.plan("open the pod bay doors and then open notepad", IntentRouter()).problem or "find" in agent_loop.plan("open the pod bay doors and then open notepad", IntentRouter()).problem
+    agent_loop._start_apps_seen[:] = [0.0, []]
