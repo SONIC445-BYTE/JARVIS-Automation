@@ -215,7 +215,7 @@ def _opens_or_closes(clause: str) -> bool:
 def _full_app_name(words: str) -> bool:
     """The whole name of an app, not a part: "file" is not File Explorer."""
     from platform_adapters.any_app import clean
-    plain = lambda n: clean(re.sub(r"^(?:microsoft|ms|google)\s+", "", n.strip(), flags=re.I))  # noqa: E731
+    plain = lambda n: re.sub(r"\band\s+", "", clean(re.sub(r"^(?:microsoft|ms|google)\s+|\s+(?:app|application|program)$", "", n.strip(), flags=re.I)))  # noqa: E731
     name = plain(re.sub(rf"^(?:the|my)\s+|{_POLITE_END}", "", words.strip(), flags=re.I))
     return bool(name) and (name in {plain(a) for a in _aliases()} or name in {plain(a.get("Name", "")) for a in _start_apps()})
 

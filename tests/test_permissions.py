@@ -445,6 +445,7 @@ def test_what_is_one_thing_is_never_cut(whole):  # B2
     ("add a note for this patient fever and close whatsapp", ["add a note for this patient fever", "close whatsapp"]), ("note for this patient fever and then press ok in paint", ["note for this patient fever", "press ok in paint"]),
     ("note for this patient fever and then type hello in notepad and save it", ["note for this patient fever", "type hello in notepad", "save it"]), ("note for this patient fever and open file explorer", ["note for this patient fever", "open file explorer"]),
     ("type hello in notepad and then press save in word", ["type hello in notepad", "press save in word"]),
+    ("note for this patient fever and then open the calculator app", ["note for this patient fever", "open the calculator app"]), ("note for this patient fever and then press ok in the paint app", ["note for this patient fever", "press ok in the paint app"]),
     ("press ok in word. then open calculator", ["press ok in word", "open calculator"]), ("open notepad and type hello and then save it", ["open notepad", "type hello", "save it"]),
     ("press new in word and press save in word", ["press new in word", "press save in word"]), ("open word and press save in word", ["open word", "press save in word"]),
     ("set an alarm for 6 am and open calculator", ["set an alarm for 6 am", "open calculator"]), ("kindly open notepad and kindly open calculator", ["kindly open notepad", "kindly open calculator"]),

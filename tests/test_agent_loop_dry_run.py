@@ -160,7 +160,7 @@ class TestInTheConversationLoop(unittest.TestCase):
         s._running = True
         s._last_activity = jarvis.time.time()
         replies = [utterance]
-        s._stt = SimpleNamespace(listen_once=lambda timeout=8.0: replies.pop(0) if replies else None)
+        s._stt = SimpleNamespace(listen_once=lambda timeout=8.0, answer=False: replies.pop(0) if replies else None)
         s._speak = mock.Mock()
         s._return_to_sleep = mock.Mock()
         s._pending_install = s._pending_level6_apply = s._pending_resume = None

@@ -185,8 +185,15 @@ def test_a_sentence_that_makes_no_sense_either_way_gets_no_question():
 
 
 def test_after_none_the_same_question_is_not_asked_again():  # review B2: it used to go round for ever
-    done, spoken = _talk(HEARD, [_unsure(), _unsure()], "none", HEARD)
+    done, spoken = _talk(HEARD, [_unsure(), _unsure()], "none", "no", HEARD)
     assert sum("Which is it?" in t for t in spoken) == 1 and done == [HEARD]
+
+
+@pytest.mark.parametrize("reply,done_as_heard", [("yes", True), ("no", False), ("", False), ("cancel", False), ("yes but later", False)])
+def test_after_none_it_asks_whether_it_is_right_as_heard(reply, done_as_heard):
+    """Without this, "none" was a dead end for an ordinary word that only looked doubtful."""
+    done, spoken = _talk(HEARD, [_unsure()], "none", reply)
+    assert any(f"right as I heard it: '{HEARD}'" in t for t in spoken) and done == ([HEARD] if done_as_heard else [])
 
 
 def test_two_hidden_names_are_two_questions():  # review F3
@@ -244,3 +251,59 @@ def test_the_two_listenings_become_one_question(known, by_sound, want):
 def test_three_is_often_heard_as_free(reply, three, two):
     """As heard in the hearing test 51256327680."""
     assert Doubt([], ["x"], [], ["a", "b", "c"]).answer(reply) == three and Doubt([], ["x"], [], ["a", "b"]).answer(reply) == two
+
+
+def test_a_name_the_main_ear_wrote_itself_is_offered_first():
+    first, second = _pair("type give", "ceftriaxone", "cephalexin", "today in notepad", sure=0.6)
+    [(_, _, options, _)] = se._hidden(first, [second], LISTED, se.ways_to_hear(LISTED), whisper=True)
+    assert options[0] == "ceftriaxone" and "cephalexin" in options
+
+
+@pytest.mark.parametrize("said,name,sure,asks", [
+    ("raunchy", "ranchi", 0.75, True), ("metaprolol", "metoprolol", 0.7, True), ("gifts of three excellent", "ceftriaxone", 0.3, True),
+    ("the weather", "tiruvarur", 0.97, False), ("manager", "mandya", 0.96, False), ("is", "hooghly", 0.99, False), ("lab at", "adilabad", 0.98, False), ("stable", "scabies", 0.96, False),
+])
+def test_when_whisper_is_doubted(said, name, sure, asks):
+    """From the hearing test 51289433267: what it said of names it got wrong, and of ordinary words it got right."""
+    kind = LISTED[name]["kind"]
+    assert se._worth_asking("".join(said.split()), name, kind, sure, 0.6, True) is asks
+
+
+# ------------------------------------------------------------ words that don't exist
+
+LIKE = se.SoundsLike(LISTED)
+REAL = set("type give refer to for x ray today in notepad open the a and is stable patient check play music on youtube go circle of".split())
+
+
+def _heard(text, unsure=(), sure=0.95):
+    return [Word(w, 0.3 * i, 0.3 * i + 0.3, 0.4 if w in unsure or w not in REAL else sure) for i, w in enumerate(text.split())]
+
+
+@pytest.mark.parametrize("text,name", [
+    ("type refer to jarragram for x ray in notepad", "jhargram"), ("type give bilobin today in notepad", "bilirubin"), ("type give metaprolol today in notepad", "metoprolol"),
+    ("type give ondensetron today in notepad", "ondansetron"),
+])
+def test_a_word_that_does_not_exist_leads_to_the_name_it_sounds_like(text, name):
+    found = LIKE.hidden(_heard(text), lambda w: w not in REAL)
+    assert name in [n for _, _, options, _ in found for n in options], found
+
+
+@pytest.mark.parametrize("text", ["type the patient is stable in notepad", "play music on youtube", "type give 500 today in notepad", "type give qzx today in notepad", "type give metoprolol today in notepad"])
+def test_ordinary_words_numbers_and_right_names_are_left_alone(text):
+    assert LIKE.hidden(_heard(text), lambda w: w not in REAL and w != "metoprolol") == []
+
+
+def test_likeness_corrects_a_wrong_guess_in_the_same_place():
+    found = [(3, 5, ["rifabutin", "rutin", "rifapentine"], False)]
+    assert se._add_by_likeness(found, [(4, 5, ["jhargram"], False)]) == [(3, 5, ["jhargram", "rifabutin", "rutin"], False)]
+    assert se._add_by_likeness([], [(4, 5, ["jhargram"], False)]) == [(4, 5, ["jhargram"], False)]
+
+
+def test_a_word_beside_the_name_is_not_lost():
+    """Spoken check 51300432139: "refer to jarragram for x ray" became "refer to jhargram x ray"."""
+    first = [Word("refer", 0, .3, .95), Word("to", .3, .5, .95), Word("jarragram", .5, 1.0, .4), Word("for", 1.0, 1.2, .7), Word("x", 1.2, 1.4, .9)]
+    line = [Word("refer", 0, .3), Word("to", .3, .5), Word("jhargram", .5, 1.15), Word("for", 1.15, 1.25), Word("x", 1.25, 1.4)]
+    assert se._trim(first, 2, 4, line[2], line) == (2, 3)
+    assert se._trim(first, 1, 4, line[2], line) == (2, 3)
+    assert se._trim(first, 2, 4, line[2], line[:3]) == (2, 4)  # the second ear heard no "for": it may belong to the name
+    assert se._trim(first, 3, 4, line[2], line) == (3, 4)      # never nothing

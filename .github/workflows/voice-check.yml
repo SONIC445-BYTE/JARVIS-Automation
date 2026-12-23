@@ -1,0 +1,28 @@
+name: voice-check
+
+# A computer voice talks to JARVIS on real Windows; the screen is checked.
+# Prints a table; it does not pass or fail the build.
+
+on:
+  workflow_dispatch:
+  push:
+    paths: ["tools/voice_check.py", "WakeService/**", ".github/workflows/voice-check.yml"]
+
+permissions: {contents: read}
+
+jobs:
+  talk:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix: {os: [windows-latest, windows-11-arm]}
+    env: {PYTHONUTF8: "1"}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", architecture: x64, cache: pip}
+      - run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt -c constraints.txt
+      - run: python tools/voice_check.py

@@ -1,6 +1,6 @@
 # JARVIS Blueprint — Canonical Reference
 
-**Version:** 3.40 · **Date:** 2026-12-23
+**Version:** 3.41 · **Date:** 2026-12-23
 
 > ## ⚠ READ FIRST — custody and companion file
 >
@@ -12,6 +12,8 @@
 **Verified against:** commit `e63d86dc` on `phase-2-adapter-wiring` (JARVIS-Automation). Test baseline re-established at `e813ecb8` on `fix/phase-1-baseline` (v3.20).
 
 > **Open items noted 22 Dec (Planner rows 26–28):** (1) the Boundary Ledger will be the evidence for widening autonomy, so it should become tamper-evident (hash-chained like the audit trail) — not built; (2) the Ledger's hash key is per PC, so counts from several PCs can't be merged — fine for now; (3) the clinical-fact answer check must be measured on real output of the local model before any claim about it; (4) the FHIR harness has only been tested against OpenMRS demo data in a container — a harness test, not validation against a real hospital; findings on that data (no ICD-10 codes, no discharge disposition) describe the demo data, not hospitals; test against Bahmni's own distribution when possible; any real hospital connection stays BLOCKED pending Ayan, and everything it returns is clinical-class data (local only, never cloud); (5) messages read from WhatsApp/Telegram/Gmail are clinical-class by default (local only, never sent to a cloud model) and reading them always asks.
+
+> **What changed in v3.41.** **Whisper is the main ear** (small.en, MIT licence, on the PC, measured first as the plan asked). Three ears now: a small quick one that is ready about a second after its loading begins, notices the end of the sentence and hears short answers; Whisper for the sentence; the second ear for medicines and places, which still may only ask. **A "yes" needs two listenings that agree**, because an ear that knows only answers took "chest" and "dress" for yes. A spoken end-to-end check runs on real Windows. `JARVIS_EAR=vosk` brings the ear before back. Still computer voices in silence, and still not good enough to dictate medicine orders without reading them.
 
 > **What changed in v3.40.** Four owner decisions (23 Dec). **The agent is on**, and the person chooses by voice how much it asks: "ask me every time" (the default), "auto", or plan only (`AgentCore/permissions.py`). Auto runs without a question only what JARVIS already does at once for a single order: open, go to, search, read, type into an empty Notepad note, calculate, reminders, volume, brightness. (A search can't be undone: its words go to the website, as they do for a single order. Channel row 15 allows it.) Messages to people, reading their messages, closing, saving, adding to a note that already has text, pressing in other apps, patient lists and anything unknown still ask, whatever was chosen. **The word list stays on GitHub, and JARVIS connects to it only with permission**, not by default. **The 44 unused files are removed.** Whisper is measured before anything about the ears changes.
 
@@ -306,7 +308,7 @@ CROSS-CUTTING — GOVERN  ← the genuine differentiator
 | ~~D12~~ | ~~`AvailabilityChecker`/`WhatsappDesktopAdapter` false positive on PWA shortcuts~~ — **✅ RESOLVED**, commit `54a86665`. `GUIBackend.activate_window()`/`close_window()` gained `exclude_process_names`, wired into both whatsapp/telegram desktop adapters (open + close). Live-verified both directions: WhatsApp's `open_app()` now correctly returns `False` (was `True`); Telegram's real-app detection unaffected. | ~~🟠 Medium~~ closed |
 | ~~D13~~ | ~~`IntentRouter` misroutes "search for X" to `action`~~ — **✅ RESOLVED**, commit `6053c942`. ACTION_PATTERNS' search entry restricted to phrasings with an explicit action-continuation verb; bare "search for X" now falls through to `handler="llm"`. Live-verified against both original examples plus two non-regression guards (continuation case stays action, platform-named search still reaches the resolution gate). | ~~🟡 Medium~~ closed |
 | ~~D2~~ | ~~`memory_store.py` "encryption" is XOR with hardcoded default key~~ — **✅ RESOLVED**, commit `6e508780`. Real AES-256-GCM under a key from `AgentCore/secure_key.py` (OS keyring by default, fail-closed on any resolution failure — never an insecure fallback). `mode_manager/audit.py`'s identical HMAC-key weakness fixed in the same commit, sharing the same key-resolution module. Legacy XOR data migrates on load with a verified round-trip and a hard stop on any single record's failure. Two more files with the identical weakness found but not fixed (`learning_system/audit_log.py`, `ui_agent/utils/ui_audit.py`) — logged as a follow-up, not silently expanded into this phase. | ~~🔴 Critical~~ closed |
-| D3 | Import time ~16s (was 29s). Target for between-patient use: **<3s** | 🟠 Product-viability number |
+| D3 | Import time ~16s (was 29s). Target for between-patient use: **<3s**. v3.41, on real Windows (Server): the program 0.6 s and the quick ear 1.0 s on a second start, Whisper ready after about 4 s; the speech model before needed 16 to 28 s | 🟢 Met in parts; the whole start on an ordinary PC is still to be timed |
 | D4 | `rag_engine → serp_fetcher` scrapes Google HTML; fragile + ToS exposure | 🟠 High |
 | ~~D5~~ | ~~Hardcoded `C:\Users\chatu` path in `Brain/brain.py`~~ — **✅ RESOLVED**, commit `8ce7f044`. Blueprint named only one file; 3 more live occurrences found and fixed too (`Features/clap_with_music.py`, `Time_Operations/throw_alert.py`, `ui.py`). Verified zero remaining repo-wide. | ~~🟡 Medium~~ closed |
 | ~~D6~~ | ~~`LLMEngine` uses `subprocess(["curl", ...])`~~ — **✅ RESOLVED**, commit `fb332247`. Both `generate()` and `chat()` switched to `requests.post()`, matching `generate_stream()`/`chat_stream()`'s existing pattern. Live-verified against the real Ollama backend. | ~~🟡 Medium~~ closed |
@@ -370,7 +372,7 @@ Real engineering producing **zero user value** until wired:
 
 **Work items, in order:**
 
-1. **STT: Vosk-first, cloud path deleted.** Not deprioritised — *deleted*. Fixes D1, unblocks T3. Whisper evaluated later as an accuracy upgrade against measured CPU latency, not assumed.
+1. **STT: Vosk-first, cloud path deleted.** Not deprioritised — *deleted*. Fixes D1, unblocks T3. Whisper evaluated later as an accuracy upgrade against measured CPU latency, not assumed. *(Done in v3.41: Whisper small.en is the main ear; a small Vosk model stays for the end of the sentence, short answers and names.)*
 2. Close the audit formally. Perpetual "in progress" hides state.
 3. Verify `31939c8`.
 4. ~~Knowledge retrieval: SerpApi primary → Serper secondary → browser-automation last resort.~~ **Done (S0-E3, commit `20ce0a88`).** Config-driven providers, quota tracking (corrected to the real `/account.json` endpoint, not response headers — see execution log), user-visible provider switch, "let me check that" narration wired to `self._speak`, honest failure if the whole chain fails.

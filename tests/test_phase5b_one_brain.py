@@ -186,7 +186,7 @@ class _FakeSTT:
         self._utterances = list(utterances)
         self.calls = 0
 
-    def listen_once(self, timeout=8.0):
+    def listen_once(self, timeout=8.0, answer=False):
         self.calls += 1
         return self._utterances.pop(0) if self._utterances else None
 

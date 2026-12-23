@@ -1026,7 +1026,7 @@ class PersistentWakeService:
         def ask(question: str) -> bool:
             say(question)
             self._set_state(JarvisState.LISTEN)
-            reply = self._stt.listen_once(timeout=8.0) or ""
+            reply = self._stt.listen_once(timeout=8.0, answer=True) or ""
             self._last_activity = time.time()
             return _is_affirmative(reply)
 
@@ -1070,7 +1070,7 @@ class PersistentWakeService:
             self._set_state(JarvisState.SPEAK)
             self._speak(f"One more thing. {vocabulary.age()} {vocabulary.QUESTION}")
             self._set_state(JarvisState.LISTEN)
-            reply = self._stt.listen_once(timeout=8.0) or ""
+            reply = self._stt.listen_once(timeout=8.0, answer=True) or ""
             yes = _is_affirmative(reply)
             vocabulary.asked(refused=bool(reply.strip()) and not yes)  # any other answer: not for a week
             self._name_missing = False
@@ -1113,6 +1113,13 @@ class PersistentWakeService:
         except Exception:
             return False
 
+    def _right_as_heard(self, text: str) -> bool:
+        """None of the names JARVIS offered: then the words themselves may be right."""
+        self._set_state(JarvisState.SPEAK)
+        self._speak(f"Then is it right as I heard it: '{text}'? Say yes or no.")
+        self._set_state(JarvisState.LISTEN)
+        return _is_affirmative(self._stt.listen_once(timeout=8.0, answer=True) or "")
+
     def _settle_names(self, text: str, unsure) -> Optional[str]:
         """The sentence to act on, with every doubtful name chosen by the person.
         None: nothing is done."""
@@ -1124,18 +1131,18 @@ class PersistentWakeService:
             self._set_state(JarvisState.SPEAK)
             self._speak(unsure.question())
             self._set_state(JarvisState.LISTEN)
-            reply = self._stt.listen_once(timeout=8.0) or ""
+            reply = self._stt.listen_once(timeout=8.0, answer=True) or ""
             chosen = unsure.answer(reply)
             if chosen:
                 text = unsure.with_word(chosen)
-            elif not (unsure.sure and unsure.refused(reply)):
+            elif not (unsure.sure and unsure.refused(reply)) and not (unsure.refused(reply) and self._right_as_heard(text)):
                 if unsure.refused(reply):
                     self._refused_names = tuple(unsure.options)
                     self._name_missing = True  # perhaps a newer list has it
                 _ledger(boundary_ledger.NOT_UNDERSTOOD, text, "speech", reason_code="unsure_of_a_name")
                 self._speak("Okay, I didn't do anything. Please say the whole sentence again, or type that word yourself.")
                 return None
-            # else: an ordinary word the first ear was sure of; keep it.
+            # else: an ordinary word the first ear was sure of, or right as it was heard; keep it.
             unsure = unsure.then(text)
         return text
 
@@ -1443,7 +1450,7 @@ class PersistentWakeService:
             
             # LISTEN
             self._set_state(JarvisState.LISTEN)
-            text = self._stt.listen_once(timeout=8.0)
+            text = self._stt.listen_once(timeout=8.0, answer=self._question_pending())
             
             if not text:
                 continue
@@ -1469,7 +1476,7 @@ class PersistentWakeService:
             # JARVIS itself (never the PC), only after a spoken yes.
             if single_command and text.lower().strip(" .!") in ("shut down", "shutdown", "shut down jarvis", "shutdown jarvis"):
                 self._speak("Are you sure you want to shut down JARVIS? Say yes to confirm.")
-                confirm = self._stt.listen_once(timeout=5.0)
+                confirm = self._stt.listen_once(timeout=5.0, answer=True)
                 if confirm and _is_affirmative(confirm):
                     self._speak("Shutting down. Goodbye.")
                     self._running = False

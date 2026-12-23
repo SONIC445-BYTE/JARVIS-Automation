@@ -1,21 +1,30 @@
-"""
-Local Speech-to-Text - Vosk Offline Engine
-============================================
-Full speech recognition for active mode.
+"""JARVIS's ears. Everything is heard on this PC; no sound leaves it.
 
-Runs locally, no API calls.
+  the quick ear    a small Vosk model, ready about a second after the start. It
+                   listens as you speak, notices the end of the sentence, and hears
+                   the short answers (yes, no, a number)
+  the main ear     Whisper (whisper_ear.py), for the whole sentence. It loads in the
+                   background; until it is ready the quick ear does the work
+  the second ear   the quick model again, listening only for medicines and places
+                   (second_ear.py). It can raise a question, never change a word
+
+JARVIS_EAR=vosk brings back the large Vosk model used before (1.8 GB on the disk,
+about 5 GB of memory, 20 seconds and more to load).
 """
 
 import os
 import json
 import queue
 import threading
+import time
 from typing import Optional, Callable
 from pathlib import Path
 
 
 FILLER_ONLY = {"the", "a", "an", "uh", "um", "huh", "hmm", "ah", "oh", "and", "i"}
 MIN_PEAK = 0.01  # float scale; ~1% of full scale
+LONGEST = 28.0   # seconds; Whisper hears 30 at a time
+PATIENCE = 10.0  # seconds; on a PC that needs longer, the quick ear's words are used
 
 
 def is_real_speech(text: str, peak: float) -> bool:
@@ -27,37 +36,80 @@ def is_real_speech(text: str, peak: float) -> bool:
     return t not in FILLER_ONLY
 
 
+class _Alongside:
+    """The second ear at work while the sentence is still being spoken, in a thread of
+    its own, so that nobody waits for it afterwards."""
+
+    def __init__(self, ear):
+        self._ear, self._pieces, self._got, self.finished = ear, queue.Queue(), None, False
+        self._thread = threading.Thread(target=self._run, name="jarvis-second-ear-listens", daemon=True)
+        self._thread.start()
+
+    def _run(self):
+        try:
+            self._ear.begin()
+            while True:
+                piece = self._pieces.get()
+                if piece is None:
+                    break
+                self._ear.accept(piece) if piece else self._ear.begin()
+            self._got = self._ear.guesses()
+        except Exception as e:
+            print(f"[Second ear] not used this time: {type(e).__name__}")
+
+    def hear(self, piece: bytes) -> None:
+        self._pieces.put(piece)
+
+    def start_afresh(self) -> None:
+        self._pieces.put(b"")
+
+    def finish(self) -> None:
+        """No more sound; the last thinking can go on beside the main ear's."""
+        self.finished = True
+        self._pieces.put(None)
+
+    def guesses(self):
+        """None if it failed or needs more than five seconds."""
+        self._thread.join(5)
+        return self._got
+
+    @property
+    def busy(self) -> bool:
+        return self._thread.is_alive()
+
+
+class _Ahead:
+    """Whisper already at work in the pause that may be the end of the sentence. If the
+    person goes on speaking, its work is thrown away."""
+
+    def __init__(self, ear, sound: bytes):
+        self._ear, self._got, self._problem = ear, None, None
+        self._thread = threading.Thread(target=self._run, args=(sound,), name="jarvis-main-ear-listens", daemon=True)
+        self._thread.start()
+
+    def _run(self, sound):
+        try:
+            self._got = self._ear.hear(sound)
+        except Exception as e:
+            self._problem = e
+
+    def result(self):
+        self._thread.join(PATIENCE)
+        if self._thread.is_alive():
+            raise TimeoutError(f"more than {PATIENCE:.0f} seconds")
+        if self._problem is not None:
+            raise self._problem
+        return self._got
+
+
 class LocalSTT:
-    """
-    Local speech-to-text using Vosk.
-    
-    - Offline: No internet required
-    - Fast: <500ms latency
-    - Accurate: Works well for commands
-    """
-    
-    # Model will be downloaded to this directory
+    """Hears one sentence at a time (see the top of this file)."""
+
     MODEL_DIR = Path(__file__).parent / "models"
-    # Swapped from vosk-model-small-en-us-0.15 (40MB, WER 9.85 on
-    # librispeech test-clean) to vosk-model-en-us-0.22 (1.8GB, WER 5.69) --
-    # measured directly, not assumed: on a 6-phrase set including the exact
-    # commands reported failing live ("open notepad", "open spotify"), the
-    # small model mis-transcribed "open spotify" as "open spot if i" and
-    # "open whatsapp" as "open what's app" (neither would match any
-    # platform alias); the large model got both exactly right, 5/6 exact
-    # matches vs 3/6 for small (6/6 vs 4/6 case-insensitive -- the one
-    # remaining "mismatch" for both models was a capitalization difference,
-    # not a transcription error). Real cost: ~35s to load (vs ~1-2s for the
-    # small model) and ~2.7GB on disk (vs ~70MB) -- see the execution log's
-    # STT accuracy entry for the full measurement and the lighter-weight
-    # vosk-model-en-us-0.22-lgraph (128MB) alternative if that load time
-    # proves too costly. WakeService/wake_detector.py's grammar-restricted
-    # ["jarvis"]-only wake-word detector deliberately stays on the small
-    # model -- a different, continuously-running, latency-sensitive task
-    # not implicated in the reported command-misrecognition failures.
+    #: The model used before Whisper, still there for JARVIS_EAR=vosk.
     MODEL_NAME = "vosk-model-en-us-0.22"
     MODEL_URL = "https://alphacephei.com/vosk/models/vosk-model-en-us-0.22.zip"
-    
+
     def __init__(self, on_result: Optional[Callable[[str], None]] = None):
         """
         Initialize local STT.
@@ -73,37 +125,51 @@ class LocalSTT:
         self._first = None       # the recogniser with word times (second_ear.Timed)
         self._second = None      # listens again for medicines and places
         self._doubt = None
+        self._whisper = None     # the main ear, once it has loaded
+        self._answers = None     # the quick ear with only answers to choose from
+        self._beside = None      # the second ear at work on this sentence
+        self._ahead = None       # Whisper at work on it, if it seems to be finished
         self._audio_queue = queue.Queue()
-        
+
         self._initialize()
     
     def _initialize(self):
-        """Initialize Vosk model."""
+        """The quick ear now, the others in the background."""
         try:
-            from vosk import Model, KaldiRecognizer
-            
-            model_path = self.MODEL_DIR / self.MODEL_NAME
-            
-            if not model_path.exists():
-                print(f"DEBUG LocalSTT: Model not found, downloading...")
-                self._download_model()
-            
-            if model_path.exists():
-                self._model = Model(str(model_path))
-                from .second_ear import Timed
-                self._recognizer = KaldiRecognizer(self._model, 16000)
-                self._recognizer.SetWords(True)
-                self._first = Timed(self._recognizer)
-                threading.Thread(target=self._load_second_ear, name="jarvis-second-ear", daemon=True).start()
-                print("DEBUG LocalSTT: Vosk model loaded successfully")
-            else:
+            from vosk import KaldiRecognizer, Model
+
+            from . import answers, second_ear
+            self._large = os.environ.get("JARVIS_EAR", "whisper").strip().lower() == "vosk"
+            name, url, size = (self.MODEL_NAME, self.MODEL_URL, "1.8 GB") if self._large else (second_ear.MODEL_NAME, second_ear.MODEL_URL, "128 MB")
+            if not (self.MODEL_DIR / name).exists():
+                self._download_model(name, url, size)
+            if not (self.MODEL_DIR / name).exists():
                 print("WARNING LocalSTT: Model not available")
-                
+                return
+            self._model = Model(str(self.MODEL_DIR / name))
+            self._recognizer = KaldiRecognizer(self._model, 16000)
+            self._recognizer.SetWords(True)
+            self._first = second_ear.Timed(self._recognizer)
+            self._answers = answers.listener(self._model)
+            threading.Thread(target=self._load_second_ear, name="jarvis-second-ear", daemon=True).start()
+            if not self._large:
+                threading.Thread(target=self._load_whisper, name="jarvis-main-ear", daemon=True).start()
+            print(f"[Ear] ready: {name}")
         except ImportError:
             print("WARNING LocalSTT: Vosk not installed")
         except Exception as e:
             print(f"ERROR LocalSTT: {e}")
-    
+
+    def _load_whisper(self):
+        try:
+            from .whisper_ear import WhisperEar
+            ear = WhisperEar(self.MODEL_DIR)
+            ear.hear(b"\0" * 32000)  # the first time is slow; not while someone waits
+            self._whisper = ear
+            print("[Ear] main ear ready: Whisper small.en")
+        except Exception as e:
+            print(f"[Ear] Whisper isn't available ({type(e).__name__}: {e}); the quick ear goes on alone")
+
     def _load_second_ear(self):
         """In the background: JARVIS answers with one ear until this is ready."""
         if os.environ.get("JARVIS_SECOND_EAR", "1").strip() == "0":
@@ -112,16 +178,38 @@ class LocalSTT:
             from . import second_ear
             if not (self.MODEL_DIR / second_ear.MODEL_NAME).exists():
                 self._download_model(second_ear.MODEL_NAME, second_ear.MODEL_URL, "128 MB")
-            ear = second_ear.SecondEar(self.MODEL_DIR)
+            ear = second_ear.SecondEar(self.MODEL_DIR, model=None if self._large else self._model)
             self._second = ear
             print(f"[Second ear] ready: {ear.knows} medicines, conditions and places")
         except Exception as e:
             print(f"[Second ear] not available ({type(e).__name__}); JARVIS listens once")
 
-    def _listen_again(self, answer: dict, sound: bytes) -> None:
-        """Did the sentence hide a medicine's name? Keeps the doubt for take_doubt()."""
-        if self._second is not None and self._first is not None:
-            self._doubt = self._second.doubt(self._first.words(answer), sound)
+    def _understand(self, quick: dict, sound: bytes, answer: bool) -> str:
+        """The words of one finished sentence. `quick` is what the quick ear wrote."""
+        from .answers import no_yes_from
+        self._doubt = None
+        if self._beside is not None:
+            self._beside.finish()
+        text, words = quick.get("text") or "", self._first.words(quick) if self._first is not None else []
+        if answer and self._answers is not None:
+            short = self._answers(sound, text)
+            if short:
+                return short
+        by_whisper = False
+        if self._whisper is not None:
+            try:
+                better, its_words = (self._ahead or _Ahead(self._whisper, sound)).result()
+                if better:
+                    text, words, by_whisper = better, its_words, True
+            except Exception as e:
+                print(f"[Ear] Whisper failed this time ({type(e).__name__}); used the quick ear")
+        if self._beside is not None:
+            guesses = self._beside.guesses()
+            if guesses is not None:
+                self._doubt = self._second.compare(words, guesses, by_whisper)
+        elif self._second is not None and answer:
+            self._doubt = self._second.doubt(words, sound, by_whisper)
+        return no_yes_from(text) if answer and self._answers is not None else text
 
     def take_doubt(self):
         """The doubt about the last sentence, once."""
@@ -156,16 +244,17 @@ class LocalSTT:
         except Exception as e:
             print(f"ERROR downloading model: {e}")
     
-    def listen_once(self, timeout: float = 5.0) -> Optional[str]:
-        """
-        Listen for a single phrase using the local Vosk recognizer.
-        """
+    def listen_once(self, timeout: float = 5.0, answer: bool = False) -> Optional[str]:
+        """One sentence, or None. `answer`: JARVIS has just asked something, so a short
+        answer is likely (the small ear hears those best)."""
         if not self._recognizer:
             return None
         
         try:
             import sounddevice as sd
             import numpy as np
+
+            from .answers import meaning
 
             # D41: start clean, and only accept words if real sound arrived.
             # Leftover audio/half-words from the last turn made JARVIS
@@ -179,7 +268,10 @@ class LocalSTT:
                 from .second_ear import Timed
                 self._first = Timed(self._recognizer)
             self._first.begin()
-            self._doubt, sound = None, bytearray()
+            self._doubt, self._ahead, sound = None, None, bytearray()
+            quiet, loudest = 0, 0.0  # pieces of 0.2 s since the last loud one
+            still_busy = self._beside is not None and self._beside.busy
+            self._beside = _Alongside(self._second) if self._second is not None and not answer and not still_busy else None
             peak = {"max": 0.0}
 
             def callback(indata, frames, time_info, status):
@@ -189,43 +281,67 @@ class LocalSTT:
                 audio_bytes = (indata[:, 0] * 32768).astype(np.int16).tobytes()
                 self._audio_queue.put(audio_bytes)
 
-            def accept(text):
-                return text if is_real_speech(text, peak["max"]) else None
+            def accept(result):
+                """Only when the quick ear heard real speech: Whisper invents words on silence."""
+                if not is_real_speech(result.get("text") or "", peak["max"]):
+                    return None
+                return self._understand(result, bytes(sound), answer)
             
             with sd.InputStream(
                 samplerate=16000,
-                blocksize=8000,
+                blocksize=3200,
                 channels=1,
                 dtype=np.float32,
                 callback=callback
             ):
-                start_time = __import__('time').time()
-                
-                while __import__('time').time() - start_time < timeout:
+                start_time, speaking = time.time(), False
+                # `timeout` is for silence; a sentence that has begun may be finished.
+                while time.time() - start_time < (max(timeout, LONGEST) if speaking else timeout):
                     if self._stop_event.is_set():
                         break
                         
                     try:
                         audio = self._audio_queue.get(timeout=0.1)
                         sound += audio
+                        level = float(np.sqrt(np.mean((np.frombuffer(audio, dtype=np.int16) / 32768.0) ** 2))) if audio else 0.0
+                        loudest = max(loudest, level)
+                        quiet = quiet + 1 if level < 0.2 * loudest else 0
+                        if not quiet:
+                            self._ahead = None
+                        if self._beside is not None:
+                            self._beside.hear(audio)
                         if self._first.accept(audio):
-                            result = json.loads(self._recognizer.Result())
-                            if result.get("text") and accept(result["text"]):
-                                self._listen_again(result, bytes(sound))
-                                return result["text"]
+                            text = accept(json.loads(self._recognizer.Result()))
+                            if text:
+                                return text
+                            # Nothing usable in it: the next sentence starts afresh.
+                            sound.clear()
+                            self._ahead = None
+                            self._first.begin()
+                            if self._beside is not None:
+                                if self._beside.finished:
+                                    self._beside.guesses()
+                                    self._beside = None if self._beside.busy else _Alongside(self._second)
+                                else:
+                                    self._beside.start_afresh()
+                        so_far = json.loads(self._recognizer.PartialResult()).get("partial") or ""
+                        speaking = bool(so_far)
+                        if answer and quiet >= 3 and meaning(so_far):
+                            break  # a whole answer and a pause: no need to wait longer
+                        if speaking and quiet == 2 and not answer and self._whisper is not None:
+                            self._ahead = _Ahead(self._whisper, bytes(sound))
                     except queue.Empty:
                         continue
                 
                 # Get final result
-                result = json.loads(self._recognizer.FinalResult())
-                text = accept(result.get("text") or "")
-                if text:
-                    self._listen_again(result, bytes(sound))
-                return text
+                return accept(json.loads(self._recognizer.FinalResult()))
                 
         except Exception as e:
             print(f"ERROR LocalSTT: {e}")
             return None
+        finally:
+            if self._beside is not None and not self._beside.finished:
+                self._beside.finish()
 
     def start_continuous(self, on_speech: Callable[[str], None]):
         """
