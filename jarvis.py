@@ -1096,7 +1096,8 @@ class PersistentWakeService:
     def _takes_free_text(self, text: str) -> Optional[bool]:
         """True: a name in it matters ("type ...", "remind me ..."). False: a plain
         order, understood ("open the calculator"). None: not understood."""
-        from AgentCore import agent_loop
+        from AgentCore import agent_loop, followup
+        text = followup.order(text, getattr(self, "_last_app", None)) or text  # "type ..." after Notepad is a note
         if agent_loop.is_multi_step(text):  # judged step by step: "open notepad and type ..."
             steps = agent_loop.plan(text, self._router)
             if not steps.ok:

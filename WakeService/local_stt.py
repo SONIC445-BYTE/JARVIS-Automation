@@ -216,7 +216,7 @@ class LocalSTT:
             short = self._answers(sound, text)
             if short:
                 return short
-        by_whisper, quick_words = False, [w.text for w in words]
+        by_whisper, quick_words, quick_timed = False, [w.text for w in words], words
         if self._whisper is not None:
             try:
                 from .whisper_ear import sentence, with_am_or_pm
@@ -233,7 +233,6 @@ class LocalSTT:
             except Exception as e:
                 self._failures += 1
                 print(f"[Ear] Whisper failed this time ({type(e).__name__}); used the quick ear")
-        self._numbers = quick_words if by_whisper else None  # with one ear there is nothing to compare
         self.last_heard = {"quick": quick_words, "main": [(w.text, round(w.sure, 2)) for w in words]}  # for the hearing tests
         if beside is not None:
             guesses = beside.guesses()
@@ -247,6 +246,11 @@ class LocalSTT:
                     self._second_free.release()
             else:
                 print("[Second ear] still busy; not used this time")
+        if by_whisper:  # with one ear there is nothing to compare
+            from .digits import outside
+            names = getattr(self._second, "listed", ())
+            hidden = self._doubt.places() if hasattr(self._doubt, "places") else []
+            self._numbers = outside(quick_timed, [(w.start, w.end) for i, w in enumerate(words) if w.text in names or any(a <= i < b for a, b in hidden)])
         return no_yes_from(text) if answer else text
 
     def trouble(self) -> str:

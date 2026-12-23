@@ -63,6 +63,11 @@ class Doubt:
     more: List[tuple] = field(default_factory=list)  # later names: (start and end counted from the end, options, sure)
     too_many: int = 0  # so many unsure words that asking about each would be a quiz; 0: up to three
 
+    def places(self) -> List[Tuple[int, int]]:
+        """Where the unsure words stand in the sentence as it was heard."""
+        n = len(self.before) + len(self.said) + len(self.after)
+        return [(len(self.before), len(self.before) + len(self.said)), *((n - a, n - b) for a, b, *_ in self.more)]
+
     def then(self, sentence: str) -> Optional["Doubt"]:
         """The next unsure name, in the sentence as it now stands. Places are
         counted from the end, because only words before them have changed."""

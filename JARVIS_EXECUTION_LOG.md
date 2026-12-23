@@ -31,10 +31,10 @@ An item is only ✅ when confirmed from the **actual source of truth**, not from
 ## Closed items — with evidence
 
 ### Ears: follow-ups of the review of `35abaf5d` (PASS) *(23 Dec 2026, evening)*
-Branch `discharge-board`. A repeated first word at the end is dropped only if it comes after the quick ear's last word, so "leave the wound open" keeps its "open" even if that ear heard "over". "Twenty to mg" is 22, never 20. Ordinals are compared too ("2nd day" against "third day"). "Plan A- review" is no blood group. The live check waits until a closed Notepad lets go of its files; it had crashed on that once.
+Branch `discharge-board`. A repeated first word at the end is dropped only if it comes after the quick ear's last word, so "leave the wound open" keeps its "open" even if that ear heard "over". "Twenty to mg" is 22, never 20. Ordinals are compared too ("2nd day" against "third day"). "Plan A- review" is no blood group. A single "three" inside a name ("gifts of three excellent") is no dose. The live check waits until a closed Notepad lets go of its files; it had crashed on that once.
 
 ### "Save it", "close it": the app of a moment ago *(23 Dec 2026, afternoon)*
-Branch `discharge-board`. Each sentence used to stand alone. JARVIS now remembers for three minutes the last app it really worked in (`AgentCore/followup.py`): "open notepad" ... "type the patient is stable" ... "save it" ... "close it". The sentence becomes the same order with the name in it and goes the usual way with its usual checks. "Close it" asks first and says the name. Words without an app are only ever put into Notepad, never into a chat with a person; "type 2 diabetes" is not an order.
+Branch `discharge-board`. Each sentence used to stand alone. JARVIS now remembers for three minutes the last app it really worked in (`AgentCore/followup.py`): "open notepad" ... "type the patient is stable" ... "save it" ... "close it". The sentence becomes the same order with the name in it and goes the usual way with its usual checks. "Close it" asks first and says the name. Words without an app are only ever put into Notepad, never into a chat with a person; "type 2 diabetes" is not an order. Found while checking it: such a note first skipped the questions about names and doses, because the app's name was put in after them; now it gets the same questions.
 
 ### Stage 2 design, and its first part: the practice discharge board *(23 Dec 2026, afternoon)*
 Branch `discharge-board`, on top of `appointments`.

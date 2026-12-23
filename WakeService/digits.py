@@ -145,3 +145,17 @@ def other_way(first: Sequence[str], second: Sequence[str]) -> str:
             return " ".join([*first[:x], e, *first[y:]])
         return ""
     return " ".join(_with_like(first, [re.sub(r"^0+(?=\d)", "", d) for _, _, d in b]) or [])
+
+
+def outside(second, names: Sequence[Tuple[float, float]]) -> List[str]:
+    """The second ear's words, without a single "three" that is a piece of a name: it
+    writes "gifts of three excellent" for ceftriaxone. Only one number word by itself,
+    said while the name was said, and with no unit after it; "seventy five" stays, so a
+    dose that the first ear left out is still noticed."""
+    words = [w.text for w in second]
+    for a, b, _ in runs(words):
+        w = second[a]
+        inside = any(start < (w.start + w.end) / 2 < end for start, end in names)
+        if inside and b - a == 1 and _ONES.get(w.text, 99) <= 10 and (*words, "")[b] not in _UNITS:
+            words[a] = "-"
+    return words

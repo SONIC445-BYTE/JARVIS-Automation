@@ -710,3 +710,27 @@ def test_no_module_of_the_ears_hides_one_of_pythons_own():
 ])
 def test_am_and_pm_come_from_the_ear_that_heard_them(main, quick, means):
     assert " ".join(w.text for w in whisper_ear.with_am_or_pm(_words(main), quick.split())) == means
+
+
+def test_a_number_word_inside_a_name_is_no_dose(ears, quiet_ledger):
+    """For ceftriaxone the quick ear writes "gifts of three excellent"."""
+    from WakeService.digits import agree, outside
+    from WakeService.second_ear import Doubt
+    quick = [Word(w, i * 0.3, i * 0.3 + 0.3, 1.0) for i, w in enumerate("give gifts of three excellent one gram".split())]
+    assert outside(quick, [(0.3, 1.5)]) == "give gifts of - excellent one gram".split() and outside(quick, []) == [w.text for w in quick]
+    assert agree("give ceftriaxone 1 g".split(), outside(quick, [(0.3, 1.5)]))
+    left_out = [Word(w, i * 0.3, i * 0.3 + 0.3, 1.0) for i, w in enumerate("give aspirin seventy five daily".split())]
+    assert "seventy" in outside(left_out, [(0.3, 1.3)])  # Whisper stretched the name over a dose it didn't write
+    unit = [Word(w, i * 0.3, i * 0.3 + 0.3, 1.0) for i, w in enumerate("give aspirin five mg".split())]
+    assert "five" in outside(unit, [(0.3, 1.0)])
+
+    class Names(Second):
+        listed = {"ceftriaxone": {}}
+
+        def compare(self, words, guesses, whisper=False):
+            return None
+    s = ears(["give gifts of three excellent"], whisper=lambda sound: [Word("give", 0, 0.05, 0.9), Word("ceftriaxone", 0.05, 0.5, 0.9)])
+    s._second = Names()
+    assert s.listen_once(5) == "give ceftriaxone" and s.take_numbers() == "give gifts of - excellent".split()
+    d = Doubt(["give"], "gifts of three excellent".split(), "and aa bb now".split(), ["ceftriaxone"], more=[(3, 1, ["amikacin"], False)])
+    assert d.places() == [(1, 5), (6, 8)]

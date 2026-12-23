@@ -62,3 +62,36 @@ def test_the_last_app_of_a_job_counts_too():
 def test_the_newest_app_wins():
     n, c, spoken = _talk("open notepad", "open calculator", "close it", "yes")
     assert [x[0] for x in n.calls] == ["open_app"] and [x[0] for x in c.calls] == ["open_app", "close_app"] and "Close Calculator? Say yes or no." in spoken
+
+
+def _talk_with_ears(*turns):
+    """Each turn: the sentence, or (sentence, doubt, the quick ear's words)."""
+    import jarvis
+    from unittest import mock
+    real = jarvis.PersistentWakeService._conversation_loop
+    ears = {t[0]: t[1:] for t in turns if isinstance(t, tuple)}
+
+    def loop(self, *a, **k):
+        listen, now = self._stt.listen_once, [None]
+
+        def heard(*x, **y):
+            now[0] = listen(*x, **y)
+            return now[0]
+        self._stt.listen_once = heard
+        self._stt.take_doubt = lambda: ears.get(now[0], (None, None))[0]
+        self._stt.take_numbers = lambda: (ears.get(now[0], (None, None))[1] or "").split() or None
+        return real(self, *a, **k)
+    with mock.patch.object(jarvis.PersistentWakeService, "_conversation_loop", loop):
+        return _talk(*[t[0] if isinstance(t, tuple) else t for t in turns])
+
+
+def test_a_note_without_an_app_gets_the_same_questions_about_names_and_doses():
+    """Else "type ..." after "open notepad" would write what only one ear heard."""
+    from WakeService.second_ear import Doubt
+    dose = "type give digoxin 0.25 mg"
+    n, _, spoken = _talk_with_ears("open notepad", (dose, None, "type give digoxin zero point one two five milligrams"), "no", "yes")
+    assert "give digoxin 0.125 mg" in str(n.calls) and "0.25" not in str(n.calls) and any("check the numbers" in t for t in spoken)
+    name = "type give gifts of three excellent"
+    doubt = Doubt("type give".split(), "gifts of three excellent".split(), [], ["ceftriaxone"], False)
+    n, _, spoken = _talk_with_ears("open notepad", (name, doubt, name.replace("three", "-")), "yes")
+    assert "give ceftriaxone" in str(n.calls) and "gifts" not in str(n.calls)
