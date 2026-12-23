@@ -11,21 +11,31 @@ on:
 permissions: {contents: read}
 
 jobs:
+  answers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: |
+          pip install -q vosk piper-tts numpy
+          mkdir -p models && cd models
+          for m in vosk-model-en-us-0.22-lgraph vosk-model-small-en-us-0.15; do curl -fsSLO https://alphacephei.com/vosk/models/$m.zip && unzip -q $m.zip && rm $m.zip; done
+          for f in onnx onnx.json; do curl -fsSLO https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/arctic/medium/en_US-arctic-medium.$f; done
+      - run: python tools/speech_eval/answers.py models/en_US-arctic-medium.onnx models
+
   hear:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
-        # Ways to run Whisper small.en, each with JARVIS's second ear behind it.
-        # The ear before and other sizes: runs 51278849293 and 51285769236.
-        how: ["fit 2 s", "fit 5 s"]
-        parts: ["tune,commands,ordinary", "test,ordinary_test,notes"]
-        include:
-          - {how: "fit 2 s", options: "--window fit --margin 2"}
-          - {how: "fit 5 s", options: "--window fit --margin 5"}
+        # JARVIS's ears as they are. The ear before Whisper, other sizes and other ways
+        # to run it: runs 51278849293, 51285769236, 51289433267 and 51294992302.
+        parts: ["tune,commands", "test", "ordinary,ordinary_test,notes,answers"]
     env: {MODEL: vosk-model-en-us-0.22, SECOND: vosk-model-en-us-0.22-lgraph}
-    name: ${{ matrix.how }} (${{ matrix.parts }})
+    name: ${{ matrix.parts }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -33,7 +43,7 @@ jobs:
       - uses: actions/cache@v4
         with: {path: models, key: "speech-vosk-model-en-us-0.22-vosk-model-en-us-0.22-lgraph"}
       - run: |
-          pip install -q vosk piper-tts numpy faster-whisper
+          pip install -q vosk piper-tts numpy faster-whisper==1.2.1 ctranslate2==4.9.4
           mkdir -p models && cd models
           for m in $MODEL $SECOND; do
           case $m in
@@ -42,7 +52,7 @@ jobs:
           esac
           done
           [ -f en_US-arctic-medium.onnx ] || for f in onnx onnx.json; do curl -fsSLO https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/arctic/medium/en_US-arctic-medium.$f; done
-      - env: {PARTS: "${{ matrix.parts }}", PROMPT: "${{ matrix.prompt }}"}
+      - env: {PARTS: "${{ matrix.parts }}"}
         run: >
           python tools/speech_eval/run.py --voice models/en_US-arctic-medium.onnx --model models/$MODEL --second models/$SECOND
-          --engine jarvis --first whisper:small.en ${{ matrix.options }} --prompt "$PROMPT" --parts "$PARTS"
+          --engine jarvis --first whisper:small.en --parts "$PARTS"

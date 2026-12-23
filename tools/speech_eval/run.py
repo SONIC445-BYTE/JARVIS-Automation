@@ -186,7 +186,7 @@ def main() -> None:
     ap.add_argument("--threads", type=int, default=4)
     ap.add_argument("--prompt", default="")
     ap.add_argument("--beam", type=int, default=5)
-    ap.add_argument("--window", default="30", help="30, or fit")
+    ap.add_argument("--window", default="fit", help="fit, or 30")
     ap.add_argument("--margin", type=float, default=2.0)
     ap.add_argument("--engine", choices=("vosk_plain", "vosk_twice", "sherpa", "jarvis"), required=True)
     ap.add_argument("--second")

@@ -267,3 +267,33 @@ def test_when_whisper_is_doubted(said, name, sure, asks):
     """From the hearing test 51289433267: what it said of names it got wrong, and of ordinary words it got right."""
     kind = LISTED[name]["kind"]
     assert se._worth_asking("".join(said.split()), name, kind, sure, 0.6, True) is asks
+
+
+# ------------------------------------------------------------ words that don't exist
+
+LIKE = se.SoundsLike(LISTED)
+REAL = set("type give refer to for x ray today in notepad open the a and is stable patient check play music on youtube go circle of".split())
+
+
+def _heard(text, unsure=(), sure=0.95):
+    return [Word(w, 0.3 * i, 0.3 * i + 0.3, 0.4 if w in unsure or w not in REAL else sure) for i, w in enumerate(text.split())]
+
+
+@pytest.mark.parametrize("text,name", [
+    ("type refer to jarragram for x ray in notepad", "jhargram"), ("type give bilobin today in notepad", "bilirubin"), ("type give metaprolol today in notepad", "metoprolol"),
+    ("type give ondensetron today in notepad", "ondansetron"),
+])
+def test_a_word_that_does_not_exist_leads_to_the_name_it_sounds_like(text, name):
+    found = LIKE.hidden(_heard(text), lambda w: w not in REAL)
+    assert name in [n for _, _, options, _ in found for n in options], found
+
+
+@pytest.mark.parametrize("text", ["type the patient is stable in notepad", "play music on youtube", "type give 500 today in notepad", "type give qzx today in notepad", "type give metoprolol today in notepad"])
+def test_ordinary_words_numbers_and_right_names_are_left_alone(text):
+    assert LIKE.hidden(_heard(text), lambda w: w not in REAL and w != "metoprolol") == []
+
+
+def test_likeness_corrects_a_wrong_guess_in_the_same_place():
+    found = [(3, 5, ["rifabutin", "rutin", "rifapentine"], False)]
+    assert se._add_by_likeness(found, [(4, 5, ["jhargram"], False)]) == [(3, 5, ["jhargram", "rifabutin", "rutin"], False)]
+    assert se._add_by_likeness([], [(4, 5, ["jhargram"], False)]) == [(4, 5, ["jhargram"], False)]

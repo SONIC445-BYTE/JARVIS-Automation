@@ -48,6 +48,7 @@ def main(path: str) -> None:
     from WakeService.whisper_ear import once as one_copy
     from WakeService.whisper_ear import tidy
     every = listen_for()
+    like = second_ear.SoundsLike(every)
     ways = ({n: [n] for n in every}, second_ear.only_by_sound(every))
     me = jarvis.PersistentWakeService.__new__(jarvis.PersistentWakeService)
     me._router, me._set_state = router, lambda state: None
@@ -59,7 +60,8 @@ def main(path: str) -> None:
         first = tidy(one_copy([second_ear.Word(*w) for w in r["words"]]))
         r["heard"] = " ".join(w.text for w in first)
         found = [second_ear._hidden(first, [[second_ear.Word(*w) for w in line] for line in lines], every, way, True) for lines, way in zip(r["guesses"], ways)]
-        return second_ear._question(first, second_ear._together(found[0], found[1], first, every))
+        together = second_ear._together(found[0], found[1], first, every)
+        return second_ear._question(first, second_ear._add_by_likeness(together, like.hidden(first, lambda w: w in r.get("made_up", ()))))
 
     def meet(r, right):
         """Plays the conversation with a person who picks the right name when it is offered, and says none when not."""

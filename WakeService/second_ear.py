@@ -14,7 +14,7 @@ import json
 from dataclasses import dataclass, field
 from difflib import SequenceMatcher
 from pathlib import Path
-from typing import Dict, List, Optional, Sequence, Tuple
+from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
 MODEL_NAME = "vosk-model-en-us-0.22-lgraph"
 MODEL_URL = "https://alphacephei.com/vosk/models/vosk-model-en-us-0.22-lgraph.zip"
@@ -236,6 +236,71 @@ def _hidden(first: Sequence[Word], guesses: Sequence[Sequence[Word]], listed: Di
     return found
 
 
+def _bones(sound: str) -> str:
+    return "".join(c for c in sound if c not in "aeiou")
+
+
+def _pairs(sound: str) -> set:
+    return {sound[i:i + 2] for i in range(len(sound) - 1)}
+
+
+class SoundsLike:
+    """The listed names that sound like a word that doesn't exist. Whisper writes names
+    it doesn't know as it hears them: "jarragram" for Jhargram, "bilobin" for bilirubin."""
+
+    #: Tuned on the "tune" words: finds a quarter of the names nobody noticed there, a
+    #: third of those among the "test" words, and asks once more in 280 ordinary sentences.
+    LEAST = 0.72
+
+    def __init__(self, listed: Dict[str, dict]):
+        self._names = [(n, s, _bones(s), _pairs(s)) for n in listed if len(n) >= 5 for s in (_sound(n),)]
+
+    def names(self, said: str) -> List[Tuple[float, str]]:
+        a = _sound(said)
+        bones, pairs, out = _bones(a), _pairs(a), []
+        for name, s, b, p in self._names:
+            if abs(len(s) - len(a)) <= max(4, len(a) // 2) and 3 * len(pairs & p) >= min(len(pairs), len(p)):
+                near = (_alike(a, s) + _alike(bones, b)) / 2
+                if near >= self.LEAST:
+                    out.append((near, name))
+        return sorted(out, reverse=True)[:3]
+
+    def hidden(self, first: Sequence[Word], made_up: Callable[[str], bool]) -> List[Hidden]:
+        """Each made-up word, alone or with neighbours the ear was unsure of too."""
+        out: List[Hidden] = []
+        heard = f" {' '.join(w.text for w in first)} "
+        for i, w in enumerate(first):
+            if len(w.text) < 4 or w.text in _ORDERS or any(c.isdigit() for c in w.text) or not made_up(w.text):
+                continue
+            best: Dict[str, Tuple[float, int, int]] = {}
+            for a, b in ((i, i + 1), (i - 1, i + 1), (i, i + 2), (i - 1, i + 2), (i - 2, i + 1)):
+                if a < 0 or b > len(first) or any(j != i and (first[j].sure >= SURE or first[j].text in _ORDERS or first[j].text == "notepad") for j in range(a, b)):
+                    continue
+                for near, name in self.names("".join(x.text for x in first[a:b])):
+                    near -= 0.03 * (b - a - 1)
+                    if near >= self.LEAST and near > best.get(name, (0.0,))[0] and f" {name} " not in heard:
+                        best[name] = (near, a, b)
+            if best:
+                order = sorted(best, key=lambda n: best[n], reverse=True)
+                _, a, b = best[order[0]]
+                if not out or a >= out[-1][1]:
+                    out.append((a, b, order[:3], False))
+        return out
+
+
+def _add_by_likeness(found: List[Hidden], like: List[Hidden]) -> List[Hidden]:
+    """In the same place, the name that sounds most like the words goes first."""
+    out = list(found)
+    for a, b, options, sure in like:
+        same = [i for i, (x, y, _, _) in enumerate(out) if x < b and a < y]
+        if not same:
+            out.append((a, b, options, sure))
+        else:
+            x, y, theirs, sure_too = out[same[0]]
+            out[same[0]] = (min(a, x), max(b, y), list(dict.fromkeys(options[:1] + theirs + options[1:]))[:3], sure_too and sure)
+    return sorted(out)
+
+
 def _together(known: List[Hidden], by_sound: List[Hidden], first: Sequence[Word], listed: Dict[str, dict]) -> List[Hidden]:
     """What both listenings found. In the same place, the second adds one choice.
     Where the first ear itself wrote a listed name, a mere likeness doesn't count."""
@@ -291,6 +356,7 @@ class SecondEar:
             listed = listen_for()
         model = model or Model(str(model_dir / MODEL_NAME))
         self.listed = listed
+        self._like = SoundsLike(listed)
         self.is_a_word = lambda w: model.vosk_model_find_word(w) >= 0  # an ordinary word, or something Whisper made up?
         # Two listenings. With both kinds of names in one, the ear offered the right
         # one of 59 ordinary medicine names 62 times instead of 100 (runs 51250371518 and
@@ -324,7 +390,10 @@ class SecondEar:
     def compare(self, first: Sequence[Word], guesses: List[List[List[Word]]], whisper: bool = False) -> Optional[Doubt]:
         """`whisper`: the first ear was Whisper, so its certainty is read differently."""
         found = [_hidden(first, lines, self.listed, spoken, whisper) for lines, (_, spoken) in zip(guesses, self._ears)]
-        return _question(first, _together(found[0], found[1] if len(found) > 1 else [], first, self.listed) if found else [])
+        together = _together(found[0], found[1] if len(found) > 1 else [], first, self.listed) if found else []
+        if whisper:
+            together = _add_by_likeness(together, self._like.hidden(first, lambda w: not self.is_a_word(w)))
+        return _question(first, together)
 
     def doubt(self, first: Sequence[Word], sound: bytes, whisper: bool = False) -> Optional[Doubt]:
         try:
