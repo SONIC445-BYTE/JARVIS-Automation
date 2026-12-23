@@ -70,7 +70,7 @@ _READ_ONLY_SKILLS = {"weather", "opd_who", "opd_show", "schedule_show", "reminde
 _STEP_VERBS = (
     "open", "launch", "start", "close", "quit", "exit", "type", "write", "note", "save", "search", "play",
     "calculate", "send", "message", "text", "email", "mail", "tweet", "post", "read", "check", "go to",
-    "navigate to", "new tab", "close tab", "remind", "set", "turn", "mute", "unmute", "test", "what",
+    "navigate to", "new tab", "close tab", "remind", "wake me", "set", "turn", "mute", "unmute", "test", "what",
     "what's", "whats", "describe", "generate", "show", "tell", "increase", "decrease", "raise", "lower",
     "next patient", "find", "look up", "log", "capture", "remember", "print", "fill", "submit", "download", "upload",
 )
@@ -78,6 +78,8 @@ _STEP_VERBS = (
 #: may belong to a question, a message, a note or an alarm.
 _MORE_VERBS = ("click", "press", "tap", "clear", "cancel", "delete", "switch", "update", "call", "bring")
 _NOTEPAD = r"(?:in|into|on|to) (?:the |my )?(?:notepad|note pad|(?:text )?editor)"
+_POLITE_END = r"(?:\s+(?:please|for me|now|thanks|thank you))*\W*$"
+_SAVE_IT = re.compile(rf"^save (?:it|this|that|the (?:note|file|document))(?: (?:as|to) \S.*)?{_POLITE_END}", re.I)
 _BOX = r"\b(?:box|field) in (?:the )?\w+(?: \w+){0,2}"  # "type fever into the complaint box in Word"
 # Verbs that carry free text after them (a message, a reminder, a note, a
 # search). "and" inside that text never starts a new step; only an explicit
@@ -179,6 +181,8 @@ def _kind(clause: str) -> str:
         return "note"
     if re.search(r"\b(?:alarm|reminder|wake me)\b", said, re.I):
         return "time"
+    if _SAVE_IT.match(said):
+        return "order"
     if _starts_with(said, _DICTATION_VERBS):
         return "words"
     if _starts_with(said, ("press", "click", "tap", "put", "enter")):
@@ -188,17 +192,54 @@ def _kind(clause: str) -> str:
     return "order" if _starts_with(said, _STEP_VERBS + _MORE_VERBS) else ""
 
 
+_own_skills: list = []
+
+
+def _skill_for(clause: str) -> str:
+    """The built-in skill these words would start, or ""."""
+    if not _own_skills:
+        from AgentCore.skills import NormalizingRegistry, build_default_registry
+        _own_skills.append(NormalizingRegistry(build_default_registry().skills))
+    found = _own_skills[0].find(_clean(clause))
+    return found[0].name if found else ""
+
+
+def _opens_or_closes(clause: str) -> bool:
+    """"open WhatsApp", "close it", with nothing left over."""
+    said = _clean(clause)
+    verb = _OPENING.match(said)
+    # Not "close the window": wards have those too.
+    return bool(verb) and (re.fullmatch(rf"(?:close|quit|exit) (?:it|this|that){_POLITE_END}", said, re.I) is not None or bool(_app_name(said[verb.end():])))
+
+
+def _whole_order(clause: str, rest: str = "") -> bool:
+    """Is this an order by itself, that nobody would dictate by accident? "save it",
+    "open WhatsApp", "next patient", "set an alarm for 6 am", "search dengue on google",
+    "type ... in notepad". Not "check the pulse" or "start clopidogrel"."""
+    from AgentCore.command_router import _DICTATED
+    return (_SAVE_IT.match(_clean(clause)) is not None or _opens_or_closes(clause) or bool(_skill_for(clause))
+            or _starts_with_verb(clause) and _names_an_app(clause)
+            or _DICTATED.fullmatch(_clean(clause)) is not None and re.search(rf"\b{_NOTEPAD}\b", clause + rest, re.I) is not None)
+
+
 def _commas(text: str) -> str:
-    """Where an opening or a note is complete, a comma before the next order means "and":
-    "open notepad, type hello in notepad, save it"."""
-    if _OPENING.match(_clean(text)):
-        head, comma, rest = text.partition(",")
-        if comma and _app_name(_OPENING.sub("", _clean(head))) and _starts_with_verb(rest):
-            text = f"{head} and {rest.strip()}"
-    end = [m for m in re.finditer(rf"\b{_NOTEPAD}\s*[,.;]\s*", text, re.I)]
-    if end and not re.search(rf"\b{_NOTEPAD}\b", text[end[-1].end():], re.I) and _starts_with_verb(text[end[-1].end():]):
-        text = f"{text[:end[-1].end()].rstrip(' ,.;')} and {text[end[-1].end():]}"
-    return text
+    """Where an opening or a note is complete, a comma or a full stop before the next
+    order means "and": "open notepad, type hello in notepad, save it"."""
+    out, rest = "", text
+    while True:
+        m = re.search(r"\s*[,.;]\s+(?!(?:and|then|after that)\b)", rest, re.I)
+        if not m:
+            return out + rest
+        before, after = out + rest[:m.start()], rest[m.end():]
+        clause = re.split(f"{_SEQUENCE}|{_AND}", before, flags=re.I)[-1]
+        following = re.split(rf"[,.;]|{_SEQUENCE}|{_AND}", after, flags=re.I)[0]
+        said = _clean(clause)
+        opening = _opens_or_closes(clause) or bool(out) and bool(_app_name(clause))
+        note = re.search(rf"\S\s+{_NOTEPAD}{_POLITE_END}", said, re.I) is not None and not re.search(rf"\b{_NOTEPAD}\b", after, re.I)
+        if opening and (_starts_with_verb(after) or _app_name(following)) or note and _starts_with_verb(after) or _whole_order(following, after) and (opening or note):
+            out, rest = f"{before} and ", after
+        else:
+            out, rest = out + rest[:m.end()], after
 
 
 def split_steps(text: str) -> List[str]:
@@ -218,23 +259,27 @@ def split_steps(text: str) -> List[str]:
         i += 2
         explicit = bool(re.fullmatch(_SEQUENCE, sep, flags=re.I))
         kind, verb, said = _kind(current), _starts_with_verb(piece), _clean(current)
+        rest = "".join(tokens[i:])
         step = ""
         if kind == "patient note":
-            pass  # every word is the note
+            # Every word is the note, up to an order nobody would dictate.
+            if explicit and _whole_order(piece, rest) or _skill_for(piece) in ("opd_next", "opd_call") or _opens_or_closes(piece):
+                step = piece
         elif kind == "note":
             # The note ends at "in notepad" (or at its box). Another app's name is part
             # of it: "type told mom on whatsapp and then check the pulse in notepad".
-            ended = re.search(rf"(?:\b{_NOTEPAD}|{_BOX})\W*$", current, re.I)
-            ahead = re.match(rf"^(?:(?:type|write|note) )?{_NOTEPAD}\b", said, re.I)
-            last = ended and not re.search(rf"\b{_NOTEPAD}\b", "".join(tokens[i - 1:]), re.I)
-            if verb and (last or explicit and (ended or ahead)) or ended and explicit and _starts_with(piece, _MORE_VERBS):
+            ended = re.search(rf"(?:\b{_NOTEPAD}|{_BOX}){_POLITE_END}", current, re.I)
+            ahead = re.match(rf"^(?:(?:type|write|note|(?:make|take|add|put|write|type) (?:down )?(?:a|the) (?:quick |new )?note) )?{_NOTEPAD}\b", said, re.I)
+            more = re.search(rf"\b{_NOTEPAD}\b", piece + rest, re.I)
+            if (verb and ended and (explicit or not more) or ended and explicit and _starts_with(piece, _MORE_VERBS)
+                    or _whole_order(piece, rest) and (ended or explicit and (ahead or not more))):
                 step = piece
         elif kind == "words":
             # "send hi to mom on whatsapp | and then open notepad"
             step = piece if explicit and verb and _names_an_app(current) else ""
         elif kind == "press":
             # "press ok and cancel in word" is one button until its app is named.
-            step = piece if re.search(r" in (?:the )?\w+(?: \w+){0,2}$", said, re.I) and (explicit or verb or _starts_with(piece, _MORE_VERBS)) else ""
+            step = piece if re.search(r" in (?:the )?\w+(?: \w+){0,2}\W*$", said, re.I) and (explicit or verb or _starts_with(piece, _MORE_VERBS)) else ""
         elif kind in ("time", "question", ""):
             step = piece if verb else ""
         else:

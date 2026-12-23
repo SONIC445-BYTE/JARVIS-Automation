@@ -446,7 +446,7 @@ _NOT_AN_APP = re.compile(r"\b(uninstall|remove|setup|readme|help|website|documen
 def match_start_app(name: str, apps) -> tuple:
     """(Start-menu entry, problem). The exact name, else the only entry that
     holds every word said. Never a guess between two."""
-    want = clean(re.sub(r"^microsoft\s+", "", name, flags=re.I))
+    want = clean(re.sub(r"^(?:microsoft|ms)\s+", "", name, flags=re.I))
     if not want:
         return None, "Which app?"
     usable = [a for a in apps if a.get("AppID") and not _NOT_AN_APP.search(a.get("Name", ""))]

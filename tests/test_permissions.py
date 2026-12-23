@@ -410,6 +410,9 @@ def test_a_doubt_in_a_job_without_free_text_is_not_asked_about():
     "make a note that he is stable and check the pulse in notepad", "note for this patient fever and check the pulse", "in notepad type he is stable and check the pulse",
     "set an alarm for 6 am to take medicine and call mom", "remind me to update the chart and call the lab at 5 pm", "take a note saying bring the file and clear the bed in notepad",
     "type check the pulse and then call the relatives in notepad", "message mom saying call me and bring the file on whatsapp", "note to calculate the clearance and update the chart in notepad",
+    "add a note for this patient fever and check the pulse and call the ward", "note for this patient deaf and mute", "note for this patient stop aspirin and then start clopidogrel", "type deaf and mute in notepad",
+    "type stop aspirin and then start clopidogrel in notepad", "type check the pulse and then call the relatives in notepad", "type he opened whatsapp, called mom, and slept in notepad", "type fever, open wound, and cough in notepad",
+    "in notepad type stop aspirin and then start clopidogrel", "type in notepad open the window and then turn him every two hours", "note for this patient fever and then open the window",
     "i want you to type close the door and open the window in notepad", "enter fever and cough into the complaint box in word", "type fever and cough into the complaint box in word",
 ])
 def test_what_is_one_thing_is_never_cut(whole):  # B2
@@ -421,6 +424,19 @@ def test_what_is_one_thing_is_never_cut(whole):  # B2
     ("type hello in notepad, and close it", ["type hello in notepad", "close it"]), ("type hello in notepad and save it", ["type hello in notepad", "save it"]),
     ("type hello in notepad and then type bye in notepad", ["type hello in notepad", "type bye in notepad"]),
     ("type fever into the complaint box in word and then press save in word", ["type fever into the complaint box in word", "press save in word"]),
+    # the review of 4f27c015
+    ("add a note for this patient fever and then next patient", ["add a note for this patient fever", "next patient"]), ("add a note for this patient fever and next patient", ["add a note for this patient fever", "next patient"]),
+    ("add a note for this patient fever and then type hello in notepad", ["add a note for this patient fever", "type hello in notepad"]),
+    ("type hello in notepad and save it and then type bye in notepad", ["type hello in notepad", "save it", "type bye in notepad"]),
+    ("type fever in notepad and close it and then open notepad and type cough in notepad", ["type fever in notepad", "close it", "open notepad", "type cough in notepad"]),
+    ("make a note in notepad that he is stable and then set an alarm for 6 am", ["make a note in notepad that he is stable", "set an alarm for 6 am"]),
+    ("type hello in notepad please and then open calculator", ["type hello in notepad please", "open calculator"]), ("type hello in notepad for me and open calculator", ["type hello in notepad for me", "open calculator"]),
+    ("open notepad and type hello in notepad now and then open calculator", ["open notepad", "type hello in notepad now", "open calculator"]),
+    ("save it and then close notepad", ["save it", "close notepad"]), ("save it and then open calculator", ["save it", "open calculator"]), ("type hello in notepad and save it and then close it", ["type hello in notepad", "save it", "close it"]),
+    ("in notepad, type he is stable", ["in notepad, type he is stable"]), ("search google for fever and then wake me up at 6 am", ["search google for fever", "wake me up at 6 am"]),
+    ("open notepad, calculator and type hello in notepad", ["open notepad", "open calculator", "type hello in notepad"]), ("open notepad, calculator, and open youtube", ["open notepad", "open calculator", "open youtube"]),
+    ("in notepad type hello and then search dengue on google", ["in notepad type hello", "search dengue on google"]), ("in notepad type hello and then open calculator", ["in notepad type hello", "open calculator"]),
+    ("press ok in word. then open calculator", ["press ok in word", "open calculator"]), ("open notepad and type hello and then save it", ["open notepad", "type hello", "save it"]),
     ("press new in word and press save in word", ["press new in word", "press save in word"]), ("open word and press save in word", ["open word", "press save in word"]),
     ("set an alarm for 6 am and open calculator", ["set an alarm for 6 am", "open calculator"]), ("kindly open notepad and kindly open calculator", ["kindly open notepad", "kindly open calculator"]),
 ])

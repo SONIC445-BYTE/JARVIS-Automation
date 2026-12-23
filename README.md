@@ -101,7 +101,7 @@ You choose by voice. JARVIS keeps the choice on your PC.
 | "switch to plan only" | JARVIS only says the plan |
 | "what are your permissions" | JARVIS tells you what is chosen |
 
-Hold the Escape key to stop a running job. The list of medicine names is kept on GitHub; JARVIS asks before it connects to get a newer one ("update your word list" does it at once).
+Two notes in one job: JARVIS asks before the second, because the first is already there. A single order like "type ... in Notepad" is done at once, and JARVIS tells you if the note already had text. Hold the Escape key to stop a running job. The list of medicine names is kept on GitHub; JARVIS asks before it connects to get a newer one ("update your word list" does it at once).
 
 ## 🛡️ Safety & Auditing
 
