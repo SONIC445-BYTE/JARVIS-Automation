@@ -14,15 +14,28 @@ from __future__ import annotations
 import re
 import time
 from dataclasses import dataclass
-from typing import Optional
+from typing import List, Optional, Tuple
 
 LONG = 180.0  # seconds
 _END = r"(?: (?:please|for me|now|thanks|thank you))*[.!]?"
 _ABOUT_IT = re.compile(rf"^(?:(?:can|could) you |please )?(?P<do>close|quit|exit|save) (?:it|this|that){_END}$", re.I)
 _IN_IT = re.compile(rf"^(?P<do>type|write|press|click|tap) (?P<what>\S.*?) (?:in|into|on) (?:it|there){_END}$", re.I)
 _TYPE = re.compile(rf"^(?:type|write) (?P<what>(?!down\b|(?:1|2|3|4|one|two|three|four|i{{1,3}}|iv)\b)\S.*?){_END}$", re.I)  # not "type 2 diabetes"
-#: An order about the note itself at the end of the sentence: "... and save it as fever note".
-_LAST_STEP = re.compile(rf"(?:,?\s+and(?: then)?|,?\s+then|,)\s+(?P<do>save(?: (?:it|this|that|the (?:note|file|document)))?(?P<name> (?:as|to) \S.*?)?|(?:close|quit|exit) (?:it|this|that|the (?:note|file|document))){_END}$", re.I)
+_NOT_A_NAME = r"(?:much|many|little|needed|necessary|soon|possible|well|before|usual|required)\b"
+#: An order about the note itself at the very end: "... and save it as fever note". The
+#: words before it are as many as possible, so the last order is found first.
+_LAST_ORDER = re.compile(rf"^(?P<words>.*[^\s,](?<!\sand)(?<!\sthen))(?:\s*,?\s+and(?: then)?|\s*,?\s+then|\s*,(?: and)?)\s+(?P<do>save(?: (?:it|this|that|the (?:note|file|document))(?P<name> (?:as|to) (?!{_NOT_A_NAME})\S.*?)?)?"
+                         rf"|(?:close|quit|exit) (?:it|this|that|the (?:note|file|document))){_END}$", re.I)
+
+
+def orders_at_the_end(said: str) -> Tuple[str, List[str]]:
+    """("type hello", ["save it as fever note", "close it"]) for "type hello and save it as
+    fever note and close it"."""
+    orders: List[str] = []
+    while m := _LAST_ORDER.match(said):
+        said = m["words"]
+        orders.insert(0, f"save it{m['name'] or ''}" if m["do"].lower().startswith("save") else "close it")
+    return said, orders
 
 
 @dataclass
@@ -69,13 +82,14 @@ def _note(said: str) -> str:
     them stay orders, cut the way "open notepad and type ..." is cut (review of 71a3a6b5:
     "type fever and then call the next patient" was written into the note, whole)."""
     from AgentCore import agent_loop
-    words, last = said, []
-    while (end := _LAST_STEP.search(words)):  # one after another: "... save it and close it"
-        words = words[:end.start()]
-        last.insert(0, f"save notepad{end['name'] or ''}" if end["do"].lower().startswith("save") else "close notepad")
+    words, last = orders_at_the_end(said)
     if not _TYPE.match(words) or re.search(r"\b(?:notepad|note pad|editor)\b", said, re.I) or said.lower().startswith("write") and re.search(r"\bto (?:the |my )?\w+(?: \w+)?\W*$", words, re.I):  # a letter to somebody
         return ""
     steps = agent_loop.split_steps(f"open notepad and {words}")
     if len(steps) < 2 or steps[0] != "open notepad" or not _TYPE.match(steps[1]) or _elsewhere(steps[1]):
         return ""
-    return " and then ".join([f"type {_TYPE.match(steps[1])['what']} in notepad", *steps[2:], *last])
+    first, more = orders_at_the_end(steps[1])  # "... and save it and then open calculator"
+    if re.search(r"\b(?:save|close) (?:it|this|that)\s*(?:,|\band\b|\bthen\b)", first, re.I):
+        return ""  # "hello and save it and open paint": words or orders? Then nothing is done, as before.
+    named = [re.sub(r"^(save|close|quit|exit) (?:it|this|that)\b", r"\1 notepad", o, flags=re.I) for o in [*more, *steps[2:], *last]]
+    return " and then ".join([f"type {_TYPE.match(first)['what']} in notepad", *named])

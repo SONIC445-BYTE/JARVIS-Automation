@@ -33,6 +33,9 @@ An item is only ✅ when confirmed from the **actual source of truth**, not from
 ### Merge: `35abaf5d` into main *(23 Dec 2026, 18:58)*
 Whisper as the main ear. Reviewer PASS at the exact commit, after FAILs on `61bab84d` and `30d8b797`. Windows tests `51339574015`: 2455 passed, 0 failed. Spoken check `51339573877`: 12 of 12 on both machines. Live check `51339583401`: all six jobs green at the second try; at the first, the check's own clean-up had crashed on a file that Notepad still held.
 
+### Review of `8e8f0a4b` (branch `discharge-board`): FAIL, one narrow blocker, fixed *(23 Dec 2026, evening)*
+"Save it as fever note and close it" named the file "fever note and close it", and JARVIS said that every step was done; my own test used that sentence and hadn't looked at the file name. The last order is now taken off first. "... and save it and then open calculator" and, also on main until now, "open notepad and type hello and save it" wrote "and save it" into the note; it is an order now. "Save as needed" stays a part of the note.
+
 ### Review of `db9af400` (branch `discharge-board`): FAIL, two blockers, both real, both fixed *(23 Dec 2026, evening)*
 1. **A blood group lost its "negative":** "the mother is O-" was written "the mother is o", without a question. The sign is never dropped now; only after "plan", "grade", "section", "option" or "part" is it read as minus. Nothing yet compares words like "negative" between the two ears; only names and numbers are.
 2. **"... and save it as fever note", "... and save", "... and save it and close it"** still went into the note. Save and close orders are now taken off the end one after another. If the last one is "close it", JARVIS asks before typing even in auto mode, because "clean the wound and then close it" may be all note.

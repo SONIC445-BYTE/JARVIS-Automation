@@ -152,6 +152,12 @@ def test_not_ready_is_not_given_either(ward):
     assert "are open again" in ward("the family says the medicines for bed 5 are not ready") and ward.state(5)["medicines"] == "open"
 
 
+def test_not_paid_says_nothing_about_the_medicines(ward):
+    ward("bed 5 can go home", "the medicines for bed 5 are given")
+    ward("the medicines for bed 5 are not paid")
+    assert ward.state(5)["medicines"] == "said"
+
+
 def test_a_paid_bill_is_the_payment(ward):
     ward("bed 5 can go home", "the summary for bed 5 is ready", "the medicines for bed 5 are given", "the final bill for bed 5 is ready")
     assert ward("the bill for bed 5 is paid").startswith("Written down: the payment for bed 5, done.")

@@ -316,6 +316,14 @@ def split_steps(text: str) -> List[str]:
         else:
             current = f"{current}{sep}{piece}"
     out.append(current)
+    # "open notepad and type hello and save it": no "in notepad" says where the words end,
+    # but "and save it" as the last words of a note is an order.
+    from AgentCore.followup import orders_at_the_end
+    for i in range(len(out) - 1, 0, -1):
+        if re.match(r"^(?:type|write)\b", _clean(out[i]), re.I) and not re.search(rf"{_NOTEPAD}|{_BOX}", out[i], re.I):
+            words, orders = orders_at_the_end(out[i].strip(" ,.;"))
+            if any(o.startswith("save") for o in orders) and len(words.split()) > 1:
+                out[i:i + 1] = [words, *orders]
     return [c.strip(" ,.;") for c in out if c.strip(" ,.;")]
 
 

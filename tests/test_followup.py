@@ -30,7 +30,12 @@ def test_it_is_the_last_app(said, means):
     ("type hello and save it as fever note", "type hello in notepad and then save notepad as fever note"), ("type hello and save the file", "type hello in notepad and then save notepad"), ("type hello and save", "type hello in notepad and then save notepad"),
     ("type hello and then save", "type hello in notepad and then save notepad"), ("type hello and save it and close it", "type hello in notepad and then save notepad and then close notepad"),
     ("type hello, save it, close it", "type hello in notepad and then save notepad and then close notepad"), ("type hello and save it then close it", "type hello in notepad and then save notepad and then close notepad"),
+    # review of 8e8f0a4b: the file was called "fever note and close it", and "and save it" stayed in the note
+    ("type hello and save it as fever note and close it", "type hello in notepad and then save notepad as fever note and then close notepad"), ("type hello and save it as fever note, close it", "type hello in notepad and then save notepad as fever note and then close notepad"),
+    ("type hello and save it and then open calculator", "type hello in notepad and then save notepad and then open calculator"), ("type hello and save it as fever note and then open calculator", "type hello in notepad and then save notepad as fever note and then open calculator"),
+    ("type clean the wound and then close it and then open calculator", "type clean the wound in notepad and then close notepad and then open calculator"),
     # and these are words of the note
+    ("type give blood and save as much as possible", "type give blood and save as much as possible in notepad"), ("type tell him to stop and save as needed", "type tell him to stop and save as needed in notepad"), ("type rest and save it as needed", "type rest and save it as needed in notepad"),
     ("type rest and save energy", "type rest and save energy in notepad"), ("type he can save", "type he can save in notepad"),
     ("type stop aspirin and then start clopidogrel", "type stop aspirin and then start clopidogrel in notepad"), ("type fever and check the pulse", "type fever and check the pulse in notepad"),
     ("type leave the wound open and close it with sutures", "type leave the wound open and close it with sutures in notepad"), ("type refer to cardiology", "type refer to cardiology in notepad"), ("type he is on oxygen", "type he is on oxygen in notepad"),
@@ -42,6 +47,7 @@ def test_only_the_words_go_into_the_note(said, means):
 @pytest.mark.parametrize("said", [
     "type hello in notepad and then note for this patient fever", "type hello in notepad and then next patient", "type hello in notepad and then open paint", "type hello in notepad and then close it", "type hello in notepad for this patient",
     "type hello to mom on whatsapp", "type hello in excel",
+    "type hello and save it and close it and open paint", "type clean the wound and close it and review tomorrow",
     "type 2 diabetes treatment", "type two respiratory failure", "type hello in word", "write a letter to the dean", "close the wound", "close the window", "is it closed", "save it for later", "save the patient", "type down syndrome",
     "open it", "delete it", "send it to mom", "close it and open paint", "it", "", "what is it", "type ii error",
 ])
@@ -131,9 +137,20 @@ def test_the_patients_number_is_checked_too():
     assert not any("check the numbers" in t for t in spoken)
 
 
-def test_save_under_a_name_and_close():
-    n, _, _ = _talk("open notepad", "type hello and save it as fever note and close it", "yes", "yes", "yes", "yes")
-    assert [x[0] for x in n.calls][:3] == ["open_app", "send_message", "save_file"] and "save" not in str(n.calls[1]), n.calls
+@pytest.mark.parametrize("before", ["open notepad", None])
+def test_save_under_a_name_and_close(before):
+    said = "type hello and save it as fever note and close it" if before else "type hello in notepad and save it as fever note and close it"
+    n, _, _ = _talk(*filter(None, [before, said, "yes", "yes", "yes", "yes"]))
+    calls = [x for x in n.calls if x[0] != "open_app"]
+    assert [x[0] for x in calls] == ["send_message", "save_file", "close_app"] and "save" not in str(calls[0]), n.calls
+    assert "fever note" in str(calls[1]) and "close" not in str(calls[1])
+
+
+@pytest.mark.parametrize("said", ["open notepad and type hello and save it and then open calculator", "open notepad and type hello and save it"])
+def test_save_it_after_words_without_an_app_is_an_order_in_a_job_too(said):
+    """It was typed into the note, and JARVIS said that every step was done."""
+    n, _, _ = _talk(said, "yes", "yes", "yes", "yes")
+    assert [x[0] for x in n.calls] == ["open_app", "send_message", "save_file"] and "save" not in str(n.calls[1]), n.calls
 
 
 def test_a_note_that_may_end_in_close_it_is_asked_about_even_in_auto():

@@ -1663,7 +1663,7 @@ class PersistentWakeService:
             # "Save it", "close it": the app JARVIS worked in a moment ago.
             from AgentCore import followup
             about_it = followup.order(text, getattr(self, "_last_app", None))
-            closes_it = about_it.endswith("close notepad")  # "clean the wound and then close it" may be all note
+            closes_it = " and then close notepad" in about_it  # "clean the wound and then close it" may be all note
             if about_it:
                 print(f"[Convo] '{text}' is about {self._last_app.name}")
                 text = about_it
