@@ -24,6 +24,8 @@ from platform_adapters import any_app as ui  # noqa: E402
 skills = SkillRegistry(any_app.make_skills())
 print("loaded")
 window, _ = ui.find_window("Old Ward Program")
+from platform_adapters import verify  # noqa: E402
+print("In front:", verify.front_process(), "|", verify.active_title())
 print("Buttons Windows knows about:", ui.list_names(window) if window is not None else "no window")
 good = bad = 0
 
@@ -51,7 +53,8 @@ def check(title, name, want_pressed, want, between=()):
     got = "no question" if out is None else "refused" if not out.ok else out.verified
     ok = pressed == want_pressed and got == want
     good, bad = good + ok, bad + (not ok)
-    print(f"{'RIGHT' if ok else 'WRONG'} | {title} | pressed {pressed} | {got} | question {asked_in:.1f} s, press {took:.1f} s | {asked.text if out is None else out.text}")
+    print(f"{'RIGHT' if ok else 'WRONG'} | {title} | pressed {pressed} | {got} | question {asked_in:.1f} s, press {took:.1f} s | {asked.text if out is None else out.text}"
+          + (f" [in front: {verify.front_process()}]" if not ok else ""))
 
 
 check("a button with two words", "Next patient", ["Next patient"], True)

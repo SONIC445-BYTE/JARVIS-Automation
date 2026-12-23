@@ -157,13 +157,27 @@ def _grab(window):
 
 
 def _in_front(window) -> bool:
+    """Brings the window to the front, and says whether it really is there. Windows
+    often refuses at first; minimising and restoring helps then (defect D37)."""
     import ctypes
-    try:
-        window.set_focus()
-    except Exception:
-        pass
-    time.sleep(.4)
-    return ctypes.windll.user32.GetForegroundWindow() == ui._handle(window)
+    from ctypes import wintypes
+    u, handle = ctypes.WinDLL("user32"), wintypes.HWND(ui._handle(window))
+    u.GetForegroundWindow.restype = wintypes.HWND
+    for attempt in range(3):
+        if u.GetForegroundWindow() == handle.value:
+            return True
+        try:
+            if attempt:
+                u.ShowWindow(handle, 6)  # minimise
+                time.sleep(.2)
+                u.ShowWindow(handle, 9)  # restore
+                u.SetForegroundWindow(handle)
+            else:
+                window.set_focus()
+        except Exception:
+            pass
+        time.sleep(.6)
+    return u.GetForegroundWindow() == handle.value
 
 
 def _owner_of_point(x: int, y: int):
