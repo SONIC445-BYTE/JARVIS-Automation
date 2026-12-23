@@ -1,0 +1,5 @@
+# Using JARVIS from a phone through a Telegram bot (blueprint, Stage 1c).
+# BUILT 23 Dec 2026 and OFF. Turning it on is the owner's decision, and needs
+# `python -m AgentCore.remote.setup` on the PC first. Only a literal true counts.
+# What it may do is fixed in AgentCore/remote/gate.py, not here.
+enabled: false

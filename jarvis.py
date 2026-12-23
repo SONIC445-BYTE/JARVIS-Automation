@@ -54,6 +54,7 @@ for _stream in (sys.stdout, sys.stderr):
             pass
 del _stream
 
+import queue
 import time
 import threading
 from dataclasses import dataclass
@@ -669,6 +670,9 @@ class PersistentWakeService:
         self._reminder_scheduler = None  # speaks due reminders/alarms, see AgentCore/skills/reminders.py
         self._speak_lock = threading.Lock()  # reminders speak from their own thread; never talk over a reply
 
+        self._remote = None  # the owner's phone, see AgentCore/remote
+        self._remote_jobs, self._remote_lock = queue.Queue(), threading.Lock()
+
         # Learning System (Sprint 8)
         self._learning = None
 
@@ -721,6 +725,8 @@ class PersistentWakeService:
         except Exception as e:
             print(f"[Service] Reminder scheduler failed to start: {e}")
 
+        self._start_remote()
+
         # Terminal identity -- orb + status box, every launch (§3.8).
         # Static frame only (~13ms): with import time already ~16s against
         # a <3s target, animating on every launch isn't defensible. The
@@ -757,12 +763,76 @@ class PersistentWakeService:
                 if self._wake_event.wait(timeout=0.5):
                     self._wake_event.clear()
                     self._handle_wake_detected()
+                self._do_remote_job()
         except KeyboardInterrupt:
             print("\n[Service] Interrupted by user")
 
         self.stop()
         return True
     
+    # -- from the owner's phone (AgentCore/remote, off by default) -------------
+    def _start_remote(self) -> None:
+        from AgentCore.remote import telegram
+        if not telegram.enabled():
+            return
+        key = telegram.token()
+        if not key:
+            print("[Remote] is switched on but not set up. Run: python -m AgentCore.remote.setup")
+            return
+        try:
+            from AgentCore.remote.gate import Gate
+            from AgentCore.remote.login import Login
+            from AgentCore.skills.base import audit_skill
+
+            def action(intent):
+                if not getattr(self, "_odav", None):
+                    return False, False, ""
+                r = self._odav.run_intent(intent)
+                return r.success and not r.blocked, r.verified is True, r.message
+
+            def skill(text):
+                r = self._router.skills.run(text)
+                return r.ok and r.confirm is None, r.verified is True, r.text
+            gate = Gate(Login(), self._router, lambda i: self._at_the_pc(lambda: action(i)), lambda t: self._at_the_pc(lambda: skill(t)),
+                        record=lambda what, why, ok: audit_skill("remote", what, "paired phone", why, ok=ok))
+            self._remote = telegram.Telegram(gate, key)
+            self._remote.start()
+            print("[Remote] listening for the paired phone.")
+        except Exception as e:
+            print(f"[Remote] did not start: {type(e).__name__}")
+
+    def _at_the_pc(self, do, wait: float = 45.0):
+        """Runs `do` on JARVIS's own thread, between conversations, so a phone never
+        acts while someone at the PC is talking. Raises Busy, and then it never runs."""
+        from AgentCore.remote.gate import Busy
+        job = {"do": do, "ready": threading.Event(), "state": "waiting"}
+        self._remote_jobs.put(job)
+        if not job["ready"].wait(wait):
+            with self._remote_lock:
+                if job["state"] == "waiting":
+                    job["state"] = "dropped"
+                    raise Busy()
+            job["ready"].wait(60)
+        if "error" in job:
+            raise job["error"]
+        return job.get("answer", (False, False, ""))
+
+    def _do_remote_job(self) -> None:
+        try:
+            job = self._remote_jobs.get_nowait()
+        except queue.Empty:
+            return
+        with self._remote_lock:
+            if job["state"] == "dropped":
+                return
+            job["state"] = "running"
+        try:
+            job["answer"] = job["do"]()
+        except Exception as e:
+            job["error"] = e
+        finally:
+            job["ready"].set()
+
     def _initialize(self) -> bool:
         """Initialize wake detector and conversation components."""
         try:
@@ -1785,6 +1855,8 @@ class PersistentWakeService:
 
         if self._reminder_scheduler:
             self._reminder_scheduler.stop()
+        if self._remote:
+            self._remote.stop()
 
         print("[Service] Stopped")
 
