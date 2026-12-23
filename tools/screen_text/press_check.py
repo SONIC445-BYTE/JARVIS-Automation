@@ -25,6 +25,11 @@ skills = SkillRegistry(any_app.make_skills())
 print("loaded")
 window, _ = ui.find_window("Old Ward Program")
 from platform_adapters import verify  # noqa: E402
+for _ in range(5):  # the Windows 11 test machine starts with its Search panel open
+    if verify.front_process() == "searchhost":
+        import pyautogui
+        pyautogui.press("escape")
+    time.sleep(1)
 print("In front:", verify.front_process(), "|", verify.active_title())
 print("Buttons Windows knows about:", ui.list_names(window) if window is not None else "no window")
 good = bad = 0

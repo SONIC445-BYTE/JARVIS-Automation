@@ -6,7 +6,7 @@ name: screen-text
 on:
   workflow_dispatch:
   push:
-    paths: ["tools/screen_text/**", ".github/workflows/screen-text.yml"]
+    paths: ["tools/screen_text/**", "platform_adapters/by_picture.py", "platform_adapters/picture_reader.py", ".github/workflows/screen-text.yml"]
 
 permissions: {contents: read}
 
