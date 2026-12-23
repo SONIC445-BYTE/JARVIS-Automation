@@ -30,6 +30,10 @@ An item is only ✅ when confirmed from the **actual source of truth**, not from
 
 ## Closed items — with evidence
 
+### Merge: `6ca35f8b` into main *(23 Dec 2026, 21:11)*
+Stage 2, part 2.2: the practice discharge board from a hospital's test system, read only. Reviewer PASS at the exact commit, after a FAIL on `8a1504f9`. Windows tests `51367178987`: 2758 passed, 0 failed. Live check `51367177177`: all six jobs green. OpenMRS `51367178988`: five live tests passed, none skipped, among them a real order and dispensing and a "no" against an older entry. The reviewer's own random check: 900 runs, 12,422 orders, no "no" lost.
+**Known and left open, to be done first next time:** an entry that a "no" already contradicted can still help to make "confirmed", and the pharmacy's word plus the pharmacy's own entry count as two sources; `..;` in a next-page address; after a "no", only dispensings after it should be looked at; amounts in different units; the survey prints bare codes for tests.
+
 ### Review of `8a1504f9` (branch `hospital-facts`): FAIL, four blockers, all real, all fixed *(23 Dec 2026, night)*
 1. **A person's "no" could lose.** It wasn't written down when the step wasn't done yet, so an older entry read later won; an entry without a time counted as new after a gap; one new dispensing covered for the old ones. Now a "no" is always kept, and only entries clearly newer than it (two minutes, for two clocks) count against it; for medicines, all of them.
 2. **No answer was read as "taken back".** One failed answer opened the medicines again. Now it changes nothing. And what a person confirmed stays when the entry goes, as one person's word, counted once.
