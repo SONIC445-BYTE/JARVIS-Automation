@@ -49,7 +49,7 @@ Allowing more needs a yes; allowing less happens at once. A phone, a step of a p
 
 **Found and fixed on the way** (all also on `main` until now, where plans were only spoken, never run):
 - "Open Notepad and then open Paint" was planned as opening Notepad twice, and "and then close Paint" as closing Notepad: a name without a connector landed on the app before it.
-- "Open Notepad and take a note", "open WhatsApp and call mom", "open Notepad, type ..., and save it" did only the first part and never said so. A part that is an order by itself is now a step, or the plan says which part it can't do. Inside a dictated note only a complete order ends the note ("save it", "open WhatsApp", "next patient", "set an alarm for 6 am"); "and then check the pulse" stays in it.
+- "Open Notepad and take a note", "open WhatsApp and call mom", "open Notepad, type ..., and save it" did only the first part and never said so. A part that is an order by itself is now a step, or the plan says which part it can't do. Inside a dictated note only a complete order ends the note ("save it", "open WhatsApp", "next patient", "set an alarm for 6 am"); "and then check the pulse" stays in it. A note for the patient list is stricter: "clean the wound and close it" is all note.
 - Any app in the Start menu can now be a step of a plan, and "open Word and Excel" opens both.
 
 **44 unused files removed** (8,918 lines; `docs/UNUSED_FILES.md`), with the two tests that only tested them. D29 is closed.
@@ -62,6 +62,8 @@ Allowing more needs a yes; allowing less happens at once. A phone, a step of a p
 - Also: the question about the word list came after talk in the room; "not now" asked again the next day; auto added to whatever note Windows 11 had brought back, and said so only afterwards. It asks first now.
 
 **Reviewer: FAIL on `4f27c015`** (Windows CI `51281819081` 2163/0 and the live check `51281819019` were green), fixed with tests: orders after a note were written into it instead of being done ("add a note for this patient fever and then next patient"; "type hello in Notepad and save it and then type bye in Notepad"). Also: a polite word after "in Notepad" stopped the job; "save it and then close Notepad" lost the saving (also on `main`); "in Notepad, type ..." with a comma was refused; "open Notepad, Calculator and ..." lost one of the names.
+
+**Reviewer: FAIL on `06766d36`** (Windows CI `51285383444` 2194/0 and the live check `51285383556` were green), fixed with tests: patient notes ending in "and close it", "and close the file" or "and then press the gauze in the wound" were cut and refused.
 
 Small follow-ups of the last review: "please" at the end of a planned opening; "open WhatsApp tonight" is asked about; "PwD category" is not a password; "free" counts as "three" when three names were offered.
 
