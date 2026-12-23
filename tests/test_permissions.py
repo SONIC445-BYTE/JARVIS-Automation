@@ -111,7 +111,11 @@ def test_two_apps_in_one_order_are_both_opened(job, steps):
 
 @pytest.fixture(autouse=True)
 def _fresh_start_menu():
+    """No Start menu unless a test brings one: the real one differs from PC to PC
+    (Windows run 51278723453 had Paint)."""
     agent_loop._start_apps_seen[:] = [0.0, []]
+    with mock.patch("platform_adapters.start_apps.list_start_apps", return_value=[]):
+        yield
 
 
 START = [{"Name": "Paint", "AppID": "paint!App"}, {"Name": "Command Prompt", "AppID": "cmd"}, {"Name": "Snipping Tool", "AppID": "snip!App"}]
@@ -279,6 +283,22 @@ def test_when_it_asks(words):
         assert not ask(now=99 * DAY)
 
 
+@pytest.mark.parametrize("said", ["update the medicine list", "update my medicine list", "refresh the list of medicines", "get the latest medicine list"])
+def test_a_medicine_list_may_be_a_patients(router, words, said):
+    with _online(_list("2099-01-01"), "2099-01-01") as fetch:
+        r = router.skills.run(said)
+        assert r.confirm is not None and "patient" in r.text and not fetch.called
+        assert r.confirm().ok and fetch.called
+
+
+@pytest.mark.parametrize("reply,asks_tomorrow", [("not now", False), ("later", False), ("no", False), ("", True)])
+def test_an_answer_that_is_not_a_yes_lasts_a_week(words, reply, asks_tomorrow):
+    with mock.patch.object(vocabulary, "_fetch") as fetch:
+        _talk("open notepad", "goodbye", reply)
+    import time
+    assert not fetch.called and vocabulary.should_ask(now=time.time() + 2 * DAY) is asks_tomorrow
+
+
 @pytest.mark.parametrize("reply,connects,after", [("yes", True, "Thank you. One moment."), ("no", False, "Okay, I didn't connect."), ("", False, "Okay, I didn't connect."), ("hmm what", False, "Okay, I didn't connect.")])
 def test_the_question_comes_when_the_work_is_over(words, reply, connects, after):
     with _online(_list("2099-01-01"), "2099-01-01") as fetch:
@@ -295,7 +315,14 @@ def test_a_false_wake_up_asks_nothing(words):
     assert not any("GitHub" in t for t in spoken) and not fetch.called
 
 
-@pytest.mark.parametrize("text", ["update your word list", "update the medicine list now", "get the newest word list", "refresh your vocabulary", "look for new medicine names", "update the registry"])
+@pytest.mark.parametrize("talk", [["so I told him to come tomorrow", "yes"], ["how is the weather up there he asked", "yes", "goodbye", "yes"]])
+def test_talk_in_the_room_after_a_false_wake_up_asks_nothing(words, talk):  # review of d2ef53d7, F1
+    with mock.patch.object(vocabulary, "_fetch") as fetch:
+        _, _, spoken = _talk(*talk)
+    assert not any("GitHub" in t for t in spoken) and not fetch.called
+
+
+@pytest.mark.parametrize("text", ["update your word list", "update your medicine list now", "get the newest word list", "refresh your vocabulary", "look for new medicine names", "update the registry"])
 def test_an_order_is_a_permission_for_once(router, words, text):
     assert router.classify(text).extracted_entities.get("skill") == "words_update"
     with _online(_list("2099-01-01"), "2099-01-01"):
@@ -342,3 +369,97 @@ def test_both_choices_are_kept_side_by_side():
     permissions.choose("words", "off")
     permissions.choose("agent", "auto")
     assert json.loads(permissions.file().read_text()) == {"agent": "auto", "words": "off"}
+
+
+# ------------------------------------------------------------ review of d2ef53d7
+
+def _hear(doubt_word, *replies, mode):
+    """One sentence with a doubtful name in it, as the second ear reports it."""
+    from WakeService.second_ear import Doubt
+    import jarvis
+    before, rest = doubt_word.split("gifts of three excellent")
+    doubt = Doubt(before.split(), "gifts of three excellent".split(), rest.split(), ["ceftriaxone"], False)
+    real = jarvis.PersistentWakeService._conversation_loop
+
+    def loop(self, *a, **k):
+        first = [doubt]
+        self._stt.take_doubt = lambda: first.pop() if first else None
+        return real(self, *a, **k)
+    with mock.patch.object(jarvis.PersistentWakeService, "_conversation_loop", loop):
+        return _talk(doubt_word, *replies, mode=mode)
+
+
+@pytest.mark.parametrize("mode", ["auto", "supervised"])
+@pytest.mark.parametrize("job", ["open notepad and type give gifts of three excellent in notepad", "open notepad and type give gifts of three excellent",
+                                 "open calculator and then open notepad and type give gifts of three excellent today in notepad"])
+def test_a_doubtful_name_is_asked_about_inside_a_job(mode, job):  # B1
+    n, _, spoken = _hear(job, "yes", "yes", "yes", mode=mode)
+    assert "ceftriaxone" in spoken[0] and "gifts" not in str(n.calls) and "ceftriaxone" in str(n.calls), spoken
+    n, _, spoken = _hear(job, "cancel", mode=mode)
+    assert n.calls == []
+
+
+def test_a_doubt_in_a_job_without_free_text_is_not_asked_about():
+    n, _, spoken = _hear("open notepad and then open gifts of three excellent", "yes", mode="auto")
+    assert not any("Did you say" in t for t in spoken)
+
+
+@pytest.mark.parametrize("whole", [
+    "make a note that he is stable and call the relatives in notepad", "kindly type he is stable and call the ward in notepad", "in notepad type he is stable and call the relatives",
+    "add a note for this patient fever for three days and call the relatives", "wake me up at 6 am to take medicine and call mom", "press ok and cancel in word",
+    "make a note that he is stable and check the pulse in notepad", "note for this patient fever and check the pulse", "in notepad type he is stable and check the pulse",
+    "set an alarm for 6 am to take medicine and call mom", "remind me to update the chart and call the lab at 5 pm", "take a note saying bring the file and clear the bed in notepad",
+    "type check the pulse and then call the relatives in notepad", "message mom saying call me and bring the file on whatsapp", "note to calculate the clearance and update the chart in notepad",
+    "i want you to type close the door and open the window in notepad", "enter fever and cough into the complaint box in word", "type fever and cough into the complaint box in word",
+])
+def test_what_is_one_thing_is_never_cut(whole):  # B2
+    assert agent_loop.split_steps(whole) == [whole] and not agent_loop.is_multi_step(whole)
+
+
+@pytest.mark.parametrize("job,steps", [
+    ("open notepad, type hello in notepad, and save it", ["open notepad", "type hello in notepad", "save it"]), ("open notepad, type hello in notepad, save it", ["open notepad", "type hello in notepad", "save it"]),
+    ("type hello in notepad, and close it", ["type hello in notepad", "close it"]), ("type hello in notepad and save it", ["type hello in notepad", "save it"]),
+    ("type hello in notepad and then type bye in notepad", ["type hello in notepad", "type bye in notepad"]),
+    ("type fever into the complaint box in word and then press save in word", ["type fever into the complaint box in word", "press save in word"]),
+    ("press new in word and press save in word", ["press new in word", "press save in word"]), ("open word and press save in word", ["open word", "press save in word"]),
+    ("set an alarm for 6 am and open calculator", ["set an alarm for 6 am", "open calculator"]), ("kindly open notepad and kindly open calculator", ["kindly open notepad", "kindly open calculator"]),
+])
+def test_what_is_several_things_is_cut_there(job, steps):  # B3
+    assert agent_loop.split_steps(job) == steps
+
+
+def test_words_after_the_note_are_never_dropped_even_in_one_order():  # B3
+    from AgentCore.command_router import CommandRouter
+    for tail in (", then dance", ", and jump", "; bye", ": more"):
+        got = CommandRouter().resolve(f"type hello in notepad{tail}")
+        assert got.meta.get("unclear") or got.message != "hello", (tail, got)
+    assert CommandRouter().resolve("type hello in notepad.").message == "hello"
+
+
+@pytest.mark.parametrize("found,asks", [("", False), ("The note ward.txt already has text, and this would be added to it.", True), ("I can't see an empty note, so this may go into one that already has text.", True)])
+def test_auto_never_adds_to_an_old_note_without_asking(found, asks):  # F4
+    n = Connector()
+    n.reason_to_ask = lambda: found
+    _, _, spoken = _talk(NOTE, "no", mode="auto", notepad=n)
+    assert ([c[0] for c in n.calls] == ["open_app"]) is asks
+    assert any(found and found in t and t.endswith("Go ahead? Say yes or no.") for t in spoken) is asks
+
+
+@pytest.mark.parametrize("box,text,says", [((7, ""), "", ""), ((7, ""), " \r\n", ""), ((7, ""), "Asha: fever", "already has text"), ((7, ""), None, "can't see"), ((None, "I can't find Notepad's window."), "", "can't see")])
+def test_how_an_old_note_is_noticed(box, text, says):
+    from platform_adapters import notepad_box
+    from platform_adapters.text_editor_adapter import TextEditorAdapter
+    with mock.patch.object(notepad_box, "find", return_value=box), mock.patch.object(notepad_box, "read", return_value=text), \
+            mock.patch.object(notepad_box, "note_name", return_value="ward"), mock.patch("time.sleep"):
+        got = TextEditorAdapter.reason_to_ask()
+    assert (says in got) if says else got == ""
+
+
+def test_the_start_menu_is_read_once_for_a_sentence():
+    with mock.patch("platform_adapters.start_apps.list_start_apps", return_value=START) as read, mock.patch("platform_adapters.availability.AvailabilityChecker.is_available", return_value=True):
+        assert agent_loop.plan("open paint and snipping tool and then open notepad", IntentRouter()).ok
+    assert read.call_count == 1
+
+
+def test_searching_is_named_when_auto_is_offered(router):
+    assert "search" in router.skills.run("switch to auto mode").text

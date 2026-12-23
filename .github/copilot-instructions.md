@@ -6,7 +6,7 @@ This file gives focused, actionable guidance for an AI coding agent working in t
 
 ## Big picture
 - Entry point: `jarvis.py` — single CLI for interactive, service, and conversational modes. See state machine (SLEEP→WAKE→LISTEN→THINK→SPEAK) in `jarvis.py`.
-- Orchestrator: `AgentCore/agent_brain.py` implements the ODAV loop (Observe→Decide→Act→Verify). Many AgentCore modules (intent parsing, task planner, executor, validator) form the runtime.
+- Orchestrator: `AgentCore/odav_loop.py` runs one order through `AgentCore/ui_executor.py` and reports what was seen; `AgentCore/agent_loop.py` plans and runs jobs of several steps.
 - Platform adapters: `platform_adapters/` implements canonical adapters (browser, text editor, WhatsApp, Telegram, Gmail). Adapter interface methods to follow: `open_app()`, `close_app()`, `send_message(target, message)`, `read_unread(limit=...)`.
 - Logging & audit: structured JSON-lines at `logs/jarvis_actions.log` (keys: `timestamp`, `action`, `target`, `result`, `dry_run_flag`, `meta`). Tests and tooling depend on dry-run-safe behavior.
 
@@ -23,7 +23,7 @@ This file gives focused, actionable guidance for an AI coding agent working in t
 - CodeEngine / safe mode: `AgentCore.code_engine` is behind a feature flag and an environment toggle `JARVIS_CODE_MODE` or CLI `--enable-code` in `jarvis.py`. Enable explicitly during experiments.
 - Learning system is import-guarded: wrap usage in try/except and respect `FeatureGate` flags (see `jarvis.py` lines where `LearningSystem` is imported).
 - There is one brain (Phase 5b): every mode runs `PersistentWakeService._conversation_loop` (`--service` with `single_command=True`). The old `input.txt` / `co_brain` path is gone; drive tests through the loop with a fake STT (see `tests/test_phase5b_one_brain.py`).
-- ODAV semantics: Follow `AgentCore/agent_brain.py` for execution lifecycle; plan creation, verification, replan/retry logic are central to safe automation.
+- ODAV semantics: Follow `AgentCore/odav_loop.py` and `AgentCore/agent_loop.py`: a step counts as done only if it was seen on the screen, and a plan stops at the first step that wasn't.
 
 ## Safety & permissions
 - `ALLOW_DESTRUCTIVE` defaults to `false`. High-risk actions are blocked unless explicitly enabled — respect this flag and `feature_flags/AUTOMATION_UPGRADE_V1.yaml` when changing behavior.
@@ -40,7 +40,7 @@ This file gives focused, actionable guidance for an AI coding agent working in t
 
 ## Quick references (files to inspect first)
 - Core: [jarvis.py](jarvis.py)
-- Orchestrator: [AgentCore/agent_brain.py](AgentCore/agent_brain.py)
+- Orchestrator: [AgentCore/odav_loop.py](AgentCore/odav_loop.py), [AgentCore/agent_loop.py](AgentCore/agent_loop.py)
 - Platform adapters: [platform_adapters/](platform_adapters/)
 - Logs: `logs/jarvis_actions.log`
 - Feature flags: `feature_flags/`

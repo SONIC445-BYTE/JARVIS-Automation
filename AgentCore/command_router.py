@@ -223,7 +223,7 @@ class CommandRouter:
             middle = re.match(rf"{app}[\s,:]*", order.group("rest"), re.IGNORECASE) if order else None
             if middle:  # "type in notepad ..."
                 return self._note(order, key, alias, order.group("rest")[middle.end():], text)
-            if order and key == "text_editor" and re.search(rf"\s{app}\s", order.group("rest"), re.IGNORECASE):
+            if order and key == "text_editor" and re.search(rf"\s{app}(?:\s|[,;:.]+\s*\S)", order.group("rest"), re.IGNORECASE):
                 return Intent(adapter=key, action="send_message", target=alias, source_text=text, meta={"unclear":
                               "I'm not sure where the note ends, so I didn't type anything. Say 'type', then the note, and 'in Notepad' last."})
         return None

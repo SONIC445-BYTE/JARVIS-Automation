@@ -1049,21 +1049,30 @@ class PersistentWakeService:
             if not r.ok and not r.recorded:
                 _ledger(boundary_ledger.FAILED, step.text, "skill", action=step.tool, reason_code="skill_failed")
             return agent_loop.Done(r.ok, r.verified, r.spoken())
-        return agent_loop.run(plan, do, ask, say, going=lambda: self._running and not _escape_held(), auto=auto)
+
+        def reason_to_ask(step) -> str:
+            if step.tool != "adapter:text_editor.send_message":
+                return ""
+            look = getattr(self._odav.adapter("text_editor"), "reason_to_ask", None) if getattr(self, "_odav", None) else None
+            try:
+                return look() if look else ""
+            except Exception as e:
+                return f"I couldn't look at the note first ({type(e).__name__})."
+        return agent_loop.run(plan, do, ask, say, going=lambda: self._running and not _escape_held(), auto=auto, reason_to_ask=reason_to_ask)
 
     def _offer_new_words(self) -> None:
-        """The work is over: if the medicine list is old, ask whether to connect to
+        """The work is over (and there was some): if the medicine list is old, ask whether to connect to
         GitHub for the newest. Nothing connects without a yes (owner, 23 Dec 2026)."""
         from AgentCore import vocabulary
         try:
-            if not self._running or not vocabulary.should_ask(needed=getattr(self, "_name_missing", False)):
+            if not self._running or not self._did_something or not vocabulary.should_ask(needed=getattr(self, "_name_missing", False)):
                 return
             self._set_state(JarvisState.SPEAK)
             self._speak(f"One more thing. {vocabulary.age()} {vocabulary.QUESTION}")
             self._set_state(JarvisState.LISTEN)
             reply = self._stt.listen_once(timeout=8.0) or ""
             yes = _is_affirmative(reply)
-            vocabulary.asked(refused=not yes and _is_negative(reply))
+            vocabulary.asked(refused=bool(reply.strip()) and not yes)  # any other answer: not for a week
             self._name_missing = False
             if yes:
                 self._speak("Thank you. One moment.")
@@ -1081,6 +1090,12 @@ class PersistentWakeService:
     def _takes_free_text(self, text: str) -> Optional[bool]:
         """True: a name in it matters ("type ...", "remind me ..."). False: a plain
         order, understood ("open the calculator"). None: not understood."""
+        from AgentCore import agent_loop
+        if agent_loop.is_multi_step(text):  # judged step by step: "open notepad and type ..."
+            steps = agent_loop.plan(text, self._router)
+            if not steps.ok:
+                return None
+            return any(getattr(s.intent, "message", "") or s.tool.removeprefix("skill:") in self._FREE_TEXT_SKILLS for s in steps.steps)
         got = self._router.classify(text)
         if got.handler == "llm":
             return True if open_chat.is_on() else None
@@ -1418,6 +1433,7 @@ class PersistentWakeService:
         self._last_activity = time.time()
         
         said_again, self._refused_names = False, ()
+        self._did_something = False  # talk in the room after a false wake-up is not work
         while self._running and (turn_count < max_turns or (single_command and self._question_pending())):
             # Check silence timeout
             if time.time() - self._last_activity > silence_timeout:
@@ -1573,6 +1589,7 @@ class PersistentWakeService:
                     response = self._run_plan(agent_plan, auto=chosen == "auto")
                 else:
                     response, agent_plan = agent_loop.respond(text, self._router)
+                self._did_something = self._did_something or agent_plan.ok
                 if not agent_plan.ok:
                     _ledger(boundary_ledger.NOT_UNDERSTOOD, text, "agent_plan", reason_code="plan:invalid")
                 self._set_state(JarvisState.SPEAK)
@@ -1584,6 +1601,7 @@ class PersistentWakeService:
             # Route intent
             intent = self._router.classify(text)
             print(f"[Convo] Intent: {intent.intent_type.value} → {intent.handler}")
+            self._did_something = self._did_something or intent.handler in ("action", "skill", "rhinal_capture")
             
             # Learning System: enhanced classification (shadow mode)
             if self._learning and self._learning.gate.enabled('intent_graph'):
@@ -1894,8 +1912,7 @@ class PersistentWakeService:
             self._pending_level6_apply = None
             self._pending_skill = None
 
-        if turn_count:  # not after a false wake-up
-            self._offer_new_words()
+        self._offer_new_words()
 
         # Return to sleep
         print(f"[Convo] Exiting after {turn_count} turns")

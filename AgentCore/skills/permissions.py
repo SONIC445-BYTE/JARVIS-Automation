@@ -12,6 +12,7 @@ Allowing more always needs a yes. Allowing less happens at once.
 """
 from __future__ import annotations
 
+import re
 from typing import List
 
 from AgentCore import permissions, vocabulary
@@ -24,7 +25,7 @@ _LIST = r"(?:(?:the|your|my) )?(?:(?:medical |medicine |drug )?(?:word ?list|wor
 
 _SAY = {
     "ask": "I say the plan, start after your yes, and ask again before every step that changes something.",
-    "auto": f"I say the plan and start at once. I still ask before {permissions.ALWAYS_ASKS}. Hold the Escape key to stop me.",
+    "auto": f"I say the plan and start at once. A search goes to its website at once too. I still ask before {permissions.ALWAYS_ASKS}. Hold the Escape key to stop me.",
     "off": "I only say the plan and do nothing.",
 }
 _NAME = {"ask": "ask every time", "auto": "auto", "off": "plan only"}
@@ -73,6 +74,14 @@ def _look() -> SkillResult:
 
 
 def _update(m, text) -> SkillResult:
+    if re.search(r"\b(?:medicine list|list of medicines)\b", text, re.I) and not re.search(r"\byour\b", text, re.I):
+        # In a ward that may be a patient's list.
+        return SkillResult("Do you mean my own list of medicine names? A patient's list I can't update. Shall I connect to GitHub and get the newest names? Say yes or no.",
+                           confirm=lambda: _connect())
+    return _connect()
+
+
+def _connect() -> SkillResult:
     if vocabulary.switched_off():
         return SkillResult("Updating is switched off on this PC with JARVIS_WORDS_UPDATE, so I didn't connect.", ok=False)
     if permissions.get("words") == "off":

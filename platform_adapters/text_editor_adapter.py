@@ -108,6 +108,23 @@ class TextEditorAdapter(AdapterBase):
         return self.outcome("I tried to type it, but Notepad doesn't show it as you said it. Please check the note.", False)
 
     @staticmethod
+    def reason_to_ask() -> str:
+        """For auto mode, just before typing: "" only if an open, empty note was seen.
+        Windows 11's Notepad brings back its old notes, perhaps another patient's."""
+        from . import notepad_box
+        box, _ = notepad_box.find()
+        for _ in range(12):  # just opened: the box comes a moment later
+            if box:
+                break
+            time.sleep(0.25)
+            box, _ = notepad_box.find()
+        text = notepad_box.read(box) if box else None
+        if text is None:
+            return "I can't see an empty note, so this may go into one that already has text."
+        name = notepad_box.note_name(box)
+        return f"The note{' ' + name if name else ''} already has text, and this would be added to it." if text.strip() else ""
+
+    @staticmethod
     def _in_text() -> bool:
         from platform_adapters import any_app
         return any_app.typing_in_text("notepad")

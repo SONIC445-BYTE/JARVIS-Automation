@@ -58,6 +58,11 @@ class ODAVLoop:
         self._executor = UIExecutor()
         self._router = IntentRouter()
 
+    def adapter(self, key: str):
+        """The connector itself, or None. For looking only: actions go through run_intent."""
+        self._init_modules()
+        return self._executor._get_adapter(key)
+
     def execute(self, command: str) -> ODAVResult:
         """
         Execute a command through ODAV loop.

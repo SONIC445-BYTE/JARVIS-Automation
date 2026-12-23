@@ -40,19 +40,26 @@ An item is only ✅ when confirmed from the **actual source of truth**, not from
 | Said | What a job of several steps does |
 |---|---|
 | "ask me every time" (the default) | Says the plan, starts after a yes, asks again before every step that changes something |
-| "switch to auto mode" (needs a yes) | Says the plan and starts. Opening, going to, reading, typing a note in Notepad, calculating, reminders, volume and brightness run without a question. It still asks before messages to people, reading their messages, closing, saving, pressing in other apps, the patient list and anything not on the short list |
+| "switch to auto mode" (needs a yes) | Says the plan and starts. Opening, going to, searching, reading, typing into an empty Notepad note, calculating, reminders, volume and brightness run without a question, as they do for a single order. It still asks before messages to people, reading their messages, closing, saving, adding to a note that already has text, pressing in other apps, the patient list and anything not on the short list |
 | "switch to plan only" | Only says the plan |
 
-Allowing more needs a yes; allowing less happens at once. A phone, a step of a plan, or text on a screen can't change it. `feature_flags/agent_loop.yaml` is the most that can be chosen on an installation. A doubtful medicine name is still settled first, in every mode. While a plan runs JARVIS doesn't listen, so "stop" works only at a question; holding the Escape key stops it before the next step.
+Allowing more needs a yes; allowing less happens at once. A phone, a step of a plan, or text on a screen can't change it. `feature_flags/agent_loop.yaml` is the most that can be chosen on an installation. A doubtful medicine name is still settled first, in every mode. Limit: the file with the choice isn't protected against another program running on the same PC. While a plan runs JARVIS doesn't listen, so "stop" works only at a question; holding the Escape key stops it before the next step.
 
-**The word list.** Nothing connects at the start any more. When the list is over a week old (or a day, if a name was missing in this conversation), JARVIS asks once the work is over: "May I connect to GitHub and get the newest one?" A no lasts a week, no answer a day. "Update your word list" is a permission for that once; "update your words automatically" (needs a yes), "never update your words" and "ask before updating" change the rule. It was the only connection made without being asked for, apart from fetching the speech models at the first start.
+**The word list.** Nothing connects at the start any more. When the list is over a week old (or a day, if a name was missing in this conversation), JARVIS asks once some work is done and over: "May I connect to GitHub and get the newest one?" Any answer but a yes lasts a week, no answer a day. "Update the medicine list" is asked about first, because in a ward it may mean a patient's. "Update your word list" is a permission for that once; "update your words automatically" (needs a yes), "never update your words" and "ask before updating" change the rule. It was the only connection made without being asked for, apart from fetching the speech models at the first start.
 
-**Found and fixed on the way** (all also on `main` until now):
+**Found and fixed on the way** (all also on `main` until now, where plans were only spoken, never run):
 - "Open Notepad and then open Paint" was planned as opening Notepad twice, and "and then close Paint" as closing Notepad: a name without a connector landed on the app before it.
-- "Open Notepad and take a note", "open WhatsApp and call mom", "open Notepad, type ..., and save it" did only the first part and never said so. Every part is now a step, or the plan says which part it can't do.
+- "Open Notepad and take a note", "open WhatsApp and call mom", "open Notepad, type ..., and save it" did only the first part and never said so. Every part is now a step, or the plan says which part it can't do. Notes, messages, alarms, reminders and the names of buttons are never cut at such words.
 - Any app in the Start menu can now be a step of a plan, and "open Word and Excel" opens both.
 
 **44 unused files removed** (8,918 lines; `docs/UNUSED_FILES.md`), with the two tests that only tested them. D29 is closed.
+
+**Reviewer: FAIL on `d2ef53d7`** (Windows CI `51278723453` 2106 passed, 1 failed), all fixed with tests:
+- **B1** Inside a job of several steps a doubtful medicine name was never asked about: "open Notepad and type give gifts of three excellent" went in as heard. The sentence was judged as one order, "open Notepad". This was so on `main` too, where such a job wasn't run.
+- **B2** The new step words cut notes, alarms and presses that were whole before ("make a note that he is stable and call the relatives in Notepad").
+- **B3** "…in Notepad, and save it" lost the saving after a comma and was then called done. The present ear writes no commas; Whisper does.
+- **B4** A test expected Paint to be missing. Windows has it.
+- Also: the question about the word list came after talk in the room; "not now" asked again the next day; auto added to whatever note Windows 11 had brought back, and said so only afterwards. It asks first now.
 
 Small follow-ups of the last review: "please" at the end of a planned opening; "open WhatsApp tonight" is asked about; "PwD category" is not a password; "free" counts as "three" when three names were offered.
 

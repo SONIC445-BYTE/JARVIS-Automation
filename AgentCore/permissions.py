@@ -15,6 +15,8 @@
 Kept in ~/.jarvis/permissions.json on this PC (or JARVIS_PERMISSIONS_FILE). A
 missing or damaged file means "ask". It is changed only by a spoken order at this
 PC, said on its own: never by a phone, a step of a plan, or text on a screen.
+Limit: the file isn't protected. Another program that already runs as you on this PC
+could write "auto" into it, as it could press keys by itself.
 """
 from __future__ import annotations
 
@@ -25,8 +27,8 @@ from typing import Dict
 
 CHOICES = ("ask", "auto", "off")
 DEFAULTS = {"agent": "ask", "words": "ask"}
-ALWAYS_ASKS = ("messages to people, reading people's messages, closing or saving anything, pressing buttons in other apps, "
-               "the patient list, and anything I don't know well")
+ALWAYS_ASKS = ("messages to people, reading people's messages, closing or saving anything, adding to a note that already has text, "
+               "pressing buttons in other apps, the patient list, and anything I don't know well")
 
 
 def file() -> Path:

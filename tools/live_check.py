@@ -264,6 +264,10 @@ def conversations():
     talk("permission", "what are your permissions", "switch to auto mode", "no", "switch to auto mode", "yes", "which mode are you in")
     row("check", "auto is on after a yes", "RIGHT" if agent_loop.mode() == "auto" else "WRONG", agent_loop.mode())
     subprocess.run(["taskkill", "/im", "notepad.exe", "/f"], capture_output=True)
+    time.sleep(1)
+    # Windows 11's Notepad brings its old notes back; this part needs an empty one.
+    for old in Path(os.environ.get("LOCALAPPDATA", ".")).glob("Packages/Microsoft.WindowsNotepad_*/LocalState/TabState/*"):
+        old.unlink(missing_ok=True)
     note = "the ward round starts at nine"
     talk("agent, auto", f"open paint and then open calculator and then open notepad and type {note} in notepad")
     time.sleep(1)
@@ -271,6 +275,9 @@ def conversations():
     row("check", "auto: the note in Notepad", "RIGHT" if note in text else "WRONG", text[:160])
     for name in ("Paint", "Calculator"):
         row("check", f"auto: {name} is open", "RIGHT" if ui.find_window(name)[0] is not None else "WRONG")
+    talk("agent, auto, a note that has text", "open notepad and type this is another patient in notepad", "no")
+    time.sleep(1)
+    row("check", "auto: nothing added to an old note", "RIGHT" if "another patient" not in (window_text("Notepad") or "") else "WRONG")
     talk("agent, auto, a step that always asks", "open notepad and then close notepad", "no")
     row("check", "auto: closing was refused", "RIGHT" if ui.find_window("Notepad")[0] is not None else "WRONG")
     subprocess.run(["taskkill", "/im", "mspaint.exe", "/f"], capture_output=True)

@@ -25,8 +25,10 @@ be SEEN to work, and says which steps were not done.
 Auto: JARVIS says the plan and starts. A step is run without its own question only
 if it is on the short lists below: things JARVIS already does at once when they are
 said as a single order, and that can be undone. Messages, closing, saving, pressing
-in other apps, patient lists and everything not on the lists still ask. A doubtful
-medicine name is settled before the plan is made, in every mode.
+in other apps, patient lists and everything not on the lists still ask, and so does
+typing into a note that already has text (it may be another patient's). A doubtful
+medicine name is settled before the plan is made, in every mode. A search runs too,
+as it does for a single order: its words go to the website and can't be called back.
 
 What the dry run does: when a request has several steps ("open Notepad and
 type X"), it breaks the request into steps, maps every step to a
@@ -72,12 +74,11 @@ _STEP_VERBS = (
     "what's", "whats", "describe", "generate", "show", "tell", "increase", "decrease", "raise", "lower",
     "next patient", "find", "look up", "log", "capture", "remember", "print", "fill", "submit", "download", "upload",
 )
-#: These start a step too, but not after a question, a message or a note ("... and then call the relatives").
+#: These start a step too, but only after a plain order: "... and call the relatives"
+#: may belong to a question, a message, a note or an alarm.
 _MORE_VERBS = ("click", "press", "tap", "clear", "cancel", "delete", "switch", "update", "call", "bring")
-#: Where a dictated note ends. Another app's name is part of the note
-#: ("type told mom on whatsapp and then check the pulse in notepad").
-_NOTE_VERBS = ("type", "write", "note", "log")
-_NOTE_ENDS = re.compile(r"\b(?:in|into|on|to) (?:the |my )?(?:notepad|note pad|(?:text )?editor)\W*$", re.I)
+_NOTEPAD = r"(?:in|into|on|to) (?:the |my )?(?:notepad|note pad|(?:text )?editor)"
+_BOX = r"\b(?:box|field) in (?:the )?\w+(?: \w+){0,2}"  # "type fever into the complaint box in Word"
 # Verbs that carry free text after them (a message, a reminder, a note, a
 # search). "and" inside that text never starts a new step; only an explicit
 # "and then" / "then" / "after that" does.
@@ -134,7 +135,7 @@ def max_steps() -> int:
         return 6
 
 
-_POLITE = re.compile(r"^(?:(?:please|jarvis|ok|okay|can you|could you|would you|will you)\b[\s,]*)+", re.I)
+_POLITE = re.compile(r"^(?:(?:please|kindly|hey|just|jarvis|ok|okay|can you|could you|would you|will you|i(?:'d| would)? (?:want|like|need) you to)\b[\s,]*)+", re.I)
 _QUESTION = re.compile(r"^(?:what|what's|whats|why|how|who|when|where|which|is|are|do|does|did|can|could|"
                        r"should|would|will|tell me|explain|describe)\b", re.I)
 
@@ -166,6 +167,40 @@ def _names_an_app(clause: str) -> bool:
     return any(f" {a} " in c for a in _aliases())
 
 
+def _kind(clause: str) -> str:
+    """"note", "words" (a message, a reminder, a search), "press", "time" (an alarm),
+    "question", "order", or "" for anything else."""
+    from AgentCore.command_router import _DICTATED
+    from AgentCore.skills.opd import _NOTE as _PATIENT_NOTE
+    said = _clean(clause)
+    if _PATIENT_NOTE.match(said):
+        return "patient note"
+    if _DICTATED.fullmatch(said) or re.match(rf"^{_NOTEPAD}[\s,:]+(?:please )?(?:type|write|note)\b", said, re.I):
+        return "note"
+    if re.search(r"\b(?:alarm|reminder|wake me)\b", said, re.I):
+        return "time"
+    if _starts_with(said, _DICTATION_VERBS):
+        return "words"
+    if _starts_with(said, ("press", "click", "tap", "put", "enter")):
+        return "press"
+    if _QUESTION.match(said):
+        return "question"
+    return "order" if _starts_with(said, _STEP_VERBS + _MORE_VERBS) else ""
+
+
+def _commas(text: str) -> str:
+    """Where an opening or a note is complete, a comma before the next order means "and":
+    "open notepad, type hello in notepad, save it"."""
+    if _OPENING.match(_clean(text)):
+        head, comma, rest = text.partition(",")
+        if comma and _app_name(_OPENING.sub("", _clean(head))) and _starts_with_verb(rest):
+            text = f"{head} and {rest.strip()}"
+    end = [m for m in re.finditer(rf"\b{_NOTEPAD}\s*[,.;]\s*", text, re.I)]
+    if end and not re.search(rf"\b{_NOTEPAD}\b", text[end[-1].end():], re.I) and _starts_with_verb(text[end[-1].end():]):
+        text = f"{text[:end[-1].end()].rstrip(' ,.;')} and {text[end[-1].end():]}"
+    return text
+
+
 def split_steps(text: str) -> List[str]:
     """Split a request into step clauses. A boundary ("and", "then", "and
     then", "after that", ";") only counts when the words after it start a
@@ -174,12 +209,7 @@ def split_steps(text: str) -> List[str]:
     once the free text has named its app: "remind me to open the
     window and then close the door" stays ONE reminder; "send hi to mom on
     whatsapp and then open notepad" is two steps (review A-1)."""
-    text = text.strip()
-    if _OPENING.match(_clean(text)):  # "open notepad, type ..., and ...": the first comma ends the opening
-        head, comma, rest = text.partition(",")
-        if comma and _app_name(_OPENING.sub("", _clean(head))) and _starts_with_verb(rest):
-            text = f"{head} and {rest.strip()}"
-    tokens = re.split(f"({_SEQUENCE}|{_AND})", text, flags=re.I)
+    tokens = re.split(f"({_SEQUENCE}|{_AND})", _commas(text.strip()), flags=re.I)
     out: List[str] = []
     current = tokens[0]
     i = 1
@@ -187,23 +217,33 @@ def split_steps(text: str) -> List[str]:
         sep, piece = tokens[i], tokens[i + 1] if i + 1 < len(tokens) else ""
         i += 2
         explicit = bool(re.fullmatch(_SEQUENCE, sep, flags=re.I))
-        if _starts_with(current, _DICTATION_VERBS):
-            # Inside free text, a boundary counts only once that text already
-            # named its app ("send hi to mom on whatsapp | and then open notepad");
-            # "type if pressure drops then open the valve in notepad" stays one.
-            named = _NOTE_ENDS.search(current) if _starts_with(current, _NOTE_VERBS) else _names_an_app(current)
-            step = piece if explicit and named and _starts_with_verb(piece) else ""
+        kind, verb, said = _kind(current), _starts_with_verb(piece), _clean(current)
+        step = ""
+        if kind == "patient note":
+            pass  # every word is the note
+        elif kind == "note":
+            # The note ends at "in notepad" (or at its box). Another app's name is part
+            # of it: "type told mom on whatsapp and then check the pulse in notepad".
+            ended = re.search(rf"(?:\b{_NOTEPAD}|{_BOX})\W*$", current, re.I)
+            ahead = re.match(rf"^(?:(?:type|write|note) )?{_NOTEPAD}\b", said, re.I)
+            last = ended and not re.search(rf"\b{_NOTEPAD}\b", "".join(tokens[i - 1:]), re.I)
+            if verb and (last or explicit and (ended or ahead)) or ended and explicit and _starts_with(piece, _MORE_VERBS):
+                step = piece
+        elif kind == "words":
+            # "send hi to mom on whatsapp | and then open notepad"
+            step = piece if explicit and verb and _names_an_app(current) else ""
+        elif kind == "press":
+            # "press ok and cancel in word" is one button until its app is named.
+            step = piece if re.search(r" in (?:the )?\w+(?: \w+){0,2}$", said, re.I) and (explicit or verb or _starts_with(piece, _MORE_VERBS)) else ""
+        elif kind in ("time", "question", ""):
+            step = piece if verb else ""
         else:
-            # After an order, "and then ..." is a step whatever its first word is, and
+            # After a plain order, "and then ..." is a step whatever its first word is, and
             # so is "open notepad and take a note", whose opening is complete. If no tool
             # can do it the plan says so; it used to be dropped without a word.
-            said = _clean(current)
             opened = _OPENING.match(said)
             whole = bool(opened) and bool(_app_name(said[opened.end():])) and not _one_app(said[opened.end():], piece)
-            order = not _QUESTION.match(said)  # "how do I restart it and clear the cache" is one question
-            verb = _starts_with_verb(piece) or order and _starts_with(piece, _MORE_VERBS)
-            ordered = order and explicit and _starts_with_verb(current)
-            step = _same_order(current, piece) or (piece if whole or ordered or verb else "")
+            step = _same_order(current, piece) or (piece if whole or explicit or verb or _starts_with(piece, _MORE_VERBS) else "")
         if step:
             out.append(current)
             current = step
@@ -377,7 +417,7 @@ def plan(goal: str, router) -> Plan:
                                      free_in_auto=cls in UNATTENDED_CLASSES or name in _AUTO_SKILLS))
         else:
             from platform_adapters import any_app
-            app, why_not = any_app.would_open(_clean(clause))
+            app, why_not = any_app.would_open(_clean(clause), _start_apps() if _OPENING.match(_clean(clause)) else [])
             if app:  # no connector, but the Start menu has it
                 result.steps.append(Step(_clean(clause), START_MENU, OPEN, True, free_in_auto=True))
                 last_adapter = ""
@@ -446,8 +486,9 @@ def announce(p: Plan) -> str:
 
 
 def run(p: Plan, do: Callable[[Step], Done], ask: Callable[[str], bool], say: Callable[[str], None],
-        going: Callable[[], bool] = lambda: True, auto: bool = False) -> str:
-    """Runs a plan one step at a time. Returns the closing sentence."""
+        going: Callable[[], bool] = lambda: True, auto: bool = False, reason_to_ask: Callable[[Step], str] = lambda step: "") -> str:
+    """Runs a plan one step at a time. Returns the closing sentence. `reason_to_ask`
+    looks at the screen just before a step that auto would run without a question."""
     if not p.ok:
         return describe(p)
     if auto:
@@ -465,7 +506,8 @@ def run(p: Plan, do: Callable[[Step], Done], ask: Callable[[str], bool], say: Ca
         if not going():
             return stopped(i - 1, "I was told to stop.")
         free = step.free_in_auto if auto else step.action_class in UNATTENDED_CLASSES
-        if not free and not ask(f"Step {i} of {total}: {_will_do(step)}. Go ahead? Say yes or no."):
+        why = reason_to_ask(step) if auto and free else ""
+        if (why or not free) and not ask(f"Step {i} of {total}: {_will_do(step)}. {why + ' ' if why else ''}Go ahead? Say yes or no."):
             return stopped(i - 1, f"Okay, not step {i}.")
         try:
             result = do(step)
