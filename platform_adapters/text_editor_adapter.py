@@ -74,12 +74,13 @@ class TextEditorAdapter(AdapterBase):
             self.open_app()
             if verify.wait_for_title(r"Notepad$", timeout=20) == "":
                 return self.outcome("Notepad didn't open, so I didn't type anything.", False)
-            for _ in range(20):  # the text box comes a moment after the window
-                box, problem = notepad_box.find()
-                if box:
-                    break
-                time.sleep(0.25)
-        elif box and not notepad_box.is_in_front(box):
+            box, problem = notepad_box.find()
+        for _ in range(20):  # the text box comes a moment after the window (live run 51253274571)
+            if box or problem not in (notepad_box.NOT_RUNNING, notepad_box.NO_ONE_BOX):
+                break
+            time.sleep(0.25)
+            box, problem = notepad_box.find()
+        if box and not notepad_box.is_in_front(box):
             # So the person sees it. Never open_app(): it could start a second, empty Notepad.
             self.backend.activate_window(self.WINDOW_TITLE, programs=self.PROGRAMS)
         if self.asking_to_save("Notepad"):  # also True when Windows won't say

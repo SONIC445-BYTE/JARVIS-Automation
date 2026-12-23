@@ -128,14 +128,14 @@ def test_two_notepads_open_is_a_question_not_a_guess():  # review N1
     assert b["added"] == [] and "2 Notepad windows" in a.last_report
 
 
-def test_with_notepad_closed_it_waits_for_the_text_box():  # review F1
+@pytest.mark.parametrize("first", [notepad_box.NOT_RUNNING, notepad_box.NO_ONE_BOX])
+def test_it_waits_for_the_text_box(first):  # review F1; and "open notepad", then "type" at once (live run 51253274571)
     a, b, p = _editor("", "x\r\n")
-    answers = iter([(None, notepad_box.NOT_RUNNING), (None, "I can't tell which box"), (None, "I can't tell which box"), (7, "")])
+    answers = iter([(None, first), (None, notepad_box.NO_ONE_BOX), (None, notepad_box.NO_ONE_BOX), (7, "")])
     p[2] = mock.patch.object(notepad_box, "find", side_effect=lambda: next(answers))
     a.open_app = mock.Mock()
     assert run_with(p, lambda: a.send_message("notepad", "x")) is True
-    a.open_app.assert_called_once()
-    assert a.last_verified is True
+    assert a.open_app.call_count == (first == notepad_box.NOT_RUNNING) and a.last_verified is True
 
 
 def test_a_notepad_behind_is_shown_never_opened_twice():  # review F2

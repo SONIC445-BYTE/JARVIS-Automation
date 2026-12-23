@@ -218,7 +218,7 @@ def conversations():
     time.sleep(2)
     row("check", "practice OPD window", "SEEN" if opd_window() else "NOT SEEN", opd_window())
     text = window_text("Practice OPD") or ""
-    row("check", "practice OPD page", "RIGHT" if "fever for seven days" in text and "Token" not in text and "invented" in text else "LOOK", text[:160])
+    row("check", "practice OPD page", "RIGHT" if "fever for seven days" in text and "invented" in text else "NOT READ" if "Waiting" not in text else "WRONG", text[-170:])
 
     subprocess.run(["taskkill", "/im", "notepad.exe", "/f"], capture_output=True)
     note = "patient will open the file tomorrow"

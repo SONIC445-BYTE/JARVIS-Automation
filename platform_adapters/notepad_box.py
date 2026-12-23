@@ -63,6 +63,7 @@ def _front() -> int:
 
 
 NOT_RUNNING = "I can't find Notepad's window."
+NO_ONE_BOX = "I can't tell which box in Notepad holds the text."  # also just after it opens: no box yet
 
 
 def find() -> Tuple[Optional[int], str]:
@@ -82,7 +83,7 @@ def find() -> Tuple[Optional[int], str]:
     except (AttributeError, OSError, ImportError, ValueError):
         return None, "I can't read the screen on this PC."
     if len(boxes) != 1:
-        return None, "I can't tell which box in Notepad holds the text."
+        return None, NO_ONE_BOX
     return boxes[0], ""
 
 
