@@ -22,9 +22,11 @@ from .base import Skill, SkillResult, audit_skill
 from .reminders import _SAID_WHEN, _say_time, parse_when
 from .spoken import normalize
 
-_DAYS = r"(?P<{0}>every ?day|daily|every weekday|on weekdays|every (?:mon|tues|wednes|thurs|fri|satur|sun)day)"
+_DAYS = r"(?P<{0}>every ?day|daily|every weekday|on weekdays|every (?:mon|tues|wednes|thurs|fri|satur|sun)day|today|tomorrow)"
 _OPEN = (rf"^(?!.*\b(?:and|then)\b)(?:please )?(?:open|launch|start) (?:the |my )?(?P<app>[\w .-]+?)(?: {_DAYS.format('d1')})? (?P<when>{_SAID_WHEN})(?: {_DAYS.format('d2')})?[.!]?$")
-_OTHER = (rf"^(?:please )?(?:close|quit|type|write|send|message|play|press|click|save|read|search|post|email|delete|run)\b.+? {_DAYS.format('d1')}(?: {_SAID_WHEN})?[.!]?$")
+#: Not when the words may belong to a note or a message: "type in notepad take one
+#: tablet every day" is a note, "message mom saying come every day" a message.
+_OTHER = (rf"^(?!.*\b(?:notepad|note pad|editor|note|saying|says|that)\b)(?:please )?(?:close|quit|type|write|send|message|play|press|click|save|read|search|post|email|delete|run)\b.+? {_DAYS.format('d1')}(?: {_SAID_WHEN})?[.!]?$")
 LATE = timedelta(minutes=10)
 _lock = threading.Lock()
 
@@ -55,7 +57,7 @@ def _save(items: List[Dict]) -> None:
 
 def _days(said: str) -> str:
     said = said.lower().replace(" ", "")
-    return "" if not said else "daily" if said in ("everyday", "daily") else "weekdays" if "weekday" in said else said[5:8]  # "mon"
+    return "" if said in ("", "today", "tomorrow") else "daily" if said in ("everyday", "daily") else "weekdays" if "weekday" in said else said[5:8]  # "mon"
 
 
 def _fits(when: datetime, days: str) -> bool:
@@ -102,11 +104,16 @@ def make_skills(clock: Callable[[], datetime] = datetime.now, understand: Option
             return CommandRouter().resolve(words)
 
     def add(m, text):
-        app, days = m.group("app").strip(), _days(m.group("d1") or m.group("d2") or "")
+        app, day = m.group("app").strip(), (m.group("d1") or m.group("d2") or "").lower()
+        days = _days(day)
         now = clock()
         when = parse_when(normalize(m.group("when")), now)
         if when is None:
             return SkillResult("At what time? Say it with am or pm, like 9 am.", ok=False)
+        if day == "today" and when.date() != now.date():
+            return SkillResult("That time has already passed today, so I haven't planned anything.", ok=False)
+        if day == "tomorrow" and when.date() == now.date():
+            when += timedelta(days=1)
         intent = understand(f"open {app}")
         if intent is None or intent.action != "open_app":
             return SkillResult(f"I can only open apps I know at a set time, and I don't know '{app}'.", ok=False)

@@ -53,7 +53,7 @@ def test_weekdays_skip_the_weekend(w):
     assert schedule.load()[0]["next"] == "2026-12-28T09:00"
 
 
-@pytest.mark.parametrize("said", ["send good morning to mom on whatsapp every day at 9 am", "type hello in notepad every day at 9 am", "close chrome every day at 9 pm",
+@pytest.mark.parametrize("said", ["send good morning to mom on whatsapp every day at 9 am", "close chrome every day at 9 pm",
                                   "read my gmail every day", "play lofi on youtube daily at 6 am", "delete old files every monday at 9 am"])
 def test_only_opening_can_be_planned(w, said):
     got = w.say(said)
@@ -67,7 +67,10 @@ def test_what_isnt_clear_is_not_planned(w, said):
 
 
 @pytest.mark.parametrize("said,skill", [("remind me to open whatsapp at 9 am", "reminders"), ("open whatsapp", None), ("open notepad and type at 9 am", None), ("type meet me every day in notepad", None),
-                                        ("write take one tablet every day in notepad", None), ("open whatsapp every day at 9 am", "schedule_add")])
+                                        ("write take one tablet every day in notepad", None), ("open whatsapp every day at 9 am", "schedule_add"),
+                                        ("type in notepad take one tablet every day", None), ("in notepad type take one tablet every day at 9 am", None), ("make a note in notepad to walk every day", None),
+                                        ("message mom saying take the tablet every day at 9 am", None), ("add a note for this patient take one tablet every day", "opd_note"),
+                                        ("note for this patient open the wound every day", "opd_note"), ("tell mom that i walk every day", None)])
 def test_it_does_not_take_other_sentences(said, skill):
     with mock.patch("platform_adapters.availability.AvailabilityChecker.is_available", return_value=True):
         assert IntentRouter().classify(said).extracted_entities.get("skill") == skill
@@ -104,3 +107,10 @@ def test_nothing_is_opened_if_it_cannot_be_written_down():
     with mock.patch.object(schedule, "take_due", side_effect=OSError("disk full")):
         s._open_what_is_due()
     s._odav.run_intent.assert_not_called()
+
+
+@pytest.mark.parametrize("said,when", [("open whatsapp at 9 am tomorrow", "2026-12-24T09:00"), ("open whatsapp tomorrow at 7 am", "2026-12-24T07:00"),
+                                       ("open whatsapp today at 9 am", "2026-12-23T09:00"), ("open whatsapp at 7 am", "2026-12-24T07:00"), ("open whatsapp today at 7 am", None)])
+def test_today_and_tomorrow(w, said, when):  # it used to open at once
+    got = w.say(said)
+    assert ([i["next"] for i in schedule.load()] == [when] and got.ok) if when else ("already passed" in got.text and schedule.load() == [])
