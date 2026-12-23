@@ -30,6 +30,16 @@ An item is only ✅ when confirmed from the **actual source of truth**, not from
 
 ## Closed items — with evidence
 
+### Appointments on the practice list *(23 Dec 2026, afternoon)*
+Branch `appointments`, from `45a0cf24` with `whisper-ear` merged in.
+
+- **What it does:** a new state `booked` with a time. "push this patient to 3 pm", "move token 5 to half past eleven am", "push token 5 by 30 minutes", "give token 7 an appointment at 4 pm", "cancel the appointment for token 5", "what's my next appointment", "what are my appointments". "Next patient" passes over someone whose time has not come; from that time on they come first. Every change is an event, as before, so "undo the last patient change" gives the old time back.
+- **What it refuses, changing nothing:** a time without am or pm, a past time, another day, a patient who is done, a token that isn't there.
+- **Found by looking at the page, not by the tests:** the page listed a patient whose time had come at the end of "Waiting" while JARVIS called them next (`localeCompare` sorts "~" before digits). Fixed, and a test now runs the page's own sorting in node.
+- **"3.30 pm"** is now read as half past three everywhere spoken text is tidied (reminders too).
+- **What did not change:** 26,730 single orders go to the same tool as before. "book", "push", "postpone" and "reschedule" start a step only after a plain order, so a note such as "review in a week and book an x ray" stays whole.
+- **Not built:** speaking up when the time comes (1b), other days, real patients, hospital software.
+
 ### Whisper as the main ear *(23 Dec 2026, afternoon)*
 **Merged to `main`: `45a0cf24`** (permissions by voice, word list by permission, 44 files removed; Windows CI `51288281312` 2208/0, live check `51288282200`, reviewer PASS), fast-forward.
 

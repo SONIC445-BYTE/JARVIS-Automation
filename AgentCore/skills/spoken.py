@@ -54,6 +54,7 @@ def _words_to_numbers(text: str) -> str:
 def normalize(text: str) -> str:
     t = " ".join(text.strip().split())
     t = re.sub(r"\b([ap])\s*\.?\s*m\b\.?", lambda m: m.group(1).lower() + "m", t, flags=re.IGNORECASE)
+    t = re.sub(r"\b(\d{1,2})\.([0-5]\d) ?([ap]m)\b", r"\1:\2 \3", t)  # "3.30 pm", as it is written in India
     t = re.sub(r"\bo'?\s*clock\b", "", t, flags=re.IGNORECASE)
     t = _words_to_numbers(t)
     # "7 30 pm" / "7 05" after "at|for" -> "7:30 pm"

@@ -229,7 +229,7 @@ def conversations():
         return [t for t in window_titles() or [] if "Practice OPD" in t]
 
     talk("practice OPD", "start the practice queue", "show the patient list", "next patient", "note for this patient fever for seven days",
-         "next patient", "this patient is not here", "undo the last patient change", "who is next")
+         "next patient", "this patient is not here", "undo the last patient change", "push token 5 in ten minutes", "what's my next appointment", "who is next")
     time.sleep(2)
     row("check", "practice OPD window", "SEEN" if opd_window() else "NOT SEEN", opd_window())
     # Edge doesn't tell Windows what is on the page, so read a picture of it.
@@ -242,7 +242,7 @@ def conversations():
         text = " ".join(p[0] for p in (by_picture.read_all(by_picture._grab(w)[1]) or [[]])[0])
     except Exception as e:
         text = f"{type(e).__name__}: {e}"
-    want = ("invented", "Waiting", "Bimal", "Done", "Asha", "fever for seven days")
+    want = ("invented", "Waiting", "Bimal", "Done", "Asha", "fever for seven days", "Booked for later")
     row("check", "practice OPD page, read from a picture", "RIGHT" if all(x.lower() in text.lower() for x in want) else "LOOK",
         "missing: " + ", ".join(x for x in want if x.lower() not in text.lower()) + " | " + text[:120])
 

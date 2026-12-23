@@ -9,6 +9,7 @@ from pathlib import Path
 
 import pytest
 
+from AgentCore.agent_loop import split_steps
 from AgentCore.event_log import Damaged, EventLog
 from AgentCore.hospital import opd_queue, opd_screen
 from AgentCore.hospital.opd_queue import OpdQueue
@@ -291,6 +292,7 @@ def test_nobody_is_left_out_when_only_bookings_remain(day):
     ("push token 5 to 3 pm", 5, "15:00"), ("move token five to half past eleven am", 5, "11:30"), ("book token 6 for quarter to four pm", 6, "15:45"), ("postpone token 5 in half an hour", 5, "10:30"),
     ("give token 7 an appointment at four pm", 7, "16:00"), ("book an appointment for token 7 at 4:15 pm please", 7, "16:15"), ("shift token 5's appointment to twelve noon", 5, "12:00"),
     ("push the patient to 3 30 pm", 1, "15:30"), ("reschedule him to 2 pm today", 1, "14:00"), ("push her by 20 minutes", 1, "10:20"), ("push token 5 back to 5 o'clock pm", 5, "17:00"),
+    ("push token 5 to 3.30 p.m.", 5, "15:30"), ("move token number 7 to 11:30 a.m.", 7, "11:30"),
 ])
 def test_times_as_people_say_them(day, said, token, at):
     day("next patient")
@@ -333,6 +335,18 @@ def test_leaving_a_booking_takes_the_time_away(day):
                                   "type push this patient to 3 pm in notepad", "send push him to 3 pm to mom on whatsapp", "show my calendar", "open the appointments app"])
 def test_other_sentences_make_no_appointment(text):
     assert not str(IntentRouter().classify(text).extracted_entities.get("skill") or "").startswith(("opd_book", "opd_unbook", "opd_app"))
+
+
+@pytest.mark.parametrize("text,steps", [
+    ("next patient and push this patient to 3 pm", ["next patient", "push this patient to 3 pm"]),
+    ("push this patient to 3 pm and call the next patient", ["push this patient to 3 pm", "call the next patient"]),
+    ("note for this patient review in a week and book an x ray", ["note for this patient review in a week and book an x ray"]),
+    ("note for this patient fever and push fluids", ["note for this patient fever and push fluids"]),
+    ("make a note buy milk and book a cab", ["make a note buy milk and book a cab"]),
+    ("remind me at 5 pm to call ravi and book a cab", ["remind me at 5 pm to call ravi and book a cab"]),
+])
+def test_an_appointment_can_be_one_step_and_never_cuts_a_note(text, steps):
+    assert split_steps(text) == steps
 
 
 def test_the_page_gets_the_times(day, tmp_path):
