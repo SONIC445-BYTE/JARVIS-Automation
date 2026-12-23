@@ -27,7 +27,11 @@ def test_it_is_the_last_app(said, means):
     ("type hello and then save it", "type hello in notepad and then save notepad"), ("type hello and save it", "type hello in notepad and then save notepad"), ("type hello, save it please", "type hello in notepad and then save notepad"),
     ("type hello and close it", "type hello in notepad and then close notepad"), ("type hello and then open calculator", "type hello in notepad and then open calculator"),
     ("type give paracetamol and then call the next patient", "type give paracetamol in notepad and then call the next patient"), ("write a note for bed 4 and then show the discharge board", "type a note for bed 4 in notepad and then show the discharge board"),
+    ("type hello and save it as fever note", "type hello in notepad and then save notepad as fever note"), ("type hello and save the file", "type hello in notepad and then save notepad"), ("type hello and save", "type hello in notepad and then save notepad"),
+    ("type hello and then save", "type hello in notepad and then save notepad"), ("type hello and save it and close it", "type hello in notepad and then save notepad and then close notepad"),
+    ("type hello, save it, close it", "type hello in notepad and then save notepad and then close notepad"), ("type hello and save it then close it", "type hello in notepad and then save notepad and then close notepad"),
     # and these are words of the note
+    ("type rest and save energy", "type rest and save energy in notepad"), ("type he can save", "type he can save in notepad"),
     ("type stop aspirin and then start clopidogrel", "type stop aspirin and then start clopidogrel in notepad"), ("type fever and check the pulse", "type fever and check the pulse in notepad"),
     ("type leave the wound open and close it with sutures", "type leave the wound open and close it with sutures in notepad"), ("type refer to cardiology", "type refer to cardiology in notepad"), ("type he is on oxygen", "type he is on oxygen in notepad"),
 ])
@@ -125,3 +129,14 @@ def test_the_patients_number_is_checked_too():
     assert "Did you say: push token 5 to 3 pm?" in spoken[0] and "type the numbers yourself" in spoken[-1]
     n, _, spoken = _talk_with_ears(("what is holding bed 4", None, "what is holding bed forty"))
     assert not any("check the numbers" in t for t in spoken)
+
+
+def test_save_under_a_name_and_close():
+    n, _, _ = _talk("open notepad", "type hello and save it as fever note and close it", "yes", "yes", "yes", "yes")
+    assert [x[0] for x in n.calls][:3] == ["open_app", "send_message", "save_file"] and "save" not in str(n.calls[1]), n.calls
+
+
+def test_a_note_that_may_end_in_close_it_is_asked_about_even_in_auto():
+    """"Clean the wound and then close it": the wound, or Notepad?"""
+    n, _, spoken = _talk("open notepad", "type clean the wound and then close it", "no", mode="auto")
+    assert [x[0] for x in n.calls] == ["open_app"] and any("close notepad" in t.lower() for t in spoken)

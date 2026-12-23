@@ -19,7 +19,7 @@ _LIKE = {"to": "two", "too": "two", "for": "four", "fore": "four", "won": "one",
 _NTH = {w: n for n, w in enumerate("first second third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth".split(), 1)}
 #: In front of these a "to" can only be 2: "twenty to mg" is 22.
 _UNITS = {"mg", "mcg", "g", "kg", "ml", "iu", "milligram", "milligrams", "microgram", "micrograms", "gram", "grams", "kilogram", "kilograms", "millilitre", "millilitres", "milliliter", "milliliters", "percent"}
-_COUNTED = {"tablet", "tablets", "capsule", "capsules", "times", "time", "days", "day", "weeks", "week", "puffs", "puff", "drops", "drop", "doses", "dose", "units", "unit", "vials", "vial", "hours", "hourly", "hour"}
+_COUNTED = {"tablet", "tablets", "capsule", "capsules", "times", "time", "days", "day", "weeks", "week", "puffs", "puff", "drops", "drop", "doses", "dose", "units", "unit", "vials", "vial", "hours", "hourly", "hour", "sachet", "sachets", "spoon", "spoons", "ampoule", "ampoules", "pill", "pills", "month", "months", "night", "nights", "at"}
 _MANY = {"hundred": 100, "thousand": 1000, "lakh": 100000}
 Run = Tuple[int, int, str]  # first and last word (as in a slice), and the digits
 
@@ -44,6 +44,9 @@ def runs(words: Sequence[str]) -> List[Run]:
             out.append((start, end, text.strip(".")))
         text = ""
     for i, w in enumerate(words):
+        if w in ("12", "twelve") and words[i + 1:i + 2] and words[i + 1] in ("noon", "midday", "midnight"):
+            close(i)  # "12 noon" is "noon"
+            continue
         nth = re.fullmatch(r"(\d+)(?:st|nd|rd|th)", w)
         if nth or w in _NTH:  # "2nd day" and "third day"; "twenty first" is 21
             tens = small if not nth and small in _TENS.values() and not text and not big else None

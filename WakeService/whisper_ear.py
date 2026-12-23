@@ -112,9 +112,9 @@ def whole_words(pieces) -> List[Word]:
         else:
             out.append(Word(p.word, float(p.start), float(p.end), float(p.probability)))
     said = [w.text.strip().lower().rstrip(".,;:!?") for w in out]
-    for i, w in enumerate(out):  # "A-" is a blood group only beside "blood" or "group": "plan A- review"
-        if re.fullmatch(r"(?:a|b|ab|o)[+-]", said[i]) and not {"blood", "group", "bloodgroup"} & set(said[max(0, i - 3):i + 3]):
-            out[i] = Word(" " + said[i][:-1] + (" plus" if said[i][-1] == "+" else ""), w.start, w.end, w.sure)
+    for i, w in enumerate(out):  # "O-" is a blood group, and its sign is never dropped; "plan A-" isn't one
+        if i and re.fullmatch(r"(?:a|b|ab|o)[+-]", said[i]) and said[i - 1] in ("plan", "grade", "section", "option", "part") and not {"blood", "group"} & set(said):
+            out[i] = Word(" " + said[i][:-1] + (" plus" if said[i][-1] == "+" else " minus"), w.start, w.end, w.sure)
     return [Word(piece, w.start, w.end, w.sure) for w in out for piece in as_spoken(w.text).split()]
 
 

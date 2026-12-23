@@ -1663,6 +1663,7 @@ class PersistentWakeService:
             # "Save it", "close it": the app JARVIS worked in a moment ago.
             from AgentCore import followup
             about_it = followup.order(text, getattr(self, "_last_app", None))
+            closes_it = about_it.endswith("close notepad")  # "clean the wound and then close it" may be all note
             if about_it:
                 print(f"[Convo] '{text}' is about {self._last_app.name}")
                 text = about_it
@@ -1682,7 +1683,7 @@ class PersistentWakeService:
                 chosen = agent_loop.mode()
                 if chosen in ("supervised", "auto"):
                     agent_plan = agent_loop.plan(text, self._router)
-                    response = self._run_plan(agent_plan, auto=chosen == "auto")
+                    response = self._run_plan(agent_plan, auto=chosen == "auto" and not closes_it)
                 else:
                     response, agent_plan = agent_loop.respond(text, self._router)
                 self._did_something = self._did_something or agent_plan.ok

@@ -22,13 +22,14 @@ _NOTE = re.compile(rf"^(?!.*\b(?:in|into|on|to) (?:the |my )?(?:notepad|note pad
 #: Whose appointment: "this patient", "him", "token 5", "token 5's appointment".
 _WHOSE = rf"(?:(?:this |the )?patient|him|her|them|token (?:number )?(?P<token>{_NUMBER}))(?:'s)?(?: appointment)?"
 _AT = rf"(?:(?:12 |twelve )?(?:noon|midday)|(?:(?:half|quarter) past |quarter to )?{_NUMW}(?:[\s-]+{_NUMW}){{0,2}}(?:\s*o'?\s*clock)?(?:\s*[ap]\s*\.?\s*m\b\.?)?)"
-_LONG = rf"(?:half an hour|{_NUMW}(?: hours?)? and a half(?: hours?)?|{_NUMW} (?:hours?|hrs?) (?:and )?{_NUMW}(?:[\s-]+{_NUMW})? (?:minutes?|mins?)|(?:an?|{_NUMW}(?:[\s-]+{_NUMW})?)\s+(?:minutes?|mins?|hours?|hrs?))"
+_LONG = rf"(?:half an hour|an? hour and a half|\d+\.5 hours?|{_NUMW}(?: hours?)? and a half(?: hours?)?|{_NUMW} (?:hours?|hrs?) (?:and )?{_NUMW}(?:[\s-]+{_NUMW})? (?:minutes?|mins?)|(?:an?|{_NUMW}(?:[\s-]+{_NUMW})?)\s+(?:minutes?|mins?|hours?|hrs?))"
 
 
 def time_said(how: str, words: str, now: datetime, booked: Optional[datetime]) -> Optional[datetime]:
     """"to 3 pm", "in half an hour", "by 30 minutes" (later than the time it had, if any)."""
     words = re.sub(r"\bhalf an hour\b", "30 minutes", words.strip().lower())
-    parts = re.fullmatch(rf"({_NUMW}(?:[\s-]+{_NUMW})?)(?: hours?| hrs?)? (?:and a half(?: hours?| hrs?)?|(?:hours? |hrs? )?(?:and )?({_NUMW}(?:[\s-]+{_NUMW})?) (?:minutes?|mins?))", words)
+    words = re.sub(r"^an? hour and a half$", "one and a half hours", re.sub(r"^(\d+)\.5 hours?$", r"\1 and a half hours", words))
+    parts = re.fullmatch(rf"({_NUMW}(?:[\s-]+{_NUMW})?)(?:(?: hours?| hrs?)? and a half(?: hours?| hrs?)?| (?:hours?|hrs?) (?:and )?({_NUMW}(?:[\s-]+{_NUMW})?) (?:minutes?|mins?))", words)
     if parts:  # "one and a half hours", "2 hours 30 minutes"
         whole, rest = (time_said("in", f"{n} {unit}", now, None) if n else now + timedelta(minutes=30) for n, unit in ((parts[1], "hours"), (parts[2], "minutes")))
         return whole and rest and (max(booked or now, now) if how == "by" else now).replace(second=0, microsecond=0) + (whole - now) + (rest - now)
@@ -42,7 +43,7 @@ def time_said(how: str, words: str, now: datetime, booked: Optional[datetime]) -
         if not hour or not 1 <= int(hour[1]) <= 12:
             return None
         minutes = (int(hour[1]) % 12 + (12 if hour[2] == "p" else 0)) * 60 + {"half past": 30, "quarter past": 15, "quarter to": -15}[part.group(1)]
-        return now.replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(minutes=minutes)
+        return now.replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(minutes=minutes % (24 * 60))  # quarter to 12 am is tonight
     return parse_when(normalize("at " + re.sub(r"^(?:12 |twelve )?(?:noon|midday)$", "12 pm", words)), now)
 
 

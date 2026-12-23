@@ -21,7 +21,8 @@ _END = r"(?: (?:please|for me|now|thanks|thank you))*[.!]?"
 _ABOUT_IT = re.compile(rf"^(?:(?:can|could) you |please )?(?P<do>close|quit|exit|save) (?:it|this|that){_END}$", re.I)
 _IN_IT = re.compile(rf"^(?P<do>type|write|press|click|tap) (?P<what>\S.*?) (?:in|into|on) (?:it|there){_END}$", re.I)
 _TYPE = re.compile(rf"^(?:type|write) (?P<what>(?!down\b|(?:1|2|3|4|one|two|three|four|i{{1,3}}|iv)\b)\S.*?){_END}$", re.I)  # not "type 2 diabetes"
-_LAST_STEP = re.compile(rf"(?:,?\s+and(?: then)?|,|,?\s+then)\s+(?P<do>save|close|quit|exit) (?:it|this|that|the note){_END}$", re.I)
+#: An order about the note itself at the end of the sentence: "... and save it as fever note".
+_LAST_STEP = re.compile(rf"(?:,?\s+and(?: then)?|,?\s+then|,)\s+(?P<do>save(?: (?:it|this|that|the (?:note|file|document)))?(?P<name> (?:as|to) \S.*?)?|(?:close|quit|exit) (?:it|this|that|the (?:note|file|document))){_END}$", re.I)
 
 
 @dataclass
@@ -68,12 +69,13 @@ def _note(said: str) -> str:
     them stay orders, cut the way "open notepad and type ..." is cut (review of 71a3a6b5:
     "type fever and then call the next patient" was written into the note, whole)."""
     from AgentCore import agent_loop
-    end = _LAST_STEP.search(said)
-    words = said[:end.start()] if end else said
+    words, last = said, []
+    while (end := _LAST_STEP.search(words)):  # one after another: "... save it and close it"
+        words = words[:end.start()]
+        last.insert(0, f"save notepad{end['name'] or ''}" if end["do"].lower().startswith("save") else "close notepad")
     if not _TYPE.match(words) or re.search(r"\b(?:notepad|note pad|editor)\b", said, re.I) or said.lower().startswith("write") and re.search(r"\bto (?:the |my )?\w+(?: \w+)?\W*$", words, re.I):  # a letter to somebody
         return ""
     steps = agent_loop.split_steps(f"open notepad and {words}")
     if len(steps) < 2 or steps[0] != "open notepad" or not _TYPE.match(steps[1]) or _elsewhere(steps[1]):
         return ""
-    then = steps[2:] + ([f"{'save' if end['do'].lower() == 'save' else 'close'} notepad"] if end else [])
-    return " and then ".join([f"type {_TYPE.match(steps[1])['what']} in notepad", *then])
+    return " and then ".join([f"type {_TYPE.match(steps[1])['what']} in notepad", *steps[2:], *last])

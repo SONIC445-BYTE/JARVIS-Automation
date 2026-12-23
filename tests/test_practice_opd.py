@@ -309,10 +309,19 @@ def test_the_minutes_come_before_the_day(day):
     assert day("push token 7 to half past twelve pm") == "Token 7 is booked for 12:30 PM." and day("push token 8 to quarter to one pm") == "Token 8 is booked for 12:45 PM."
 
 
-@pytest.mark.parametrize("said,at", [("push token 5 in 2 hours 30 minutes", "12:30"), ("push token 5 in one and a half hours", "11:30"), ("push token 5 by 2 hours and 15 minutes", "12:15"), ("push token 5 in two hours", "12:00")])
+@pytest.mark.parametrize("said,at", [("push token 5 in 2 hours 30 minutes", "12:30"), ("push token 5 in one and a half hours", "11:30"), ("push token 5 by 2 hours and 15 minutes", "12:15"), ("push token 5 in two hours", "12:00"), ("push token 5 by an hour and a half", "11:30"), ("push token 5 in 1.5 hours", "11:30")])
 def test_longer_times(day, said, at):
     day(said)
     assert [p["at"] for p in day.book().patients() if p["at"]] == [f"2026-12-23T{at}"], day.reg.run(said).text
+
+
+def test_no_time_is_guessed(day):
+    before = len(day.book().log.events())
+    for said in ("push token 5 by two fifteen minutes", "push token 5 by one thirty minutes"):
+        day(said)
+    assert len(day.book().log.events()) == before
+    day.now = datetime(2026, 12, 23, 23, 0)
+    assert day("push token 5 to quarter to 12 am") == "Token 5 is booked for 11:45 PM."
 
 
 def test_a_booking_that_goes_is_mentioned(day):

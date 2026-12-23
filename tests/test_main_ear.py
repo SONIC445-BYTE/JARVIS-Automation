@@ -580,7 +580,7 @@ def test_the_digits_of_a_sentence(text, digits):
     ("give 0.25 mg", "give zero point two five milligrams", True, ""), ("give 2 tablets", "give to tablets", True, ""), ("sodium 132", "sodium one thirty to", True, ""), ("temperature 101.4", "temperature one hundred and one point for", True, ""),
     ("total count 11500", "total count eleven thousand five hundred", True, ""), ("platelets 1 lakh 20000", "platelets one lakh twenty thousand", True, ""), ("platelets 150000", "platelets one point five lakh", True, ""),
     ("give 22 mg", "give twenty to mg", True, ""), ("give 20 mg", "give twenty to mg", False, "give 22 mg"), ("give 2 mg", "give to milligrams", True, ""), ("give to mg", "give two milligrams", True, ""), ("give to mg", "give three milligrams", False, "give 3 mg"),
-    ("2nd day of fever", "second day of fever", True, ""), ("2nd day of fever", "third day of fever", False, "3 day of fever"), ("on the 21st", "on the twenty first", True, ""), ("first dose given", "first dose given", True, ""),
+    ("at 12 noon", "at noon", True, ""), ("2nd day of fever", "second day of fever", True, ""), ("2nd day of fever", "third day of fever", False, "3 day of fever"), ("on the 21st", "on the twenty first", True, ""), ("first dose given", "first dose given", True, ""),
     ("bp 130/90", "blood pressure one thirty over ninety", True, ""), ("go to the ward for rest", "go to the ward for rest", True, ""), ("give 5 to 7 days", "give five to seven days", True, ""),
     ("potassium 3.21 today", "potassium three point one today", False, "potassium 3.1 today"), ("sodium 1.32", "sodium one thirty two", False, "sodium 132"), ("bp 120/80", "b p one twenty over eighteen", False, ""),
     # review of 30d8b797: "to" and "for" in front of a number are words
@@ -720,7 +720,7 @@ def test_a_number_word_inside_a_name_is_no_dose(ears, quiet_ledger):
     assert outside(quick, [(0.3, 1.5)]) == "give gifts of - excellent one gram".split() and outside(quick, []) == [w.text for w in quick]
     assert agree("give ceftriaxone 1 g".split(), outside(quick, [(0.3, 1.5)]))
     left_out = [Word(w, i * 0.3, i * 0.3 + 0.3, 1.0) for i, w in enumerate("give aspirin seventy five daily".split())]
-    for said in ("give paracetamol two tablets daily", "give amoxicillin three times a day", "give salbutamol six puffs"):
+    for said in ("give paracetamol two tablets daily", "give amoxicillin three times a day", "give salbutamol six puffs", "give ors two sachets daily", "give atorvastatin one at night"):
         spoken = [Word(w, i * 0.3, i * 0.3 + 0.3, 1.0) for i, w in enumerate(said.split())]
         assert outside(spoken, [(0.3, 1.0)]) == said.split() and outside(spoken, [(0.3, 1.3)]) == said.split()  # review of 71a3a6b5: a dose hidden in a stretched name
     assert "seventy" in outside(left_out, [(0.3, 1.3)])  # Whisper stretched the name over a dose it didn't write
@@ -740,7 +740,10 @@ def test_a_number_word_inside_a_name_is_no_dose(ears, quiet_ledger):
 
 
 @pytest.mark.parametrize("cut,means", [
-    ((" Plan", " A-", " review"), "plan a review"), ((" Blood", " group", " O-", "."), "blood group o negative"), ((" AB+", " blood"), "ab positive blood"), ((" blood", " is", " O+"), "blood is o positive"), ((" grade", " A+"), "grade a plus"),
+    ((" Plan", " A-", " review"), "plan a minus review"), ((" type", " the", " mother", " is", " O-", " in", " notepad"), "type the mother is o negative in notepad"), ((" give", " two", " units", " of", " O-"), "give two units of o negative"),
+    ((" blood", " group", " of", " this", " patient", " is", " AB-", " in"), "blood group of this patient is ab negative in"), ((" transfuse", " O-", " packed", " cells"), "transfuse o negative packed cells"), ((" type", " O-", " mother"), "type o negative mother"),
+    ((" plan", " a", " B-", " transfusion"), "plan a b negative transfusion"), ((" Blood", " group", " O-", "."), "blood group o negative"), ((" AB+", " blood"), "ab positive blood"), ((" blood", " is", " O+"), "blood is o positive"), ((" grade", " A+"), "grade a plus"),
 ])
-def test_blood_groups_need_the_words_around_them(cut, means):
+def test_the_sign_of_a_blood_group_is_never_lost(cut, means):
+    """Review of db9af400: "the mother is O-" was written "the mother is o"."""
     assert " ".join(w.text for w in whisper_ear.whole_words(_pieces(*cut))) == means
