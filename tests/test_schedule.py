@@ -54,7 +54,7 @@ def test_weekdays_skip_the_weekend(w):
 
 
 @pytest.mark.parametrize("said", ["send good morning to mom on whatsapp every day at 9 am", "close chrome every day at 9 pm",
-                                  "read my gmail every day", "play lofi on youtube daily at 6 am", "delete old files every monday at 9 am"])
+                                  "play lofi on youtube daily at 6 am", "delete old files every monday at 9 am"])
 def test_only_opening_can_be_planned(w, said):
     got = w.say(said)
     assert not got.ok and "only open an app" in got.text and schedule.load() == []
@@ -114,3 +114,70 @@ def test_nothing_is_opened_if_it_cannot_be_written_down():
 def test_today_and_tomorrow(w, said, when):  # it used to open at once
     got = w.say(said)
     assert ([i["next"] for i in schedule.load()] == [when] and got.ok) if when else ("already passed" in got.text and schedule.load() == [])
+
+
+# ---------------------------------------------------------------- review of 9de7fa2e
+
+@pytest.mark.parametrize("said", ["search google for sepsis news today", "read my whatsapp messages from today", "search youtube for ipl highlights today", "search google for exercises to do every day",
+                                  "play a song for every monday on youtube", "read my gmail every day", "search google for buses at 9 am tomorrow", "send mom are you free tomorrow on whatsapp"])
+def test_searches_and_messages_about_days_are_left_alone(said):  # B1
+    assert "schedule" not in str(IntentRouter().classify(said).extracted_entities.get("skill"))
+
+
+@pytest.mark.parametrize("said,when,days", [  # F1; "now" is Wednesday 23 December, 8 am
+    ("open whatsapp on monday at 9 am", "2026-12-28T09:00", ""), ("open whatsapp at 9 am on wednesday", "2026-12-23T09:00", ""), ("open whatsapp next wednesday at 9 am", "2026-12-30T09:00", ""),
+    ("open whatsapp every morning at 9 am", "2026-12-23T09:00", "0123456"), ("open whatsapp every monday and friday at 9 am", "2026-12-25T09:00", "04"),
+    ("open whatsapp every evening at seven thirty p m", "2026-12-23T19:30", "0123456"), ("open whatsapp on weekends at 9 am", "2026-12-26T09:00", "56"),
+    ("open whatsapp tomorrow morning at 9 am", "2026-12-24T09:00", ""), ("open whatsapp in 10 minutes", "2026-12-23T08:10", ""), ("open my whatsapp daily at 9 am", "2026-12-23T09:00", "0123456"),
+])
+def test_the_right_day(w, said, when, days):
+    got = w.say(said)
+    assert got.ok and [(i["next"], i["days"], i["app"]) for i in schedule.load()] == [(when, days, "whatsapp")], got.text
+
+
+@pytest.mark.parametrize("said", ["open whatsapp on 25 december at 9 am", "open whatsapp day after tomorrow at 9 am", "open whatsapp every day", "open whatsapp tomorrow", "open whatsapp every other day at 9 am",
+                                  "open whatsapp every month at 9 am", "open whatsapp every day in 10 minutes", "open whatsapp at 9 am for the ward round", "open whatsapp at 9 am or 10 am", "open whatsapp on monday"])
+def test_a_day_it_does_not_understand_is_asked_about(w, said):
+    """Neither opened now nor planned for a guessed day."""
+    assert IntentRouter().classify(said).extracted_entities.get("skill") == "schedule_add"
+    got = w.say(said)
+    assert not got.ok and schedule.load() == [] and ("not sure" in got.text)
+
+
+@pytest.mark.parametrize("said", ["open tomorrow's list in notepad", "open the monday report", "open notepad", "open chrome and search for buses at 9 am", "start the practice queue"])
+def test_other_openings_are_left_alone(said):
+    assert "schedule" not in str(IntentRouter().classify(said).extracted_entities.get("skill"))
+
+
+def test_the_same_plan_twice_is_one_plan(w):  # F6
+    w.say("open whatsapp every day at 9 am")
+    assert "already planned" in w.say("open my whatsapp daily at 9 am").text and len(schedule.load()) == 1
+
+
+@pytest.mark.parametrize("bad", [{"days": "someday"}, {"next": "2026-12-23T09:00+05:30"}, {"next": "2026-13-45T09:00"}, {"days": "0123456789"}, {"adapter": 5}])
+def test_an_edited_plan_stops_nothing(w, bad):  # F4
+    import json
+    item = {"app": "whatsapp", "adapter": "whatsapp_desktop", "next": "2026-12-23T09:00", "days": ""}
+    schedule._file().write_text(json.dumps([{**item, **bad}]))
+    assert schedule.take_due(datetime(2026, 12, 23, 9, 1)) == [] and w.say("what is scheduled").text == "Nothing is scheduled."
+    s = _service()
+    with mock.patch.object(schedule, "take_due", side_effect=TypeError("x")):
+        s._open_what_is_due()
+    s._odav.run_intent.assert_not_called()
+
+
+def test_it_waits_while_someone_is_typing():  # F5
+    s = _service()
+    with mock.patch("platform_adapters.verify.idle_seconds", return_value=3.0), mock.patch.object(schedule, "take_due") as due:
+        s._open_what_is_due()
+    due.assert_not_called()
+
+
+def test_the_record_says_it_was_a_plan():  # F2
+    from AgentCore import audit_trail
+    s = _service()
+    s._odav.run_intent.side_effect = lambda i: audit_trail.emit_clinical_action(what_adapter=i.adapter, what_action=i.action, what_target=i.target, why=i.source_text) and SimpleNamespace(message="ok")
+    with mock.patch.object(schedule, "take_due", return_value=[{"app": "whatsapp", "adapter": "whatsapp_desktop", "next": "", "days": "", "late": False}]):
+        s._open_what_is_due()
+    e = audit_trail.get_clinical_audit_log().get_entries()[-1]
+    assert (e["source"], e["why"]) == ("schedule", "asked by: schedule")

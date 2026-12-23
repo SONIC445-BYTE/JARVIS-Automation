@@ -8,7 +8,8 @@ Neither is a password typed into a chat that stays there: both work once.
   * a session ends after 10 quiet minutes, or 60 minutes at most, or "lock";
   * five wrong codes lock it: 15 minutes, then twice as long each time;
   * a code is used once, also by the right person;
-  * one phone at a time. Pairing again replaces the old one.
+  * one phone at a time. Setting up again, or "forget", makes a new key: the old
+    phone, its authenticator app and any old copy of the login file are worthless.
 """
 from __future__ import annotations
 
@@ -40,9 +41,17 @@ def one_time_code(secret: bytes, counter: int) -> str:
     return f"{(struct.unpack('>I', h[at:at + 4])[0] & 0x7FFFFFFF) % 1_000_000:06d}"
 
 
+def _new_key_in_the_keyring() -> bytes:
+    import keyring
+    key = secrets.token_bytes(32)
+    keyring.set_password("jarvis", "remote_access_key", base64.b64encode(key).decode())  # where secure_key looks
+    return key
+
+
 class Login:
-    def __init__(self, folder: Optional[Path] = None, now=time.time):
+    def __init__(self, folder: Optional[Path] = None, now=time.time, new_key=_new_key_in_the_keyring):
         from AgentCore.secure_key import resolve_key
+        self._new_key = new_key
         self._key = resolve_key("remote_access", "JARVIS_REMOTE_KEY")
         self._file, self._now, self._lock = (folder or store()) / "login.json", now, threading.RLock()
         self._until = self._opened = 0.0
@@ -108,9 +117,11 @@ class Login:
         return self._load().get("person") == int(person)
 
     def forget(self) -> None:
+        """Nobody is paired, and nothing from before works any more."""
         with self._lock:
             self.close()
-            self._save({"last_counter": self._load().get("last_counter", 0)})
+            self._key = self._new_key()
+            self._save({})
 
     # -- sessions
     def locked_for(self) -> int:

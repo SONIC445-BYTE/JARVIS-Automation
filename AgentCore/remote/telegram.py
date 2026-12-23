@@ -9,6 +9,7 @@ lost, never done twice.
 from __future__ import annotations
 
 import json
+import logging
 import os
 import threading
 import time
@@ -56,6 +57,9 @@ def _http(method: str, about: dict, key: str, wait: float) -> dict:
 class Telegram:
     def __init__(self, gate: Gate, key: str, http: Callable = _http, folder: Optional[Path] = None):
         self.gate, self._key, self._http = gate, key, http
+        # The web library writes every address into its log when detailed logging is
+        # on, and the token is part of the address.
+        logging.getLogger("urllib3.connectionpool").addFilter(lambda r: not key or key not in r.getMessage())
         self._place = (folder or store()) / "next_message.json"
         self._stop = threading.Event()
         self._thread: Optional[threading.Thread] = None

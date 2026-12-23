@@ -154,6 +154,21 @@ def front_process() -> str:
         return ""
 
 
+def idle_seconds() -> Optional[float]:
+    """How long nobody has touched the keyboard or mouse; None: Windows won't say."""
+    try:
+        import ctypes
+
+        class Last(ctypes.Structure):
+            _fields_ = [("size", ctypes.c_uint), ("time", ctypes.c_uint)]
+        last = Last(ctypes.sizeof(Last), 0)
+        if not ctypes.windll.user32.GetLastInputInfo(ctypes.byref(last)):
+            return None
+        return ((ctypes.windll.kernel32.GetTickCount() - last.time) & 0xFFFFFFFF) / 1000
+    except (AttributeError, OSError):
+        return None
+
+
 def wait_for_front(program: str, timeout: float = 12.0, poll: float = 0.5) -> bool:
     """Is a window of this program in front ("whatsapp" also matches
     "whatsapp.root")? False if it never was, or Windows won't say."""

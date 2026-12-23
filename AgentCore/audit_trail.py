@@ -36,6 +36,8 @@ any failure, transient or not, propagated uncaught to the caller).
 LearningAuditLog is now a thin wrapper over this module (see
 learning_system/audit_log.py) so nothing that already imports it broke.
 """
+import contextlib
+import contextvars
 import getpass
 import hmac
 import hashlib
@@ -298,6 +300,20 @@ class AppendOnlyAuditLog:
 
 _clinical_log: Optional[AppendOnlyAuditLog] = None
 
+#: Who is asking on this thread, when it isn't a voice at the PC: "phone", "schedule".
+_asked_by: contextvars.ContextVar = contextvars.ContextVar("asked_by", default="")
+
+
+@contextlib.contextmanager
+def asked_by(source: str):
+    """Records made inside say where the order came from, and not its words: a
+    message typed on a phone can hold anything."""
+    token = _asked_by.set(source)
+    try:
+        yield
+    finally:
+        _asked_by.reset(token)
+
 
 def get_clinical_audit_log() -> AppendOnlyAuditLog:
     """
@@ -367,11 +383,8 @@ def emit_clinical_action(
       available -- the closest honest signal to "why" this system has
       today. Empty string if the caller has no source text (e.g. a
       legacy fallback path with no parsed Intent).
-    - source: the input channel. Defaults to "voice" (the only real
-      channel today); callers on a different channel pass their own.
-      Stage 1c's remote-access channels (WhatsApp/Telegram inbound) get
-      a real value once that stage exists -- not decided or guessed at
-      here.
+    - source: the input channel. "voice", or what asked_by() was given:
+      "phone" (AgentCore/remote) or "schedule" (skills/schedule.py).
     - consent: fixed at "direct_user_action" -- literally true for
       every action this system can take today, since there is no
       ambient/third-party listening mode yet (that's explicitly
@@ -380,6 +393,11 @@ def emit_clinical_action(
       values; it is not this phase's job to design that model.
     """
     log = log or get_clinical_audit_log()
+    elsewhere = _asked_by.get()
+    if elsewhere:
+        source, why = elsewhere, f"asked by: {elsewhere}"
+        if what_adapter.startswith("skill:"):
+            what_target = ""  # a reminder's own words
     entry_fields = {
         "who": getpass.getuser(),
         "what": {"adapter": what_adapter, "action": what_action, "target": what_target},

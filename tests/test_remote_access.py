@@ -29,7 +29,8 @@ def world(tmp_path, monkeypatch):
     monkeypatch.setattr("platform_adapters.availability.AvailabilityChecker.is_available", lambda *a, **k: True)
     w = type("World", (), {})()
     w.now, w.ran, w.recorded, w.result = Clock(), [], [], (True, True, "Letter for Asha Pal - Notepad is open.")
-    w.login = lg.Login(tmp_path, w.now)
+    keys = iter(bytes([n]) * 32 for n in range(1, 50))
+    w.login = lg.Login(tmp_path, w.now, new_key=lambda: next(keys))
 
     def run(what):
         w.ran.append(what)
@@ -254,3 +255,57 @@ def test_a_phone_waits_for_its_turn_and_gives_up_for_good(service):
 def test_nothing_starts_while_it_is_off(service, monkeypatch):
     monkeypatch.setattr(telegram, "token", lambda: pytest.fail("not even the token is read"))
     service._start_remote()
+
+
+# ---------------------------------------------------------------- review of 9de7fa2e
+
+def test_a_lost_phone_is_shut_out_for_good(world):  # F3, F6
+    world.pair(), world.say(world.code())
+    old_code, old_file = world.code, world.login._file.read_text()
+    old_secret = world.login.secret
+    world.login.forget()
+    assert world.say("open notepad") is None
+    world.pair()  # the same Telegram account, set up again
+    old = lg.one_time_code(old_secret, int(world.now() // 30))
+    assert "isn't right" in world.say(old)
+    assert world.say(world.code()) == HELP
+    world.login.close()
+    world.login._file.write_text(old_file)  # an old copy put back
+    assert world.say(world.code(1)) is None and world.say("open notepad") is None and world.ran == []
+
+
+@pytest.mark.parametrize("zero", ["\u09e6", "\u0966", "\uff10"])
+def test_codes_in_other_digits(world, zero):  # F6
+    other = lambda t: "".join(chr(ord(zero) + int(c)) for c in t)  # noqa: E731
+    assert "paired" in world.say("pair " + other(world.login.start_pairing()))
+    assert world.say(other(world.code())) == HELP
+
+
+def test_the_token_stays_out_of_a_detailed_log(world, tmp_path, caplog):  # F6
+    import logging
+    telegram.Telegram(world.gate, "12345:SECRET", lambda *a: [], tmp_path)
+    with caplog.at_level(logging.DEBUG, logger="urllib3.connectionpool"):
+        logging.getLogger("urllib3.connectionpool").debug('%s "%s %s"', "https://api.telegram.org:443", "POST", "/bot12345:SECRET/getUpdates")
+        logging.getLogger("urllib3.connectionpool").debug("something else")
+    assert "SECRET" not in caplog.text and "something else" in caplog.text
+
+
+def test_the_record_says_phone_and_no_words(service):  # F2
+    from AgentCore import audit_trail
+    from AgentCore.skills.base import audit_skill
+    threading.Timer(0.05, service._do_remote_job).start()
+    service._at_the_pc(lambda: (audit_skill("reminders", "add_reminder", "see Asha Pal", "remind me to see Asha Pal at 7 pm", True), True, "")[0:3], wait=5)
+    e = audit_trail.get_clinical_audit_log().get_entries()[-1]
+    assert e["source"] == "phone" and "Asha" not in json.dumps(e)
+    audit_skill("reminders", "add_reminder", "x", "said at the PC", True)
+    assert audit_trail.get_clinical_audit_log().get_entries()[-1]["source"] == "voice"
+
+
+def test_a_phone_waits_while_someone_types(service, monkeypatch):  # F5
+    monkeypatch.setattr("platform_adapters.verify.idle_seconds", lambda: 2.0)
+    ran = []
+    timer = threading.Timer(0.02, service._do_remote_job)
+    timer.start()
+    with pytest.raises(Busy):
+        service._at_the_pc(lambda: ran.append(1), wait=0.2)
+    assert ran == []

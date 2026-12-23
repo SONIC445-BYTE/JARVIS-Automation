@@ -17,7 +17,7 @@ def main() -> None:
         login.forget()
         print("No phone is paired now.")
         return
-    print("JARVIS from your phone. Close JARVIS first if it is running.\n")
+    print("JARVIS from your phone. Close JARVIS first if it is running.\nA phone that was set up before will stop working.\n")
     print("1. In Telegram, open @BotFather, send /newbot and follow it. It gives you a token.")
     key = getpass.getpass("   Paste the token here (it isn't shown), or press Enter to keep the one you have: ").strip()
     if key:
@@ -28,6 +28,7 @@ def main() -> None:
     except Exception as e:
         print(f"   Telegram didn't accept it ({type(e).__name__}). Nothing else was changed.")
         return
+    login.forget()  # a new key each time: an old phone's authenticator must not work
     print(f"\n2. In an authenticator app (Google Authenticator, Aegis...), choose 'enter a setup key'.\n   Name: JARVIS   Type: time based   Key: {login.setup_key()}")
     input("   Press Enter when it shows a six-digit code. ")
     print(f"\n3. In Telegram, open @{name} and send this within five minutes:\n\n   pair {login.start_pairing()}\n")

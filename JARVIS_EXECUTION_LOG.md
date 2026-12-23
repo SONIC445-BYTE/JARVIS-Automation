@@ -54,7 +54,15 @@ One of the readers crashed the whole program on Windows when another library was
 
 **The practice OPD page** was read live for the first time, from a picture: right on both machines (run `51263046252`). **Starting JARVIS** without the speech models takes 0.8 s on Windows Server and 2.5 s on Windows 11 (an ARM machine running Intel programs), after a slower first time (5.8 and 27 s). That was 16 s when last measured on another PC (D3); the speech models are still to be measured.
 
-**Opening an app at a set time** (Phase 3c; `AgentCore/skills/schedule.py`): "open WhatsApp every day at 9 am", "what is scheduled", "cancel the schedule for WhatsApp". Only opening, by the owner's rule for things done alone. A missed time is not done late.
+**Opening an app at a set time** (Phase 3c; `AgentCore/skills/schedule.py`): "open WhatsApp every day at 9 am", "on Monday at 9", "what is scheduled", "cancel the schedule for WhatsApp". Only opening, by the owner's rule for things done alone. More than ten minutes late counts as missed and isn't done. It waits while someone is typing.
+
+**Reviewer: FAIL on `9de7fa2e`** (Windows CI `51264705711` 1876/0 was green), all fixed with tests:
+- **B1** Searches ending in "today", like "search google for sepsis news today", were refused as plans. Only a repeated order with a clock time counts now.
+- **B2** A one-digit change before the yes ("Bed 4" to "Bed 5", one digit of a record number) wasn't noticed, because up to 60 changed pixels were forgiven. Nothing is forgiven now but one blinking text cursor, pale colours count, and the words read from both pictures must be the same.
+- **B3** Pages asking for a PIN, a code, a card or an account number weren't recognised as such.
+- **F1** "On Monday at 9 am" was planned for today. The whole sentence must be understood now; otherwise JARVIS asks and neither opens nor plans. **F2** The audit trail says "phone" or "schedule" and leaves the words out. **F3** Setting up the phone again makes a new key, so a lost phone and old copies of the login file are worthless. **F4** An edited plan can't stop JARVIS. **F5** Plans and the phone wait until nobody has typed for ten seconds. **F6** double plans, codes in Bengali digits, the token in detailed logs.
+
+The older draft of a "front door" for phones (`AgentCore/comm_gateway/`) isn't used by the new phone access: its pairing lives in memory only and it leads nowhere yet. Joining the two is a later decision. **Unused code** (D29): `docs/UNUSED_FILES.md` lists 100 files that nothing starts, with a recommendation; removing them is the owner's decision.
 
 ### Second review of this branch: FAIL on `6899ab8b`, fixed *(23 Dec 2026, midday)*
 Windows CI `51254286058`: 1653/0. The earlier blockers B1-B3 were confirmed fixed, and in 900 two-part requests no agent step that writes, closes or messages ran without its own yes. New blockers, all fixed with tests:

@@ -33,9 +33,14 @@ from platform_adapters import any_app as ui
 from platform_adapters.any_app import Outcome
 
 Piece = Tuple[str, float, float, float, float]  # text, left, top, right, bottom
-_SECRETS = re.compile(r"\b(passwords?|passcode|otp|one time|cvv|cvc|card (?:number|no)|upi|captcha|not a robot|pay now|proceed to pay|net ?banking)\b", re.I)
+#: Words of a page that asks for something only the person may give. Not "PIN code"
+#: (a postal address), "expiry" (medicines have one) or "verified by" (lab reports).
+_SECRETS = re.compile(r"\b(pass ?(?:word|code|key|phrase)s?|[mta]?pin(?! ?codes?\b)|otp|one time|(?:verification|security|access|login|digit|digits|sms) code|verification|"
+                      r"cvv|cvc|valid thru|(?:credit|debit|atm|bank) cards?|card (?:number|no|holder)|account (?:number|no)|upi|captcha|not a robot|"
+                      r"sign in|log in|pay now|proceed to pay|payment|net ?banking)\b", re.I)
 #: The same in text whose spaces the reader lost ("Enteryourpassword").
-_SECRETS_JOINED = re.compile(r"password|passcode|onetime|cardn(?:umber|o\b)|captcha|notarobot|paynow|proceedtopay|netbanking|^otp|otp$|^cvv|cvv$|^upi|upi$", re.I)
+_SECRETS_JOINED = re.compile(r"pass(?:word|code|key|phrase)|onetime|(?:verification|security|access|login|digits?|sms)code|(?:credit|debit|atm|bank)card|card(?:number|no\b|holder)|"
+                             r"account(?:number|no\b)|captcha|notarobot|signin\b|paynow|proceedtopay|netbanking|enter(?:your)?[mta]?pin\b|^[mta]?pin$|^otp|otp$|^cvv|cvv$|^upi|upi$", re.I)
 
 
 def _asks_a_secret(pieces) -> bool:
@@ -196,21 +201,44 @@ def _click(x: int, y: int) -> None:
 
 
 def _moved(a, b):
-    """Which pixels differ, or None if the pictures can't be compared."""
+    """Which pixels differ, pale colours too (a marked row is light blue)."""
+    import cv2
+    return cv2.absdiff(a, b).max(axis=2) > 12
+
+
+def _changed(a, b, ignore) -> bool:
+    """Is anything different, apart from the places to ignore and one blinking text
+    cursor? "Bed 4" to "Bed 5" is 30 pixels, one digit of a record number 7 (review
+    of 9de7fa2e), so there is no "small enough to forget"."""
+    import cv2
     import numpy as np
-    if a.shape != b.shape:
-        return None
-    return np.abs(a.astype(np.int16) - b.astype(np.int16)).max(axis=2) > 40
+    count, _, about, _ = cv2.connectedComponentsWithStats((_moved(a, b) & ~ignore).astype(np.uint8), connectivity=8)
+    cursors = 0
+    for _, _, w, h, area in about[1:count]:
+        if w <= 3 and 8 <= h <= 48 and not cursors:
+            cursors += 1
+        elif area >= 3:
+            return True
+    return False
+
+
+def _words(per_reader: List[List[Piece]], ignore) -> list:
+    """What each reader read, outside the places to ignore."""
+    out = []
+    for pieces in per_reader:
+        seen = []
+        for t, l, top, r, b in pieces:
+            y, x = int((top + b) / 2), int((l + r) / 2)
+            if not (0 <= y < ignore.shape[0] and 0 <= x < ignore.shape[1] and ignore[max(int(top), 0):int(b) + 1, max(int(l), 0):int(r) + 1].any()):
+                seen.append(re.sub(r"\W+", "", t.lower()))
+        out.append(sorted(seen))
+    return out
 
 
 def _spread(mask, by: int = 12):
     import cv2
     import numpy as np
     return cv2.dilate(mask.astype(np.uint8), np.ones((2 * by + 1, 2 * by + 1), np.uint8)).astype(bool)
-
-
-#: More changed pixels than a blinking cursor has.
-_SOME = 60
 
 
 @dataclass
@@ -223,6 +251,7 @@ class Spot:
     size: tuple
     place: tuple
     seen: Any
+    read: list
 
 
 def aim(app: str, name: str, desktop=None) -> Tuple[Optional[Spot], str]:
@@ -248,7 +277,7 @@ def aim(app: str, name: str, desktop=None) -> Tuple[Optional[Spot], str]:
     found = look_for(name, text)
     if len(found) != 1:
         return None, f"I can't find '{name}' there." if not found else f"I see '{name}' in {len(found)} places, so I can't tell which one."
-    return Spot(app, name, window, ui._handle(window), title, got[1].shape, found[0], got[1]), ""
+    return Spot(app, name, window, ui._handle(window), title, got[1].shape, found[0], got[1], text), ""
 
 
 def press(spot: Spot, desktop=None, wait: float = 4.0) -> Outcome:
@@ -275,15 +304,18 @@ def press(spot: Spot, desktop=None, wait: float = 4.0) -> Outcome:
     l, t, r, b = (int(v) for v in spot.place)
     if restless.mean() > .3 or restless[max(t, 0):b, max(l, 0):r].any():
         return no(f"{app}'s screen keeps moving, so I can't be sure where '{name}' is. I didn't do it.", "restless")
-    if (_moved(spot.seen, before[1]) & ~restless).sum() > _SOME:
+    if _changed(spot.seen, before[1], restless):
         return no(changed, "target_changed")
-    found = look_for(name, read_all(before[1]))
+    text = read_all(before[1])
+    if not text or _words(text, restless) != _words(spot.read, restless):
+        return no(changed, "target_changed")  # another bed or record number, however alike it looks
+    found = look_for(name, text)
     x, y = _middle(spot.place)
     if len(found) != 1 or abs(_middle(found[0])[0] - x) > 6 or abs(_middle(found[0])[1] - y) > 6:
         return no(changed, "target_changed")
     at = int(before[0][0] + x), int(before[0][1] + y)
     latest, handles = _grab(window), ui._handles(desktop)  # reading took a second or two
-    if latest is None or latest[0] != before[0] or latest[1].shape != spot.size or (_moved(before[1], latest[1]) & ~restless).sum() > _SOME:
+    if latest is None or latest[0] != before[0] or latest[1].shape != spot.size or _changed(before[1], latest[1], restless):
         return no(changed, "target_changed")
     if _owner_of_point(*at) != spot.handle:
         return no(f"Something is lying on top of '{name}' in {app}, so I didn't do it.", "covered")
@@ -300,7 +332,7 @@ def press(spot: Spot, desktop=None, wait: float = 4.0) -> Outcome:
         if handles and ui._handles(desktop) != handles:
             return Outcome(True, True, f"I clicked '{name}' in {app}, and a window opened or closed.", "pressed")
         after = _grab(window)
-        if after is not None and (after[1].shape != spot.size or (_moved(before[1], after[1]) & ~near).sum() > _SOME):
+        if after is not None and (after[1].shape != spot.size or _changed(before[1], after[1], near)):
             return Outcome(True, True, f"I clicked '{name}' in {app}, and the app changed.", "pressed")
         if time.time() >= end:
             return Outcome(True, None, f"I clicked '{name}' in {app}, but I couldn't see anything change.", "no_change")

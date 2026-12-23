@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import re
 import time
+import unicodedata
 from dataclasses import dataclass
 from typing import Callable, Optional
 
@@ -55,6 +56,7 @@ class Gate:
         """What to send back, or None for silence. A stranger always gets silence:
         an answer would tell him that there is something here."""
         text = " ".join((m.text or "").split())
+        text = re.sub(r"\d", lambda d: str(unicodedata.digit(d.group())), text)  # a phone may write codes in Bengali digits
         if not m.private or not text or len(text) > 300:
             return None
         pairing = re.fullmatch(r"/?pair (\d{8})", text, re.I)

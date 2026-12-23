@@ -37,6 +37,9 @@ def test_two_readers_seeing_the_same_place_is_one_place_and_a_disagreement_is_tw
 
 
 @pytest.mark.parametrize("text,secret", [("Enteryourpassword", True), ("OTPsent", True), ("Card number", True), ("CardNo.", True), ("Enter OTP", True), ("one time", True),
+                                         ("Enter PIN", True), ("MPIN", True), ("Verification code", True), ("Enter the 6 digit code", True), ("Security code", True), ("Credit card", True), ("Account number", True),
+                                         ("Sign in", True), ("EnterPIN", True), ("Entersecuritycode", True), ("Signin", True), ("PIN code 721507", False), ("Expiry date", False), ("Verified by Dr Roy", False),
+                                         ("Spinal", False), ("Opinion", False), ("Signing doctor", False), ("Admission card", False), ("Account of illness", False), ("Login: ward4", False), ("ICD code", False),
                                          ("Footprint", False), ("Laptop", False), ("Cardnotes", False), ("Discharge card", False), ("Pupil", False)])
 def test_secrets_are_noticed_even_if_the_reader_loses_spaces(text, secret):
     assert bp._asks_a_secret([line("Ward 4", 0, 0), line(text, 0, 40)]) is secret
@@ -76,7 +79,7 @@ class Reader:
         self.p = program
 
     def __call__(self, img):
-        out = [(n, x, b - 15, x + 11 * len(n), b + 3) for n, (x, b) in self.p.BUTTONS.items()]
+        out = [(n, x, b - 15, x + 11 * len(n), b + 3) for n, (x, b) in self.p.BUTTONS.items()] + [(self.p.patient, 120, 85, 220, 103)]
         return out + ([(self.p.extra, 40, 145, 40 + 11 * len(self.p.extra), 163)] if self.p.extra else [])
 
 
@@ -145,7 +148,39 @@ def test_no_visible_change_is_not_called_done(program):
     assert out.ok and out.verified is None and "couldn't see anything change" in out.text
 
 
-@pytest.mark.parametrize("extra", ["Enter your password", "Card number", "OTP sent"])
+@pytest.mark.parametrize("before,after", [("Bed 4", "Bed 5"), ("MRN 100234", "MRN 100284"), ("Asha", "Asna")])
+def test_one_changed_digit_is_noticed(program, before, after):  # review of 9de7fa2e, B2
+    program.patient = before
+    got = ask("save")
+    program.patient = after
+    out = got.confirm()
+    assert program.hits == [] and not out.ok and "changed since I asked" in out.text
+
+
+def test_a_marked_row_is_noticed_and_a_blinking_cursor_is_not(program, monkeypatch):
+    plain = program.picture
+    marks = []
+
+    def picture():
+        at, img = plain()
+        for kind in marks:
+            if kind == "row":
+                img[200:220, 40:400] = (229, 243, 255)
+            else:
+                img[150:166, 300:302] = 0
+        return at, img
+    img0 = plain()[1]
+    assert img0[210, 100].tolist() == [235, 235, 235]
+    monkeypatch.setattr(bp, "_grab", lambda w: picture())
+    got = ask("save")
+    marks.append("cursor")
+    assert got.confirm().ok and program.hits == ["Save"]
+    got = ask("save")
+    marks.append("row")
+    assert not got.confirm().ok and program.hits == ["Save"]
+
+
+@pytest.mark.parametrize("extra", ["Enter your password", "Card number", "OTP sent", "Enter PIN", "Enter the 6 digit code", "Sign in"])
 def test_never_where_secrets_or_cards_are_asked(program, extra):
     program.extra = extra
     got = ask("save")

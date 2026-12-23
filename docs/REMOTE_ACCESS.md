@@ -1,6 +1,6 @@
 # JARVIS from your phone
 
-**Built 23 Dec 2026. Off. Never tried with the real Telegram yet** (it needs a bot of yours and a PC); tested with a stand-in, 57 tests.
+**Built 23 Dec 2026. Off. Never tried with the real Telegram yet** (it needs a bot of yours and a PC); tested with a stand-in, 64 tests.
 
 It uses a Telegram bot, because that is free and lets JARVIS ask for messages: nothing on the internet can reach the PC, and no port is opened. WhatsApp only offers this to businesses, through a paid service and a public server, so it isn't built.
 
@@ -24,7 +24,7 @@ Send the six-digit code from the authenticator app, then what you want. "Lock" e
 | After you answer yes | a reminder or alarm, the volume, closing an app |
 | Never | typing, sending or reading messages, pressing buttons, files, searches, hospital records, patient lists, code, clinical anything |
 
-Answers are fixed sentences ("It's open."). What is on the screen, in a note or about a patient is never sent, because the answers travel through Telegram's computers. For the same reason, don't write patient names to the bot.
+Answers are fixed sentences ("It's open."). What is on the screen, in a note or about a patient is never sent, because the answers travel through Telegram's computers. For the same reason, don't write patient names to the bot. A weather question sends the place's name to a weather website.
 
 ## What protects it
 
@@ -32,6 +32,8 @@ Answers are fixed sentences ("It's open."). What is on the screen, in a note or 
 - A stranger who finds the bot gets no answer at all.
 - A message that arrives more than two minutes late (the PC was off) is not done; JARVIS says so and wants a new code.
 - It never acts while someone at the PC is talking to JARVIS.
-- Every request is in the audit trail, without the words.
+- It waits until nobody has used the keyboard or mouse for ten seconds.
+- Every request is in the audit trail on the PC as "phone", without the words.
+- Setting up again, or "forget", makes a new key. A lost phone, its authenticator app and old copies of the login file then stop working.
 
 **Limits.** Someone who holds your unlocked phone has both the chat and the authenticator app. Telegram can read what you send. The PC must be on.

@@ -6,7 +6,7 @@ So only opening can be scheduled; anything else is refused when it is asked for,
 not at 9 o'clock. What was understood when it was asked is what runs: the words
 are not read again. It runs through the same checks as a spoken order, and only
 while nobody is talking to JARVIS. If the PC was off, it is not done late; JARVIS
-says so. "What is scheduled" lists it all, "cancel ..." removes it.
+says so (more than ten minutes late counts as missed). "What is scheduled" lists it all, "cancel ..." removes it.
 """
 from __future__ import annotations
 
@@ -22,11 +22,19 @@ from .base import Skill, SkillResult, audit_skill
 from .reminders import _SAID_WHEN, _say_time, parse_when
 from .spoken import normalize
 
-_DAYS = r"(?P<{0}>every ?day|daily|every weekday|on weekdays|every (?:mon|tues|wednes|thurs|fri|satur|sun)day|today|tomorrow)"
-_OPEN = (rf"^(?!.*\b(?:and|then)\b)(?:please )?(?:open|launch|start) (?:the |my )?(?P<app>[\w .-]+?)(?: {_DAYS.format('d1')})? (?P<when>{_SAID_WHEN})(?: {_DAYS.format('d2')})?[.!]?$")
-#: Not when the words may belong to a note or a message: "type in notepad take one
-#: tablet every day" is a note, "message mom saying come every day" a message.
-_OTHER = (rf"^(?!.*\b(?:notepad|note pad|editor|note|saying|says|that)\b)(?:please )?(?:close|quit|type|write|send|message|play|press|click|save|read|search|post|email|delete|run)\b.+? {_DAYS.format('d1')}(?: {_SAID_WHEN})?[.!]?$")
+_WEEK = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
+_WEEKDAY = r"(?:mon|tues|wednes|thurs|fri|satur|sun)days?"
+_REPEAT = rf"(?:every ?day|daily|every (?:morning|evening|night|weekday|weekend|{_WEEKDAY}(?:(?:,| and|, and) (?:every )?{_WEEKDAY})*)|on (?:weekdays|weekends)|each day)"
+_DAY = rf"(?:{_REPEAT}|today|tonight|tomorrow(?: morning| evening| night)?|(?:on |next |this ){_WEEKDAY})"
+#: Said together with "open", these mean "not now". If the rest isn't understood,
+#: JARVIS asks; it neither opens now nor guesses a day.
+_LATER = (rf"(?:{_SAID_WHEN}(?!\w)|(?:{_REPEAT}|tomorrow|(?:on |next |this ){_WEEKDAY}|every (?:week|month|year|hour|\w+ (?:minutes|hours|days|weeks)))(?!'|\w))")
+_OPEN = rf"^(?!.*\b(?:and then|then|and (?:type|write|send|play|search|close|open|press))\b)(?:please )?(?:open|launch|start) (?=.*\b{_LATER})(?P<rest>.+)$"
+#: A repeated order with a clock time that isn't opening. Not when the words may belong
+#: to a note or a message: "message mom saying take it every day at 9 am".
+_OTHER = (rf"^(?!.*\b(?:notepad|note pad|editor|note|saying|says|that|remind)\b)(?:please )?(?:close|quit|type|write|send|message|play|press|click|save|read|search|post|email|delete|run)\b"
+          rf"(?=.*\b{_REPEAT}\b)(?=.*\b{_SAID_WHEN}).+$")
+_UNSURE = "I'm not sure when you mean, so I haven't opened or planned anything. Say it like 'open WhatsApp every day at 9 am', or 'tomorrow at 9 am'."
 LATE = timedelta(minutes=10)
 _lock = threading.Lock()
 
@@ -35,11 +43,19 @@ def _file() -> Path:
     return Path(os.environ.get("JARVIS_SCHEDULE_PATH") or Path(__file__).resolve().parents[2] / "state" / "schedule.json")
 
 
+def _good(i) -> bool:
+    """Exactly what this file writes; anything else is not run."""
+    return (isinstance(i, dict) and all(isinstance(i.get(k), str) for k in ("app", "adapter", "next", "days"))
+            and re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d", i["next"]) is not None and re.fullmatch(r"[0-6]{0,7}", i["days"]) is not None)
+
+
 def load() -> List[Dict]:
     try:
         items = json.loads(_file().read_text(encoding="utf-8"))
-        good = [i for i in items if isinstance(i, dict) and all(isinstance(i.get(k), str) for k in ("app", "adapter", "next", "days")) and datetime.fromisoformat(i["next"])]
-        return good if isinstance(items, list) else []
+        good = [i for i in items if _good(i)] if isinstance(items, list) else []
+        for i in good:
+            datetime.fromisoformat(i["next"])
+        return good
     except FileNotFoundError:
         return []
     except (OSError, ValueError, TypeError) as e:
@@ -55,25 +71,41 @@ def _save(items: List[Dict]) -> None:
     os.replace(new, f)
 
 
-def _days(said: str) -> str:
-    said = said.lower().replace(" ", "")
-    return "" if said in ("", "today", "tomorrow") else "daily" if said in ("everyday", "daily") else "weekdays" if "weekday" in said else said[5:8]  # "mon"
-
-
-def _fits(when: datetime, days: str) -> bool:
-    return days in ("", "daily") or (when.weekday() < 5 if days == "weekdays" else when.strftime("%a").lower() == days)
-
-
-def _next(when: datetime, days: str) -> datetime:
-    while not _fits(when, days):
+def understand_time(rest: str, now: datetime) -> Optional[Dict]:
+    """{"app", "next", "days"}, or None if any word is left that isn't understood."""
+    clock = re.search(rf"\b{_SAID_WHEN}(?!\w)", rest, re.I)
+    if not clock:
+        return None
+    left = " ".join((rest[:clock.start()] + " " + rest[clock.end():]).split())
+    said = re.search(rf"\b{_DAY}(?!'|\w)", left, re.I)
+    day = said.group().lower() if said else ""
+    if said:
+        left = " ".join((left[:said.start()] + " " + left[said.end():]).split())
+    when = parse_when(normalize(clock.group()), now)
+    named = sorted({_WEEK.index(d[:3]) for d in re.findall(_WEEKDAY, day)})
+    repeat = re.fullmatch(_REPEAT, day) is not None
+    if when is None or not left or repeat and clock.group().lower().startswith("in "):
+        return None
+    days = "" if not repeat else "".join(map(str, named)) if named else "01234" if "weekday" in day else "56" if "weekend" in day else "0123456"
+    if day.startswith("tomorrow") and when.date() == now.date():
         when += timedelta(days=1)
-    return when
+    elif day in ("today", "tonight") and when.date() != now.date():
+        return {"problem": "That time has already passed today, so I haven't planned anything."}
+    elif named and not repeat:  # "on monday": the next one, once
+        days_ahead = (named[0] - when.weekday()) % 7
+        when += timedelta(days=days_ahead + (7 if day.startswith("next") and days_ahead == 0 else 0))
+    while days and str(when.weekday()) not in days:
+        when += timedelta(days=1)
+    return {"app": re.sub(r"^(?:the|my) ", "", left.strip(" .,!?"), flags=re.I), "next": when.isoformat(timespec="minutes"), "days": days}
 
 
 def _in_words(i: Dict, now: datetime) -> str:
-    when = datetime.fromisoformat(i["next"])
-    often = {"": "", "daily": "every day", "weekdays": "on weekdays"}.get(i["days"], f"every {when.strftime('%A')}")
-    return f"open {i['app']} {often} at {when.strftime('%I:%M %p').lstrip('0')}" if often else f"open {i['app']} at {_say_time(when, now)}"
+    when, days = datetime.fromisoformat(i["next"]), i["days"]
+    if not days:
+        return f"open {i['app']} at {_say_time(when, now)}"
+    names = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+    often = {"0123456": "every day", "01234": "on weekdays", "56": "on weekends"}.get(days) or "every " + " and ".join(names[int(d)] for d in days)
+    return f"open {i['app']} {often} at {when.strftime('%I:%M %p').lstrip('0')}"
 
 
 def take_due(now: datetime) -> List[Dict]:
@@ -89,8 +121,8 @@ def take_due(now: datetime) -> List[Dict]:
             due.append({**i, "late": now - when > LATE})
             if i["days"]:
                 following = when
-                while following <= now:
-                    following = _next(following + timedelta(days=1), i["days"])
+                while following <= now or str(following.weekday()) not in i["days"]:
+                    following += timedelta(days=1)
                 keep.append({**i, "next": following.isoformat(timespec="minutes")})
         if due:
             _save(keep)
@@ -104,22 +136,21 @@ def make_skills(clock: Callable[[], datetime] = datetime.now, understand: Option
             return CommandRouter().resolve(words)
 
     def add(m, text):
-        app, day = m.group("app").strip(), (m.group("d1") or m.group("d2") or "").lower()
-        days = _days(day)
         now = clock()
-        when = parse_when(normalize(m.group("when")), now)
-        if when is None:
-            return SkillResult("At what time? Say it with am or pm, like 9 am.", ok=False)
-        if day == "today" and when.date() != now.date():
-            return SkillResult("That time has already passed today, so I haven't planned anything.", ok=False)
-        if day == "tomorrow" and when.date() == now.date():
-            when += timedelta(days=1)
-        intent = understand(f"open {app}")
-        if intent is None or intent.action != "open_app":
-            return SkillResult(f"I can only open apps I know at a set time, and I don't know '{app}'.", ok=False)
-        item = {"app": app, "adapter": intent.adapter, "next": _next(when, days).isoformat(timespec="minutes"), "days": days}
+        plan = understand_time(re.sub(r"^\s*(?:please\s+)?(?:open|launch|start)\s+", "", text.strip(" .!?"), flags=re.I), now)
+        if plan is None:
+            return SkillResult(_UNSURE, ok=False)
+        if "problem" in plan:
+            return SkillResult(plan["problem"], ok=False)
+        intent = understand(f"open {plan['app']}")
+        if intent is None or intent.action != "open_app" or plan["app"].lower() != intent.target.lower():
+            return SkillResult(f"I can only open an app I know at a set time, and I'm not sure what '{plan['app']}' is. I haven't planned anything.", ok=False)
+        item = {**plan, "adapter": intent.adapter}
         with _lock:
-            _save(load() + [item])
+            items = load()
+            if any((i["adapter"], i["next"], i["days"]) == (item["adapter"], item["next"], item["days"]) for i in items):
+                return SkillResult(f"That is already planned: {_in_words(item, now)}.")
+            _save(items + [item])
         warn = audit_skill("schedule", "add", intent.adapter, "open an app at a set time", True)
         return SkillResult(f"Okay, I'll {_in_words(item, now)}. Say 'what is scheduled' to see it.", audit_warning=warn)
 

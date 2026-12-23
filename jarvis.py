@@ -826,11 +826,14 @@ class PersistentWakeService:
         self._looked_at_schedule = time.time()
         from datetime import datetime
         from AgentCore.intent import Intent
+        from AgentCore.audit_trail import asked_by
         from AgentCore.skills import schedule
+        if self._someone_is_typing():
+            return  # a window that opens now would take the next keys
         try:
             due = schedule.take_due(datetime.now())
-        except OSError as e:
-            print(f"[Schedule] {type(e).__name__}: can't write it down, so nothing is opened")
+        except Exception as e:  # nothing about a plan may stop JARVIS itself
+            print(f"[Schedule] {type(e).__name__}: can't be used, so nothing is opened")
             return
         for item in due:
             app = item["app"]
@@ -840,10 +843,19 @@ class PersistentWakeService:
             if not getattr(self, "_odav", None):
                 self._speak(f"I couldn't open {app}: the action engine didn't load.")
                 continue
-            r = self._odav.run_intent(Intent(adapter=item["adapter"], action="open_app", target=app, message="", source_text=f"open {app}"))
+            with asked_by("schedule"):
+                r = self._odav.run_intent(Intent(adapter=item["adapter"], action="open_app", target=app, message="", source_text=f"open {app}"))
             self._speak(f"As planned: {r.message}")
 
+    @staticmethod
+    def _someone_is_typing() -> bool:
+        from platform_adapters.verify import idle_seconds
+        quiet = idle_seconds()
+        return quiet is not None and quiet < 10
+
     def _do_remote_job(self) -> None:
+        if not self._remote_jobs.empty() and self._someone_is_typing():
+            return  # it waits; after 45 seconds the phone is told so
         try:
             job = self._remote_jobs.get_nowait()
         except queue.Empty:
@@ -852,8 +864,10 @@ class PersistentWakeService:
             if job["state"] == "dropped":
                 return
             job["state"] = "running"
+        from AgentCore.audit_trail import asked_by
         try:
-            job["answer"] = job["do"]()
+            with asked_by("phone"):
+                job["answer"] = job["do"]()
         except Exception as e:
             job["error"] = e
         finally:
