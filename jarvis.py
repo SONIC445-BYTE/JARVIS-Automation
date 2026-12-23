@@ -567,6 +567,16 @@ def _ledger(outcome: str, text: str, intent: str, platform: str = "", action: st
                            action=action, reason_code=reason_code)
 
 
+def _escape_held() -> bool:
+    """The way to stop a running plan without speaking: hold Escape until JARVIS says
+    so. Held, not tapped: JARVIS itself taps Escape in some apps."""
+    try:
+        import ctypes
+        return bool(ctypes.windll.user32.GetAsyncKeyState(0x1B) & 0x8000)
+    except Exception:  # not Windows
+        return False
+
+
 def _is_affirmative(text: str) -> bool:
     """Only a reply that is a yes and nothing else (review A1). "please don't",
     "yes, no wait" and "do it later" used to count as yes."""
@@ -1039,7 +1049,7 @@ class PersistentWakeService:
             if not r.ok and not r.recorded:
                 _ledger(boundary_ledger.FAILED, step.text, "skill", action=step.tool, reason_code="skill_failed")
             return agent_loop.Done(r.ok, r.verified, r.spoken())
-        return agent_loop.run(plan, do, ask, say, going=lambda: self._running, auto=auto)
+        return agent_loop.run(plan, do, ask, say, going=lambda: self._running and not _escape_held(), auto=auto)
 
     def _offer_new_words(self) -> None:
         """The work is over: if the medicine list is old, ask whether to connect to

@@ -273,6 +273,13 @@ def conversations():
         row("check", f"auto: {name} is open", "RIGHT" if ui.find_window(name)[0] is not None else "WRONG")
     talk("agent, auto, a step that always asks", "open notepad and then close notepad", "no")
     row("check", "auto: closing was refused", "RIGHT" if ui.find_window("Notepad")[0] is not None else "WRONG")
+    subprocess.run(["taskkill", "/im", "mspaint.exe", "/f"], capture_output=True)
+    time.sleep(1)
+    import ctypes
+    ctypes.windll.user32.keybd_event(0x1B, 0, 0, 0)  # Escape goes down
+    talk("agent, auto, Escape held", "open paint and then open calculator")
+    ctypes.windll.user32.keybd_event(0x1B, 0, 2, 0)
+    row("check", "auto: Escape stopped it", "RIGHT" if ui.find_window("Paint")[0] is None else "WRONG")
     talk("permission", "ask me every time")
     row("check", "asking again", "RIGHT" if agent_loop.mode() == "supervised" else "WRONG", agent_loop.mode())
 

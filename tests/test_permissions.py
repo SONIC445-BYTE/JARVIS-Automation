@@ -216,6 +216,15 @@ def test_auto_asks_just_before_such_a_step():
     assert [c[0] for c in n.calls] == ["open_app"] and any("I'll ask you before step 2" in t for t in spoken) and any(t.startswith("Step 2 of 2: close") for t in spoken)
 
 
+@pytest.mark.parametrize("mode", ["auto", "supervised"])
+def test_holding_escape_stops_the_plan(mode):
+    import jarvis
+    held = iter([False, True, True])
+    with mock.patch.object(jarvis, "_escape_held", side_effect=lambda: next(held)):
+        n, c, spoken = _talk("open notepad and then open calculator", "yes", mode=mode)
+    assert len(n.calls) == 1 and c.calls == [] and any("I was told to stop. I stopped there. Not done: open calculator." in t for t in spoken)
+
+
 def test_messages_ask_in_auto_too():
     asked = []
     p = agent_loop.Plan("x", [agent_loop.Step("send hi to mom", "t", agent_loop.MESSAGE_PEOPLE, False)])

@@ -90,6 +90,19 @@ graph TD
 
 ---
 
+## 🔐 What JARVIS may do by itself
+
+You choose by voice. JARVIS keeps the choice on your PC.
+
+| Say | What happens with a job of several steps |
+|---|---|
+| "ask me every time" (the default) | JARVIS says the plan, starts after your yes, and asks before every step that changes something |
+| "switch to auto mode" | JARVIS says the plan and starts. It still asks before messages to people, closing, saving, pressing in other apps and patient lists |
+| "switch to plan only" | JARVIS only says the plan |
+| "what are your permissions" | JARVIS tells you what is chosen |
+
+Hold the Escape key to stop a running job. The list of medicine names is kept on GitHub; JARVIS asks before it connects to get a newer one ("update your word list" does it at once).
+
 ## 🛡️ Safety & Auditing
 
 - **Dry-Run Mode:** Actions are logged but not executed. Enable via CLI or environment.
