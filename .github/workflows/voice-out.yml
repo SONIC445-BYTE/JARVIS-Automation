@@ -1,0 +1,33 @@
+name: voice-out
+
+# How fast and how clear are the voices JARVIS could speak with? Invented sentences.
+
+on:
+  workflow_dispatch:
+  push:
+    paths: ["tools/voice_out/**", ".github/workflows/voice-out.yml"]
+
+permissions: {contents: read}
+
+jobs:
+  speak:
+    strategy:
+      fail-fast: false
+      matrix: {os: [windows-latest, windows-11-arm]}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - shell: bash
+        run: |
+          pip install -q kokoro-onnx==0.5.0 soundfile psutil pyyaml requests cryptography faster-whisper==1.2.1 ctranslate2==4.9.4
+          mkdir -p kokoro samples && cd kokoro
+          for f in kokoro-v1.0.int8.onnx kokoro-v1.0.fp16.onnx kokoro-v1.0.onnx voices-v1.0.bin; do curl -fsSLO https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/$f || echo "no $f"; done
+          ls -la
+      - run: python tools/voice_out/measure.py kokoro samples
+        env: {PYTHONUTF8: "1"}
+      - uses: actions/upload-artifact@v4
+        if: matrix.os == 'windows-latest'
+        with: {name: voice-samples, path: samples}
