@@ -262,6 +262,11 @@ def _commas(text: str) -> str:
             out, rest = out + rest[:m.end()], after
 
 
+def words_end(clause: str) -> bool:
+    """Does "type ..." say itself where its words end: "... in notepad"?"""
+    return re.search(rf"(?:\b{_NOTEPAD}|{_BOX}){_POLITE_END}", clause, re.I) is not None
+
+
 def split_steps(text: str) -> List[str]:
     """Split a request into step clauses. A boundary ("and", "then", "and
     then", "after that", ";") only counts when the words after it start a
@@ -321,11 +326,11 @@ def split_steps(text: str) -> List[str]:
     out.append(current)
     # "open notepad and type hello and save it": no "in notepad" says where the words end,
     # but "and save it" as the last words of a note is an order.
-    from AgentCore.followup import orders_at_the_end
+    from AgentCore.followup import name_with_an_order, orders_at_the_end
     for i in range(len(out) - 1, 0, -1):
         if re.match(r"^(?:type|write)\b", _clean(out[i]), re.I) and not re.search(rf"{_NOTEPAD}|{_BOX}", out[i], re.I):
             words, orders = orders_at_the_end(out[i].strip(" ,.;"))
-            if any(o.startswith("save") for o in orders) and len(words.split()) > 1:
+            if any(o.startswith("save") for o in orders) and len(words.split()) > 1 and not name_with_an_order(orders):
                 out[i:i + 1] = [words, *orders]
     return [c.strip(" ,.;") for c in out if c.strip(" ,.;")]
 

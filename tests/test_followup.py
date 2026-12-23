@@ -8,6 +8,13 @@ from AgentCore import followup
 from tests.test_agent_supervised import Connector, _talk
 
 
+@pytest.fixture(autouse=True)
+def _start_menu(monkeypatch):
+    """The same on every PC: Windows has Paint in its Start menu, Linux has none."""
+    from AgentCore import agent_loop
+    monkeypatch.setattr(agent_loop, "_start_apps", lambda: [{"Name": n, "AppID": n} for n in ("Paint", "Snipping Tool")])
+
+
 def _last(name="notepad", ago=0.0):
     return followup.App(name, time.monotonic() - ago)
 
@@ -38,7 +45,12 @@ def test_it_is_the_last_app(said, means):
     ("type hello and save as fever note", "type hello in notepad and then save notepad as fever note"), ("type hello and save as fever note and close it", "type hello in notepad and then save notepad as fever note and then close notepad"),
     ("type hello and please save it", "type hello in notepad and then save notepad"), ("type hello and also save it", "type hello in notepad and then save notepad"), ("type hello,save it", "type hello in notepad and then save notepad"),
     ("type hello and save it as possible pneumonia", "type hello in notepad and then save notepad as possible pneumonia"), ("type hello and open calculator", "type hello in notepad and then open calculator"),
+    ("type hello and save it and close it and open paint", "type hello in notepad and then save notepad and then close notepad and then open paint"),
+    # review of 4392a943: the file was called "fever note and open calculator", and no calculator opened
+    ("type hello and save as fever note and open calculator", "type hello in notepad and then save notepad as fever note and then open calculator"), ("type hello and save it as fever note and open paint", "type hello in notepad and then save notepad as fever note and then open paint"),
+    ("type hello and save it as pain, fever and cough", "type hello in notepad and then save notepad as pain, fever and cough"),
     # and these are words of the note
+    ("type give paracetamol and save as needed for pain", "type give paracetamol and save as needed for pain in notepad"),
     ("type close it with sutures", "type close it with sutures in notepad"), ("type save as much as possible", "type save as much as possible in notepad"),
     ("type give blood and save as much as possible", "type give blood and save as much as possible in notepad"), ("type tell him to stop and save as needed", "type tell him to stop and save as needed in notepad"), ("type rest and save it as needed", "type rest and save it as needed in notepad"),
     ("type rest and save energy", "type rest and save energy in notepad"), ("type he can save", "type he can save in notepad"),
@@ -53,7 +65,7 @@ def test_only_the_words_go_into_the_note(said, means):
     "type hello in notepad and then note for this patient fever", "type hello in notepad and then next patient", "type hello in notepad and then open paint", "type hello in notepad and then close it", "type hello in notepad for this patient",
     "type hello to mom on whatsapp", "type hello in excel",
     "type hello and save it in documents", "type hello and save to the desktop", "type hello and kindly do save it", "type hello and save this somewhere",
-    "type hello and save it and close it and open paint", "type clean the wound and close it and review tomorrow",
+    "type hello and save as fever note and next patient", "type hello and save it as fever note and call the next patient", "type hello and save it and close it and open the wound", "type clean the wound and close it and review tomorrow",
     "type 2 diabetes treatment", "type two respiratory failure", "type hello in word", "write a letter to the dean", "close the wound", "close the window", "is it closed", "save it for later", "save the patient", "type down syndrome",
     "open it", "delete it", "send it to mom", "close it and open paint", "it", "", "what is it", "type ii error",
 ])
@@ -171,6 +183,28 @@ def test_words_before_open_calculator_are_not_dropped():
     assert not c.calls and "Done." not in spoken
     n, c, _ = _talk("open notepad", "type hello and open calculator", "yes", "yes", "yes")
     assert "hello" in str(n.calls) and [x[0] for x in c.calls] == ["open_app"]
+
+
+def test_without_paint_in_the_start_menu_nothing_is_cut(monkeypatch):
+    from AgentCore import agent_loop
+    monkeypatch.setattr(agent_loop, "_start_apps", lambda: [])
+    assert followup.order("type hello and save it and close it and open paint", _last()) == ""
+
+
+@pytest.mark.parametrize("said,doubt", [
+    ("open notepad and type clean the wound and save it and close it", True), ("open notepad and type hello and save it in documents", True), ("open notepad and type hello and save as fever note and next patient", True),
+    # "in notepad" shows where the words end, so one question less
+    ("open notepad and type hello in notepad and save it as x and close it", False), ("open notepad and type hello in notepad and then close notepad", False), ("open notepad and type hello and save it", False),
+    ("open notepad and type close it with sutures", False), ("open notepad and then open calculator", False),
+])
+def test_when_a_whole_job_is_asked_about_first(said, doubt):
+    from AgentCore import agent_loop
+    assert followup.in_doubt(said, agent_loop.split_steps(said), False) is doubt
+
+
+def test_a_whole_job_with_words_that_sound_like_an_order_is_asked_about_in_auto():
+    n, _, spoken = _talk("open notepad and type hello and save it in documents", "no", mode="auto")
+    assert n.calls == [] and "save it in documents" in " ".join(spoken)
 
 
 def test_a_whole_job_that_closes_what_it_wrote_is_asked_about_in_auto():
