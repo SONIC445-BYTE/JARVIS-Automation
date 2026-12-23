@@ -30,6 +30,32 @@ An item is only ✅ when confirmed from the **actual source of truth**, not from
 
 ## Closed items — with evidence
 
+### Permissions by voice, the word list by permission, 44 files removed *(23 Dec 2026, afternoon)*
+**Merged to `main`: `4f8c9a01`** (follow-ups of the review of `c7c774e9`; Windows CI `51270631168` 1981/0, reviewer PASS), fast-forward.
+
+**Owner decisions (12:53):** the agent on, with "auto" and "ask every time"; Whisper to be tested; the word list kept on GitHub and fetched only after permission, not by default; the 44 unused files removed.
+
+**What the agent may do** (`AgentCore/permissions.py`, `AgentCore/skills/permissions.py`). Kept on the PC in `~/.jarvis/permissions.json`; a missing or damaged file means "ask".
+
+| Said | What a job of several steps does |
+|---|---|
+| "ask me every time" (the default) | Says the plan, starts after a yes, asks again before every step that changes something |
+| "switch to auto mode" (needs a yes) | Says the plan and starts. Opening, going to, reading, typing a note in Notepad, calculating, reminders, volume and brightness run without a question. It still asks before messages to people, reading their messages, closing, saving, pressing in other apps, the patient list and anything not on the short list |
+| "switch to plan only" | Only says the plan |
+
+Allowing more needs a yes; allowing less happens at once. A phone, a step of a plan, or text on a screen can't change it. `feature_flags/agent_loop.yaml` is the most that can be chosen on an installation. A doubtful medicine name is still settled first, in every mode. Limit: while a plan runs JARVIS doesn't listen, so "stop" works only at a question.
+
+**The word list.** Nothing connects at the start any more. When the list is over a week old (or a day, if a name was missing in this conversation), JARVIS asks once the work is over: "May I connect to GitHub and get the newest one?" A no lasts a week, no answer a day. "Update your word list" is a permission for that once; "update your words automatically" (needs a yes), "never update your words" and "ask before updating" change the rule. It was the only connection made without being asked for, apart from fetching the speech models at the first start.
+
+**Found and fixed on the way** (all also on `main` until now):
+- "Open Notepad and then open Paint" was planned as opening Notepad twice, and "and then close Paint" as closing Notepad: a name without a connector landed on the app before it.
+- "Open Notepad and take a note", "open WhatsApp and call mom", "open Notepad, type ..., and save it" did only the first part and never said so. Every part is now a step, or the plan says which part it can't do.
+- Any app in the Start menu can now be a step of a plan, and "open Word and Excel" opens both.
+
+**44 unused files removed** (8,918 lines; `docs/UNUSED_FILES.md`), with the two tests that only tested them. D29 is closed.
+
+Small follow-ups of the last review: "please" at the end of a planned opening; "open WhatsApp tonight" is asked about; "PwD category" is not a password; "free" counts as "three" when three names were offered.
+
 ### After the merge of `c7c774e9` *(23 Dec 2026, midday)*
 **Merged to `main`: `a0b3f493`** (word list, second ear, supervised agent OFF, practice OPD; Windows CI `51261561375` 1714/0, reviewer PASS) and **`c7c774e9`** (press by picture, phone OFF, planned openings; Windows CI `51269024313` 1958/0, reviewer PASS), both fast-forward.
 
@@ -1220,7 +1246,7 @@ Recorded so future agents weight the corpus correctly rather than treating all o
 | **D28** — two brains; `--service` writes `input.txt` that nothing reads in that mode | 🟠 OPEN (v3.22) | Route `--service` through the modern path; retire `co_brain.py` (D8). |
 | **D30** — old-brain app commands report fake success | 🔴 OPEN (v3.22) | Confirm on Windows; removed by retiring the old brain. |
 | **D31** — `--validate-platforms` now trivial; sandbox `caplog`/devnull limits | 🟡 LOW, OPEN (v3.22) | Remove/repoint the check; document the limits. |
-| **D29** — 99 built-but-not-connected files | 🟡 OPEN (v3.22) | Keep-and-wire or delete, file by file (list on the whiteboard). |
+| **D29** — 99 built-but-not-connected files | ✅ CLOSED v3.40 | 44 removed on the owner's yes, 56 kept with reasons: `docs/UNUSED_FILES.md`. |
 | **S0-E3** — knowledge-retrieval fix | ✅ CLOSED (`20ce0a88`) | See the closed-item entry above. Serper tier unverified (no key) — re-verify if/when a `SERPER_KEY` becomes available. |
 | **S0-E9** — Tier-1 inference wins | ✅ CLOSED (`bc83d7ec`) | See the closed-item entry above. 9.87s to first spoken word is the new baseline for the §3.7b re-measure-before-routing decision -- decision itself not made here. |
 | **D11** — 4 dead tests | ✅ CLOSED (`21c37832`) | See the batched D5/D6/D11/D12/D13 closed-item entry above. |
