@@ -127,7 +127,7 @@ class OpdQueue:
     def move(self, why: str, to: str, token: Optional[int], say: str) -> Tuple[str, bool]:
         """`token` None: the patient with the doctor."""
         def decide(people):
-            t = token or self._with_doctor(people)
+            t = self._with_doctor(people) if token is None else token
             if t is None:
                 return None, "Nobody is with you now. Say the token number, like 'token 5 is not here'."
             if t not in people:
@@ -140,9 +140,9 @@ class OpdQueue:
 
     def note(self, text: str, token: Optional[int]) -> Tuple[str, bool]:
         def decide(people):
-            t = token or self._with_doctor(people)
+            t = self._with_doctor(people) if token is None else token
             if t is None or t not in people:
-                return None, f"There is no token {t}." if t else "Nobody is with you now. Say the token number, like 'note for token 5'."
+                return None, f"There is no token {t}." if t is not None else "Nobody is with you now. Say the token number, like 'note for token 5'."
             return {"what": "noted", "token": t, "note": text}, f"Noted for token {t}: {text}"
         return self._change("note", decide)
 

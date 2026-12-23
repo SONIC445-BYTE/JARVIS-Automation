@@ -9,10 +9,13 @@ import json
 import os
 import shutil
 import subprocess
+import threading
+import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 PAGE = Path(__file__).with_name("opd_page.html")
+PAGE_NAME = "practice-opd.html"
 TITLE = "Practice OPD, step "
 
 
@@ -22,10 +25,21 @@ def write(events: List[Dict[str, Any]], patients: List[Dict[str, Any]], where: P
     # A script file, because a page opened from a folder may not read data files.
     # "<" is written as a code so that no note can end the script or add to it.
     text = "show(" + json.dumps(data, ensure_ascii=True).replace("<", "\\u003c") + ");\n"
-    new = where / "list.js.new"
+    new = where / f"list.js.{os.getpid()}-{threading.get_ident()}"  # two copies of JARVIS must not share it
     new.write_text(text, encoding="ascii")
-    os.replace(new, where / "list.js")
-    shutil.copyfile(PAGE, where / "practice-opd.html")
+    try:
+        for tries in range(5):
+            try:
+                os.replace(new, where / "list.js")
+                break
+            except PermissionError:  # Windows, while the page is reading it
+                if tries == 4:
+                    raise
+                time.sleep(.1)
+    finally:
+        new.unlink(missing_ok=True)
+    if not (where / PAGE_NAME).exists() or (where / PAGE_NAME).read_bytes() != PAGE.read_bytes():
+        shutil.copyfile(PAGE, where / PAGE_NAME)
 
 
 def is_open() -> bool:
@@ -42,7 +56,7 @@ def shows(step: int, timeout: float = 3.0) -> Optional[bool]:
 
 def open_window(where: Path) -> bool:
     """Its own window in Edge (part of Windows); else the usual browser."""
-    page = (where / "practice-opd.html").resolve()
+    page = (where / PAGE_NAME).resolve()
     for base in ("ProgramFiles(x86)", "ProgramFiles", "LocalAppData"):
         edge = Path(os.environ.get(base) or "-") / "Microsoft" / "Edge" / "Application" / "msedge.exe"
         if edge.is_file():

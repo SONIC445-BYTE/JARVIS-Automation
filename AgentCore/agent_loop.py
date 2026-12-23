@@ -292,6 +292,13 @@ class Done:
     text: str
 
 
+def _will_do(step: Step) -> str:
+    """What the yes is for: the words that will really be written, not only the
+    words that were said (review N3 of 6899ab8b)."""
+    message = getattr(step.intent, "message", "")
+    return f"{step.text}. The words are: '{message}'" if message else step.text
+
+
 def offer(p: Plan) -> str:
     steps = "; ".join(f"{i}, {s.text}" for i, s in enumerate(p.steps, 1))
     return f"Here's my plan, {len(p.steps)} steps: {steps}. Shall I start? Say yes or no."
@@ -314,7 +321,7 @@ def run(p: Plan, do: Callable[[Step], Done], ask: Callable[[str], bool], say: Ca
     for i, step in enumerate(p.steps, 1):
         if not going():
             return stopped(i - 1, "I was told to stop.")
-        if step.action_class not in UNATTENDED_CLASSES and not ask(f"Step {i} of {total}: {step.text}. Go ahead? Say yes or no."):
+        if step.action_class not in UNATTENDED_CLASSES and not ask(f"Step {i} of {total}: {_will_do(step)}. Go ahead? Say yes or no."):
             return stopped(i - 1, f"Okay, not step {i}.")
         try:
             result = do(step)

@@ -137,3 +137,13 @@ def test_the_models_own_words_may_have_a_hyphen(heard, good):
     data = {"made": "2026-12-23", "words": [{"word": w, "kind": "medicine"} for w in (*v._MUST_HAVE, *(f"madeup{'abcdefghij'[i // 100]}{'abcdefghij'[i // 10 % 10]}{'abcdefghij'[i % 10]}" for i in range(1000)))]}
     data["words"][0]["as"] = [heard]
     assert (v.check(json.dumps(data).encode()) is not None) is good
+
+
+@pytest.mark.parametrize("said", ["Delhi", "Orissa", "pondicherry", "Kerala"])
+def test_the_usual_name_of_a_state_works(said):  # review F5 of 6899ab8b
+    assert sum(a["kind"] == "place" for a in v.listen_for(said).values()) > sum(a["kind"] == "place" for a in v.listen_for("nowhere").values())
+
+
+def test_everyday_things_are_not_asked_about():  # review N4
+    assert not {"feather", "silver", "dressing", "cosmetics", "chocolate"} & set(v.listen_for())
+    assert {"oxygen", "aspirin", "insulin", "iodine"} <= set(v.listen_for())

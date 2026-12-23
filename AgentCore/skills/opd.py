@@ -12,7 +12,9 @@ from .spoken import normalize
 _NUMBER = r"(?:\d+|(?:(?:twenty|thirty|forty|fifty)[ -]?)?(?:one|two|three|four|five|six|seven|eight|nine)|ten|eleven|twelve)"
 _ONE = rf"(?:(?:this |the )?patient|token (?:number )?(?P<token>{_NUMBER}))"
 _LIST = r"(?:(?:practice|o\.? ?p\.? ?d\.?) )+(?:(?:patient )?(?:queue|cue|q|list|screen))|(?:patient |practice )(?:queue|cue|q|list)|(?:queue|cue|q)"
-_NOTE = re.compile(rf"^(?:(?:please )?(?:add |make |take |write )?(?:a )?)note (?:for|on|about) {_ONE}\s*[:,]?\s+(?:that )?(?P<note>\S.*)$", re.I | re.S)
+#: "... in Notepad" at the end is a note for Notepad, whoever it is about.
+_NOTE = re.compile(rf"^(?!.*\b(?:in|into|on|to) (?:the |my )?(?:notepad|note pad|(?:text )?editor)\W*$)(?:(?:please )?(?:add |make |take |write )?(?:a )?)note (?:for|on|about) (?:this patient|token (?:number )?(?P<token>{_NUMBER}))\s*[:,]?\s+(?:that )?"
+                   r"(?P<note>\S.*)$", re.I | re.S)
 
 
 def make_skills(queue=None, screen=None) -> List[Skill]:
@@ -23,23 +25,31 @@ def make_skills(queue=None, screen=None) -> List[Skill]:
     def q():
         return queue or opd_queue.OpdQueue()
 
+    def on_the_screen(book) -> str:
+        """Shows the list as it is on the disk. "" or what is wrong with the screen;
+        that never means that the change wasn't saved."""
+        try:
+            events = book.log.events()
+            screen.write(events, book.patients(), book.log.path.parent)
+            if screen.is_open() and screen.shows(len(events)) is False:
+                return " The list on the screen hasn't changed yet."
+            return ""
+        except OSError as e:
+            return f" That is saved, but I couldn't update the list on the screen ({type(e).__name__})."
+
     def do(action: str, run) -> SkillResult:
-        from AgentCore.event_log import Damaged
-        warning = ""
+        from AgentCore.event_log import Damaged, SaveUnknown
         try:
             book = q()
             say, changed = run(book)
-            if changed:
-                warning = audit_skill("practice_opd", action, "practice_opd", action, ok=True)
-                events = book.log.events()  # read back from the disk: what is said is what is saved
-                screen.write(events, book.patients(), book.log.path.parent)
-                if screen.is_open() and screen.shows(len(events)) is False:
-                    say += " The list on the screen hasn't changed yet."
-            return SkillResult(say, ok=changed or action == "ask", audit_warning=warning)
         except Damaged:
-            return SkillResult("The practice list's record was changed outside JARVIS, so I won't use it.", ok=False)
+            return SkillResult("The practice list's record was changed outside JARVIS, so I won't use it. Say 'start the practice queue' to begin a new one.", ok=False)
+        except SaveUnknown as e:
+            return SkillResult(f"The disk had a problem ({e}), so I can't tell whether that was saved. Say 'who is next' and check before you go on.", ok=False)
         except OSError as e:
-            return SkillResult(f"I couldn't save that ({type(e).__name__}), so please check the list before you go on.", ok=False)
+            return SkillResult(f"I couldn't save that ({type(e).__name__}), so nothing has changed.", ok=False)
+        warning = audit_skill("practice_opd", action, "practice_opd", action, ok=True) if changed else ""
+        return SkillResult(say + (on_the_screen(book) if changed else ""), ok=changed or action == "ask", audit_warning=warning)
 
     def token(m) -> Optional[int]:
         said = m.groupdict().get("token")
@@ -50,19 +60,25 @@ def make_skills(queue=None, screen=None) -> List[Skill]:
         try:
             busy = [p for p in q().patients() if p["state"] != opd_queue.DONE]
         except Damaged:
-            busy = []  # `do` says it
+            return SkillResult("The practice list's record was changed outside JARVIS. Put it aside, keep it, and begin a new one? Say yes or no.",
+                               confirm=lambda: do("start", lambda b: (b.log.set_aside(), b.start())[1]))
         if busy:
             return SkillResult(f"A practice list is open with {len(busy)} patients not finished. Close it and start again? Say yes or no.",
                                confirm=lambda: do("start", lambda b: b.start()))
         return do("start", lambda b: b.start())
 
     def show(m, text):
-        book = q()
-        patients = book.patients()
-        if not patients:
-            return SkillResult(opd_queue.NO_LIST, ok=False)
-        events, where = book.log.events(), book.log.path.parent
-        screen.write(events, patients, where)
+        from AgentCore.event_log import Damaged
+        try:
+            book = q()
+            events, where = book.log.events(), book.log.path.parent
+            if not events:
+                return SkillResult(opd_queue.NO_LIST, ok=False)
+            screen.write(events, book.patients(), where)
+        except Damaged:
+            return do("ask", lambda b: (b.who(), False))  # says so
+        except OSError as e:
+            return SkillResult(f"I couldn't write the list's page ({type(e).__name__}).", ok=False)
         if not screen.is_open() and not screen.open_window(where):
             return SkillResult("I can't open the list's window on this computer.", ok=False)
         seen = screen.shows(len(events), 15.0)

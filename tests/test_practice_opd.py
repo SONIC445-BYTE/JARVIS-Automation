@@ -92,10 +92,76 @@ def test_a_record_changed_by_hand_is_not_used(q, say, damage):
     p = q.log.path
     p.write_bytes(b"\n".join(damage(p.read_bytes().splitlines())) + b"\n")
     before = p.read_bytes()
-    for text in ("next patient", "who is next", "undo the last patient change", "start the practice queue"):
+    for text in ("next patient", "who is next", "undo the last patient change", "show the queue"):
         assert "changed outside JARVIS" in say(text).text
-    assert "damaged" in say("show the queue").text.lower() or "changed outside" in say("show the queue").text
     assert p.read_bytes() == before
+    again = say("start the practice queue")
+    assert again.confirm and p.read_bytes() == before
+    assert "8 invented" in again.confirm().text and set(states(q).values()) == {"waiting"}
+    assert [x.read_bytes() for x in p.parent.glob("events.damaged-*")] == [before]  # kept, not thrown away
+
+
+@pytest.mark.parametrize("what", ["last line removed", "last two removed", "deleted", "older copy", "emptied"])
+def test_missing_last_lines_are_noticed(q, say, what):  # review B3 of 6899ab8b
+    q.start(3), q.next()
+    p = q.log.path
+    older = p.read_bytes()
+    q.note("allergic to penicillin", None), q.next()
+    lines = p.read_bytes().splitlines(keepends=True)
+    if what == "deleted":
+        p.unlink()
+    else:
+        p.write_bytes({"last line removed": b"".join(lines[:-1]), "last two removed": b"".join(lines[:-2]), "older copy": older, "emptied": b""}[what])
+    with pytest.raises(Damaged):
+        q.next()
+    assert "changed outside JARVIS" in say("who is next").text and say("start the practice queue").confirm
+
+
+def test_a_power_failure_between_the_two_places_is_forgiven(q, monkeypatch):
+    q.start(3)
+    monkeypatch.setattr(EventLog, "_keep_count", lambda self, *a: None)
+    q.next()
+    monkeypatch.undo()
+    assert states(q)[1] == "with_doctor" and q.next()[1]
+
+
+def test_a_problem_with_the_screen_is_not_called_a_problem_with_saving(q, say, monkeypatch):  # review F1
+    say("start the practice queue")
+    monkeypatch.setattr(opd_screen, "write", lambda *a: (_ for _ in ()).throw(PermissionError("list.js")))
+    got = say("next patient")
+    assert got.ok and got.text.startswith("Token 1, please.") and "saved, but I couldn't update the list on the screen" in got.text
+    assert states(q)[1] == "with_doctor"
+
+
+def test_when_even_the_clean_up_fails_it_says_it_cannot_tell(q, say, monkeypatch):  # review F6
+    q.start(3)
+
+    real = open
+
+    class Stuck:
+        def __init__(self, f): self.f = f
+        def __getattr__(self, n): return getattr(self.f, n)
+        def __enter__(self): return self
+        def __exit__(self, *a): self.f.close()
+        def truncate(self, size):
+            if getattr(self, "wrote", False): raise OSError("disk gone")
+            return self.f.truncate(size)
+        def write(self, b): self.wrote = True; return self.f.write(b)
+    monkeypatch.setattr("AgentCore.event_log.open", lambda path, mode="r", *a, **k: Stuck(real(path, mode)) if mode == "r+b" else real(path, mode), raising=False)
+    monkeypatch.setattr("AgentCore.event_log.os.fsync", lambda fd: (_ for _ in ()).throw(OSError("disk gone")))
+    assert "can't tell whether that was saved" in say("next patient").text
+
+
+def test_token_zero_is_nobody(q):  # review F4
+    q.start(3), q.next()
+    assert q.move("away", "away", 0, "") == ("There is no token 0.", False) and "no token 0" in q.note("x", 0)[0] and states(q)[1] == "with_doctor"
+
+
+@pytest.mark.parametrize("text", ["make a note about the patient that he left against advice in notepad", "write a note for the patient that he is stable in notepad",
+                                  "note for this patient that he is stable in notepad", "please add a note for token five that he is allergic in my notepad."])
+def test_a_note_for_notepad_never_goes_to_the_practice_list(text):  # review B1
+    got = IntentRouter().classify(text).extracted_entities
+    assert "skill" not in got and got["resolved_intent"].adapter == "text_editor"
 
 
 def test_a_last_line_cut_by_a_power_failure_is_dropped(q):
@@ -110,7 +176,7 @@ def test_if_the_event_can_not_be_saved_nothing_happened(q, say, monkeypatch):
     q.start(3)
     monkeypatch.setattr("AgentCore.event_log.os.fsync", lambda fd: (_ for _ in ()).throw(OSError("disk full")))
     got = say("next patient")
-    assert not got.ok and "couldn't save" in got.text and set(states(q).values()) == {"waiting"}
+    assert not got.ok and "couldn't save" in got.text and "nothing has changed" in got.text and set(states(q).values()) == {"waiting"}
 
 
 def test_two_at_once_never_lose_or_repeat_a_patient(q):

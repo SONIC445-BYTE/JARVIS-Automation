@@ -33,3 +33,26 @@ def test_a_note_is_written_whatever_words_are_in_it(note, said):
 def test_ordinary_orders_are_unchanged(said, adapter, action):
     got = IntentRouter().classify(said).extracted_entities["resolved_intent"]
     assert (got.adapter, got.action) == (adapter, action)
+
+
+@pytest.mark.parametrize("said,note", [  # review of 6899ab8b, B1 and F2
+    ("type in notepad close the window", "close the window"), ("in notepad type close the window", "close the window"), ("in notepad, type close the window", "close the window"),
+    ("i want you to type close the window in notepad", "close the window"), ("i'd like you to type close the window in notepad", "close the window"),
+    ("kindly type close the window in notepad", "close the window"), ("type close the window in notepad for me", "close the window"),
+    ("type into notepad exit wound on left side", "exit wound on left side"), ("write a note in notepad saying he is stable", "he is stable"),
+    ("write a note saying he is stable in notepad", "he is stable"), ("make a note that he is stable in notepad", "he is stable"),
+    ("make a note in notepad fever since monday", "fever since monday"), ("type the note is late in notepad", "the note is late"),
+    ("make a note about the patient that he left against advice in notepad", "about the patient that he left against advice"),
+    ("type the word notepad in notepad", "the word notepad"),
+    # Nothing is typed when it isn't clear what the note is: JARVIS says it didn't catch it.
+    ("type he wrote it in notepad yesterday", ""), ("type in notepad", ""), ("write to notepad please", ""),
+])
+def test_other_ways_to_dictate(said, note):
+    got = IntentRouter().classify(said).extracted_entities.get("resolved_intent")
+    assert got is not None and (got.adapter, got.action, got.message) == ("text_editor", "send_message", note)
+
+
+@pytest.mark.parametrize("said", ["open new tab in chrome", "open a new tab in the browser", "start new tab in chrome", "launch another new tab in chrome", "open new tab"])
+def test_open_a_new_tab_is_not_open_chrome(said):  # review B2
+    got = IntentRouter().classify(said).extracted_entities["resolved_intent"]
+    assert (got.adapter, got.action) == ("browser", "new_tab")

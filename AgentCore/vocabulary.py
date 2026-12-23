@@ -109,11 +109,22 @@ _MEDICAL = re.compile(r"(?:itis|osis|oma|a?emia|pathy|algia|uria|iasis|plegia|pn
                       r"failure|syndrome|dystrophy|palsy)$")
 
 
+#: What people call some states, and what the list calls them.
+_STATES = {"delhi": "national capital territory of delhi", "new delhi": "national capital territory of delhi", "nct of delhi": "national capital territory of delhi",
+           "orissa": "odisha", "pondicherry": "puducherry", "uttaranchal": "uttarakhand", "jammu": "jammu and kashmir", "kashmir": "jammu and kashmir",
+           "andaman": "andaman and nicobar islands", "daman": "dadra and nagar haveli and daman and diu", "bengal": "west bengal"}
+#: Medicines by the book, but everyday words when spoken: the first ear hears them
+#: by itself, and a question about them would only be in the way.
+_EVERYDAY_THINGS = frozenset("silver chocolate dressing intimate mercury hygiene feather cosmetics aluminium helium silicone dioxide hormone collagen antidote peptide "
+                             "xenon chromium polyethylene polystyrene propylene moisturizer licorice camphor paraffin borax kaolin turpentine creosote".split())
+
+
 def listen_for(state: Optional[str] = None) -> Dict[str, dict]:
     """The names the second ear may hear: every medicine, condition and test, the
     places of this state, and well-known places of all India. {name: {kind, known}}
     The state is West Bengal unless JARVIS_STATE says otherwise."""
     state = (state or os.environ.get("JARVIS_STATE") or "West Bengal").strip().lower()
+    state = _STATES.get(state, state)
     out = {}
     for w in current()["words"]:
         known = w.get("known", 0)
@@ -124,7 +135,7 @@ def listen_for(state: Optional[str] = None) -> Dict[str, dict]:
         for word, kind in _lines(source).items():
             old = out.get(word, {})
             out[word] = {"kind": kind, "known": max(WELL_KNOWN_PLACE, old.get("known", 0)), "as": old.get("as", [])}
-    return {w: about for w, about in out.items() if not NEVER.search(w)}
+    return {w: about for w, about in out.items() if not NEVER.search(w) and w not in _EVERYDAY_THINGS}
 
 
 def _fetch(name: str, limit: int) -> bytes:

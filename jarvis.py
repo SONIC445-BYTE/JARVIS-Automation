@@ -1404,6 +1404,8 @@ class PersistentWakeService:
                         said_again = True  # "please say it again" must be possible
                         turn_count -= 1
                     continue
+            else:
+                self._refused_names = ()  # a refusal counts for the next sentence only
 
             # Agent loop, stage 1 (owner decision, channel row 15): a request
             # with several steps is planned over registered tools only, said,

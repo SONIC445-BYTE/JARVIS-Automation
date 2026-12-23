@@ -62,6 +62,7 @@ def _isolate_clinical_audit_log(tmp_path, monkeypatch):
 
     monkeypatch.setenv("JARVIS_CLINICAL_AUDIT_LOG_DIR", str(tmp_path / "audit"))
     monkeypatch.setenv("JARVIS_EVENTS_KEY", base64.b64encode(secrets.token_bytes(32)).decode())
+    monkeypatch.setenv("JARVIS_EVENT_HEADS_DIR", str(tmp_path / "event_heads"))
     monkeypatch.setenv("JARVIS_PRACTICE_OPD_DIR", str(tmp_path / "practice_opd"))
     monkeypatch.setenv("JARVIS_CLINICAL_AUDIT_KEY", base64.b64encode(secrets.token_bytes(32)).decode())
     monkeypatch.delenv("JARVIS_INSECURE_DEV_KEY", raising=False)
