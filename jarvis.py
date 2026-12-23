@@ -923,7 +923,7 @@ class PersistentWakeService:
         return agent_loop.run(plan, do, ask, say, going=lambda: self._running)
 
     #: Skills whose words are the person's own; the rest are plain orders.
-    _FREE_TEXT_SKILLS = ("reminders", "weather", "app_type")
+    _FREE_TEXT_SKILLS = ("reminders", "weather", "app_type", "opd_note")
 
     def _takes_free_text(self, text: str) -> Optional[bool]:
         """True: a name in it matters ("type ...", "remind me ..."). False: a plain

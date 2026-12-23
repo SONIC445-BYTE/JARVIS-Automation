@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self' 'unsafe-inline' file:">
+<title>Practice OPD</title>
+<style>
+:root{--ground:#f3f6f5;--card:#fff;--ink:#16302b;--soft:#5a716b;--line:#d5dfdc;--now:#0b6e5c;--now-ink:#fff;--warn:#fff3d1;--warn-ink:#5b4300}
+@media (prefers-color-scheme:dark){:root{--ground:#101917;--card:#182421;--ink:#e4efec;--soft:#97aea8;--line:#2b3b37;--now:#14836e;--now-ink:#fff;--warn:#3d310e;--warn-ink:#ffe2a0}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ground);color:var(--ink);font:17px/1.45 "Segoe UI",system-ui,sans-serif;min-height:100vh;display:flex;flex-direction:column}
+#warn{background:var(--warn);color:var(--warn-ink);padding:9px 24px;font-size:15px}
+main{flex:1;display:grid;grid-template-columns:minmax(290px,5fr) 7fr;gap:24px;padding:24px;align-items:start}
+#now{background:var(--now);color:var(--now-ink);border-radius:14px;padding:22px 26px 24px}
+#now b{display:block;font-size:112px;line-height:1;font-weight:600;font-variant-numeric:tabular-nums;margin:6px 0 4px}
+#now .who{font-size:24px}
+#now ul{margin:16px 0 0;padding:12px 0 0 18px;border-top:1px solid rgba(255,255,255,.35)}
+h2{font-size:15px;font-weight:600;color:var(--soft);margin:0 0 8px}
+#now h2{color:inherit;margin:0}
+section+section{margin-top:24px}
+ol{list-style:none;margin:0;padding:0;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+li.p{display:grid;grid-template-columns:54px 1fr auto;gap:12px;align-items:baseline;padding:11px 16px}
+li.p+li.p{border-top:1px solid var(--line)}
+li.p strong{font-size:24px;font-variant-numeric:tabular-nums}
+li.p small{color:var(--soft);font-size:15px;text-align:right}
+li.p em{grid-column:2/4;font-style:normal;color:var(--soft);font-size:15px;margin-top:-6px}
+.none{color:var(--soft);padding:12px 16px}
+.done li.p strong,.done li.p span{color:var(--soft);font-weight:400}
+footer{border-top:1px solid var(--line);padding:12px 24px;color:var(--soft);font-size:15px}
+footer q{color:var(--ink)}
+@media (max-width:760px){main{grid-template-columns:1fr;padding:16px}#now b{font-size:84px}}
+</style>
+<div id="warn">Practice only: these patients are invented. Don't put a real patient's details here. Nothing on this list goes to hospital software.</div>
+<main><div id="now"></div><div id="lists"></div></main>
+<footer>Say: <q>next patient</q> · <q>this patient is not here</q> · <q>token 3 is back</q> · <q>send this patient for tests</q> · <q>note for this patient, …</q> · <q>undo the last patient change</q></footer>
+<script>
+let last=null;
+const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e};
+const mins=t=>{const m=Math.max(0,Math.floor(Date.now()/60000-t/60));return m<1?"just now":m<60?m+" min":Math.floor(m/60)+" h "+m%60+" min"};
+const who=p=>p.name+", "+p.age+" "+p.sex;
+function draw(){
+  const by=s=>last.patients.filter(p=>p.state===s).sort((a,b)=>a.token-b.token);
+  const now=document.getElementById("now"),lists=document.getElementById("lists");
+  const cur=by("with_doctor")[0],next=by("waiting")[0];
+  now.replaceChildren(el("h2",cur?"With the doctor":"Nobody is with the doctor"));
+  if(cur){
+    now.append(el("b",cur.token),el("div",who(cur),"who"),el("div","Came in "+(mins(cur.since)==="just now"?"just now":mins(cur.since)+" ago")));
+    if(cur.notes.length){const u=el("ul");cur.notes.forEach(n=>u.append(el("li",n)));now.append(u)}
+  }else now.append(el("div",next?"Say “next patient” to call token "+next.token+".":"Nobody is waiting.","who"));
+  lists.replaceChildren();
+  [["waiting","Waiting"],["tests","At tests"],["away","Not here"],["done","Done"]].forEach(([s,name])=>{
+    const ps=by(s);if(!ps.length&&s!=="waiting")return;
+    const sec=el("section",undefined,s),ol=el("ol");sec.append(el("h2",name+" ("+ps.length+")"),ol);
+    if(!ps.length)ol.append(el("li","Nobody","none"));
+    ps.forEach(p=>{const li=el("li",undefined,"p");li.append(el("strong",p.token),el("span",who(p)),el("small",mins(p.since)));
+      if(p.notes.length)li.append(el("em",p.notes.join(" · ")));ol.append(li)});
+    lists.append(sec);
+  });
+  document.title="Practice OPD, step "+last.step+(cur?", token "+cur.token:"");
+}
+function show(d){const changed=!last||d.step!==last.step||d.patients.length!==last.patients.length;last=d;if(changed)draw()}
+function read(){const s=document.createElement("script");s.src="list.js?"+Date.now();s.onload=s.onerror=()=>{s.remove();setTimeout(read,500)};document.head.append(s)}
+read();setInterval(()=>last&&draw(),30000);
+</script>
+</html>

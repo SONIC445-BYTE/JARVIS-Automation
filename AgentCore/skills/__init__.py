@@ -10,10 +10,10 @@ __all__ = ["Skill", "SkillRegistry", "SkillResult", "audit_skill", "normalize", 
 
 
 def build_default_registry(reminder_store=None) -> SkillRegistry:
-    from . import any_app, discharge, reminders, system, vision, weather
+    from . import any_app, discharge, opd, reminders, system, vision, weather
     reg = SkillRegistry()
     for s in (reminders.make_skills(reminder_store) + system.make_skills()
-              + weather.make_skills() + vision.make_skills() + discharge.make_skills() + any_app.make_skills()):
+              + weather.make_skills() + vision.make_skills() + discharge.make_skills() + opd.make_skills() + any_app.make_skills()):
         reg.add(s)
     return reg
 
