@@ -12,9 +12,7 @@ mcp==1.27.0
 lxml_html_clean
 colorlog
 yaspin
-# The version without its own windows (JARVIS never opens any). rapidocr needs this
-# one, and the two must not be installed together: they share one folder.
-opencv-python-headless
+opencv-python
 pyaudio
 scipy
 wmi
@@ -41,8 +39,10 @@ pywin32
 # The Level6 sandbox copies pytest from this machine; pinned via constraints.txt.
 pytest==9.0.2
 # Finding words by picture in apps that hide their buttons (platform_adapters/by_picture.py).
-# rapidocr: PaddleOCR's models, inside the package. winrt-*: the reader built into Windows.
-rapidocr==3.10.1
+# rapidocr: PaddleOCR's models, inside the package. Not the newer "rapidocr" package:
+# it brings opencv-python-headless, which the Level6 sandbox's lock doesn't allow.
+# winrt-*: the reader built into Windows.
+rapidocr_onnxruntime==1.4.4; python_version < "3.13"
 onnxruntime==1.32.0
 winrt-runtime==3.2.1; sys_platform == "win32"
 winrt-Windows.Foundation==3.2.1; sys_platform == "win32"

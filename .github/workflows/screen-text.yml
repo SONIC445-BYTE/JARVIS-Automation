@@ -29,9 +29,11 @@ jobs:
       - shell: pwsh
         run: |
           Stop-Process -Name wwahost, SearchHost, StartMenuExperienceHost -Force -ErrorAction SilentlyContinue
-          python tools/screen_text/measure.py
+          $env:JARVIS_CLINICAL_AUDIT_KEY = [Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
+          python -X faulthandler tools/screen_text/press_check.py
+          "exit code $LASTEXITCODE"
       - if: always()
         shell: pwsh
         run: |
-          $env:JARVIS_CLINICAL_AUDIT_KEY = [Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
-          python tools/screen_text/press_check.py
+          Stop-Process -Name wwahost, SearchHost, StartMenuExperienceHost -Force -ErrorAction SilentlyContinue
+          python tools/screen_text/measure.py

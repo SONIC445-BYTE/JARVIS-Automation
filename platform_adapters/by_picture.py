@@ -29,7 +29,13 @@ from platform_adapters.any_app import Outcome
 
 Piece = Tuple[str, float, float, float, float]  # text, left, top, right, bottom
 _SECRETS = re.compile(r"\b(passwords?|passcode|otp|one time|cvv|cvc|card (?:number|no)|upi|captcha|not a robot|pay now|proceed to pay|net ?banking)\b", re.I)
+#: The same in text whose spaces the reader lost ("Enteryourpassword").
+_SECRETS_JOINED = re.compile(r"password|passcode|onetime|cardn(?:umber|o\b)|captcha|notarobot|paynow|proceedtopay|netbanking|^otp|otp$|^cvv|cvv$|^upi|upi$", re.I)
 _readers: Optional[list] = None
+
+
+def _asks_a_secret(pieces) -> bool:
+    return bool(_SECRETS.search(ui._plain(" ".join(p[0] for p in pieces)))) or any(_SECRETS_JOINED.search(re.sub(r"\W+", "", p[0])) for p in pieces)
 
 
 def _windows_reader():
@@ -57,14 +63,12 @@ def _windows_reader():
 
 
 def _paddle_reader():
-    from rapidocr import RapidOCR  # PaddleOCR's models, inside the package: nothing is downloaded
-    engine = RapidOCR(params={"Global.log_level": "critical"})
+    from rapidocr_onnxruntime import RapidOCR  # PaddleOCR's models, inside the package: nothing is downloaded
+    engine = RapidOCR()
 
     def read(img) -> List[Piece]:
-        out = engine(img[:, :, ::-1])
-        if out.boxes is None:
-            return []
-        return [(t, float(b[:, 0].min()), float(b[:, 1].min()), float(b[:, 0].max()), float(b[:, 1].max())) for t, b in zip(out.txts, out.boxes)]
+        out, _ = engine(img[:, :, ::-1])
+        return [(t, min(p[0] for p in box), min(p[1] for p in box), max(p[0] for p in box), max(p[1] for p in box)) for box, t, _ in out or []]
     return read
 
 
@@ -90,15 +94,16 @@ def places(name: str, pieces: List[Piece]) -> List[Tuple[float, float, float, fl
             words.append((m.group().lower(), l + (r - l) * m.start() / len(t), top, l + (r - l) * m.end() / len(t), b))
     want, found = re.findall(r"\w+", name.lower()), []
     for w in words:
-        if not want or w[0] != want[0]:
+        joined = w[0] == "".join(want)  # the reader lost the space: "Nextpatient"
+        if not want or not (joined or w[0] == want[0]):
             continue
         run, high = [w], w[4] - w[2]
-        for nxt in want[1:]:
+        for nxt in [] if joined else want[1:]:
             near = [x for x in words if x[0] == nxt and abs(x[2] - run[-1][2]) < high and -2 <= x[1] - run[-1][3] < 1.2 * high]
             if not near:
                 break
             run.append(min(near, key=lambda x: x[1]))
-        if len(run) < len(want):
+        if len(run) < len(want) and not joined:
             continue
         beside = [x for x in words if x not in run and abs(x[2] - w[2]) < high * .6
                   and (-2 <= x[1] - run[-1][3] < .7 * high or -2 <= w[1] - x[3] < .7 * high)]
@@ -213,7 +218,7 @@ def aim(app: str, name: str, desktop=None) -> Tuple[Optional[Spot], str]:
     if got is None:
         return None, f"I can't see {app} on the screen."
     text = [read(got[1]) for read in readers()]
-    if any(_SECRETS.search(ui._plain(" ".join(p[0] for p in pieces))) for pieces in text):
+    if any(_asks_a_secret(pieces) for pieces in text):
         return None, ui._REFUSED
     found = look_for(name, text)
     if len(found) != 1:

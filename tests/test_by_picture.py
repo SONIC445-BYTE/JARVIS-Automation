@@ -22,6 +22,7 @@ def line(text, x, y):
     ("save", [line("Save", 0, 0)], 1), ("Save", [line("Save as", 0, 0)], 0), ("save as", [line("Save", 0, 0), line("as", 36, 0)], 1), ("Save", [line("Save", 0, 0), line("as", 36, 0)], 0),
     ("save", [line("Don't save", 0, 0)], 0), ("don't save", [line("Don't save", 0, 0)], 1), ("save", [line("Save", 0, 0), line("Save", 200, 0)], 2),
     ("edit", [line("File", 0, 0), line("Edit", 60, 0), line("View", 120, 0)], 1), ("next patient", [line("Next patient", 0, 0)], 1), ("next patient", [line("Next", 0, 0), line("patient", 0, 40)], 0),
+    ("next patient", [line("Nextpatient", 0, 0)], 1), ("save", [line("Saveas", 0, 0)], 0),
     ("", [line("Save", 0, 0)], 0), ("saved", [line("Save", 0, 0)], 0)])
 def test_a_name_must_stand_alone(name, pieces, want):
     assert len(bp.places(name, pieces)) == want
@@ -31,6 +32,12 @@ def test_two_readers_seeing_the_same_place_is_one_place_and_a_disagreement_is_tw
     assert len(bp.look_for("save", [[line("Save", 0, 0)], [line("Save", 3, 2)]])) == 1
     assert len(bp.look_for("save", [[line("Save", 0, 0)], [line("Save", 200, 0)]])) == 2
     assert len(bp.look_for("save", [[], [line("Save", 200, 0)]])) == 1
+
+
+@pytest.mark.parametrize("text,secret", [("Enteryourpassword", True), ("OTPsent", True), ("Card number", True), ("CardNo.", True), ("Enter OTP", True), ("one time", True),
+                                         ("Footprint", False), ("Laptop", False), ("Cardnotes", False), ("Discharge card", False), ("Pupil", False)])
+def test_secrets_are_noticed_even_if_the_reader_loses_spaces(text, secret):
+    assert bp._asks_a_secret([line("Ward 4", 0, 0), line(text, 0, 40)]) is secret
 
 
 class Program:
@@ -75,7 +82,7 @@ class Reader:
 def program(request, monkeypatch):
     p = Program()
     if request.param == "real":
-        pytest.importorskip("rapidocr")
+        pytest.importorskip("rapidocr_onnxruntime")
         monkeypatch.setattr(bp, "_windows_reader", lambda: (_ for _ in ()).throw(ImportError()))
         monkeypatch.setattr(bp, "_readers", _real())
     else:

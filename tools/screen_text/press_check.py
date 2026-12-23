@@ -10,7 +10,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
-sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+sys.stdout.reconfigure(encoding="utf-8", errors="replace", line_buffering=True)
 os.environ.setdefault("JARVIS_CLINICAL_AUDIT_LOG_DIR", tempfile.mkdtemp())
 log = Path(tempfile.mkdtemp()) / "pressed.txt"
 log.write_text("", encoding="utf-8")
@@ -22,6 +22,7 @@ from AgentCore.skills.base import SkillRegistry  # noqa: E402
 from platform_adapters import any_app as ui  # noqa: E402
 
 skills = SkillRegistry(any_app.make_skills())
+print("loaded")
 window, _ = ui.find_window("Old Ward Program")
 print("Buttons Windows knows about:", ui.list_names(window) if window is not None else "no window")
 good = bad = 0
