@@ -279,6 +279,7 @@ def conversations():
     # The list of medicines: only after a yes, really from GitHub.
     os.environ["JARVIS_WORDS_UPDATE"] = "1"
     looked = here / "words" / "last_look.txt"
+    vocabulary._made_at = lambda: 0.0  # as if the list on this PC were old
     talk("words, no", "open notepad", "goodbye", "no")
     row("check", "words: a no doesn't connect", "RIGHT" if not looked.exists() else "WRONG")
     talk("words, an order", "how old is your word list", "update your word list")

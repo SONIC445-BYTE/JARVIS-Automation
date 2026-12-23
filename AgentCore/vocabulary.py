@@ -230,13 +230,23 @@ def refresh_in_background() -> Optional[threading.Thread]:
     return t
 
 
+def _made_at() -> float:
+    """When the list on this PC was made. A list from yesterday isn't old, even if
+    nobody ever looked for a newer one."""
+    try:
+        return datetime.fromisoformat(current()["made"]).timestamp()
+    except (ValueError, OverflowError, OSError):
+        return 0.0
+
+
 def should_ask(needed: bool = False, now: Optional[float] = None) -> bool:
     """Is it time for the question? Once a week; the next day if a name was missing
     ("needed"). Never twice in a day, and not again for a week after a no."""
     now = now if now is not None else time.time()
     if _allowed() != "ask":
         return False
-    return (_since("last_look.txt", now) >= (DAY if needed else EVERY)
+    made = _made_at()
+    return (min(_since("last_look.txt", now), now - made if now >= made else float("inf")) >= (DAY if needed else EVERY)
             and _since("last_no.txt", now) >= EVERY and _since("last_asked.txt", now) >= DAY)
 
 

@@ -229,7 +229,16 @@ def test_messages_ask_in_auto_too():
 def words(tmp_path, monkeypatch):
     monkeypatch.setenv("JARVIS_WORDS_DIR", str(tmp_path / "words"))
     monkeypatch.delenv("JARVIS_WORDS_UPDATE", raising=False)
+    monkeypatch.setattr(vocabulary, "_made_at", lambda: 0.0)  # an old list
     return tmp_path / "words"
+
+
+def test_a_fresh_list_is_not_asked_about(tmp_path, monkeypatch):
+    from datetime import datetime
+    monkeypatch.setenv("JARVIS_WORDS_DIR", str(tmp_path / "words"))
+    monkeypatch.delenv("JARVIS_WORDS_UPDATE", raising=False)
+    made = datetime.fromisoformat(vocabulary.current()["made"]).timestamp()
+    assert not vocabulary.should_ask(now=made + 6 * DAY) and vocabulary.should_ask(now=made + 7 * DAY) and vocabulary.should_ask(needed=True, now=made + DAY)
 
 
 def test_by_default_nothing_connects(words):
