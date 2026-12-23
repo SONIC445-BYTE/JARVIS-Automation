@@ -18,28 +18,25 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: twice, engine: vosk_twice, model: vosk-model-en-us-0.22-lgraph}
-          - {name: parakeet, engine: sherpa, model: sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8}
-          - {name: parakeet-boost, engine: sherpa, model: sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8, boost: "1.5"}
-          - {name: zipformer-boost, engine: sherpa, model: sherpa-onnx-zipformer-gigaspeech-2023-12-12, boost: "2.0"}
+          - {name: trace, engine: trace, model: vosk-model-en-us-0.22, second: vosk-model-en-us-0.22-lgraph}
     name: ${{ matrix.name }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
       - uses: actions/cache@v4
-        with: {path: models, key: "speech-${{ matrix.model }}"}
+        with: {path: models, key: "speech-${{ matrix.model }}-${{ matrix.second }}"}
       - run: |
           pip install -q vosk piper-tts numpy sherpa-onnx
           mkdir -p models && cd models
-          m=${{ matrix.model }}
+          for m in ${{ matrix.model }} ${{ matrix.second }}; do
           case $m in
             vosk*) [ -d $m ] || { curl -fsSLO https://alphacephei.com/vosk/models/$m.zip && unzip -q $m.zip && rm $m.zip; } ;;
             *) [ -d $m ] || { curl -fsSL https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/$m.tar.bz2 | tar xj; } ;;
           esac
-          ls $m
+          done
           [ -f en_US-arctic-medium.onnx ] || for f in onnx onnx.json; do curl -fsSLO https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/arctic/medium/en_US-arctic-medium.$f; done
       - run: >
           python tools/speech_eval/run.py --voice models/en_US-arctic-medium.onnx --model models/${{ matrix.model }}
           --engine ${{ matrix.engine }} --words AgentCore/data/medical_words.json --more-words AgentCore/data/local_words.txt
-          --boost ${{ matrix.boost || '0' }}
+          --boost ${{ matrix.boost || '0' }} ${{ matrix.second && format('--second models/{0}', matrix.second) }}

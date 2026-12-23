@@ -7,6 +7,39 @@ lignocaine
 frusemide
 thiopentone
 pethidine
+arteether
+bempedoic acid
+saroglitazar
+imeglimin
+iguratimod
+polmacoxib
+flupentixol
+silymarin
+voglibose
+divalproex
+trihexyphenidyl
+clavulanic acid
+polymyxin
+mofetil
+medoxomil
+axetil
+proxetil
+tazobactam
+ispaghula
+lispro
+aspart
+glyceryl trinitrate
+ferrous sulphate
+iron sucrose
+ferric carboxymaltose
+oral rehydration salts
+normal saline
+ringer lactate
+dextrose
+tetanus toxoid
+hydroxyprogesterone
+anti snake venom
+anti rabies vaccine
 [test]
 haemoglobin
 hematocrit
