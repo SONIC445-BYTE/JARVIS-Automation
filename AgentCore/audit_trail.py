@@ -403,7 +403,7 @@ def emit_clinical_action(
         "what": {"adapter": what_adapter, "action": what_action, "target": what_target},
         "why": why,
         "source": source,
-        "consent": "direct_user_action",
+        "consent": "planned_by_the_user_earlier" if source == "schedule" else "direct_user_action",
         "outcome": {"status": outcome_status, "ok": outcome_ok, "error": outcome_error},
     }
     return log.append(entry_fields)

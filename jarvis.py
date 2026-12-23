@@ -794,8 +794,13 @@ class PersistentWakeService:
             def skill(text):
                 r = self._router.skills.run(text)
                 return r.ok and r.confirm is None, r.verified is True, r.text
+            from AgentCore.audit_trail import asked_by
+
+            def record(what, why, ok):
+                with asked_by("phone"):
+                    audit_skill("remote", what, "", why, ok=ok)
             gate = Gate(Login(), self._router, lambda i: self._at_the_pc(lambda: action(i)), lambda t: self._at_the_pc(lambda: skill(t)),
-                        record=lambda what, why, ok: audit_skill("remote", what, "paired phone", why, ok=ok))
+                        record=record)
             self._remote = telegram.Telegram(gate, key)
             self._remote.start()
             print("[Remote] listening for the paired phone.")

@@ -23,17 +23,20 @@ from .reminders import _SAID_WHEN, _say_time, parse_when
 from .spoken import normalize
 
 _WEEK = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
-_WEEKDAY = r"(?:mon|tues|wednes|thurs|fri|satur|sun)days?"
-_REPEAT = rf"(?:every ?day|daily|every (?:morning|evening|night|weekday|weekend|{_WEEKDAY}(?:(?:,| and|, and) (?:every )?{_WEEKDAY})*)|on (?:weekdays|weekends)|each day)"
-_DAY = rf"(?:{_REPEAT}|today|tonight|tomorrow(?: morning| evening| night)?|(?:on |next |this ){_WEEKDAY})"
-#: Said together with "open", these mean "not now". If the rest isn't understood,
-#: JARVIS asks; it neither opens now nor guesses a day.
-_LATER = (rf"(?:{_SAID_WHEN}(?!\w)|(?:{_REPEAT}|tomorrow|(?:on |next |this ){_WEEKDAY}|every (?:week|month|year|hour|\w+ (?:minutes|hours|days|weeks)))(?!'|\w))")
-_OPEN = rf"^(?!.*\b(?:and then|then|and (?:type|write|send|play|search|close|open|press))\b)(?:please )?(?:open|launch|start) (?=.*\b{_LATER})(?P<rest>.+)$"
+_WEEKDAY = r"(?:mon|tues|wednes|thurs|fri|satur|sun)day"
+_DAYS = rf"{_WEEKDAY}s?(?:(?:,| and|, and) (?:every |on )?{_WEEKDAY}s?)*"
+_REPEAT = rf"(?:every ?day|daily|each day|every (?:morning|evening|night|weekday|weekend|{_DAYS})|on (?:weekdays|weekends|{_WEEKDAY}s(?:(?:,| and|, and) (?:on )?{_WEEKDAY}s)*))"
+_DAY = rf"(?:{_REPEAT}|today|tonight|tomorrow(?: morning| evening| night)?|(?:on |this ){_WEEKDAY})"
+_CLOCK = rf"(?:{_SAID_WHEN}|at (?:noon|midday|midnight)|in half an hour)"
+#: Said with "open", these mean "not now": a clock time anywhere, or a day at the end
+#: ("open the daily report" is just a report). If the rest isn't understood, JARVIS
+#: asks; it neither opens now nor guesses a day.
+_OPEN = (r"^(?!.*\b(?:and then|then|and (?:type|write|send|play|search|close|open|press))\b)(?:please )?(?:open|launch|start) "
+         rf"(?=.*\b{_CLOCK}(?!\w)|.+ (?:{_REPEAT}|tomorrow(?: \w+)?|(?:on |next |this ){_WEEKDAY}|every (?:week|month|year|hour|\w+ (?:minutes|hours|days|weeks)))[.!?\s]*$)(?P<rest>.+)$")
 #: A repeated order with a clock time that isn't opening. Not when the words may belong
 #: to a note or a message: "message mom saying take it every day at 9 am".
 _OTHER = (rf"^(?!.*\b(?:notepad|note pad|editor|note|saying|says|that|remind)\b)(?:please )?(?:close|quit|type|write|send|message|play|press|click|save|read|search|post|email|delete|run)\b"
-          rf"(?=.*\b{_REPEAT}\b)(?=.*\b{_SAID_WHEN}).+$")
+          rf"(?=.*\b{_REPEAT}\b)(?=.*\b{_CLOCK}).+$")
 _UNSURE = "I'm not sure when you mean, so I haven't opened or planned anything. Say it like 'open WhatsApp every day at 9 am', or 'tomorrow at 9 am'."
 LATE = timedelta(minutes=10)
 _lock = threading.Lock()
@@ -73,6 +76,8 @@ def _save(items: List[Dict]) -> None:
 
 def understand_time(rest: str, now: datetime) -> Optional[Dict]:
     """{"app", "next", "days"}, or None if any word is left that isn't understood."""
+    for said, means in ((r"\bat (?:noon|midday)\b", "at 12 pm"), (r"\bat midnight\b", "at 12 am"), (r"\bin half an hour\b", "in 30 minutes")):
+        rest = re.sub(said, means, rest, flags=re.I)
     clock = re.search(rf"\b{_SAID_WHEN}(?!\w)", rest, re.I)
     if not clock:
         return None
@@ -89,11 +94,12 @@ def understand_time(rest: str, now: datetime) -> Optional[Dict]:
     days = "" if not repeat else "".join(map(str, named)) if named else "01234" if "weekday" in day else "56" if "weekend" in day else "0123456"
     if day.startswith("tomorrow") and when.date() == now.date():
         when += timedelta(days=1)
-    elif day in ("today", "tonight") and when.date() != now.date():
+    elif day == "tonight" and not (when.date() == now.date() and when.hour >= 17 or when.date() != now.date() and when.hour < 4):
+        return None  # "tonight at 9 am"
+    elif day == "today" and when.date() != now.date():
         return {"problem": "That time has already passed today, so I haven't planned anything."}
-    elif named and not repeat:  # "on monday": the next one, once
-        days_ahead = (named[0] - when.weekday()) % 7
-        when += timedelta(days=days_ahead + (7 if day.startswith("next") and days_ahead == 0 else 0))
+    elif named and not repeat:  # "on monday": the coming one, once. "Next monday" means two things: ask.
+        when += timedelta(days=(named[0] - when.weekday()) % 7)
     while days and str(when.weekday()) not in days:
         when += timedelta(days=1)
     return {"app": re.sub(r"^(?:the|my) ", "", left.strip(" .,!?"), flags=re.I), "next": when.isoformat(timespec="minutes"), "days": days}

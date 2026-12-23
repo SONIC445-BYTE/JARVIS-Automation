@@ -30,6 +30,11 @@ An item is only ✅ when confirmed from the **actual source of truth**, not from
 
 ## Closed items — with evidence
 
+### After the merge of `c7c774e9` *(23 Dec 2026, midday)*
+**Merged to `main`: `a0b3f493`** (word list, second ear, supervised agent OFF, practice OPD; Windows CI `51261561375` 1714/0, reviewer PASS) and **`c7c774e9`** (press by picture, phone OFF, planned openings; Windows CI `51269024313` 1958/0, reviewer PASS), both fast-forward.
+
+The reviewer's follow-ups, fixed on the next branch: "open the daily report" is a report, not a plan; "on Mondays" repeats, "next Thursday" is asked about, "tonight", "noon" and "half an hour" are understood; more wordings of PIN and card pages are refused; logins and strangers are recorded as "phone"; a planned opening is recorded as planned earlier, not as a direct order; `docs/UNUSED_FILES.md` names every file.
+
 ### Apps that hide their buttons, the phone, and planned openings *(23 Dec 2026, midday)*
 **Finding a button by picture** (blueprint 3.2, tier 2; `platform_adapters/by_picture.py`, `picture_reader.py`). Used only when an app doesn't tell Windows what its buttons are called. Two readers look at a picture of the window: the one built into Windows, and PaddleOCR's models. The word must be in exactly one place, standing alone. JARVIS asks ("I can see the word 'Save', but the app doesn't tell me that it's a button"), and after the yes the window must still look the same. Then one click, and another look.
 

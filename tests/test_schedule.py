@@ -125,7 +125,9 @@ def test_searches_and_messages_about_days_are_left_alone(said):  # B1
 
 
 @pytest.mark.parametrize("said,when,days", [  # F1; "now" is Wednesday 23 December, 8 am
-    ("open whatsapp on monday at 9 am", "2026-12-28T09:00", ""), ("open whatsapp at 9 am on wednesday", "2026-12-23T09:00", ""), ("open whatsapp next wednesday at 9 am", "2026-12-30T09:00", ""),
+    ("open whatsapp on monday at 9 am", "2026-12-28T09:00", ""), ("open whatsapp at 9 am on wednesday", "2026-12-23T09:00", ""), ("open whatsapp on mondays at 9 am", "2026-12-28T09:00", "0"),
+    ("open whatsapp on mondays and thursdays at 9 am", "2026-12-24T09:00", "03"), ("open whatsapp tonight at 9 pm", "2026-12-23T21:00", ""), ("open whatsapp tonight at 12 am", "2026-12-24T00:00", ""),
+    ("open whatsapp at noon", "2026-12-23T12:00", ""), ("open whatsapp every day at midnight", "2026-12-24T00:00", "0123456"), ("open whatsapp in half an hour", "2026-12-23T08:30", ""),
     ("open whatsapp every morning at 9 am", "2026-12-23T09:00", "0123456"), ("open whatsapp every monday and friday at 9 am", "2026-12-25T09:00", "04"),
     ("open whatsapp every evening at seven thirty p m", "2026-12-23T19:30", "0123456"), ("open whatsapp on weekends at 9 am", "2026-12-26T09:00", "56"),
     ("open whatsapp tomorrow morning at 9 am", "2026-12-24T09:00", ""), ("open whatsapp in 10 minutes", "2026-12-23T08:10", ""), ("open my whatsapp daily at 9 am", "2026-12-23T09:00", "0123456"),
@@ -135,7 +137,7 @@ def test_the_right_day(w, said, when, days):
     assert got.ok and [(i["next"], i["days"], i["app"]) for i in schedule.load()] == [(when, days, "whatsapp")], got.text
 
 
-@pytest.mark.parametrize("said", ["open whatsapp on 25 december at 9 am", "open whatsapp day after tomorrow at 9 am", "open whatsapp every day", "open whatsapp tomorrow", "open whatsapp every other day at 9 am",
+@pytest.mark.parametrize("said", ["open whatsapp on 25 december at 9 am", "open whatsapp day after tomorrow at 9 am", "open whatsapp every day", "open whatsapp tomorrow", "open whatsapp next thursday at 9 am", "open whatsapp tonight at 9 am", "open whatsapp every other day at 9 am",
                                   "open whatsapp every month at 9 am", "open whatsapp every day in 10 minutes", "open whatsapp at 9 am for the ward round", "open whatsapp at 9 am or 10 am", "open whatsapp on monday"])
 def test_a_day_it_does_not_understand_is_asked_about(w, said):
     """Neither opened now nor planned for a guessed day."""
@@ -144,7 +146,7 @@ def test_a_day_it_does_not_understand_is_asked_about(w, said):
     assert not got.ok and schedule.load() == [] and ("not sure" in got.text)
 
 
-@pytest.mark.parametrize("said", ["open tomorrow's list in notepad", "open the monday report", "open notepad", "open chrome and search for buses at 9 am", "start the practice queue"])
+@pytest.mark.parametrize("said", ["open tomorrow's list in notepad", "open the monday report", "open the daily report in notepad", "open the daily news in chrome", "open the note on monday meeting in notepad", "open notepad", "open chrome and search for buses at 9 am", "start the practice queue"])
 def test_other_openings_are_left_alone(said):
     assert "schedule" not in str(IntentRouter().classify(said).extracted_entities.get("skill"))
 
@@ -180,4 +182,4 @@ def test_the_record_says_it_was_a_plan():  # F2
     with mock.patch.object(schedule, "take_due", return_value=[{"app": "whatsapp", "adapter": "whatsapp_desktop", "next": "", "days": "", "late": False}]):
         s._open_what_is_due()
     e = audit_trail.get_clinical_audit_log().get_entries()[-1]
-    assert (e["source"], e["why"]) == ("schedule", "asked by: schedule")
+    assert (e["source"], e["why"], e["consent"]) == ("schedule", "asked by: schedule", "planned_by_the_user_earlier")
