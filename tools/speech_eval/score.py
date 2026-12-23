@@ -16,6 +16,28 @@ INDIAN = {"ksp", "slp", "axb", "aup", "gka"}
 FRESH = {"aup", "gka", "slt", "bdl"}  # not used by tools/vocabulary/sounds_like.py
 
 
+_ONES = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split()
+_TENS = {w: 20 + 10 * i for i, w in enumerate("twenty thirty forty fifty sixty seventy eighty ninety".split())}
+_UNITS = {"mg": "milligram", "milligrams": "milligram", "g": "gram", "grams": "gram", "gm": "gram", "ml": "millilitre", "milliliter": "millilitre"}
+
+
+def plain(text: str) -> str:
+    """"six hundred fifty milligram" and "650 mg" are the same note."""
+    out, number = [], None
+    for w in re.sub(r"(\d)([a-z])", r"\1 \2", (text or "").lower()).split() + [""]:
+        value = _ONES.index(w) if w in _ONES else _TENS.get(w)
+        if value is not None:
+            number = (number or 0) + value
+        elif w == "hundred" and number:
+            number *= 100
+        else:
+            if number is not None:
+                out.append(str(number))
+                number = None
+            out.append(_UNITS.get(w, w))
+    return " ".join(out).strip()
+
+
 def main(path: str) -> None:
     import jarvis
     from AgentCore.intent_router import IntentRouter
@@ -52,7 +74,8 @@ def main(path: str) -> None:
         got = router.classify(text or "").extracted_entities.get("resolved_intent")
         return got.message if got is not None and got.adapter == "text_editor" and got.action == "send_message" else None
 
-    has = lambda name, text: re.search(rf"\b{re.escape(name)}\b", text or "") is not None  # noqa: E731
+    us = lambda t: (t or "").replace("haemo", "hemo").replace("oedema", "edema")  # noqa: E731 (American spelling is no mistake)
+    has = lambda name, text: re.search(rf"\b{re.escape(us(name))}\b", us(text)) is not None  # noqa: E731
     with mock.patch("platform_adapters.availability.AvailabilityChecker.is_available", return_value=True):
         for part in ("tune", "test"):
             for who, those in (("indian", INDIAN), ("fresh", FRESH), ("all", INDIAN | FRESH)):
@@ -69,7 +92,7 @@ def main(path: str) -> None:
                     n["asked_without_it"] += bool(asked) and not now
                     n["never_noticed"] += not asked and not once
                     n["note_has_it"] += has(name, note(text))
-                    n["note_exact"] += note(text) == f"give {name} today"
+                    n["note_exact"] += us(plain(note(text))) == us(plain(f"give {name} today"))
                 print(f"{part:5} {who:6} " + " ".join(f"{k}={v}" for k, v in n.items()))
         for part in ("ordinary", "ordinary_test"):
             here = [r for r in rows if r["part"] == part]
@@ -83,10 +106,10 @@ def main(path: str) -> None:
             names = {w for w in r["item"].split() if w in listed}
             text, asked = meet(r, names)
             want = r["item"].removeprefix("type ").removesuffix(" in notepad")
-            print(f"NOTE {r['voice']} {'EXACT' if note(text) == want else 'wrong'} asked={len(asked)} | {want} | {note(text)}")
+            print(f"NOTE {r['voice']} {'EXACT' if plain(note(text)) == plain(want) else 'wrong'} asked={len(asked)} | {want} | {note(text)}")
         here = [r for r in rows if r["part"] == "answers"]
         if here:
-            wrong = sorted({(r["item"], r["heard"]) for r in here if r["heard"] != r["item"]})
+            wrong = sorted({(r["item"], r["heard"]) for r in here if plain(r["heard"]) != plain(r["item"])})
             three = Doubt([], ["x"], [], ["a", "b", "c"])
             as_meant = sum((three.answer(r["heard"]), three.refused(r["heard"])) == (three.answer(r["item"]), three.refused(r["item"])) for r in here)
             print(f"answers n={len(here)} understood_as_meant={as_meant}", wrong[:12])

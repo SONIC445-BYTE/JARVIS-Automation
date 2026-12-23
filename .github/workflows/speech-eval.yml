@@ -17,28 +17,32 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        # The present ear and Whisper, each with JARVIS's second ear behind it.
+        first: ["vosk", "whisper:base.en", "whisper:small.en", "whisper:medium.en", "whisper:large-v3-turbo"]
+        parts: ["test", "ordinary,ordinary_test,notes,answers"]
+        prompt: [""]
         include:
-          - {name: two-ears-tune, engine: jarvis, parts: "tune", model: vosk-model-en-us-0.22, second: vosk-model-en-us-0.22-lgraph}
-          - {name: two-ears-test, engine: jarvis, parts: "test", model: vosk-model-en-us-0.22, second: vosk-model-en-us-0.22-lgraph}
-          - {name: two-ears-ordinary, engine: jarvis, parts: "ordinary,ordinary_test,notes,answers", model: vosk-model-en-us-0.22, second: vosk-model-en-us-0.22-lgraph}
-    name: ${{ matrix.name }}
+          - {first: "whisper:small.en", parts: "test", prompt: "Orders and notes of a doctor in West Bengal, India."}
+          - {first: "whisper:small.en", parts: "ordinary,ordinary_test,notes,answers", prompt: "Orders and notes of a doctor in West Bengal, India."}
+    env: {MODEL: vosk-model-en-us-0.22, SECOND: vosk-model-en-us-0.22-lgraph}
+    name: ${{ matrix.first }} ${{ matrix.prompt && 'with a hint' }} (${{ matrix.parts }})
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
       - uses: actions/cache@v4
-        with: {path: models, key: "speech-${{ matrix.model }}-${{ matrix.second }}"}
+        with: {path: models, key: "speech-vosk-model-en-us-0.22-vosk-model-en-us-0.22-lgraph"}
       - run: |
-          pip install -q vosk piper-tts numpy sherpa-onnx
+          pip install -q vosk piper-tts numpy faster-whisper
           mkdir -p models && cd models
-          for m in ${{ matrix.model }} ${{ matrix.second }}; do
+          for m in $MODEL $SECOND; do
           case $m in
             vosk*) [ -d $m ] || { curl -fsSLO https://alphacephei.com/vosk/models/$m.zip && unzip -q $m.zip && rm $m.zip; } ;;
             *) [ -d $m ] || { curl -fsSL https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/$m.tar.bz2 | tar xj; } ;;
           esac
           done
           [ -f en_US-arctic-medium.onnx ] || for f in onnx onnx.json; do curl -fsSLO https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/arctic/medium/en_US-arctic-medium.$f; done
-      - run: >
-          python tools/speech_eval/run.py --voice models/en_US-arctic-medium.onnx --model models/${{ matrix.model }}
-          --engine ${{ matrix.engine }} --words AgentCore/data/medical_words.json --more-words AgentCore/data/local_words.txt
-          --boost ${{ matrix.boost || '0' }} ${{ matrix.second && format('--second models/{0}', matrix.second) }} ${{ matrix.parts && format('--parts {0}', matrix.parts) }}
+      - env: {FIRST: "${{ matrix.first }}", PARTS: "${{ matrix.parts }}", PROMPT: "${{ matrix.prompt }}"}
+        run: >
+          python tools/speech_eval/run.py --voice models/en_US-arctic-medium.onnx --model models/$MODEL --second models/$SECOND
+          --engine jarvis --first "$FIRST" --prompt "$PROMPT" --parts "$PARTS"

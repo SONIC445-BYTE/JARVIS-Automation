@@ -99,37 +99,82 @@ def sherpa(args, listed):
     return hear
 
 
+class VoskFirst:
+    """JARVIS's first ear as it is today."""
+
+    def __init__(self, args):
+        from second_ear import Timed
+        from vosk import KaldiRecognizer, Model
+        self.ear = KaldiRecognizer(Model(args.model), 16000)
+        self.ear.SetWords(True)
+        self.timed = Timed(self.ear)
+
+    def __call__(self, sound: bytes):
+        self.timed.begin()
+        self.timed.accept(b"\0" * 32000)  # a second of silence only the first ear hears
+        self.ear.FinalResult()
+        self.timed.begin()
+        self.timed.accept(sound)
+        answer = json.loads(self.ear.FinalResult())
+        return answer.get("text", ""), self.timed.words(answer)
+
+
+class WhisperFirst:
+    """OpenAI's Whisper (MIT licence) run by faster-whisper on the processor, offline.
+    Its words are written the way JARVIS reads them: small letters, no full stops."""
+
+    def __init__(self, args):
+        from faster_whisper import WhisperModel
+        self.ear, self.prompt, self.beam = WhisperModel(args.first.split(":", 1)[1], device="cpu", compute_type="int8", cpu_threads=args.threads), args.prompt or None, args.beam
+
+    def __call__(self, sound: bytes):
+        import numpy as np
+        from second_ear import Word
+        parts, _ = self.ear.transcribe(np.frombuffer(sound, dtype="int16").astype("float32") / 32768, language="en", beam_size=self.beam, temperature=0.0,
+                                       word_timestamps=True, condition_on_previous_text=False, initial_prompt=self.prompt)
+        words = []
+        for w in (w for p in parts for w in p.words or []):
+            for piece in re.sub(r"[^\w'. ]", " ", w.word.lower()).split():
+                piece = re.sub(r"(?<!\d)\.|\.(?!\d)", "", piece)
+                if piece:
+                    words.append(Word(piece, w.start, w.end, w.probability))
+        return " ".join(w.word for w in words), words
+
+
 def jarvis(args) -> None:
-    """JARVIS's own two ears and its own rule for asking, one JSON line a sentence."""
+    """JARVIS's own two ears and its own rule for asking, one JSON line a sentence.
+    With --first whisper:<size> the first ear is Whisper instead."""
+    import resource
+    import time
+
     from piper import PiperVoice
-    from vosk import KaldiRecognizer, Model
     sys.path.insert(0, str(HERE.parent.parent / "WakeService"))
-    from second_ear import SecondEar, Timed  # the file itself: the package wants Windows parts
-    ear = KaldiRecognizer(Model(args.model), 16000)
-    ear.SetWords(True)
-    first, start = Timed(ear), __import__("time").time()
+    from second_ear import SecondEar  # the file itself: the package wants Windows parts
+    memory = lambda: resource.getrusage(resource.RUSAGE_SELF).ru_maxrss // 1024  # noqa: E731
+    start = time.time()
+    first = WhisperFirst(args) if args.first.startswith("whisper:") else VoskFirst(args)
+    print(f"RESULT first ear {args.first} ready in {time.time() - start:.0f} s, memory {memory()} MB")
+    start = time.time()
     second = SecondEar(Path(args.second).parent)
-    print(f"RESULT second ear listens for {len(second.listed)} names, knows {second.knows}, ready in {__import__('time').time() - start:.0f} s")
+    print(f"RESULT second ear listens for {len(second.listed)} names, knows {second.knows}, ready in {time.time() - start:.0f} s, memory {memory()} MB")
     voice = PiperVoice.load(args.voice)
     sets = json.loads((HERE / "words.json").read_text(encoding="utf-8"))
-    work = spoken = 0.0
+    firsts, seconds, spoken = [], [], 0.0
     for part in args.parts.split(","):
         for item in sets[part]:
             sentence = f"type give {item} today in notepad" if part in ("tune", "test") else item
             for name, speaker in {**INDIAN, **OTHER}.items():
-                first.begin()
-                first.accept(b"\0" * 32000)  # a second of silence only the first ear hears
-                ear.FinalResult()
                 sound = say(voice, sentence, speaker)
-                first.begin()
-                first.accept(sound)
-                answer = json.loads(ear.FinalResult())
-                t = __import__("time").time()
-                d = second.doubt(first.words(answer), sound)
-                work, spoken = work + __import__("time").time() - t, spoken + len(sound) / 32000
-                print("TRACE|" + json.dumps({"part": part, "item": item, "voice": name, "heard": answer.get("text", ""), "doubt": d and {
+                t = time.time()
+                text, words = first(sound)
+                t, before = time.time(), t
+                d = second.doubt(words, sound)
+                firsts, seconds, spoken = firsts + [t - before], seconds + [time.time() - t], spoken + len(sound) / 32000
+                print("TRACE|" + json.dumps({"part": part, "item": item, "voice": name, "heard": text, "doubt": d and {
                     "before": d.before, "said": d.said, "after": d.after, "options": d.options, "sure": d.sure, "more": d.more}}, ensure_ascii=False), flush=True)
-    print(f"RESULT the second ear took {work / spoken:.2f} s for each second of speech")
+    slow = lambda x: sorted(x)[int(len(x) * 0.9)]  # noqa: E731
+    print(f"RESULT {len(firsts)} sentences of {spoken / len(firsts):.1f} s. First ear: {sum(firsts) / len(firsts):.2f} s each, slowest tenth over {slow(firsts):.2f} s. "
+          f"Second ear: {sum(seconds) / len(seconds):.2f} s each, slowest tenth over {slow(seconds):.2f} s. Memory {memory()} MB")
 
 
 def has(item: str, text: str) -> bool:
@@ -142,7 +187,11 @@ def main() -> None:
     from piper import PiperVoice
     ap = argparse.ArgumentParser()
     ap.add_argument("--voice", required=True)
-    ap.add_argument("--model", required=True)
+    ap.add_argument("--model")
+    ap.add_argument("--first", default="vosk", help="vosk, or whisper:<size>, with --engine jarvis")
+    ap.add_argument("--prompt", default="")
+    ap.add_argument("--beam", type=int, default=5)
+    ap.add_argument("--threads", type=int, default=4)
     ap.add_argument("--engine", choices=("vosk_plain", "vosk_twice", "sherpa", "jarvis"), required=True)
     ap.add_argument("--second")
     ap.add_argument("--parts", default="tune,test,ordinary,ordinary_test,notes,answers")
