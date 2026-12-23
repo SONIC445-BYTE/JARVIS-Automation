@@ -38801,8 +38801,8 @@
 "kind": "place",
 "known": 37,
 "state": "Bihar",
-"hi": "अररिया",
-"bn": "আরারিয়া"
+"hi": "अररिया जिला",
+"bn": "আরারিয়া জেলা"
 },
 {
 "word": "Arasapura",
@@ -40417,7 +40417,7 @@
 "word": "Bahadurganj",
 "kind": "place",
 "known": 15,
-"state": "Bihar",
+"state": "Uttar Pradesh",
 "bn": "বাহাদুরগঞ্জ"
 },
 {
@@ -40527,7 +40527,7 @@
 "word": "Baikunthpur",
 "kind": "place",
 "known": 20,
-"state": "Chhattisgarh",
+"state": "Madhya Pradesh",
 "bn": "বৈকুণ্ঠপুর"
 },
 {
@@ -48229,8 +48229,8 @@
 "kind": "place",
 "known": 68,
 "state": "Odisha",
-"hi": "कटक जिला",
-"bn": "কটক জেলা"
+"hi": "कटक",
+"bn": "কটক"
 },
 {
 "word": "Dabaka",
@@ -51988,8 +51988,8 @@
 "kind": "place",
 "known": 38,
 "state": "Punjab",
-"bn": "ফরিদকোট জেলা",
-"hi": "फरीदकोट जिला"
+"hi": "फरीदकोट जिला",
+"bn": "ফরিদকোট"
 },
 {
 "word": "Faridnagar",
@@ -60645,7 +60645,7 @@
 "known": 43,
 "state": "Telangana",
 "hi": "करीमनगर",
-"bn": "করিমনগর জেলা"
+"bn": "করিমনগর"
 },
 {
 "word": "Karippur",
@@ -66998,8 +66998,8 @@
 "kind": "place",
 "known": 36,
 "state": "Uttar Pradesh",
-"hi": "महोबा जिला",
-"bn": "মাহোবা জেলা"
+"hi": "महोबा",
+"bn": "মাহোবা"
 },
 {
 "word": "Maholi",
@@ -67487,8 +67487,8 @@
 "kind": "place",
 "known": 19,
 "state": "Maharashtra",
-"bn": "মলকাপুর",
-"hi": "मलकापुर"
+"hi": "मलकापुर",
+"bn": "মালকাপুর"
 },
 {
 "word": "Malkera",
