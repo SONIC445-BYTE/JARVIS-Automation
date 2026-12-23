@@ -129,6 +129,16 @@ def look_for(name: str, per_reader: List[List[Piece]]) -> List[Tuple[float, floa
 # ---------------------------------------------------------------- the window
 
 def _rect(window):
+    """The part one can see. Windows counts an invisible border too, through which
+    the desktop shows: a moved window then looked changed (run 51254109814)."""
+    try:
+        import ctypes
+        from ctypes import wintypes
+        r = wintypes.RECT()
+        if ctypes.windll.dwmapi.DwmGetWindowAttribute(wintypes.HWND(ui._handle(window)), 9, ctypes.byref(r), ctypes.sizeof(r)) == 0:
+            return r.left, r.top, r.right, r.bottom
+    except (AttributeError, OSError, TypeError, ValueError):
+        pass
     r = window.rectangle()
     return r.left, r.top, r.right, r.bottom
 
