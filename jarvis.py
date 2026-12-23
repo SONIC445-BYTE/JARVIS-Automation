@@ -1039,6 +1039,7 @@ class PersistentWakeService:
                 if not getattr(self, "_odav", None):
                     return agent_loop.Done(False, False, "the action engine didn't load.")
                 r = self._odav.run_intent(step.intent)
+                self._remember_app(step.intent, r.success and not r.blocked)
                 return agent_loop.Done(r.success and not r.blocked, r.verified, r.message)
             if step.tool == agent_loop.START_MENU:
                 if not self._try_start_menu(step.text):
@@ -1161,6 +1162,30 @@ class PersistentWakeService:
             return SkillResult(result.message, ok=result.success, recorded=True)
         self._pending_skill = ("play", text, play)
         return f"Search {site} for '{intent.message}'? That sends those words to {site}. Say yes or no."
+
+    def _ask_to_close(self, text: str) -> str:
+        """ "Close it": the name first, because "it" may be something else."""
+        name = self._last_app.name
+        routed = self._router.classify(text)
+        intent = routed.extracted_entities.get("resolved_intent")
+        if routed.handler != "action" or intent is None or not getattr(self, "_odav", None):
+            return f"I can't close {name.title()} yet. Please close it yourself."
+
+        def close():
+            from AgentCore.skills.base import SkillResult
+            result = self._odav.run_intent(intent)
+            if result.success:
+                self._last_app = None
+            return SkillResult(result.message, ok=result.success, recorded=True)
+        self._pending_skill = ("close_app", text, close)
+        return f"Close {name.title()}? Say yes or no."
+
+    def _remember_app(self, intent, worked: bool) -> None:
+        """For "it" in the next sentence. Only an app JARVIS really worked in."""
+        from AgentCore import agent_loop, followup
+        name = (getattr(intent, "target", "") or "").lower()
+        if worked and name in agent_loop._aliases():
+            self._last_app = None if intent.action == "close_app" else followup.used(name)
 
     def _handle_level6_apply_confirmation(self, text: str) -> str:
         """Phase D: handle the user's reply to "want me to apply it?"
@@ -1587,6 +1612,19 @@ class PersistentWakeService:
             else:
                 self._refused_names = ()  # a refusal counts for the next sentence only
 
+            # "Save it", "close it": the app JARVIS worked in a moment ago.
+            from AgentCore import followup
+            about_it = followup.order(text, getattr(self, "_last_app", None))
+            if about_it:
+                print(f"[Convo] '{text}' is about {self._last_app.name}")
+                text = about_it
+                if about_it.startswith("close "):
+                    response = self._ask_to_close(text)
+                    self._set_state(JarvisState.SPEAK)
+                    self._speak(response)
+                    self._last_activity = time.time()
+                    continue
+
             # Agent loop: a request with several steps is planned over registered
             # tools only (owner decision, channel row 15). What then runs, and with
             # how many questions, is the person's choice (AgentCore/permissions.py).
@@ -1751,6 +1789,7 @@ class PersistentWakeService:
                 self._set_state(JarvisState.EXECUTION)
                 if hasattr(self, '_odav') and self._odav:
                     result = self._odav.execute(text)
+                    self._remember_app(intent.extracted_entities.get("resolved_intent"), result.success)
                     if getattr(result, "blocked", False):
                         # Phase 2g: CAPTCHA/login-wall -- pause, tell the
                         # physician plainly, wait for "continue". Not a
@@ -1944,6 +1983,9 @@ class PersistentWakeService:
             _ledger(boundary_ledger.FAILED, text, "action", action="open_app", reason_code="start_menu:" + out.code)
         elif out.verified is None:
             _ledger(boundary_ledger.UNVERIFIED, text, "action", action="open_app", reason_code="start_menu:no_window")
+        if out.ok and out.text.endswith(" is open."):
+            from AgentCore import followup
+            self._last_app = followup.used(out.text.removesuffix(" is open."))
         return True
 
     def _question_pending(self) -> bool:

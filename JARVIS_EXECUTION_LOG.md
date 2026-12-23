@@ -30,6 +30,9 @@ An item is only ✅ when confirmed from the **actual source of truth**, not from
 
 ## Closed items — with evidence
 
+### "Save it", "close it": the app of a moment ago *(23 Dec 2026, afternoon)*
+Branch `discharge-board`. Each sentence used to stand alone. JARVIS now remembers for three minutes the last app it really worked in (`AgentCore/followup.py`): "open notepad" ... "type the patient is stable" ... "save it" ... "close it". The sentence becomes the same order with the name in it and goes the usual way with its usual checks. "Close it" asks first and says the name. Words without an app are only ever put into Notepad, never into a chat with a person; "type 2 diabetes" is not an order.
+
 ### Stage 2 design, and its first part: the practice discharge board *(23 Dec 2026, afternoon)*
 Branch `discharge-board`, on top of `appointments`.
 
