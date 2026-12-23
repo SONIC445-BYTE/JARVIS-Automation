@@ -26,9 +26,10 @@ WANTED = ("Encounter", "MedicationRequest", "MedicationDispense", "ServiceReques
 def kind(concept: Any) -> str:
     """The words of a code, "Discharge"; never what somebody typed."""
     concepts = [c for c in (concept if isinstance(concept, list) else [concept]) if isinstance(c, dict)]
-    for coding in (g for c in concepts for g in c.get("coding", []) or [] if isinstance(g, dict)):
-        if coding.get("system") and coding.get("code"):
-            return str(coding.get("display") or coding["code"])
+    for c in concepts:
+        codes = [g for g in c.get("coding", []) or [] if isinstance(g, dict) and g.get("code")]
+        if any(g.get("system") for g in codes):  # one known code: then these are the names of that code
+            return str(next((g["display"] for g in codes if g.get("display")), codes[0]["code"]))
     return "(free text)" if any(c.get("text") or c.get("coding") for c in concepts) else "(no kind)"
 
 

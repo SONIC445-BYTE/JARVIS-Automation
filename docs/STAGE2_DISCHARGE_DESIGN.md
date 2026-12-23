@@ -45,10 +45,12 @@ A file, not code (principle 4). A first **draft** for a hospital to correct:
 
 `waits for another step` → `open` (whose, since when) → `said to be done` → `confirmed`.
 
-**"Said to be done" and "confirmed" stay different.** That is the blueprint's pharmacy case: ten "dispensed" entries from one person prove nothing. A step is confirmed when a *second, independent* source agrees: the hospital's system, another role, or the family's answer. Without one it is not refused; it is shown as said by one person. A step that only the hospital's system shows is `seen` (2.2). **In part 2.1 there is one person at one PC, so "confirmed" is only that person's report** ("the family confirms it") and is shown as such. Independence comes with 2.2 (the system) and 2.4 (each person at an own PC).
+**"Said to be done" and "confirmed" stay different.** That is the blueprint's pharmacy case: ten "dispensed" entries from one person prove nothing. A step is confirmed when a *second, independent* source agrees: the hospital's system, another role, or the family's answer. Without one it is not refused; it is shown as said by one person. A step that only the hospital's system shows is `seen` (2.2). **In part 2.1 there is one person at one PC, so "confirmed" is only that person's report** ("the family confirms it") and is shown as such. Independence comes with 2.4 (each person at an own PC).
+
+**What counts as two sources (2.2):** the pharmacy's word and the pharmacy's own entry in the system are *one*. So are the doctor's word and the doctor's discharge entry. The family's word on top of either is a second one.
 
 **Two sources that disagree (2.2):**
-- A "no" is stronger than a "yes". When the nurse says the medicines aren't there, the step is open again, whatever the system holds. JARVIS says that the entry should be checked. Only an entry clearly newer than the "no" counts against it: for medicines, everything must have been given out after it.
+- A "no" is stronger than a "yes". When the nurse says the medicines aren't there, the step is open again, whatever the system holds. JARVIS says that the entry should be checked. Only an entry clearly newer than the "no" counts against it: for medicines, everything must have been given out again after it. An entry from before the "no" never counts again, also not after somebody says "given".
 - Nothing in the system isn't a "no". Things are written down late. The step stays as said, and the difference is told and shown. No answer at all changes nothing.
 - What is kept: the stay's ID in the board's own record and in the audit trail ("who read which record"), never on the screen and never spoken.
 
@@ -119,7 +121,7 @@ So even with a connection, **people have to report six of the nine steps**. At a
 
 | Risk | Answer |
 |---|---|
-| A second record that disagrees with the hospital's | Only operational state is held. Both together are "confirmed"; a "no" said here keeps the step open; every difference is told and shown |
+| A second record that disagrees with the hospital's | Only operational state is held. A word and the system's entry from the same role are one source; a "no" said here keeps the step open; every difference is told and shown |
 | Heard wrong: "bed 14" for "bed 40" | The answer always repeats bed and step; changes can be undone; a bed that isn't on the list changes nothing |
 | Entries made only to look good | "said" and "confirmed" are shown differently; roles, not names, in the numbers |
 | The board is trusted when it is old | Each open step shows how long it has been open. Not yet built: when somebody last touched the row |

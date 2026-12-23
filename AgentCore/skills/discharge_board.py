@@ -103,13 +103,13 @@ def make_skills(board=None, screen=None, clock: Callable[[], datetime] = datetim
             audit_skill("practice_discharge", "read", "fhir", "read stays (read only)", ok=False, error="read_failed")
             return SkillResult(f"I couldn't read the hospital's system: {e}. Nothing has changed.", ok=False)
 
-    def read_all(client, hospital_facts, stays):
+    def read_all(client, hospital_facts, stays, no=None):
         """What the system says about each stay, and the beds it couldn't be asked about."""
         from AgentCore.hospital.fhir_reader import ReadFailed
         found, failed = {}, []
         for n, stay in stays.items():
             try:
-                found[n] = hospital_facts.facts(client, stay, clock())
+                found[n] = hospital_facts.facts(client, stay, clock(), after=((no or {}).get(n) or {}).get("medicines", 0))
             except ReadFailed as e:
                 if not found and not failed and "could not reach" in str(e):
                     raise  # it is down: don't wait for each bed
@@ -146,14 +146,14 @@ def make_skills(board=None, screen=None, clock: Callable[[], datetime] = datetim
     def compare(m, text):
         from AgentCore.event_log import Damaged
         try:
-            stays, is_open = the_board().stays(), bool(the_board().log.events())
+            stays, no, is_open = the_board().stays(), the_board().said_no(), bool(the_board().log.events())
         except Damaged:
             return do("ask", lambda b: (b.who_can_leave(), False))  # says so
         if not stays:
             return SkillResult("This board has invented patients, so no hospital system knows them. Say 'start the discharge board from the test hospital' for test patients." if is_open else discharge_board.NO_BOARD, ok=False)
 
         def run(client, hospital_facts):
-            found, failed = read_all(client, hospital_facts, stays)
+            found, failed = read_all(client, hospital_facts, stays, no)
             if not found:
                 return SkillResult("I couldn't read any of these stays, so nothing has changed.", ok=False)
             r = do("read", lambda b: b.heard_from_the_system(found))

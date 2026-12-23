@@ -267,6 +267,19 @@ def words_end(clause: str) -> bool:
     return re.search(rf"(?:\b{_NOTEPAD}|{_BOX}){_POLITE_END}", clause, re.I) is not None
 
 
+_BEDS = re.compile(r"^(?:please )?(?P<says>(?:the )?doctor says (?:that )?)?(?:the patients in )?beds? (?P<beds>[\w-]+(?:(?:\s*,\s*(?:and )?|\s+and\s+)(?:bed )?[\w-]+)+) (?P<rest>(?:can|may|cannot|can't|are|is|have|has|left|paid)\b.*)$", re.I)
+
+
+def _each_bed(text: str) -> List[str]:
+    """"Bed 4 and bed 5 can go home": one order for each, if JARVIS knows the order."""
+    m = _BEDS.match(_clean(text).rstrip(" .!"))
+    if not m:
+        return []
+    rest = re.sub(r"^(are|have)\b", lambda w: {"are": "is", "have": "has"}[w[0].lower()], m["rest"], flags=re.I)
+    each = [f"{m['says'] or ''}bed {n} {rest}" for n in re.split(r"\s*,\s*(?:and )?(?:bed )?|\s+and\s+(?:bed )?", m["beds"], flags=re.I)]
+    return each if all(_skill_for(e).startswith("board_") for e in each) else []
+
+
 def split_steps(text: str) -> List[str]:
     """Split a request into step clauses. A boundary ("and", "then", "and
     then", "after that", ";") only counts when the words after it start a
@@ -275,6 +288,9 @@ def split_steps(text: str) -> List[str]:
     once the free text has named its app: "remind me to open the
     window and then close the door" stays ONE reminder; "send hi to mom on
     whatsapp and then open notepad" is two steps (review A-1)."""
+    each = _each_bed(text)
+    if each:
+        return each
     tokens = re.split(f"({_SEQUENCE}|{_AND})", _commas(text.strip()), flags=re.I)
     out: List[str] = []
     current = tokens[0]
@@ -307,7 +323,8 @@ def split_steps(text: str) -> List[str]:
             # "press ok and cancel in word" is one button until its app is named.
             step = piece if re.search(r" in (?:the )?\w+(?: \w+){0,2}\W*$", said, re.I) and (explicit or verb or _starts_with(piece, _MORE_VERBS)) else ""
         elif kind in ("time", "question", ""):
-            step = piece if verb else ""
+            # "Bed 4 can go home and bed 5 can go home": two whole orders for the discharge board.
+            step = piece if verb or _skill_for(current).startswith("board_") and _skill_for(piece).startswith("board_") else ""
         else:
             # After a plain order, "and then ..." is a step whatever its first word is, and
             # so is "open notepad and take a note", whose opening is complete. If no tool

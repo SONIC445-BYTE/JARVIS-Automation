@@ -30,6 +30,10 @@ An item is only ✅ when confirmed from the **actual source of truth**, not from
 
 ## Closed items — with evidence
 
+### The five small points from the review of `6ca35f8b` *(23 Dec 2026, night; branch `one-source`)*
+**One source is one source:** the pharmacy's word and the pharmacy's own entry no longer confirm each other, nor the doctor's word and the discharge entry; the family's word on top does. An entry from before a "no" never counts again, also not after somebody says "given". After a "no", medicines given out again count although the old dispensing stays in the record. `..;` in a next-page address is refused. Tablets and strips aren't compared. The survey prints the name of a known code again.
+**Also:** "bed 4 and bed 5 can go home", "beds 4, 5 and 6 have paid", "the summary for bed 4 is ready and the medicines for bed 4 are given" are orders of their own, each asked about like any job with several steps.
+
 ### Merge: `6ca35f8b` into main *(23 Dec 2026, 21:09)*
 Stage 2, part 2.2: the practice discharge board from a hospital's test system, read only. Reviewer PASS at the exact commit, after a FAIL on `8a1504f9`. Windows tests `51367178987`: 2758 passed, 0 failed. Live check `51367177177`: all six jobs green. OpenMRS `51367178988`: five live tests passed, none skipped, among them a real order and dispensing and a "no" against an older entry. The reviewer's own random check: 900 runs, 12,422 orders, no "no" lost.
 **Known and left open, to be done first next time:** an entry that a "no" already contradicted can still help to make "confirmed", and the pharmacy's word plus the pharmacy's own entry count as two sources; `..;` in a next-page address; after a "no", only dispensings after it should be looked at; amounts in different units; the survey prints bare codes for tests.

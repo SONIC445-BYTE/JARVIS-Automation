@@ -259,3 +259,18 @@ def test_the_screen_is_checked_not_assumed(ward, monkeypatch):
     monkeypatch.setattr(discharge_screen, "open_window", lambda where: titles.append("x") or True)
     monkeypatch.setattr(discharge_screen, "shows", lambda step, timeout=0: False)
     assert "can't see it" in ward("show the discharge board") and not ward.last.ok
+
+
+@pytest.mark.parametrize("said,steps", [
+    ("bed 4 can go home and bed 5 can go home", ["bed 4 can go home", "bed 5 can go home"]), ("bed 4 and bed 5 can go home", ["bed 4 can go home", "bed 5 can go home"]),
+    ("the doctor says beds 4, 5 and six can go home", ["the doctor says bed 4 can go home", "the doctor says bed 5 can go home", "the doctor says bed six can go home"]),
+    ("beds 4 and 5 have paid", ["bed 4 has paid", "bed 5 has paid"]), ("beds 4 and 5 are clean", ["bed 4 is clean", "bed 5 is clean"]),
+    ("the summary for bed 4 is ready and the medicines for bed 4 are given", ["the summary for bed 4 is ready", "the medicines for bed 4 are given"]),
+])
+def test_orders_for_several_beds(said, steps):
+    assert split_steps(said) == steps
+
+
+@pytest.mark.parametrize("said", ["bed and breakfast can be booked", "note for this patient bed 4 and bed 5 can go home", "type bed 4 and bed 5 can go home", "beds 4 and 5 are near the window", "remind me that bed 4 and bed 5 can go home"])
+def test_other_words_about_beds_are_not_cut(said):
+    assert split_steps(said) == [said]

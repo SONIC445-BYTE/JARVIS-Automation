@@ -9,9 +9,10 @@ what is in it.
 The board is worked out from its events (AgentCore/event_log.py), so every change
 has a time and can be undone. A step called done is "said"; one that only the
 hospital's system shows is "seen" (part 2.2, a TEST system, read only). It is
-"confirmed" when both agree, or when the person at this PC reports that somebody whose
-step it isn't says so too. That last one is a report, not proof: independent people
-come with 2.4 (each role at its own PC).
+"confirmed" when somebody whose step it isn't says so too. The pharmacy's word and the
+pharmacy's own entry are ONE source, so they don't confirm each other (blueprint v3.2:
+ten "dispensed" entries by one person prove nothing). Here one person reports what the
+others say; independent people come with 2.4 (each role at its own PC).
 
 A "no" is stronger than a "yes": when the nurse says the medicines aren't there, the
 step is open again, whatever the pharmacy or the hospital's system says. Only an entry
@@ -114,7 +115,7 @@ class DischargeBoard:
                 continue
             fact = beds[e["bed"]]["facts"].setdefault(e["step"], dict(self._NOTHING))
             if e["what"] == "done":
-                fact.update(done=e["at"], by=None, no=None, told_by=None)
+                fact.update(done=e["at"], by=None, told_by=None)  # the last "no" stays: an older entry never counts again
             elif e["what"] == "confirmed":
                 if fact["done"]:
                     fact["by"] = e["by"]
@@ -153,11 +154,12 @@ class DischargeBoard:
             if s["id"] == "left":  # who is gone is gone, whatever was still open
                 before = [t for t in before if t]
             settled[s["id"]] = max([fact["done"], *before]) if fact["done"] and all(before) else None
-            state = (CONFIRMED if fact["by"] or told and in_system else SAID if told else SEEN) if fact["done"] else OPEN if ready else WAITS
+            # `told_by`: the first word came from somebody whose step it isn't, on top of the entry.
+            state = (CONFIRMED if fact["by"] or in_system and told and fact["told_by"] else SAID if told else SEEN) if fact["done"] else OPEN if ready else WAITS
             steps.append({"id": s["id"], "name": s["name"], "who": s["who"], "state": state, "at": fact["done"], "by": fact["by"], "asked": fact["asked"], "told": told, "told_by": fact["told_by"], "in_system": in_system,
                           "there": seen["why"] if seen and not seen["done"] and seen["why"] != self._GONE else "",
                           # said here, and the system shows that something is missing; or the other way round
-                          "differs": seen["why"] if seen and (told and not seen["done"] or seen["done"] and not in_system) else "",
+                          "differs": seen["why"] if seen and (told and not seen["done"] or not told and seen["done"] and not in_system) else "",
                           "since": max([t for t in before if t] + [fact["again"] or 0]) or None if state != WAITS else None,
                           "limit": s["minutes"], "from_asking": s["from_asking"]})
         bed["steps"] = steps
@@ -221,6 +223,10 @@ class DischargeBoard:
 
     def _from_there(self, bed: Dict[str, Any]) -> bool:
         return bool(bed.get("stay"))
+
+    def said_no(self) -> Dict[int, Dict[str, float]]:
+        """Bed -> step -> the last "no" said here: only what is newer counts against it."""
+        return {n: {step: f["no"] for step, f in b["facts"].items() if f["no"]} for n, b in self._beds(self.log.events()).items()}
 
     def stays(self) -> Dict[int, str]:
         """Bed -> the ID of its stay in the hospital's system, where it came from there."""
@@ -401,7 +407,7 @@ class DischargeBoard:
             return f"Nothing is holding bed {bed}. Every step before leaving is done."
         text = f"Bed {bed} has left. Still open: " if b["state"] == "left" else f"Bed {bed} is waiting for "
         differs = [f"{s['name']} ({s['differs']})" for s in b["steps"] if s["told"] and s["differs"]]
-        return (text + _and([f"{s['name']} ({s['who']}, {self._how_long(s)}{', ' + s['there'] if s['there'] else ''})" for s in now]) + "." + (f" {after} more step{'s' if after > 1 else ''} come{'' if after > 1 else 's'} after that." if after else "")
+        return (text + _and([f"{s['name']} ({s['who']}, {self._how_long(s)}{', ' + s['there'] if s['there'] else ', though the hospital has it as done' if s['differs'] else ''})" for s in now]) + "." + (f" {after} more step{'s' if after > 1 else ''} come{'' if after > 1 else 's'} after that." if after else "")
                 + (f" Called done, but not in the hospital's system: {_and(differs)}." if differs else "")
                 + (f" I don't know who pays. Say 'bed {bed} is insured' or 'bed {bed} pays cash'." if b["payer"] == "unknown" and any(s["who"] == "insurance desk" for s in now) else ""))
 

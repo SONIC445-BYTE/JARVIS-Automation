@@ -145,7 +145,7 @@ class ReadOnlyFHIRClient:
                 return list(out.values())[:most]
             page = urlparse(further)
             path = unquote(page.path)
-            if (path.rstrip("/") != base.path and not path.startswith(base.path + "/")) or "%" in path or "\\" in path or ".." in path.split("/"):
+            if (path.rstrip("/") != base.path and not path.startswith(base.path + "/")) or re.search(r"[%;\\]|/\.\.", path):  # "..;" is ".." for some servers
                 raise ReadFailed("the next page is not in the same hospital system")
             where = f"{base.scheme}://{base.netloc}{page.path}?{page.query}"
             if where in asked or len(asked) >= 100:

@@ -97,16 +97,26 @@ def _amount(quantity: Any) -> Optional[float]:
     return float(value) if isinstance(value, (int, float)) else None
 
 
+def _unit(quantity: Any) -> str:
+    return str((quantity or {}).get("code") or (quantity or {}).get("unit") or "").strip().lower()
+
+
+def _time(dispensing: Dict[str, Any]) -> Optional[float]:
+    return when(dispensing.get("whenHandedOver")) or when(dispensing.get("whenPrepared"))
+
+
 def _given(order: Dict[str, Any], dispensed: List[Dict[str, Any]]) -> Optional[List[Optional[float]]]:
     """The times it was given out, or None if it wasn't, or only a part of it."""
     mine = [d for d in dispensed if d.get("status") == "completed" and any(_id(r) == order["id"] for r in d.get("authorizingPrescription", []) or [])]
     names = lambda d: {str(n).strip().lower() for n in [(d.get("type") or {}).get("text"), *(c.get(k) for c in (d.get("type") or {}).get("coding", []) or [] for k in ("display", "code"))] if n}  # noqa: E731
-    ordered, amounts = _amount((order.get("dispenseRequest") or {}).get("quantity")), [_amount(d.get("quantity")) for d in mine]
-    if mine and ordered and all(a is not None for a in amounts):
+    wanted = (order.get("dispenseRequest") or {}).get("quantity")
+    ordered, amounts = _amount(wanted), [_amount(d.get("quantity")) for d in mine]
+    # 10 tablets and 1 strip can't be compared, so then only "partial" counts as a part.
+    if mine and ordered and all(a is not None for a in amounts) and all(_unit(d.get("quantity")) == _unit(wanted) for d in mine):
         whole = sum(amounts) >= ordered
     else:
         whole = any(not names(d) & _PART for d in mine)
-    return [when(d.get("whenHandedOver")) or when(d.get("whenPrepared")) for d in mine] if whole else None
+    return [_time(d) for d in mine] if whole else None
 
 
 @_understood
@@ -122,8 +132,10 @@ def open_stays(client, now: datetime, most: int, words: Optional[Dict[str, List[
 
 
 @_understood
-def facts(client, stay_id: str, now: datetime, words: Optional[Dict[str, List[str]]] = None) -> List[Seen]:
-    """What the system says about this stay. A step that isn't in the answer: it can't say."""
+def facts(client, stay_id: str, now: datetime, words: Optional[Dict[str, List[str]]] = None, after: float = 0) -> List[Seen]:
+    """What the system says about this stay. A step that isn't in the answer: it can't say.
+    `after`: when somebody last said that the medicines were NOT given. What was given out
+    again since then counts by itself; the old dispensings stay in the record."""
     from AgentCore.hospital.fhir_reader import ReadFailed
     words, present = words or read_words(), now.timestamp()
     stay = client.encounter(stay_id)
@@ -155,6 +167,9 @@ def facts(client, stay_id: str, now: datetime, words: Optional[Dict[str, List[st
             out.append(Seen("medicines", None, why="no answer"))
         elif mine:
             given = [_given(o, dispensed) for o in mine]
+            if after:
+                again = [_given(o, [d for d in dispensed if (_time(d) or 0) > after]) for o in mine]
+                given = again if all(g is not None for g in again) else given
             times = [t for g in given for t in g or []]
             whole = all(g is not None for g in given)
             known = whole and times and all(times)
