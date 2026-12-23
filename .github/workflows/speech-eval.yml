@@ -11,7 +11,22 @@ on:
 permissions: {contents: read}
 
 jobs:
+  answers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: |
+          pip install -q vosk piper-tts numpy
+          mkdir -p models && cd models
+          for m in vosk-model-en-us-0.22-lgraph vosk-model-small-en-us-0.15; do curl -fsSLO https://alphacephei.com/vosk/models/$m.zip && unzip -q $m.zip && rm $m.zip; done
+          for f in onnx onnx.json; do curl -fsSLO https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/arctic/medium/en_US-arctic-medium.$f; done
+      - run: python tools/speech_eval/answers.py models/en_US-arctic-medium.onnx models
+
   hear:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 90
     strategy:
