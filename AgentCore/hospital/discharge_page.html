@@ -56,7 +56,7 @@ function row(b){
   open(b).sort((x,y)=>x.since-y.since).forEach(s=>{const d=el("div",undefined,late(s)?"late":"");
     d.append(el("strong",big(s.name.replace(/^the /,""))),el("span",s.who),el("time",(s.from_asking?(s.asked?"asked "+long(s.asked)+(long(s.asked)==="just now"?"":" ago"):"not asked yet, "+long(s.since)):long(s.since))+(late(s)?", late":"")));o.append(d)});
   const shown=b.steps.filter(s=>s.id!=="clean");
-  shown.forEach(s=>{const i=el("i",undefined,s.state);i.title=s.name+": "+(s.state==="confirmed"?"confirmed by the "+s.by:s.state==="said"?"said by one side":s.state);bar.append(i)});
+  shown.forEach(s=>{const i=el("i",undefined,s.state);i.title=s.name+": "+(s.state==="confirmed"?"reported: the "+s.by+" confirms it":s.state==="said"?"said by one side":s.state);bar.append(i)});
   p.append(bar,el("div",shown.filter(s=>s.at).length+" of "+shown.length+" steps done","count"));
   r.append(a,o,p);return r}
 function draw(){
@@ -69,7 +69,7 @@ function draw(){
   part("left","Has left, bed to be cleaned",of("left"));
   const rest=[["in","Not going home yet"],["empty","Empty and clean"]].filter(([s])=>of(s).length);
   if(rest.length){const s=el("section"),r=el("div",undefined,"rows");s.append(el("h2","Other beds"),r);rest.forEach(([k,n])=>r.append(el("div",n+": "+of(k).map(b=>"bed "+b.bed).join(", "),"plain")));main.append(s)}
-  const key=el("div");key.id="key";[["confirmed","Confirmed by somebody else"],["said","Said to be done"],["","Still to do"]].forEach(([c,t])=>{const s=el("span"),b=el("span",undefined,"bar");b.append(el("i",undefined,c));s.append(b,document.createTextNode(t));key.append(s)});main.append(key);
+  const key=el("div");key.id="key";[["confirmed","Somebody else is said to confirm it"],["said","Said to be done"],["","Still to do"]].forEach(([c,t])=>{const s=el("span"),b=el("span",undefined,"bar");b.append(el("i",undefined,c));s.append(b,document.createTextNode(t));key.append(s)});main.append(key);
   document.title="Practice discharge board, step "+last.step;
 }
 function show(d){const changed=!last||d.step!==last.step;last=d;if(changed)draw()}

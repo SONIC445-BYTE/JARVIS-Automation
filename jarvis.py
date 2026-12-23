@@ -1157,6 +1157,13 @@ class PersistentWakeService:
             unsure = unsure.then(text)
         return text
 
+    def _changes_a_patient(self, text: str) -> bool:
+        """"Push token 5 to 3 pm", "bed 14 has left": a wrong number is another patient."""
+        got = self._router.classify(text)
+        name = str(got.extracted_entities.get("skill") or "") if got.handler == "skill" else ""
+        from AgentCore.agent_loop import _READ_ONLY_SKILLS
+        return name.startswith(("opd_", "board_")) and name not in _READ_ONLY_SKILLS
+
     def _settle_numbers(self, text: str, quick) -> Optional[str]:
         """A dose is believed only if two ears heard the same numbers, all of them
         (WakeService/digits.py). None: nothing is done."""
@@ -1165,7 +1172,7 @@ class PersistentWakeService:
         if digits.agree(text.split(), quick):
             return text
         try:
-            if not self._takes_free_text(text):
+            if not self._takes_free_text(text) and not self._changes_a_patient(text):
                 return text  # a plain order: its answer says the number
         except Exception:
             return text

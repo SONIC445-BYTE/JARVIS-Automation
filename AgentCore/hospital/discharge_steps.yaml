@@ -6,16 +6,18 @@
 #   after:   the steps that must be done first
 #   only:    for these patients only (self = pays by themselves)
 #   minutes: later than this is "late". Guesses, except the insurer's 180: the
-#            regulator's circular of 29 May 2024 gives an insurer three hours
-#            for the final approval, counted from when the hospital asked.
+#            insurance regulator gives an insurer three hours for the final
+#            approval, counted here from when the hospital asked.
 #   words:   how people call it, in lower case
+#   done:    what people say when it is done. "The medicines are ready" is not
+#            "the medicines are given", so only these words count for each step
 
 - {id: may_go, name: the doctor's word, who: doctor, words: []}
-- {id: summary, name: the summary, who: doctor, after: [may_go], minutes: 60, words: [discharge summary, summary]}
-- {id: medicines, name: the medicines, who: pharmacy, after: [may_go], minutes: 45, words: [discharge medicines, medicines, medicine, medication, medications, drugs]}
-- {id: bill, name: the final bill, who: billing, after: [summary, medicines], minutes: 30, words: [final bill, bill]}
-- {id: insurer, name: the insurer's approval, who: insurance desk, after: [summary, bill], only: [insurer, scheme], minutes: 180, from_asking: true, words: [insurer's approval, insurers approval, insurance approval, final approval, approval]}
-- {id: payment, name: the payment, who: billing, after: [bill, insurer], minutes: 30, words: [payment]}
-- {id: papers, name: the papers, who: nurse, after: [summary, payment], minutes: 20, words: [discharge papers, papers, documents]}
+- {id: summary, name: the summary, who: doctor, after: [may_go], minutes: 60, words: [discharge summary, summary], done: [ready, done, finished, complete, completed, signed, written]}
+- {id: medicines, name: the medicines, who: pharmacy, after: [may_go], minutes: 45, words: [discharge medicines, medicines, medicine, medication, medications, drugs], done: [given, returned, done, finished, complete, completed, cleared]}
+- {id: bill, name: the final bill, who: billing, after: [summary, medicines], minutes: 30, words: [final bill, bill], done: [ready, done, finished, complete, completed, final, made]}
+- {id: insurer, name: the insurer's approval, who: insurance desk, after: [summary, bill], only: [insurer, scheme], minutes: 180, from_asking: true, words: [insurer's approval, insurers approval, insurance approval, final approval, approval], done: [received, here, in, given, done, approved]}
+- {id: payment, name: the payment, who: billing, after: [bill, insurer], minutes: 30, words: [payment], done: [done, received, made, settled, complete, completed, cleared]}
+- {id: papers, name: the papers, who: nurse, after: [summary, payment], minutes: 20, words: [discharge papers, papers, documents], done: [given, done, explained, "handed over"]}
 - {id: left, name: leaving the ward, who: nurse, after: [papers], minutes: 30, words: []}
 - {id: clean, name: cleaning the bed, who: housekeeping, after: [left], minutes: 45, words: []}

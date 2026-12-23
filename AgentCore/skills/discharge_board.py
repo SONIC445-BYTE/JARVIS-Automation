@@ -14,7 +14,8 @@ from .spoken import normalize
 
 _BED = rf"(?:the patient in )?bed (?:number )?(?P<bed>{_NUMBER})"
 _BOARD = r"(?:practice )?discharge (?:board|list|screen)"
-_DONE = r"(?:ready|done|finished|completed?|given|signed|settled|paid|approved|received|cleared|here|in)"
+#: What may be said of a step; which words count for which step is in the step file.
+_DONE = r"(?P<state>ready|done|finished|completed?|given|signed|written|settled|paid|approved|received|returned|cleared|explained|handed over|made|final|here|in)"
 #: Who may be named, and whose step that is on the board.
 _ROLES = {"doctor": "doctors?", "pharmacy": "pharmacy|pharmacist", "billing": "billing(?: desk| office)?|accounts", "insurance desk": "insurance(?: desk)?|insurer|t\\.?p\\.?a\\.?(?: desk)?",
           "nurse": "nurses?|nursing(?: staff)?", "housekeeping": "housekeeping|cleaners?", "family": "family|relatives?", "patient": "patient"}
@@ -98,7 +99,15 @@ def make_skills(board=None, screen=None, clock: Callable[[], datetime] = datetim
         """"the summary for bed 4 is (not) ready", with or without who says so."""
         which, no, by = words[m.group("step").lower()], m.groupdict().get("no"), m.groupdict().get("who")
         role = _role(by) if by else ""
-        its = next(s["who"] for s in steps if s["id"] == which)
+        said = " ".join(m.group("state").lower().split())
+        if which == "bill" and said in ("paid", "settled"):
+            which = "payment"
+        the = next(s for s in steps if s["id"] == which)
+        its = the["who"]
+        if which != "payment" or said not in ("paid", "settled"):
+            if said not in the["done"]:
+                which_word = the["done"][0]
+                return SkillResult(f"'{said.capitalize()}' doesn't tell me that {the['name']} {discharge_board._is(the['name'])} {which_word}, so I changed nothing. Say it like '{the['name']} for bed {bed(m)} {discharge_board._is(the['name'])} {which_word}'.", ok=False)
         if no:
             return do("not_done", lambda b: b.not_done(bed(m), which, by=role))
         if role and role != its:
@@ -123,13 +132,14 @@ def make_skills(board=None, screen=None, clock: Callable[[], datetime] = datetim
         return do("done", lambda b: b.done(bed(m), "left"))
 
     fact = lambda which: lambda m, text: do("done", lambda b: b.done(bed(m), which))
+    may_go = lambda m, text: do("done", lambda b: b.done(bed(m), "may_go", doctor_named=bool(re.search(r"\bdoctor\b", text, re.I))))
     says = rf"(?:{_WHO} (?:says?|said)(?: that)? )?"
     state = rf"(?:is|are|was|were|has been|have been) (?:now |all )?(?P<no>not (?:yet )?)?(?:been )?{_DONE}(?: yet| now)?"
     return [
         Skill("board_start", [rf"^(?:start|begin|make|open) (?:a |the )?new {_BOARD}$", rf"^(?:start|begin) (?:a |the )?{_BOARD}$"], start, changes_state=True),
         Skill("board_show", [rf"^(?:show|open|bring up|display)(?: me)?(?: the| my)? {_BOARD}(?: on (?:the )?screen)?$"], show),
         Skill("board_may_go", [rf"^(?:(?:the )?doctor says (?:that )?)?{_BED} (?:can|may) (?:now )?(?:go(?: home)?|leave|be discharged)(?: today| now)?$",
-                               rf"^(?:please )?(?:start (?:the )?discharge (?:of|for)|discharge) {_BED}(?: today| now)?$"], fact("may_go"), changes_state=True),
+                               rf"^(?:please )?(?:start (?:the )?discharge (?:of|for)|discharge) {_BED}(?: today| now)?$"], may_go, changes_state=True),
         Skill("board_stop", [rf"^(?:(?:the )?doctor says (?:that )?)?{_BED} (?:can't|cannot|can not|may not|must not|should not|shouldn't) (?:go(?: home)?|leave|be discharged)(?: today| now| yet)?$",
                              rf"^(?:please )?(?:stop|cancel|hold) (?:the )?discharge (?:of|for) {_BED}$"], lambda m, text: do("not_done", lambda b: b.not_done(bed(m), "may_go")), changes_state=True),
         Skill("board_told", [rf"^{says}(?:the |its )?{step} (?:for|of) {_BED} {state}$", rf"^{says}{_BED}(?:'s| has (?:its|the|their)) {step} {state}$", rf"^{says}(?:the )?{step} {state} for {_BED}$"], told, changes_state=True),

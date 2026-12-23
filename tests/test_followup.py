@@ -22,7 +22,22 @@ def test_it_is_the_last_app(said, means):
     assert got == (means if not means.startswith("write") else "type bp one twenty over eighty in notepad")
 
 
+@pytest.mark.parametrize("said,means", [
+    # review of 71a3a6b5: these orders were written into the note, whole
+    ("type hello and then save it", "type hello in notepad and then save notepad"), ("type hello and save it", "type hello in notepad and then save notepad"), ("type hello, save it please", "type hello in notepad and then save notepad"),
+    ("type hello and close it", "type hello in notepad and then close notepad"), ("type hello and then open calculator", "type hello in notepad and then open calculator"),
+    ("type give paracetamol and then call the next patient", "type give paracetamol in notepad and then call the next patient"), ("write a note for bed 4 and then show the discharge board", "type a note for bed 4 in notepad and then show the discharge board"),
+    # and these are words of the note
+    ("type stop aspirin and then start clopidogrel", "type stop aspirin and then start clopidogrel in notepad"), ("type fever and check the pulse", "type fever and check the pulse in notepad"),
+    ("type leave the wound open and close it with sutures", "type leave the wound open and close it with sutures in notepad"), ("type refer to cardiology", "type refer to cardiology in notepad"), ("type he is on oxygen", "type he is on oxygen in notepad"),
+])
+def test_only_the_words_go_into_the_note(said, means):
+    assert followup.order(said, _last()) == means
+
+
 @pytest.mark.parametrize("said", [
+    "type hello in notepad and then note for this patient fever", "type hello in notepad and then next patient", "type hello in notepad and then open paint", "type hello in notepad and then close it", "type hello in notepad for this patient",
+    "type hello to mom on whatsapp", "type hello in excel",
     "type 2 diabetes treatment", "type two respiratory failure", "type hello in word", "write a letter to the dean", "close the wound", "close the window", "is it closed", "save it for later", "save the patient", "type down syndrome",
     "open it", "delete it", "send it to mom", "close it and open paint", "it", "", "what is it", "type ii error",
 ])
@@ -95,3 +110,18 @@ def test_a_note_without_an_app_gets_the_same_questions_about_names_and_doses():
     doubt = Doubt("type give".split(), "gifts of three excellent".split(), [], ["ceftriaxone"], False)
     n, _, spoken = _talk_with_ears("open notepad", (name, doubt, name.replace("three", "-")), "yes")
     assert "give ceftriaxone" in str(n.calls) and "gifts" not in str(n.calls)
+
+
+def test_a_note_and_an_order_after_it_in_one_sentence():
+    n, c, _ = _talk("open notepad", "type give paracetamol and then open calculator", "yes", "yes")
+    assert "give paracetamol" in str(n.calls) and "calculator" not in str(n.calls) and [x[0] for x in c.calls] == ["open_app"]
+    n, _, _ = _talk("open notepad", "type hello and save it", "yes", "yes", "yes")
+    assert [x[0] for x in n.calls] == ["open_app", "send_message", "save_file"] and "save" not in str(n.calls[1])
+
+
+def test_the_patients_number_is_checked_too():
+    """Bed 14 or 40, 3 or 8 pm: a wrong number is another patient, or another time."""
+    n, _, spoken = _talk_with_ears(("push token 5 to 3 pm", None, "push token five to eight pm"), "no", "no")
+    assert "Did you say: push token 5 to 3 pm?" in spoken[0] and "type the numbers yourself" in spoken[-1]
+    n, _, spoken = _talk_with_ears(("what is holding bed 4", None, "what is holding bed forty"))
+    assert not any("check the numbers" in t for t in spoken)

@@ -49,7 +49,7 @@ TO_THE_DOOR = ("the summary for bed {n} is ready", "the medicines for bed {n} ar
 
 
 def test_the_doctors_word_opens_the_first_steps_and_later_ones_wait(ward):
-    assert ward("bed four can go home") == "Written down: the doctor says bed 4 can go home. Next: doctor, the summary and pharmacy, the medicines."
+    assert ward("the doctor says bed four can go home") == "Written down: the doctor says bed 4 can go home. Next: doctor, the summary and pharmacy, the medicines."
     assert ward.state(4) == {"may_go": "said", "summary": "open", "medicines": "open", "bill": "waits", "insurer": "waits", "payment": "waits", "papers": "waits", "left": "waits", "clean": "waits"}
     assert ward("what is holding bed 4", after=50) == ("Bed 4 is waiting for the summary (doctor, for 50 minutes) and the medicines (pharmacy, for 50 minutes, late). 5 more steps come after that.")
 
@@ -68,7 +68,7 @@ def test_said_and_confirmed_are_not_the_same(ward):
     ward("bed 4 can go home", "the pharmacy says the medicines for bed 4 are given")
     assert ward.state(4)["medicines"] == "said"
     assert "somebody else has to confirm" in ward("the pharmacy confirms the medicines for bed 4") and ward.state(4)["medicines"] == "said"
-    assert ward("the family confirms the medicines for bed 4") == "The medicines for bed 4: confirmed by the family." and ward.state(4)["medicines"] == "confirmed"
+    assert ward("the family confirms the medicines for bed 4") == "The medicines for bed 4: written down that the family confirms it." and ward.state(4)["medicines"] == "confirmed"
     ward("undo the last discharge change")
     assert ward.state(4)["medicines"] == "said"
 
@@ -116,6 +116,47 @@ def test_the_doctor_can_stop_a_discharge_and_what_was_done_stays(ward):
 def test_work_done_early_is_kept_and_says_what_is_open_before_it(ward):
     assert ward("the summary for bed 6 is ready") == "Written down: the summary for bed 6, done. Still open before it: the doctor's word."
     assert ward("bed 6 can go home").endswith("Next: pharmacy, the medicines.")
+
+
+def test_a_step_done_early_opens_nothing_until_all_before_it_is_done(ward):
+    """Review of 71a3a6b5: after "the papers are given" JARVIS sent the nurse to see the
+    patient off, with summary, medicines, bill and payment still open."""
+    ward("bed 5 can go home")
+    assert "Next" not in ward("the papers for bed 5 are given") and ward.state(5)["left"] == "waits" and "leaving" not in ward("what is waiting for the nurse")
+    assert "Next" not in ward("the bill for bed 5 is ready") and ward.state(5)["payment"] == "waits"
+    ward("the summary for bed 5 is ready", after=10)
+    assert ward("the medicines for bed 5 are given", after=10) == "Written down: the medicines for bed 5, done. Next: billing, the payment."
+    assert ward("bed 5 has paid", after=5) == "Written down: the payment for bed 5, done. Next: nurse, leaving the ward."
+    assert ward("what is waiting for the nurse", after=3) == "Waiting for the nurse: bed 5, leaving the ward, for 3 minutes."
+
+
+def test_a_bed_is_clean_only_after_the_patient_left(ward):
+    ward("bed 5 can go home")
+    assert "hasn't left yet" in ward("bed 5 is clean") and not ward.last.ok
+    ward("bed 5 has left")
+    ward.last.confirm()
+    assert ward.bed(5)["state"] == "left" and "cleaning the bed" in ward("what is waiting for housekeeping")
+    ward("bed 5 is clean")
+    assert ward.bed(5)["state"] == "empty"
+
+
+@pytest.mark.parametrize("said", ["the medicines for bed 5 are ready", "the medicines for bed 5 are here", "the summary for bed 5 is paid", "the papers for bed 5 are ready", "the pharmacy says the medicines for bed 5 are in"])
+def test_ready_is_not_given(ward, said):
+    ward("bed 5 can go home")
+    before = len(ward.events())
+    assert "I changed nothing. Say it like" in ward(said) and len(ward.events()) == before
+
+
+def test_a_paid_bill_is_the_payment(ward):
+    ward("bed 5 can go home", "the summary for bed 5 is ready", "the medicines for bed 5 are given", "the final bill for bed 5 is ready")
+    assert ward("the bill for bed 5 is paid").startswith("Written down: the payment for bed 5, done.")
+
+
+def test_nobody_named_a_doctor(ward):
+    assert ward("discharge bed 3").startswith("Written down as the doctor's decision: bed 3 can go home. If it isn't, say 'undo the last discharge change'.")
+    ward("the doctor says bed 2 can go home")
+    assert [e["doctor_named"] for e in ward.events() if e["what"] == "done"] == [False, True]
+    assert not str(IntentRouter().classify("the nurse says bed 2 can go home").extracted_entities.get("skill") or "").startswith("board_")
 
 
 def test_numbers_come_from_the_events_and_name_no_person(ward):

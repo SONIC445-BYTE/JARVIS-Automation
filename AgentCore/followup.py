@@ -4,7 +4,8 @@ Each sentence used to stand alone, so "save it" meant nothing. JARVIS now rememb
 which app it last worked in, for three minutes, and an order that says "it" (or a
 "type ..." without an app, after Notepad) is read as the same order with the name in
 it. The order then goes the usual way, with its usual checks and questions; closing
-asks first, because "it" may not be what the person means.
+asks first, because "it" may not be what the person means. A sentence that names a
+place itself, or holds other orders, keeps them.
 
 Nothing is guessed: no app in the last three minutes, or other words, and the
 sentence stays as it was."""
@@ -20,7 +21,7 @@ _END = r"(?: (?:please|for me|now|thanks|thank you))*[.!]?"
 _ABOUT_IT = re.compile(rf"^(?:(?:can|could) you |please )?(?P<do>close|quit|exit|save) (?:it|this|that){_END}$", re.I)
 _IN_IT = re.compile(rf"^(?P<do>type|write|press|click|tap) (?P<what>\S.*?) (?:in|into|on) (?:it|there){_END}$", re.I)
 _TYPE = re.compile(rf"^(?:type|write) (?P<what>(?!down\b|(?:1|2|3|4|one|two|three|four|i{{1,3}}|iv)\b)\S.*?){_END}$", re.I)  # not "type 2 diabetes"
-_NAMES_A_PLACE = re.compile(r"\b(?:in|into|on|to) (?:the |my )?\w+(?: \w+)?\W*$", re.I)
+_LAST_STEP = re.compile(rf"(?:,?\s+and(?: then)?|,|,?\s+then)\s+(?P<do>save|close|quit|exit) (?:it|this|that|the note){_END}$", re.I)
 
 
 @dataclass
@@ -45,7 +46,34 @@ def order(text: str, last: Optional[App]) -> str:
     m = _IN_IT.match(said)
     if m:
         return f"{m.group('do').lower()} {m.group('what')} in {last.name}"
-    m = _TYPE.match(said)
-    if m and last.name == "notepad" and not _NAMES_A_PLACE.search(said):
-        return f"type {m.group('what')} in notepad"
-    return ""
+    return _note(said) if last.name == "notepad" else ""
+
+
+#: Programs people name even where they aren't installed.
+_PROGRAMS = {"word", "excel", "powerpoint", "outlook", "onenote", "wordpad", "paint", "chrome", "edge", "whatsapp", "telegram", "gmail"}
+
+
+def _elsewhere(said: str) -> bool:
+    """Does the sentence say where the words go? Then nothing is added: "type hello in
+    Word", "... in notepad and then ..."."""
+    from AgentCore import agent_loop
+    place = re.search(r".*\b(?:in|into|on|to) (?P<name>(?:the |my )?\w+(?: \w+)?(?: \w+)?)\W*$", said, re.I)
+    names = [place["name"]] if place else []
+    names += [n.split(" ", 1)[1] for n in names if " " in n]  # "to mom on whatsapp"
+    return agent_loop._names_an_app(said) or any(n.lower().split()[-1] in _PROGRAMS for n in names) or any(agent_loop._app_name(re.sub(r"^(?:in|into|on|to) ", "", n)) for n in names)
+
+
+def _note(said: str) -> str:
+    """"Type ..." after Notepad: the words go there, and only the words. The orders after
+    them stay orders, cut the way "open notepad and type ..." is cut (review of 71a3a6b5:
+    "type fever and then call the next patient" was written into the note, whole)."""
+    from AgentCore import agent_loop
+    end = _LAST_STEP.search(said)
+    words = said[:end.start()] if end else said
+    if not _TYPE.match(words) or re.search(r"\b(?:notepad|note pad|editor)\b", said, re.I) or said.lower().startswith("write") and re.search(r"\bto (?:the |my )?\w+(?: \w+)?\W*$", words, re.I):  # a letter to somebody
+        return ""
+    steps = agent_loop.split_steps(f"open notepad and {words}")
+    if len(steps) < 2 or steps[0] != "open notepad" or not _TYPE.match(steps[1]) or _elsewhere(steps[1]):
+        return ""
+    then = steps[2:] + ([f"{'save' if end['do'].lower() == 'save' else 'close'} notepad"] if end else [])
+    return " and then ".join([f"type {_TYPE.match(steps[1])['what']} in notepad", *then])

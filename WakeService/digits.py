@@ -19,6 +19,7 @@ _LIKE = {"to": "two", "too": "two", "for": "four", "fore": "four", "won": "one",
 _NTH = {w: n for n, w in enumerate("first second third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth".split(), 1)}
 #: In front of these a "to" can only be 2: "twenty to mg" is 22.
 _UNITS = {"mg", "mcg", "g", "kg", "ml", "iu", "milligram", "milligrams", "microgram", "micrograms", "gram", "grams", "kilogram", "kilograms", "millilitre", "millilitres", "milliliter", "milliliters", "percent"}
+_COUNTED = {"tablet", "tablets", "capsule", "capsules", "times", "time", "days", "day", "weeks", "week", "puffs", "puff", "drops", "drop", "doses", "dose", "units", "unit", "vials", "vial", "hours", "hourly", "hour"}
 _MANY = {"hundred": 100, "thousand": 1000, "lakh": 100000}
 Run = Tuple[int, int, str]  # first and last word (as in a slice), and the digits
 
@@ -149,13 +150,12 @@ def other_way(first: Sequence[str], second: Sequence[str]) -> str:
 
 def outside(second, names: Sequence[Tuple[float, float]]) -> List[str]:
     """The second ear's words, without a single "three" that is a piece of a name: it
-    writes "gifts of three excellent" for ceftriaxone. Only one number word by itself,
-    said while the name was said, and with no unit after it; "seventy five" stays, so a
-    dose that the first ear left out is still noticed."""
+    writes "gifts of three excellent" for ceftriaxone. Only between other words of the
+    same name: in "paracetamol two tablets" the first ear may have stretched the name
+    over a dose that it left out, and that has to be noticed (review of 71a3a6b5)."""
     words = [w.text for w in second]
+    within = lambda i, span: 0 <= i < len(second) and span[0] < (second[i].start + second[i].end) / 2 < span[1]  # noqa: E731
     for a, b, _ in runs(words):
-        w = second[a]
-        inside = any(start < (w.start + w.end) / 2 < end for start, end in names)
-        if inside and b - a == 1 and _ONES.get(w.text, 99) <= 10 and (*words, "")[b] not in _UNITS:
+        if b - a == 1 and _ONES.get(words[a], 99) <= 10 and words[b:b + 1] and words[b] not in _UNITS | _COUNTED and any(all(within(i, n) for i in (a - 1, a, a + 1)) for n in names):
             words[a] = "-"
     return words

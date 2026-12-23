@@ -300,6 +300,26 @@ def test_times_as_people_say_them(day, said, token, at):
     assert {p["token"]: p["at"] for p in day.book().patients() if p["at"]} == {token: f"2026-12-23T{at}"}, day(said)
 
 
+def test_the_minutes_come_before_the_day(day):
+    """Review of 71a3a6b5: at ten past three, "half past three pm" was called tomorrow."""
+    day.now = datetime(2026, 12, 23, 15, 10)
+    assert day("push token 5 to half past three pm") == "Token 5 is booked for 3:30 PM." and day("push token 6 to quarter past 3 pm") == "Token 6 is booked for 3:15 PM."
+    assert "isn't later today" in day("push token 7 to quarter to 3 pm")
+    day.now = datetime(2026, 12, 23, 12, 10)
+    assert day("push token 7 to half past twelve pm") == "Token 7 is booked for 12:30 PM." and day("push token 8 to quarter to one pm") == "Token 8 is booked for 12:45 PM."
+
+
+@pytest.mark.parametrize("said,at", [("push token 5 in 2 hours 30 minutes", "12:30"), ("push token 5 in one and a half hours", "11:30"), ("push token 5 by 2 hours and 15 minutes", "12:15"), ("push token 5 in two hours", "12:00")])
+def test_longer_times(day, said, at):
+    day(said)
+    assert [p["at"] for p in day.book().patients() if p["at"]] == [f"2026-12-23T{at}"], day.reg.run(said).text
+
+
+def test_a_booking_that_goes_is_mentioned(day):
+    day("push token 5 to 3 pm")
+    assert day("token 5 is not here").endswith("The booking for 3 PM is taken off.") and day("undo the last patient change") == "Undone: token 5 is booked for 3 PM again."
+
+
 @pytest.mark.parametrize("said,why", [("push token 5 to 4", "am or pm"), ("push token 5 to 9 am", "isn't later today"), ("push token 5 in 20 hours", "isn't later today"), ("push token 25 to 3 pm", "no token 25"),
                                       ("push this patient to 3 pm", "Nobody is with you"), ("cancel the appointment for token 5", "has no appointment")])
 def test_what_is_unclear_or_impossible_changes_nothing(day, said, why):

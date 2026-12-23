@@ -7,8 +7,10 @@ marks a step by itself and holds no clinical facts: "summary not ready", never
 what is in it.
 
 The board is worked out from its events (AgentCore/event_log.py), so every change
-has a time and a source and can be undone. A step one person called done is
-"said"; it is "confirmed" only when somebody whose step it isn't says so too.
+has a time and can be undone. A step called done is "said"; it is "confirmed" only
+when the person at this PC reports that somebody whose step it isn't says so too.
+That is a report, not proof: independent sources come with part 2.2 (reading the
+hospital's system) and 2.4 (each role at its own PC).
 """
 from __future__ import annotations
 
@@ -37,7 +39,7 @@ def read_steps(path: Path = STEPS_FILE) -> List[Dict[str, Any]]:
     import yaml
     steps, known = [], set()
     for raw in yaml.safe_load(path.read_text(encoding="utf-8")):
-        s = {"after": [], "only": None, "minutes": None, "from_asking": False, "words": [], **raw}
+        s = {"after": [], "only": None, "minutes": None, "from_asking": False, "words": [], "done": [], **raw}
         late = [a for a in s["after"] if a not in known]
         if late or s["id"] in known or not s["name"] or not s["who"]:
             raise ValueError(f"{path.name}: step '{s['id']}' is written wrong" + (f"; it comes after '{late[0]}', which must stand above it" if late else ""))
@@ -109,10 +111,16 @@ class DischargeBoard:
     def _work_out(self, bed: Dict[str, Any]) -> None:
         mine = [s for s in self.steps if not s["only"] or bed["payer"] in s["only"]]
         ids, steps = {s["id"] for s in mine}, []
+        settled: Dict[str, Optional[float]] = {}  # when a step and everything before it was done; None: not yet
         for s in mine:
             fact = bed["facts"].get(s["id"]) or {"done": None, "by": None, "asked": None, "again": None}
-            before = [bed["facts"].get(a, {}).get("done") for a in s["after"] if a in ids]
-            state = (CONFIRMED if fact["by"] else SAID) if fact["done"] else OPEN if all(before) else WAITS
+            # Right back to the start: papers given early don't mean that the patient can leave.
+            before = [settled[a] for a in s["after"] if a in ids]
+            ready = all(before)
+            if s["id"] == "left":  # who is gone is gone, whatever was still open
+                before = [t for t in before if t]
+            settled[s["id"]] = max([fact["done"], *before]) if fact["done"] and all(before) else None
+            state = (CONFIRMED if fact["by"] else SAID) if fact["done"] else OPEN if ready else WAITS
             steps.append({"id": s["id"], "name": s["name"], "who": s["who"], "state": state, "at": fact["done"], "by": fact["by"], "asked": fact["asked"],
                           "since": max([t for t in before if t] + [fact["again"] or 0]) or None if state != WAITS else None,
                           "limit": s["minutes"], "from_asking": s["from_asking"]})
@@ -172,7 +180,8 @@ class DischargeBoard:
     def _step(self, bed: Dict[str, Any], step: str) -> Optional[Dict[str, Any]]:
         return next((s for s in bed["steps"] if s["id"] == step), None)
 
-    def done(self, bed: int, step: str) -> Tuple[str, bool]:
+    def done(self, bed: int, step: str, doctor_named: bool = True) -> Tuple[str, bool]:
+        """`doctor_named`: for "may go", whether the sentence said that a doctor decided it."""
         name = self._by_id[step]["name"]
 
         def decide(b):
@@ -182,7 +191,10 @@ class DischargeBoard:
             if s["at"]:
                 return None, f"{_big(name)} for bed {bed}: already done at {self._clock_time(s['at'])}."
             if step == "may_go":
-                return {"what": "done", "step": step}, f"Written down: the doctor says bed {bed} can go home."
+                said = f"Written down: the doctor says bed {bed} can go home." if doctor_named else f"Written down as the doctor's decision: bed {bed} can go home. If it isn't, say 'undo the last discharge change'."
+                return {"what": "done", "step": step, "doctor_named": doctor_named}, said
+            if "left" in self._by_id[step]["after"] and not self._step(b, "left")["at"]:
+                return None, f"The patient in bed {bed} hasn't left yet, so I didn't write down that {name.removeprefix('cleaning ')} is clean." if step == "clean" else f"The patient in bed {bed} hasn't left yet. I changed nothing."
             first = [x["name"] for x in b["steps"] if x["id"] in self._by_id[step]["after"] and not x["at"]]
             said = {"left": f"Bed {bed} has left.", "clean": f"Bed {bed} is clean."}.get(step, f"Written down: {name} for bed {bed}, done.")
             return {"what": "done", "step": step}, said + (f" Still open before it: {_and(first)}." if first else "")
@@ -215,8 +227,8 @@ class DischargeBoard:
             if s is None or not s["at"]:
                 return None, f"{_big(name)} for bed {bed} {_is(name)} not marked as done yet, so there is nothing to confirm."
             if s["by"]:
-                return None, f"The {s['by']} already confirmed that."
-            return {"what": "confirmed", "step": step, "by": by}, f"{_big(name)} for bed {bed}: confirmed by the {by}."
+                return None, f"It is already written down that the {s['by']} confirms that."
+            return {"what": "confirmed", "step": step, "by": by}, f"{_big(name)} for bed {bed}: written down that the {by} confirms it."
         return self._change("confirm", bed, decide)
 
     def asked(self, bed: int) -> Tuple[str, bool]:
@@ -238,7 +250,7 @@ class DischargeBoard:
             last = standing[-1]
             if last["what"] == "opened":
                 return None, ("There is nothing to undo.", False)
-            what = {"done": "open again", "confirmed": "no longer confirmed", "reopened": "done again", "asked": "not asked yet"}[last["what"]]
+            what = {"done": "not done any more", "confirmed": "no longer confirmed", "reopened": "done again", "asked": "not asked yet"}[last["what"]]
             return {"list": "practice_discharge", "why": "undo", "what": "undone", "undoes": last["seq"]}, (f"Undone. {_big(self._by_id[last['step']]['name'])} for bed {last['bed']}: {what}.", True)
         return self.log.change(at_once)
 

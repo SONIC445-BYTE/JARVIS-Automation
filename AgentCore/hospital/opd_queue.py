@@ -157,7 +157,8 @@ class OpdQueue:
             before = people[t]["state"]
             if before == to or to not in MOVES[before]:
                 return None, f"Token {t} is {'already ' if before == to else ''}{SAID[before]}. I changed nothing."
-            return {"what": "moved", "moves": [[t, before, to]]}, say.format(t=t)
+            gone = f" The booking for {clock_time(people[t]['at'])} is taken off." if before == BOOKED else ""
+            return {"what": "moved", "moves": [[t, before, to]]}, say.format(t=t) + gone
         return self._change(why, decide)
 
     def book(self, token: Optional[int], when: Callable[[Optional[datetime]], Optional[datetime]]) -> Tuple[str, bool]:

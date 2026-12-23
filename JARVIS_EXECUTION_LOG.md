@@ -30,8 +30,18 @@ An item is only ✅ when confirmed from the **actual source of truth**, not from
 
 ## Closed items — with evidence
 
+### Merge: `35abaf5d` into main *(23 Dec 2026, 18:58)*
+Whisper as the main ear. Reviewer PASS at the exact commit, after FAILs on `61bab84d` and `30d8b797`. Windows tests `51339574015`: 2455 passed, 0 failed. Spoken check `51339573877`: 12 of 12 on both machines. Live check `51339583401`: all six jobs green at the second try; at the first, the check's own clean-up had crashed on a file that Notepad still held.
+
+### Review of `71a3a6b5` (branch `discharge-board`): FAIL, three blockers, all real, all fixed *(23 Dec 2026, evening)*
+1. **A sentence after Notepad was changed or swallowed.** "Type hello in notepad and then note for this patient fever" wrote the patient's note into Notepad; "type hello and save it" wrote the order into the note. Now a sentence that names its place is left alone, and only the words go into the note; orders after them stay orders.
+2. **A dose could hide in a stretched name** ("paracetamol two tablets"). A number word is taken as part of a name only between two other words of that name, and never before tablets, times, days, puffs.
+3. **The board showed false states:** a bed was "clean" before the patient left, and "papers given" sent the nurse to see the patient off with everything else open. A step opens only when all steps before it, back to the start, are done.
+
+Also: "ready" is not "given" (each step has its own words); a paid bill is the payment; JARVIS says when no doctor was named; "confirmed" is called a report; "half past three pm" at ten past three; longer times; a booking that goes is mentioned; bed, token and time are checked with both ears before a patient is moved. In the design one study had been quoted wrongly.
+
 ### Ears: follow-ups of the review of `35abaf5d` (PASS) *(23 Dec 2026, evening)*
-Branch `discharge-board`. A repeated first word at the end is dropped only if it comes after the quick ear's last word, so "leave the wound open" keeps its "open" even if that ear heard "over". "Twenty to mg" is 22, never 20. Ordinals are compared too ("2nd day" against "third day"). "Plan A- review" is no blood group. A single "three" inside a name ("gifts of three excellent") is no dose. The live check waits until a closed Notepad lets go of its files; it had crashed on that once.
+Branch `discharge-board`. A repeated first word at the end is dropped only if it comes after the quick ear's last word, so "leave the wound open" keeps its "open" even if that ear heard "over". "Twenty to mg" is 22, never 20. Ordinals are compared too ("2nd day" against "third day"). "Plan A- review" is no blood group (only since the next review: the first fix never saw the words around it). A single "three" inside a name ("gifts of three excellent") is no dose. The live check waits until a closed Notepad lets go of its files; it had crashed on that once.
 
 ### "Save it", "close it": the app of a moment ago *(23 Dec 2026, afternoon)*
 Branch `discharge-board`. Each sentence used to stand alone. JARVIS now remembers for three minutes the last app it really worked in (`AgentCore/followup.py`): "open notepad" ... "type the patient is stable" ... "save it" ... "close it". The sentence becomes the same order with the name in it and goes the usual way with its usual checks. "Close it" asks first and says the name. Words without an app are only ever put into Notepad, never into a chat with a person; "type 2 diabetes" is not an order. Found while checking it: such a note first skipped the questions about names and doses, because the app's name was put in after them; now it gets the same questions.
