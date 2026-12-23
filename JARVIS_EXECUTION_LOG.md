@@ -30,6 +30,28 @@ An item is only ✅ when confirmed from the **actual source of truth**, not from
 
 ## Closed items — with evidence
 
+### JARVIS listens twice and asks; the word list covers all of India *(23 Dec 2026, morning)*
+Ayan, 07:39: "whole india must be covered with all medicines known till date + regular update."
+Branch `feat/medical-words`, second part.
+- **The list:** 2,922 medicines, 3,540 conditions, 7,967 places in all 36 states and union territories, and about 70 hand-made entries. New source: the government's Jan Aushadhi medicine list (2,110 products). Entries that would be awful to hear aloud ("self-murder") came in with one source and are blocked, on GitHub and on the PC.
+- **NOT covered: brand names.** The official source is "Common Drug Codes for India" (health ministry, C-DAC): 94,587 brands in the release of 15 December 2026. Two other projects say its licence allows use and sharing only inside India. GitHub and this workspace are not in India. Nothing was downloaded; Ayan decides. The rest of "all medicines known till date" can only mean what the sources list on that day.
+- **Listening twice** (`WakeService/second_ear.py`): the sentence as before, then the same sound again with only the names to choose from. If a name appears that the first listening missed, JARVIS asks: "Did you say furosemide?" or, when names sound alike, "Which one did you say? One, cephalexin. Two, ceftriaxone. Three, cefotaxime. Or say none." Only a clear choice counts. Anything else: nothing is done. It asks only for free text ("type ...", "search ...") and for sentences it didn't understand, never for plain orders.
+- **Listened for:** every medicine, tests, better-known conditions, the places of your own state (West Bengal unless `JARVIS_STATE` says otherwise) and 35-language-famous places elsewhere. With all 8,000 places, one ordinary sentence in three "had" a town in it.
+
+**Score** (run `51236682437`, `tools/speech_eval/score.py`; the "test" words were not used for tuning):
+
+| Test words, five Indian-English computer voices | of 300 |
+|---|---|
+| Heard at once | 84 |
+| JARVIS asks, and the right name is in the question | 139 |
+| JARVIS asks, but the right name is not offered | 17 |
+| Not noticed: wrong everyday words, no question | 60 |
+
+- Together 223 of 300, against 84. Needless questions: 17 of 140 ordinary sentences in the practice half, 25 of 140 in the other half. A later tweak for conditions was chosen on the practice half (15 of 140) and has not been scored on the other half.
+- **The largest gap:** the speech model has no pronunciation for 3,087 of the 6,364 names it should listen for, Jhargram, aceclofenac and rabeprazole among them.
+- Newer models were tried and not taken: Parakeet 0.6B (87 of 100 ordinary sentences exact, but 22 of 300 names) and a Zipformer (79 and 22), even when leaned towards the list.
+- The second listening adds about 0.1 s for each second of speech on GitHub's machine; a real PC is not measured. It needs one more download of 128 MB. `JARVIS_SECOND_EAR=0` turns it off.
+
 ### Medical words: measured, and a list that keeps itself current *(23 Dec 2026)*
 Ayan, 02:50: "make a way so that it has a local dictionary and it updates itself as and when something changes in the online directory."
 Branch `feat/medical-words` (includes `fix/notepad-and-reading-followups`; reviewer: PASS at `5fe18589`, not merged alone because of his point F1, fixed here).

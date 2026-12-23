@@ -143,8 +143,11 @@ def doubt(first: Sequence[Word], guesses: Sequence[Sequence[Word]], listed: Dict
             continue  # "type please" is not diabetes
         said = [w.text for w in first[a:b]]
         bones = ["".join(c for c in _sound(t) if c not in "aeiou") for t in ("".join(said), name.text)]
-        if min(w.sure for w in first[a:b]) >= 1.0 and _alike(*bones) < 0.6:
+        sure, alike = min(w.sure for w in first[a:b]), _alike(*bones)
+        if sure >= 1.0 and alike < 0.6:
             continue
+        if listed[name.text]["kind"] == "condition" and (sure >= 0.99 or alike < 0.5):
+            continue  # illnesses sound like ordinary speech the most ("bleeding", "plague")
         options = [name.text]
         for line in guesses[1:]:
             for other in _names(line, listed):
@@ -153,7 +156,7 @@ def doubt(first: Sequence[Word], guesses: Sequence[Sequence[Word]], listed: Dict
         if listed[name.text]["kind"] == "medicine":
             options += [x for x in look_alikes(name.text, " ".join(said), listed) if x not in options]
         return Doubt([w.text for w in first[:a]], said, [w.text for w in first[b:]], options[:3],
-                     sure=min(w.sure for w in first[a:b]) >= 0.99)
+                     sure=sure >= 0.99)
     return None
 
 
