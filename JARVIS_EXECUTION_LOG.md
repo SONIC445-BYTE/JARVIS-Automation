@@ -33,22 +33,26 @@ An item is only ✅ when confirmed from the **actual source of truth**, not from
 ### Apps that hide their buttons, the phone, and planned openings *(23 Dec 2026, midday)*
 **Finding a button by picture** (blueprint 3.2, tier 2; `platform_adapters/by_picture.py`, `picture_reader.py`). Used only when an app doesn't tell Windows what its buttons are called. Two readers look at a picture of the window: the one built into Windows, and PaddleOCR's models. The word must be in exactly one place, standing alone. JARVIS asks ("I can see the word 'Save', but the app doesn't tell me that it's a button"), and after the yes the window must still look the same. Then one click, and another look.
 
-*How well the readers find words* (`tools/screen_text/measure.py`): on 17 real Windows apps that do NOT hide their buttons, so that Windows gives the answer key. Run `51257158364`, Windows Server, 405 names, 172 of them readable by at least one reader:
+*How well the readers find words* (`tools/screen_text/measure.py`): on 17 real Windows apps that do NOT hide their buttons, so that Windows gives the answer key. Run `51261742240`. "Readable" means that at least one reader found the name in the right place; most of the others are icons without words.
 
-| Reader | Right place | Wrong place | Time per window (middle) |
+| Right place / wrong place | Windows Server (394 names, 171 readable) | Windows 11 (405 names, 158 readable) | Time per window (middle, Server) |
 |---|---|---|---|
-| Windows' own | 136 | 4 | 0.1 s |
-| PaddleOCR models | 130 | 10 | 1.8 s |
-| Tesseract | 126 | 6 | 0.5 s |
-| The first two together (chosen) | 167 | 7 | about 2 s |
+| Windows' own reader | 135 / 3 | 130 / 9 | 0.1 s |
+| PaddleOCR's models | 130 / 9 | 122 / 14 | 2.7 s |
+| Tesseract | 125 / 4 | 125 / 12 | 0.6 s |
+| The first two together (chosen) | 166 / 6 | 153 / 13 | about 3 s |
 
-Most of the wrong ones are headings with the same words as a button. That is why JARVIS says it only sees a word, and checks afterwards.
+Most of the wrong ones are headings with the same words as a button. That is why JARVIS says it only sees a word, and checks afterwards. The first question takes 4 to 8 seconds (the readers start), later ones about one.
 
-*Real presses* (`tools/screen_text/press_check.py`), in a stand-in for an old hospital program that draws its own buttons and writes down which one was hit: PRESS_RESULT
+*Real presses* (`tools/screen_text/press_check.py`), in a stand-in for an old hospital program that draws its own buttons and writes down which one was hit: 11 of 11 cases right on Windows Server and 11 of 11 on Windows 11 (same run): the right one of "Save" and "Save as", a button that changes nothing (said so), the same name twice, a name that isn't there, another patient appearing before the yes, something lying on top, a moved window, a running clock, a password on the screen, "pay now". It is one small program made for this test; no real hospital program was tried.
 
 One of the readers crashed the whole program on Windows when another library was loaded first (run `51252063161`). The readers now run in a program of their own, so that can't stop JARVIS. The newer PaddleOCR package was not used: it brings a library that the Level6 sandbox's lock doesn't allow.
 
 **From a phone** (Stage 1c; `AgentCore/remote/`, `docs/REMOTE_ACCESS.md`). Through a Telegram bot, OFF. The phone is paired once with a code from the PC's screen, and each session needs a fresh code from an authenticator app. It may open an app and tell the weather; after a yes set a reminder, change the volume or close an app; nothing else. Answers are fixed sentences: nothing from the screen or about a patient leaves the PC. Never tried with the real Telegram: that needs the owner's bot and a PC. WhatsApp isn't built (it needs a paid business service and a public server).
+
+**Words of a message, a post or a search** are never read as open or close any more ("text mom close the door on whatsapp" closed WhatsApp, also on `main`; review of `a0b3f493`, F1).
+
+**The practice OPD page** was read live for the first time, from a picture: right on both machines (run `51263046252`). **Starting JARVIS** without the speech models takes 0.8 s on Windows Server and 2.5 s on Windows 11 (an ARM machine running Intel programs), after a slower first time (5.8 and 27 s). That was 16 s when last measured on another PC (D3); the speech models are still to be measured.
 
 **Opening an app at a set time** (Phase 3c; `AgentCore/skills/schedule.py`): "open WhatsApp every day at 9 am", "what is scheduled", "cancel the schedule for WhatsApp". Only opening, by the owner's rule for things done alone. A missed time is not done late.
 
