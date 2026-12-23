@@ -160,11 +160,57 @@ def ears(monkeypatch):
     return make
 
 
+class Second:
+    """The second ear: counts the sound since it last started afresh."""
+
+    def __init__(self, fails=False):
+        self.asked, self.bytes, self.fails = [], 0, fails
+
+    def begin(self):
+        self.bytes = 0
+
+    def accept(self, sound):
+        if self.fails:
+            raise RuntimeError("no memory")
+        self.bytes += len(sound)
+
+    def guesses(self):
+        return [self.bytes]
+
+    def compare(self, words, guesses):
+        self.asked.append([w.text for w in words])
+        return "doubt"
+
+    def doubt(self, words, sound):
+        return self.compare(words, [len(sound)])
+
+
+def test_the_second_ear_starts_afresh_after_noise(ears):
+    s = ears(["the", ("open",), "open notepad"], whisper="open notepad")
+    s._second = Second()
+    assert s.listen_once(5) == "open notepad" and s._second.bytes == 2 * 16000 and s.take_doubt() == "doubt"
+
+
+def test_a_failing_second_ear_costs_only_the_question(ears):
+    s = ears(["open notepad"], whisper="open notepad")
+    s._second = Second(fails=True)
+    assert s.listen_once(5) == "open notepad" and s.take_doubt() is None
+
+
+def test_after_a_question_the_second_ear_works_only_if_it_was_no_answer(ears):
+    s = ears(["yes"], whisper="yes", among="yes")
+    s._second = Second()
+    assert s.listen_once(5, answer=True) == "yes" and s._second.asked == []
+    s = ears(["ceph try axon"], whisper="ceftriaxone", among="[unk]")
+    s._second = Second()
+    assert s.listen_once(5, answer=True) == "ceftriaxone" and s._second.asked == [["ceftriaxone"]]
+
+
 def test_the_sentence_comes_from_whisper_and_the_second_ear_gets_its_words(ears):
     s = ears([("gifts",), "give gifts of three excellent"], whisper="give ceftriaxone")
-    got = []
-    s._second = types.SimpleNamespace(doubt=lambda words, sound: got.append([w.text for w in words]) or "doubt")
-    assert s.listen_once(5) == "give ceftriaxone" and got == [["give", "ceftriaxone"]] and s.take_doubt() == "doubt" and s.take_doubt() is None
+    s._second = second = Second()
+    assert s.listen_once(5) == "give ceftriaxone" and second.asked == [["give", "ceftriaxone"]] and s.take_doubt() == "doubt" and s.take_doubt() is None
+    assert second.bytes == 2 * 16000  # it heard the same sound, while it was spoken
     assert s.heard == [2 * 16000]  # both half seconds of it
 
 

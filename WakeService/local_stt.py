@@ -35,6 +35,48 @@ def is_real_speech(text: str, peak: float) -> bool:
     return t not in FILLER_ONLY
 
 
+class _Alongside:
+    """The second ear at work while the sentence is still being spoken, in a thread of
+    its own, so that nobody waits for it afterwards."""
+
+    def __init__(self, ear):
+        self._ear, self._pieces, self._got, self.finished = ear, queue.Queue(), None, False
+        self._thread = threading.Thread(target=self._run, name="jarvis-second-ear-listens", daemon=True)
+        self._thread.start()
+
+    def _run(self):
+        try:
+            self._ear.begin()
+            while True:
+                piece = self._pieces.get()
+                if piece is None:
+                    break
+                self._ear.accept(piece) if piece else self._ear.begin()
+            self._got = self._ear.guesses()
+        except Exception as e:
+            print(f"[Second ear] not used this time: {type(e).__name__}")
+
+    def hear(self, piece: bytes) -> None:
+        self._pieces.put(piece)
+
+    def start_afresh(self) -> None:
+        self._pieces.put(b"")
+
+    def finish(self) -> None:
+        """No more sound; the last thinking can go on beside the main ear's."""
+        self.finished = True
+        self._pieces.put(None)
+
+    def guesses(self):
+        """None if it failed or needs more than five seconds."""
+        self._thread.join(5)
+        return self._got
+
+    @property
+    def busy(self) -> bool:
+        return self._thread.is_alive()
+
+
 class LocalSTT:
     """Hears one sentence at a time (see the top of this file)."""
 
@@ -60,6 +102,7 @@ class LocalSTT:
         self._doubt = None
         self._whisper = None     # the main ear, once it has loaded
         self._answers = None     # the quick ear with only answers to choose from
+        self._beside = None      # the second ear at work on this sentence
         self._audio_queue = queue.Queue()
 
         self._initialize()
@@ -119,6 +162,8 @@ class LocalSTT:
         """The words of one finished sentence. `quick` is what the quick ear wrote."""
         from .answers import no_yes_from
         self._doubt = None
+        if self._beside is not None:
+            self._beside.finish()
         text, words = quick.get("text") or "", self._first.words(quick) if self._first is not None else []
         if answer and self._answers is not None:
             short = self._answers(sound, text)
@@ -131,7 +176,11 @@ class LocalSTT:
                     text, words = better, its_words
             except Exception as e:
                 print(f"[Ear] Whisper failed this time ({type(e).__name__}); used the quick ear")
-        if self._second is not None:
+        if self._beside is not None:
+            guesses = self._beside.guesses()
+            if guesses is not None:
+                self._doubt = self._second.compare(words, guesses)
+        elif self._second is not None and answer:
             self._doubt = self._second.doubt(words, sound)
         return no_yes_from(text) if answer and self._answers is not None else text
 
@@ -191,6 +240,8 @@ class LocalSTT:
                 self._first = Timed(self._recognizer)
             self._first.begin()
             self._doubt, sound = None, bytearray()
+            still_busy = self._beside is not None and self._beside.busy
+            self._beside = _Alongside(self._second) if self._second is not None and not answer and not still_busy else None
             peak = {"max": 0.0}
 
             def callback(indata, frames, time_info, status):
@@ -208,7 +259,7 @@ class LocalSTT:
             
             with sd.InputStream(
                 samplerate=16000,
-                blocksize=8000,
+                blocksize=3200,
                 channels=1,
                 dtype=np.float32,
                 callback=callback
@@ -222,6 +273,8 @@ class LocalSTT:
                     try:
                         audio = self._audio_queue.get(timeout=0.1)
                         sound += audio
+                        if self._beside is not None:
+                            self._beside.hear(audio)
                         if self._first.accept(audio):
                             text = accept(json.loads(self._recognizer.Result()))
                             if text:
@@ -229,6 +282,12 @@ class LocalSTT:
                             # Nothing usable in it: the next sentence starts afresh.
                             sound.clear()
                             self._first.begin()
+                            if self._beside is not None:
+                                if self._beside.finished:
+                                    self._beside.guesses()
+                                    self._beside = None if self._beside.busy else _Alongside(self._second)
+                                else:
+                                    self._beside.start_afresh()
                         speaking = bool(json.loads(self._recognizer.PartialResult()).get("partial"))
                     except queue.Empty:
                         continue
@@ -239,6 +298,9 @@ class LocalSTT:
         except Exception as e:
             print(f"ERROR LocalSTT: {e}")
             return None
+        finally:
+            if self._beside is not None and not self._beside.finished:
+                self._beside.finish()
 
     def start_continuous(self, on_speech: Callable[[str], None]):
         """

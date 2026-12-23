@@ -44,7 +44,9 @@ class Voice:
                       "$s.SetOutputToWaveFile($env:SAID_TO, $f); $s.Speak($env:SAID); $s.Dispose()")
             subprocess.run(["powershell", "-NoProfile", "-Command", script], env={**os.environ, "SAID": text, "SAID_TO": str(path)}, check=True, capture_output=True)
             with wave.open(str(path)) as w:
-                self.made[text] = np.frombuffer(w.readframes(w.getnframes()), dtype="int16").astype("float32") / 32768
+                sound = np.frombuffer(w.readframes(w.getnframes()), dtype="int16").astype("float32") / 32768
+            loud = np.nonzero(np.abs(sound) > 0.01)[0]
+            self.made[text] = sound[:loud[-1] + 800]  # the voice's own silence at the end would count as waiting
         return self.made[text]
 
 
@@ -73,14 +75,15 @@ class Mic:
                 sound = np.concatenate([np.zeros(4000), sound, np.zeros(32000)]).astype("float32")
                 sound = sound + noise.normal(0, 0.0008, len(sound)).astype("float32")
                 end = len(sound) - 32000
+                begun = time.time()
                 for i in range(0, len(sound), self.size):
                     if not self.on:
                         return
                     piece = sound[i:i + self.size]
                     self.callback(piece.reshape(-1, 1), len(piece), None, None)
                     if i <= end < i + self.size:
-                        mic.ended = time.time()
-                    time.sleep(self.size / 16000)
+                        mic.ended = begun + end / 16000
+                    time.sleep(max(0, begun + (i + self.size) / 16000 - time.time()))
 
             def __exit__(self, *a):
                 self.on = False
@@ -106,7 +109,7 @@ def main() -> None:
     while (ears._whisper is None or ears._second is None) and time.time() - start < 900:
         time.sleep(0.2)
     row("time", "all ears ready (the first time with downloading)", f"{time.time() - start:.1f} s", f"Whisper {'yes' if ears._whisper else 'NO'}, second ear {'yes' if ears._second else 'NO'}")
-    voice, waits = Voice(), []
+    voice, waits, short = Voice(), [], []
 
     def talk(order: str) -> list:
         """One order, spoken. The person answers JARVIS's questions."""
@@ -125,8 +128,10 @@ def main() -> None:
             if not replies:
                 s._running = False
                 return ""
+            mic.ended = 0.0
             got = listen(*a, **k)
-            waits.append(time.time() - mic.ended)
+            if got and mic.ended:
+                (short if k.get("answer") else waits).append(time.time() - mic.ended)
             heard.append(got)
             row("said", "HEARD", got)
             return got
@@ -187,8 +192,8 @@ def main() -> None:
     check("what are my reminders", any("reminder" in t.lower() for t in said))
     said = talk("next patient")
     check("next patient", any("patient" in t.lower() or "token" in t.lower() for t in said))
-    waits.sort()
-    row("time", "from the end of the words to the text", f"middle {waits[len(waits) // 2]:.1f} s", f"longest {waits[-1]:.1f} s", f"{len(waits)} sentences")
+    for what, took in (("an order", sorted(waits)), ("an answer", sorted(short))):
+        row("time", f"from the last word to JARVIS knowing it, {what}", f"middle {took[len(took) // 2]:.1f} s", f"longest {took[-1]:.1f} s", f"{len(took)} times")
     row("check", "ALL", f"{sum(right)} of {len(right)} right")
 
 
