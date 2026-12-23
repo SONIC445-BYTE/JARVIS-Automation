@@ -272,7 +272,12 @@ def conversations():
     time.sleep(1)
     # Windows 11's Notepad brings its old notes back; this part needs an empty one.
     for old in Path(os.environ.get("LOCALAPPDATA", ".")).glob("Packages/Microsoft.WindowsNotepad_*/LocalState/TabState/*"):
-        old.unlink(missing_ok=True)
+        for _ in range(10):  # the closed Notepad may hold its file for some seconds more
+            try:
+                old.unlink(missing_ok=True)
+                break
+            except PermissionError:
+                time.sleep(1)
     note = "the ward round starts at nine"
     talk("agent, auto", f"open paint and then open calculator and then open notepad and type {note} in notepad")
     time.sleep(1)
