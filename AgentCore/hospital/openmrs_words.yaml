@@ -1,0 +1,12 @@
+# What the entries of a hospital system mean for the discharge board.
+#
+# DRAFT, for OpenMRS. Taken from what its demo data really holds (tools/hospital_survey.py,
+# December 2026), not from a hospital. Every hospital names its entries itself, so
+# this file is changed there, not the program.
+#
+# What OpenMRS can't tell, so people have to: the summary, the bill, the insurer, the
+# payment, the papers, the cleaning, and in which bed a patient lies. Its visit
+# "status" is always "unknown" and its "class" always out-patient, so neither is used.
+
+admission: [Admission]   # a stay with such an entry is an in-patient's
+discharge: [Discharge]   # with such an entry the patient may go

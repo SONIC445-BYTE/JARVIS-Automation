@@ -1,12 +1,12 @@
 """Voice commands for the practice discharge board (AgentCore/hospital/discharge_board.py).
-Invented patients only. Every change is an event and can be undone, so none of
-them asks first, except starting again when a board is open, and a patient
-leaving while something is still open."""
+Invented patients, or the test patients of a hospital's TEST system (read only). Every
+change is an event and can be undone, so none of them asks first, except starting again
+when a board is open, and a patient leaving while something is still open."""
 from __future__ import annotations
 
 import re
 from datetime import datetime
-from typing import Callable, List
+from typing import Callable, List, Optional
 
 from .base import Skill, SkillResult, audit_skill
 from .opd import _NUMBER
@@ -22,11 +22,18 @@ _ROLES = {"doctor": "doctors?", "pharmacy": "pharmacy|pharmacist", "billing": "b
 _WHO = "(?:the )?(?P<who>" + "|".join(_ROLES.values()) + ")"
 
 
+#: Who pays, as people say it.
+_PAYERS = {"self": r"pay(?:s|ing) (?:cash|by (?:him|her|them)sel(?:f|ves)|(?:him|her|them)sel(?:f|ves)|privately|for (?:it|him|her)self)|(?:is )?(?:a )?(?:cash|self[- ]pay(?:ing)?|private) patient|is not insured|has no insurance",
+           "insurer": r"is insured|has (?:an? |private )?insurance|(?:is )?an insured patient",
+           "scheme": r"(?:is |comes )?(?:under|on|with|has) (?:a |the )?(?:government scheme|scheme|ayushman(?: bharat)?|swasthya sathi|pmjay|cghs|echs|esi)|is a (?:government )?scheme patient"}
+_FROM_THERE = r"(?:the )?(?:test )?hospital(?:'s)?(?: (?:system|record|records|software))?"
+
+
 def _role(said: str) -> str:
     return next(role for role, words in _ROLES.items() if re.fullmatch(words, said.strip(), re.I))
 
 
-def make_skills(board=None, screen=None, clock: Callable[[], datetime] = datetime.now) -> List[Skill]:
+def make_skills(board=None, screen=None, clock: Callable[[], datetime] = datetime.now, client_factory: Optional[Callable] = None) -> List[Skill]:
     from AgentCore.hospital import discharge_board
     if screen is None:
         from AgentCore.hospital import discharge_screen as screen
@@ -77,6 +84,84 @@ def make_skills(board=None, screen=None, clock: Callable[[], datetime] = datetim
             return SkillResult(f"A discharge board is open with {len(busy)} patient{'s' if len(busy) > 1 else ''} still to leave. Close it and start again? Say yes or no.",
                                confirm=lambda: do("start", lambda b: b.start()))
         return do("start", lambda b: b.start())
+
+    def hospital(run) -> SkillResult:
+        """`run(the reader, hospital_facts)`: only from a system marked as a test system."""
+        from AgentCore.hospital import fhir_reader, hospital_facts
+        try:
+            hospital_facts.must_be_a_test_system()
+            return run((client_factory or fhir_reader.ReadOnlyFHIRClient)(), hospital_facts)
+        except fhir_reader.NotConfigured:
+            return SkillResult("No hospital system is connected on this PC. Say 'start the practice discharge board' for one with invented patients.", ok=False)
+        except hospital_facts.NotATestSystem:
+            return SkillResult("I only read a hospital's test system for this board, and the one on this PC isn't marked as a test system. With real patients it needs the hospital's written permission first.", ok=False)
+        except fhir_reader.RefusedRequest as e:
+            return SkillResult(f"I won't read from that hospital system: {e}.", ok=False)
+        except fhir_reader.ReadFailed as e:
+            audit_skill("practice_discharge", "read", "fhir", "read stays (read only)", ok=False, error="read_failed")
+            return SkillResult(f"I couldn't read the hospital's system: {e}. Nothing has changed.", ok=False)
+
+    def read_all(client, hospital_facts, stays):
+        """What the system says about each stay, and the beds it couldn't be asked about."""
+        from AgentCore.hospital.fhir_reader import ReadFailed
+        found, failed = {}, []
+        for n, stay in stays.items():
+            try:
+                found[n] = hospital_facts.facts(client, stay, clock())
+            except ReadFailed as e:
+                if not found and not failed and "could not reach" in str(e):
+                    raise  # it is down: don't wait for each bed
+                failed.append(n)
+        for n in found:  # who read which record
+            audit_skill("practice_discharge", "read", f"fhir:Encounter/{stays[n]}", "read discharge steps (read only)", ok=True)
+        return found, failed
+
+    def missed(failed) -> str:
+        return f" I couldn't read bed{'s' if len(failed) > 1 else ''} {discharge_board._and([str(n) for n in failed])}." if failed else ""
+
+    def begin_from_there(client, hospital_facts) -> SkillResult:
+        stays, more = hospital_facts.open_stays(client, clock(), discharge_board.MOST_STAYS)
+        if not stays:
+            return SkillResult("The hospital's system has no open in-patient stay, so there is nothing to put on the board. Nothing has changed.", ok=False)
+        found, failed = read_all(client, hospital_facts, dict(enumerate(stays, 1)))
+        started = do("start", lambda b: b.start_from(stays))
+        if not started.ok:
+            return started
+        news = do("read", lambda b: b.heard_from_the_system(found))
+        return SkillResult(started.text + (" There may be more stays than these." if more else "") + (f" {news.text}" if news.ok else "") + missed(failed), ok=True, audit_warning=started.audit_warning or news.audit_warning)
+
+    def start_from_there(m, text):
+        from AgentCore.event_log import Damaged
+        try:
+            busy = [b for b in the_board().view() if b["state"] in ("held", "ready")]
+        except Damaged:
+            return start(m, text)
+        if busy:
+            return SkillResult(f"A discharge board is open with {len(busy)} patient{'s' if len(busy) > 1 else ''} still to leave. Close it and start again from the test hospital? Say yes or no.",
+                               confirm=lambda: hospital(begin_from_there))
+        return hospital(begin_from_there)
+
+    def compare(m, text):
+        from AgentCore.event_log import Damaged
+        try:
+            stays, is_open = the_board().stays(), bool(the_board().log.events())
+        except Damaged:
+            return do("ask", lambda b: (b.who_can_leave(), False))  # says so
+        if not stays:
+            return SkillResult("This board has invented patients, so no hospital system knows them. Say 'start the discharge board from the test hospital' for test patients." if is_open else discharge_board.NO_BOARD, ok=False)
+
+        def run(client, hospital_facts):
+            found, failed = read_all(client, hospital_facts, stays)
+            if not found:
+                return SkillResult("I couldn't read any of these stays, so nothing has changed.", ok=False)
+            r = do("read", lambda b: b.heard_from_the_system(found))
+            nothing_new = r.text.startswith("Nothing new")
+            return SkillResult(r.text + missed(failed), ok=r.ok or nothing_new, audit_warning=r.audit_warning)
+        return hospital(run)
+
+    def pays(m, text):
+        who = next(p for p in _PAYERS if m.groupdict().get(p))
+        return do("payer", lambda b: b.payer(bed(m), who))
 
     def show(m, text):
         from AgentCore.event_log import Damaged
@@ -137,6 +222,9 @@ def make_skills(board=None, screen=None, clock: Callable[[], datetime] = datetim
     state = rf"(?:is|are|was|were|has been|have been) (?:now |all )?(?P<no>not (?:yet )?)?(?:been )?{_DONE}(?: yet| now)?"
     return [
         Skill("board_start", [rf"^(?:start|begin|make|open) (?:a |the )?new {_BOARD}$", rf"^(?:start|begin) (?:a |the )?{_BOARD}$"], start, changes_state=True),
+        Skill("board_from_hospital", [rf"^(?:start|begin|open|make|fill) (?:a |the )?(?:new )?{_BOARD} (?:from|with|out of) {_FROM_THERE}$"], start_from_there, changes_state=True),
+        Skill("board_compare", [rf"^(?:check|compare|update|refresh) (?:the |my )?{_BOARD}(?: (?:against|with|from|in) {_FROM_THERE})?$", rf"^what does {_FROM_THERE} say about (?:the )?discharges?\??$"], compare, changes_state=True),
+        Skill("board_payer", [rf"^{_BED} (?:" + "|".join(f"(?P<{p}>{words})" for p, words in _PAYERS.items()) + r")$"], pays, changes_state=True),
         Skill("board_show", [rf"^(?:show|open|bring up|display)(?: me)?(?: the| my)? {_BOARD}(?: on (?:the )?screen)?$"], show),
         Skill("board_may_go", [rf"^(?:(?:the )?doctor says (?:that )?)?{_BED} (?:can|may) (?:now )?(?:go(?: home)?|leave|be discharged)(?: today| now)?$",
                                rf"^(?:please )?(?:start (?:the )?discharge (?:of|for)|discharge) {_BED}(?: today| now)?$"], may_go, changes_state=True),

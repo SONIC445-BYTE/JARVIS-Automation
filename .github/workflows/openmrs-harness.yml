@@ -12,6 +12,7 @@ on:
       - "AgentCore/hospital/**"
       - "AgentCore/skills/discharge.py"
       - "tools/hospital_survey.py"
+      - "AgentCore/skills/discharge_board.py"
       - "tests/integration/test_openmrs_live.py"
       - ".github/workflows/openmrs-harness.yml"
   workflow_dispatch:

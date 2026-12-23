@@ -14,20 +14,11 @@ import sys
 from collections import Counter
 from typing import Any, Dict, List
 
+from AgentCore.hospital.hospital_facts import kind
+
 #: What could say something about a step of a discharge.
 WANTED = ("Encounter", "MedicationRequest", "MedicationDispense", "ServiceRequest", "DiagnosticReport", "DocumentReference", "Composition",
           "Location", "Task", "Invoice", "Claim", "ClaimResponse", "Coverage", "Procedure", "Condition")
-
-
-def kind(concept: Any) -> str:
-    """The words of a code, not of a person: "Discharge", "Visit Note"."""
-    for c in concept if isinstance(concept, list) else [concept]:
-        for coding in (c or {}).get("coding", []) or []:
-            if coding.get("display") or coding.get("code"):
-                return coding.get("display") or coding["code"]
-        if (c or {}).get("text"):
-            return c["text"]
-    return "(no kind)"
 
 
 def survey(client, most: int = 500) -> Dict[str, Any]:
@@ -42,7 +33,7 @@ def survey(client, most: int = 500) -> Dict[str, Any]:
             continue
         count: Dict[str, Any] = {"read": len(found), "status": Counter(str(f.get("status")) for f in found)}
         if what == "Encounter":
-            count["kind"] = Counter(kind(f.get("type")) for f in found)
+            count["kind"] = Counter((kind(f.get("type")) or "(no kind)") for f in found)
             count["is a whole stay"] = sum(not f.get("partOf") for f in found)
             count["stay without an end"] = sum(not f.get("partOf") and not (f.get("period") or {}).get("end") for f in found)
             count["class"] = Counter((f.get("class") or {}).get("code", "?") for f in found)
@@ -50,9 +41,9 @@ def survey(client, most: int = 500) -> Dict[str, Any]:
             count["says where the patient went"] = sum(bool((f.get("hospitalization") or {}).get("dischargeDisposition")) for f in found)
         elif what == "Location":
             count["what is written"] = Counter(k for f in found for k in f)
-            count["kind"] = Counter(kind(f.get("type")) for f in found)
+            count["kind"] = Counter((kind(f.get("type")) or "(no kind)") for f in found)
         elif what in ("DiagnosticReport", "DocumentReference", "Composition", "Task", "ServiceRequest"):
-            count["kind"] = Counter(kind(f.get("type") or f.get("code")) for f in found).most_common(12)
+            count["kind"] = Counter((kind(f.get("type") or f.get("code")) or "(no kind)") for f in found).most_common(12)
         count["belongs to a visit entry"] = sum(bool((f.get("encounter") or (f.get("context") if isinstance(f.get("context"), dict) else None))) for f in found)
         out[what] = {k: dict(v) if isinstance(v, Counter) else v for k, v in count.items()}
     return out

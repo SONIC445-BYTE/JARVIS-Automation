@@ -7,10 +7,15 @@ marks a step by itself and holds no clinical facts: "summary not ready", never
 what is in it.
 
 The board is worked out from its events (AgentCore/event_log.py), so every change
-has a time and can be undone. A step called done is "said"; it is "confirmed" only
-when the person at this PC reports that somebody whose step it isn't says so too.
-That is a report, not proof: independent sources come with part 2.2 (reading the
-hospital's system) and 2.4 (each role at its own PC).
+has a time and can be undone. A step called done is "said"; one that only the
+hospital's system shows is "seen" (part 2.2, a TEST system, read only). It is
+"confirmed" when both agree, or when the person at this PC reports that somebody whose
+step it isn't says so too. That last one is a report, not proof: independent people
+come with 2.4 (each role at its own PC).
+
+A "no" is stronger than a "yes": when the nurse says the medicines aren't there, the
+step is open again, whatever the pharmacy or the hospital's system says. And a system
+that shows nothing doesn't make a step undone: it is written down late, or never.
 """
 from __future__ import annotations
 
@@ -23,11 +28,13 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 from AgentCore.event_log import EventLog
 
 STEPS_FILE = Path(__file__).with_name("discharge_steps.yaml")
-WAITS, OPEN, SAID, CONFIRMED = "waits", "open", "said", "confirmed"
+WAITS, OPEN, SAID, SEEN, CONFIRMED = "waits", "open", "said", "seen", "confirmed"
+SYSTEM = "hospital's system"
 NO_BOARD = "No discharge board is open. Say 'start the practice discharge board' to try one with invented patients."
 #: Eight invented patients: bed, and who pays.
 _INVENTED = ((1, "self"), (2, "insurer"), (3, "scheme"), (4, "insurer"), (5, "self"), (6, "scheme"), (7, "self"), (8, "insurer"))
-PAYER = {"self": "pays themselves", "insurer": "insured", "scheme": "government scheme"}
+PAYER = {"self": "pays themselves", "insurer": "insured", "scheme": "government scheme", "unknown": "payer not known"}
+MOST_STAYS = 12
 
 
 def folder() -> Path:
@@ -95,33 +102,49 @@ class DischargeBoard:
             if e["what"] == "opened":
                 beds = {p["bed"]: {**p, "facts": {}} for p in e["patients"]}
                 continue
-            fact = beds[e["bed"]]["facts"].setdefault(e["step"], {"done": None, "by": None, "asked": None, "again": None})
+            if e["what"] == "read":  # everything the hospital's system said at one time
+                for f in e["facts"]:
+                    beds[f["bed"]]["facts"].setdefault(f["step"], dict(self._NOTHING))["seen"] = {k: f[k] for k in ("done", "at", "why")}
+                continue
+            if e["what"] == "payer":
+                beds[e["bed"]]["payer"] = e["payer"]
+                continue
+            fact = beds[e["bed"]]["facts"].setdefault(e["step"], dict(self._NOTHING))
             if e["what"] == "done":
-                fact.update(done=e["at"], by=None)
+                fact.update(done=e["at"], by=None, no=None)
             elif e["what"] == "confirmed":
                 fact["by"] = e["by"]
             elif e["what"] == "reopened":
-                fact.update(done=None, by=None, asked=None, again=e["at"])
+                fact.update(done=None, by=None, asked=None, again=e["at"], no=e["at"])
             elif e["what"] == "asked":
                 fact["asked"] = e["at"]
         for b in beds.values():
             self._work_out(b)
         return beds
 
+    _GONE = "the entry was taken back"
+    _NOTHING = {"done": None, "by": None, "asked": None, "again": None, "no": None, "seen": None}
+
     def _work_out(self, bed: Dict[str, Any]) -> None:
-        mine = [s for s in self.steps if not s["only"] or bed["payer"] in s["only"]]
+        mine = [s for s in self.steps if not s["only"] or bed["payer"] in s["only"] or bed["payer"] == "unknown"]
         ids, steps = {s["id"] for s in mine}, []
         settled: Dict[str, Optional[float]] = {}  # when a step and everything before it was done; None: not yet
         for s in mine:
-            fact = bed["facts"].get(s["id"]) or {"done": None, "by": None, "asked": None, "again": None}
+            fact = dict(bed["facts"].get(s["id"]) or self._NOTHING)
+            told, seen = fact["done"], fact["seen"]
+            in_system = bool(seen and seen["done"] and not (fact["no"] and seen["at"] <= fact["no"]))
+            fact["done"] = (min(told, seen["at"]) if told else seen["at"]) if in_system else told
             # Right back to the start: papers given early don't mean that the patient can leave.
             before = [settled[a] for a in s["after"] if a in ids]
             ready = all(before)
             if s["id"] == "left":  # who is gone is gone, whatever was still open
                 before = [t for t in before if t]
             settled[s["id"]] = max([fact["done"], *before]) if fact["done"] and all(before) else None
-            state = (CONFIRMED if fact["by"] else SAID) if fact["done"] else OPEN if ready else WAITS
-            steps.append({"id": s["id"], "name": s["name"], "who": s["who"], "state": state, "at": fact["done"], "by": fact["by"], "asked": fact["asked"],
+            state = (CONFIRMED if fact["by"] or told and in_system else SAID if told else SEEN) if fact["done"] else OPEN if ready else WAITS
+            steps.append({"id": s["id"], "name": s["name"], "who": s["who"], "state": state, "at": fact["done"], "by": fact["by"], "asked": fact["asked"], "told": told, "in_system": in_system,
+                          "there": seen["why"] if seen and not seen["done"] and seen["why"] != self._GONE else "",
+                          # said here, and the system shows that something is missing; or the other way round
+                          "differs": seen["why"] if seen and (told and not seen["done"] or seen["done"] and not in_system) else "",
                           "since": max([t for t in before if t] + [fact["again"] or 0]) or None if state != WAITS else None,
                           "limit": s["minutes"], "from_asking": s["from_asking"]})
         bed["steps"] = steps
@@ -177,6 +200,73 @@ class DischargeBoard:
         return self.log.change(lambda events: ({"list": "practice_discharge", "why": "start", "what": "opened", "patients": beds},
                                (f"The practice discharge board is open: {len(beds)} beds with invented patients. Say 'bed 4 can go home' to begin.", True)))
 
+    def start_from(self, stays: List[str]) -> Tuple[str, bool]:
+        """A board with the open stays of a hospital's test system. Only the stays' IDs are kept."""
+        beds = [{"bed": n, "payer": "unknown", "stay": stay} for n, stay in enumerate(stays, 1)]
+        return self.log.change(lambda events: ({"list": "practice_discharge", "why": "start", "what": "opened", "patients": beds},
+                               (f"The practice discharge board is open with {len(beds)} stay{'s' if len(beds) != 1 else ''} from the test hospital. Its system doesn't say who lies in which bed, so I numbered them.", True)))
+
+    def stays(self) -> Dict[int, str]:
+        """Bed -> the ID of its stay in the hospital's system, where it came from there."""
+        return {n: b["stay"] for n, b in self._beds(self.log.events()).items() if b.get("stay")}
+
+    def heard_from_the_system(self, facts: Dict[int, List[Any]]) -> Tuple[str, bool]:
+        """`facts`: bed -> what hospital_facts.facts() found. One event for one reading."""
+        def at_once(events):
+            before, new, read_at = self._beds(events), [], round(self._clock().timestamp(), 3)
+            if not before:
+                return None, (NO_BOARD, False)
+            for bed, seen in facts.items():
+                if bed not in before:
+                    continue
+                told = {f.step: f for f in seen if f.step in self._by_id}
+                for step in self._by_id:
+                    f, known = told.get(step), (before[bed]["facts"].get(step) or {}).get("seen")
+                    now = {"done": f.done, "at": round(f.at, 3) if f.at else None, "why": f.why} if f else None
+                    if now and f.done and not f.at:  # no time there: since it was first seen, or a "no" said here in between would be lost
+                        now["at"] = known["at"] if known and known["done"] else read_at
+                    if now is None and known and known["done"]:
+                        now = {"done": False, "at": None, "why": self._GONE}  # an entry that was taken back
+                    if now and now != known:
+                        new.append({"bed": bed, "step": step, **now})
+            if not new:
+                return None, ("Nothing new in the hospital's system.", False)
+            event = {"list": "practice_discharge", "why": "read", "what": "read", "at": read_at, "facts": new}
+            after = self._beds(events + [{**event, "seq": len(events)}])
+            return event, (self._news(before, after, new), True)
+        return self.log.change(at_once)
+
+    def _news(self, before: Dict[int, Any], after: Dict[int, Any], new: List[Dict[str, Any]]) -> str:
+        say, differ = [], []
+        for f in new:
+            was, s = self._step(before[f["bed"]], f["step"]), self._step(after[f["bed"]], f["step"])
+            if s is None:
+                continue
+            name = s["name"]
+            if s["differs"]:
+                differ.append(f"{name} for bed {f['bed']}: called done here, but there {f['why']}" if s["told"] else f"{name} for bed {f['bed']}: open here, but there it is done")
+            elif was["at"] and not s["at"]:
+                say.append(f"{name} for bed {f['bed']} {_is(name)} open again, the entry is gone")
+            elif s["in_system"]:
+                what = {"may_go": f"bed {f['bed']} may go home", "left": f"bed {f['bed']} has left"}.get(f["step"], f"{name} for bed {f['bed']}, done")
+                still = [x["name"] for x in after[f["bed"]]["steps"] if not x["at"] and x["id"] != "clean"] if f["step"] == "left" else []
+                say.append(f"{what}, since {self._clock_time(s['at'])}" + (f", with {_and(still)} still open" if still else ""))
+            elif s["there"]:
+                say.append(f"{name} for bed {f['bed']}, {s['there']}")
+        parts = []
+        if say:
+            parts.append("From the hospital's system: " + "; ".join(say[:5]) + "." + (f" And {len(say) - 5} more, on the board." if len(say) > 5 else ""))
+        if differ:
+            parts.append("Not the same: " + "; ".join(differ[:3]) + ".")
+        return " ".join(parts) or "The hospital's system says nothing new about the steps."
+
+    def payer(self, bed: int, payer: str) -> Tuple[str, bool]:
+        def decide(b):
+            if b["payer"] == payer:
+                return None, f"That is already written down for bed {bed}: {PAYER[payer]}."
+            return {"what": "payer", "payer": payer, "was": b["payer"]}, f"Written down for bed {bed}: {PAYER[payer]}."
+        return self._change("payer", bed, decide)
+
     def _step(self, bed: Dict[str, Any], step: str) -> Optional[Dict[str, Any]]:
         return next((s for s in bed["steps"] if s["id"] == step), None)
 
@@ -188,8 +278,10 @@ class DischargeBoard:
             s = self._step(b, step)
             if s is None:
                 return None, f"The patient in bed {bed} {PAYER[b['payer']]}, so {name} {_is(name)} not needed. I changed nothing." if b["payer"] == "self" else f"Bed {bed} doesn't need {name}. I changed nothing."
-            if s["at"]:
-                return None, f"{_big(name)} for bed {bed}: already done at {self._clock_time(s['at'])}."
+            if s["told"]:
+                return None, f"{_big(name)} for bed {bed}: already done at {self._clock_time(s['told'])}."
+            if s["at"]:  # only the hospital's system had it: now two sources agree
+                return {"what": "done", "step": step, "doctor_named": doctor_named}, f"Written down. The hospital's system has that too, since {self._clock_time(s['at'])}."
             if step == "may_go":
                 said = f"Written down: the doctor says bed {bed} can go home." if doctor_named else f"Written down as the doctor's decision: bed {bed} can go home. If it isn't, say 'undo the last discharge change'."
                 return {"what": "done", "step": step, "doctor_named": doctor_named}, said
@@ -212,6 +304,9 @@ class DischargeBoard:
             if s is None or not s["at"]:
                 return None, f"The doctor hasn't said that bed {bed} can go home, so there is nothing to stop." if step == "may_go" else f"{_big(name)} for bed {bed} {_is(name)} not marked as done. I changed nothing."
             event = {"what": "reopened", "step": step, "by": by or None}
+            if s["in_system"]:
+                then = f"The discharge of bed {bed} is stopped here" if step == "may_go" else f"{_big(name)} for bed {bed} {_is(name)} open again here"
+                return event, f"{then}. The hospital's system still has it as done since {self._clock_time(s['at'])}, so please have that checked."
             if step == "may_go":
                 return event, f"The discharge of bed {bed} is stopped. What was done stays written down."
             if by and by != s["who"]:
@@ -244,12 +339,14 @@ class DischargeBoard:
 
     def undo(self) -> Tuple[str, bool]:
         def at_once(events):
-            standing = self._standing(events)
+            standing = [e for e in self._standing(events) if e["what"] != "read"]  # what was read isn't a person's change
             if not standing:
                 return None, (NO_BOARD, False)
             last = standing[-1]
             if last["what"] == "opened":
                 return None, ("There is nothing to undo.", False)
+            if last["what"] == "payer":
+                return {"list": "practice_discharge", "why": "undo", "what": "undone", "undoes": last["seq"]}, (f"Undone. Bed {last['bed']}: {PAYER[last['was']]}.", True)
             what = {"done": "not done any more", "confirmed": "no longer confirmed", "reopened": "done again", "asked": "not asked yet"}[last["what"]]
             return {"list": "practice_discharge", "why": "undo", "what": "undone", "undoes": last["seq"]}, (f"Undone. {_big(self._by_id[last['step']]['name'])} for bed {last['bed']}: {what}.", True)
         return self.log.change(at_once)
@@ -268,7 +365,7 @@ class DischargeBoard:
         b = beds[bed]
         if b["state"] == "in":
             ready = [s["name"] for s in b["steps"] if s["at"]]
-            return f"The doctor hasn't said that bed {bed} can go home." + (f" Ready already: {_and(ready)}." if ready else "")
+            return ("The hospital's system has a discharge entry" + f" for bed {bed}, but the discharge was stopped here." if self._step(b, "may_go")["differs"] else f"The doctor hasn't said that bed {bed} can go home.") + (f" Ready already: {_and(ready)}." if ready else "")
         if b["state"] == "empty":
             return f"Bed {bed} is empty and clean."
         now = self._open(b)
@@ -276,7 +373,10 @@ class DischargeBoard:
         if b["state"] == "ready":
             return f"Nothing is holding bed {bed}. Every step before leaving is done."
         text = f"Bed {bed} has left. Still open: " if b["state"] == "left" else f"Bed {bed} is waiting for "
-        return text + _and([f"{s['name']} ({s['who']}, {self._how_long(s)})" for s in now]) + "." + (f" {after} more step{'s' if after > 1 else ''} come{'' if after > 1 else 's'} after that." if after else "")
+        differs = [f"{s['name']} ({s['differs']})" for s in b["steps"] if s["told"] and s["differs"]]
+        return (text + _and([f"{s['name']} ({s['who']}, {self._how_long(s)}{', ' + s['there'] if s['there'] else ''})" for s in now]) + "." + (f" {after} more step{'s' if after > 1 else ''} come{'' if after > 1 else 's'} after that." if after else "")
+                + (f" Called done, but not in the hospital's system: {_and(differs)}." if differs else "")
+                + (f" I don't know who pays. Say 'bed {bed} is insured' or 'bed {bed} pays cash'." if b["payer"] == "unknown" and any(s["who"] == "insurance desk" for s in now) else ""))
 
     def _all_open(self) -> List[Tuple[Dict[str, Any], Dict[str, Any]]]:
         """(bed, step), the one open longest first."""

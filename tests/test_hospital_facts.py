@@ -1,4 +1,6 @@
 """Reading a hospital system for the discharge board. All data here is invented."""
+from datetime import datetime, timedelta
+
 import pytest
 
 from AgentCore.hospital import fhir_reader as fr
@@ -61,3 +63,242 @@ def test_the_survey_prints_no_patient_data(capsys, monkeypatch):
     assert "Encounter" in said and "MedicationDispense" in said
     for secret in ("Asha", "Synthetic", "SYN-0001", "Dengue", "A90", "2026-1", "WBMC"):
         assert secret not in said
+
+
+# -- the discharge board and a hospital's test system -----------------------
+
+class Hospital:
+    """A small hospital system: visits, their entries, orders, dispensings. Answers GET only."""
+    trust_env = True
+
+    def __init__(self):
+        self.visits, self.entries, self.orders, self.dispensed, self.asked = {}, [], [], [], []
+        self.down = self.no_dispensing = False
+        self.broken = set()
+
+    def visit(self, who, start, *entries, end=None):
+        self.visits[f"v-{who}"] = {"resourceType": "Encounter", "id": f"v-{who}", "status": "unknown", "subject": {"reference": f"Patient/{who}"}, "period": {"start": start, **({"end": end} if end else {})}, "type": [{"coding": [{"display": "Facility Visit"}]}]}
+        for name, at in entries:
+            self.entry(who, name, at)
+
+    def entry(self, who, name, at):
+        self.entries.append({"resourceType": "Encounter", "id": f"e-{who}-{len(self.entries)}", "status": "unknown", "subject": {"reference": f"Patient/{who}"}, "period": {"start": at},
+                             "partOf": {"reference": f"Encounter/v-{who}", "type": "Encounter"}, "type": [{"coding": [{"system": "x", "code": "1"}, {"display": name}]}]})
+        return self.entries[-1]["id"]
+
+    def order(self, who, entry, status="active"):
+        self.orders.append({"resourceType": "MedicationRequest", "id": f"m{len(self.orders)}", "status": status, "subject": {"reference": f"Patient/{who}"}, "encounter": {"reference": f"Encounter/{entry}"}})
+        return self.orders[-1]["id"]
+
+    def give(self, who, order, at="2026-12-23T11:40:00", status="completed"):
+        self.dispensed.append({"resourceType": "MedicationDispense", "id": f"d{len(self.dispensed)}", "status": status, "subject": {"reference": f"Patient/{who}"}, "authorizingPrescription": [{"reference": f"MedicationRequest/{order}"}], **({"whenHandedOver": at} if at else {})})
+
+    def request(self, method, url, params=None, **kw):
+        assert method == "GET", "JARVIS tried to write into the hospital's system"
+        self.asked.append((url, dict(params or {})))
+        if self.down:
+            raise ConnectionError("down")
+        path = url[len(BASE) + 1:]
+        kind_of, _, one = path.partition("/")
+        if one:
+            found = self.visits.get(one)
+            return FakeResponse(200, found) if found and one not in self.broken else FakeResponse(404 if not found else 500, {})
+        if kind_of == "MedicationDispense" and self.no_dispensing:
+            return FakeResponse(404, {})
+        rows = {"Encounter": [*self.visits.values(), *self.entries], "MedicationRequest": self.orders, "MedicationDispense": self.dispensed}[kind_of]
+        rows = [r for r in rows if not (params or {}).get("patient") or r["subject"]["reference"] == f"Patient/{params['patient']}"]
+        return FakeResponse(200, {"resourceType": "Bundle", "entry": [{"resource": r} for r in rows]})
+
+
+class Board:
+    def __init__(self, hospital):
+        from AgentCore.skills import NormalizingRegistry, discharge_board
+        self.now, self.hospital = datetime(2026, 12, 23, 12, 0), hospital
+        self.reg = NormalizingRegistry(discharge_board.make_skills(clock=lambda: self.now, client_factory=lambda: fr.ReadOnlyFHIRClient(base_url=BASE, session=hospital)))
+
+    def __call__(self, text, after=0):
+        self.now += timedelta(minutes=after)
+        self.last = self.reg.run(text)
+        return self.last.text
+
+    def bed(self, n):
+        from AgentCore.hospital.discharge_board import DischargeBoard
+        return next(b for b in DischargeBoard(clock=lambda: self.now).view() if b["bed"] == n)
+
+    def state(self, n, step):
+        return next(s["state"] for s in self.bed(n)["steps"] if s["id"] == step)
+
+
+@pytest.fixture
+def hospital(monkeypatch):
+    monkeypatch.setenv("JARVIS_FHIR_TEST_SYSTEM", "1")
+    h = Hospital()
+    h.visit("asha", "2026-12-18T09:00:00", ("Admission", "2026-12-18T10:00:00"), ("Visit Note", "2026-12-20T10:00:00"))
+    h.visit("ravi", "2026-12-20T09:00:00", ("Admission", "2026-12-20T10:00:00"), ("Discharge", "2026-12-23T11:20:00"))
+    h.visit("opd", "2026-12-23T09:00:00", ("Consultation", "2026-12-23T09:10:00"))  # not an in-patient
+    h.visit("gone", "2026-12-10T09:00:00", ("Admission", "2026-12-10T10:00:00"), end="2026-12-12T10:00:00")
+    return h
+
+
+@pytest.fixture
+def board(hospital):
+    b = Board(hospital)
+    b("start the discharge board from the test hospital")
+    return b
+
+
+def test_the_open_in_patient_stays_become_beds(board):
+    assert board.last.ok and board.last.text == ("The practice discharge board is open with 2 stays from the test hospital. Its system doesn't say who lies in which bed, so I numbered them. "
+                                                 "From the hospital's system: bed 2 may go home, since 11:20 AM.")
+    assert board.bed(1)["state"] == "in" and board.bed(2)["state"] == "held" and board.state(2, "may_go") == "seen" and board.state(2, "summary") == "open"
+    assert board("what is holding bed 2") == "Bed 2 is waiting for the summary (doctor, for 40 minutes) and the medicines (pharmacy, for 40 minutes). 5 more steps come after that."
+
+
+def test_nothing_about_the_patients_is_kept(board, capsys):
+    from AgentCore.hospital.discharge_board import DischargeBoard, folder
+    board("check the discharge board against the hospital system")
+    kept = "".join(p.read_text(encoding="utf-8", errors="replace") for p in folder().rglob("*") if p.is_file())
+    for secret in ("asha", "ravi", "Visit Note", "Patient/"):
+        assert secret not in kept.replace("v-asha", "").replace("v-ravi", "")
+    assert DischargeBoard().stays() == {1: "v-asha", 2: "v-ravi"} and "v-ravi" not in (folder() / "list.js").read_text(encoding="utf-8")
+
+
+def test_only_a_system_marked_as_a_test_system(hospital, monkeypatch):
+    monkeypatch.delenv("JARVIS_FHIR_TEST_SYSTEM")
+    b = Board(hospital)
+    assert "written permission" in b("start the discharge board from the hospital system") and not b.last.ok and hospital.asked == []
+
+
+def test_no_hospital_system_at_all(monkeypatch):
+    monkeypatch.setenv("JARVIS_FHIR_TEST_SYSTEM", "1")
+    monkeypatch.delenv("JARVIS_FHIR_BASE_URL", raising=False)
+    b = Board(Hospital())
+    from AgentCore.skills import NormalizingRegistry, discharge_board
+    b.reg = NormalizingRegistry(discharge_board.make_skills())
+    assert "No hospital system is connected" in b("start the discharge board from the hospital")
+
+
+def test_said_and_seen_together_are_confirmed(board, hospital):
+    order = hospital.order("ravi", hospital.entries[3]["id"])
+    assert board.state(2, "medicines") == "open"
+    board("the medicines for bed 2 are given")
+    assert board.state(2, "medicines") == "said"
+    assert board("check the discharge board") == "Not the same: the medicines for bed 2: called done here, but there 0 of 1 given out."
+    assert board.state(2, "medicines") == "said"  # a system written up late doesn't undo what was said
+    assert "Called done, but not in the hospital's system: the medicines (0 of 1 given out)." in board("what is holding bed 2")
+    hospital.give("ravi", order)
+    assert board("check the discharge board", after=5) == "From the hospital's system: the medicines for bed 2, done, since 11:40 AM."
+    assert board.state(2, "medicines") == "confirmed"
+    assert board("check the discharge board") == "Nothing new in the hospital's system." and board.last.ok
+
+
+def test_a_person_can_agree_with_the_system(board):
+    assert board("the doctor says bed 2 can go home") == "Written down. The hospital's system has that too, since 11:20 AM."
+    assert board.state(2, "may_go") == "confirmed"
+
+
+def test_part_of_the_medicines(board, hospital):
+    entry = hospital.entries[3]["id"]
+    first, second = hospital.order("ravi", entry), hospital.order("ravi", entry)
+    hospital.order("ravi", entry, status="cancelled")
+    hospital.order("ravi", hospital.entries[2]["id"])  # ordered on the ward, not for home
+    hospital.give("ravi", first)
+    hospital.give("ravi", second, status="declined")
+    assert board("check the discharge board") == "From the hospital's system: the medicines for bed 2, 1 of 2 given out."
+    assert board.state(2, "medicines") == "open" and "1 of 2 given out" in board("what is holding bed 2")
+
+
+def test_a_no_is_stronger_than_the_system(board, hospital):
+    """The blueprint's pharmacy case: "dispensed" in the system proves nothing at the bed."""
+    hospital.give("ravi", hospital.order("ravi", hospital.entries[3]["id"]), at=None)
+    board("check the discharge board")
+    assert board.state(2, "medicines") == "seen"
+    said = board("the nurse says the medicines for bed 2 are not given", after=10)
+    assert said == "The medicines for bed 2 are open again here. The hospital's system still has it as done since 12 noon, so please have that checked. Next: pharmacy, the medicines."
+    board("check the discharge board", after=10)
+    assert board.state(2, "medicines") == "open"  # the same entry again changes nothing
+    board("the medicines for bed 2 are given", after=5)
+    assert board.state(2, "medicines") == "confirmed"
+
+
+def test_the_doctor_stops_what_the_system_has(board):
+    board("bed 2 cannot go home")
+    assert board.bed(2)["state"] == "in" and board("what is holding bed 2").startswith("The hospital's system has a discharge entry for bed 2, but the discharge was stopped here.")
+
+
+def test_a_later_discharge_entry_counts_again(board, hospital):
+    board("bed 2 cannot go home")
+    hospital.entry("ravi", "Discharge", "2026-12-23T12:30:00")
+    board("check the discharge board", after=60)
+    assert board.bed(2)["state"] == "held"
+
+
+def test_admitted_again_after_the_discharge_entry(board, hospital):
+    hospital.entry("ravi", "Admission", "2026-12-23T11:50:00")
+    assert board("check the discharge board") == "From the hospital's system: the doctor's word for bed 2 is open again, the entry is gone."
+    assert board.bed(2)["state"] == "in"
+
+
+def test_who_has_left_with_steps_open(board, hospital):
+    hospital.visits["v-ravi"]["period"]["end"] = "2026-12-23T12:05:00"
+    said = board("check the discharge board", after=10)
+    assert said.startswith("From the hospital's system: bed 2 has left, since 12:05 PM, with the summary, the medicines, the final bill") and board.bed(2)["state"] == "left"
+
+
+def test_what_the_system_cannot_say_is_not_a_no(board, hospital):
+    hospital.order("ravi", hospital.entries[3]["id"])
+    hospital.no_dispensing = True
+    assert board("check the discharge board") == "Nothing new in the hospital's system."
+
+
+def test_a_time_in_the_future_is_not_believed(board, hospital):
+    hospital.entry("asha", "Discharge", "2026-12-24T09:00:00")
+    assert board("check the discharge board") == "Nothing new in the hospital's system."
+
+
+def test_it_is_down_or_one_stay_cannot_be_read(board, hospital):
+    hospital.broken.add("v-asha")
+    assert board("check the discharge board") == "Nothing new in the hospital's system. I couldn't read bed 1."
+    hospital.down, before = True, len(hospital.asked)
+    assert board("check the discharge board") == "I couldn't read the hospital's system: could not reach the hospital system (ConnectionError). Nothing has changed." and not board.last.ok
+    assert len(hospital.asked) == before + 1
+
+
+def test_who_pays(board):
+    assert board("bed 2 is insured") == "Written down for bed 2: insured." and board.bed(2)["payer"] == "insurer"
+    assert board("bed 2 pays cash") == "Written down for bed 2: pays themselves." and all(s["id"] != "insurer" for s in board.bed(2)["steps"])
+    assert board("undo the last discharge change") == "Undone. Bed 2: insured."
+    assert board("bed 1 is under ayushman bharat") == "Written down for bed 1: government scheme."
+
+
+def test_undo_never_takes_back_what_was_read(board):
+    board("the summary for bed 2 is ready")
+    board("check the discharge board")
+    assert board("undo the last discharge change").startswith("Undone. The summary for bed 2") and board.bed(2)["state"] == "held"
+    assert board("undo the last discharge change") == "There is nothing to undo."
+
+
+def test_invented_patients_are_not_looked_up(hospital):
+    b = Board(hospital)
+    assert "No discharge board is open" in b("check the discharge board")
+    b("start the practice discharge board")
+    assert "invented patients" in b("check the discharge board") and hospital.asked == []
+
+
+def test_starting_again_asks_first(board):
+    r = board.reg.run("start the discharge board from the hospital")
+    assert "Say yes or no" in r.text and r.confirm().ok
+
+
+def test_the_words_file_is_checked(tmp_path):
+    from AgentCore.hospital import hospital_facts
+    assert hospital_facts.read_words()["discharge"] == ["discharge"]
+    (tmp_path / "w.yaml").write_text("admission: [Admission]\n")
+    with pytest.raises(ValueError):
+        hospital_facts.read_words(tmp_path / "w.yaml")
+
+
+@pytest.mark.parametrize("bad", ["", "../Patient", "a/b", "x?y=1", "a" * 65])
+def test_a_stay_is_asked_for_by_its_id_only(bad):
+    with pytest.raises(fr.RefusedRequest):
+        _client().encounter(bad)

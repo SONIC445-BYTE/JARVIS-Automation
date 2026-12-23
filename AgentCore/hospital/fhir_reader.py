@@ -25,6 +25,7 @@ Configuration (environment):
 from __future__ import annotations
 
 import os
+import re
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional
 from urllib.parse import urlparse
@@ -168,6 +169,11 @@ class ReadOnlyFHIRClient:
     def patient(self, patient_id: str) -> Dict[str, Any]:
         return self._request("GET", f"Patient/{patient_id}")
 
+    def encounter(self, encounter_id: str) -> Dict[str, Any]:
+        if not re.fullmatch(r"[A-Za-z0-9.-]{1,64}", encounter_id or ""):  # FHIR's own rule for an ID
+            raise RefusedRequest("that is not the ID of a stay")
+        return self._request("GET", f"Encounter/{encounter_id}")
+
     def latest_episode(self, patient_id: str) -> Optional[Episode]:
         """The patient's most recent stay with what the record says about it."""
         encounters = self._search("Encounter", {"subject": patient_id, "_sort": "-date"}, 50)
@@ -208,6 +214,15 @@ class ReadOnlyFHIRClient:
             practitioners=practitioners,
             unlinked={"conditions": c_other, "procedures": p_other, "medications": m_other},
         )
+
+    def optional(self, resource: str, params: Dict[str, Any], most: int = 500) -> Optional[List[Dict[str, Any]]]:
+        """All of them, or None where the server doesn't offer this kind: that is not "none"."""
+        try:
+            return self.pages(resource, params, most)
+        except ReadFailed as e:
+            if "answered 404" in str(e) or "answered 400" in str(e):
+                return None
+            raise
 
     def _optional_search(self, resource: str, params: Dict[str, Any]) -> List[Dict[str, Any]]:
         """Some FHIR servers don't offer every resource; treat 'not offered'
