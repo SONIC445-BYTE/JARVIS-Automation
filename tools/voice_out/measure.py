@@ -75,6 +75,7 @@ def words(text):
 def main(models: str, samples: str) -> None:
     import difflib
 
+    import numpy as np
     import psutil
     import soundfile as sf
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
@@ -108,12 +109,20 @@ def main(models: str, samples: str) -> None:
         except Exception as e:
             print(f"RESULT {name:34} doesn't work here: {type(e).__name__}: {str(e)[:300]}", flush=True)
     from faster_whisper import WhisperModel
-    ear = WhisperModel("small.en", device="cpu", compute_type="int8")
+    try:
+        ear = WhisperModel("small.en", device="cpu", compute_type="int8")
+    except ValueError:
+        ear = WhisperModel("small.en", device="cpu", compute_type="default")
+
+    def listen(wav):
+        sound, rate = sf.read(str(wav), dtype="float32", always_2d=True)
+        sound = sound.mean(axis=1)
+        return np.interp(np.arange(0, len(sound), rate / 16000), np.arange(len(sound)), sound).astype("float32")
     for name, wavs in made.items():
         right = total = 0
         wrong = []
         for text, wav in zip(SAY, wavs):
-            heard = " ".join(s.text for s in ear.transcribe(str(wav), language="en", beam_size=5)[0])
+            heard = " ".join(s.text for s in ear.transcribe(listen(wav), language="en", beam_size=5)[0])
             a, b = words(text), words(heard)
             same = sum(m.size for m in difflib.SequenceMatcher(None, a, b).get_matching_blocks())
             right, total = right + same, total + len(a)
