@@ -52,7 +52,7 @@ def test_a_newer_list_is_used_and_the_old_one_kept(home):
     (_list("2099-01-01").replace(b"filleraaa", b"x; rm -rf"), "2099-01-01", None),
     (_list("2099-01-01").replace(b"ceftriaxone", b"ceftriaxonx"), "2099-01-01", None),
     (_list("2098-01-01"), "2099-01-01", None),
-])
+], ids=["changed on the way", "empty", "a wifi login page", "a strange word", "a missing medicine", "wrong date"])
 def test_a_bad_list_is_never_used(raw, made, sha):
     before = v.words()
     with _online(raw, made, sha):
