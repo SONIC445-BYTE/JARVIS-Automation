@@ -160,7 +160,8 @@ def test_a_command_window_or_an_unknown_app_stops_the_plan(app, why):
     assert n.calls == [] and any("I haven't done any of it" in t and why in t for t in spoken)
 
 
-@pytest.mark.parametrize("text", ["tell me a joke and then another", "what is asthma and then what is copd", "type if pressure drops then open the valve in notepad", "remind me to eat and then sleep at 5 pm", "send notepad and calculator to mom on whatsapp", "search word and excel on google"])
+@pytest.mark.parametrize("text", ["tell me a joke and then another", "what is asthma and then what is copd", "type if pressure drops then open the valve in notepad", "remind me to eat and then sleep at 5 pm", "send notepad and calculator to mom on whatsapp", "type told mom on whatsapp and then slept in notepad",
+                                  "type told mom on whatsapp and then check the pulse in notepad", "send hi to mom on whatsapp and then call the relatives", "type call me and press here in notepad", "how do I restart it and clear the cache", "what is triage and then call the doctor", "search word and excel on google"])
 def test_chat_and_dictation_are_not_cut(text):
     assert not agent_loop.is_multi_step(text)
 

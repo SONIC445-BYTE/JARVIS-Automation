@@ -71,8 +71,13 @@ _STEP_VERBS = (
     "navigate to", "new tab", "close tab", "remind", "set", "turn", "mute", "unmute", "test", "what",
     "what's", "whats", "describe", "generate", "show", "tell", "increase", "decrease", "raise", "lower",
     "next patient", "find", "look up", "log", "capture", "remember", "print", "fill", "submit", "download", "upload",
-    "click", "press", "tap", "clear", "cancel", "delete", "switch", "update", "call", "bring",
 )
+#: These start a step too, but not after a question, a message or a note ("... and then call the relatives").
+_MORE_VERBS = ("click", "press", "tap", "clear", "cancel", "delete", "switch", "update", "call", "bring")
+#: Where a dictated note ends. Another app's name is part of the note
+#: ("type told mom on whatsapp and then check the pulse in notepad").
+_NOTE_VERBS = ("type", "write", "note", "log")
+_NOTE_ENDS = re.compile(r"\b(?:in|into|on|to) (?:the |my )?(?:notepad|note pad|(?:text )?editor)\W*$", re.I)
 # Verbs that carry free text after them (a message, a reminder, a note, a
 # search). "and" inside that text never starts a new step; only an explicit
 # "and then" / "then" / "after that" does.
@@ -181,25 +186,27 @@ def split_steps(text: str) -> List[str]:
     while i < len(tokens):
         sep, piece = tokens[i], tokens[i + 1] if i + 1 < len(tokens) else ""
         i += 2
-        dictating = _starts_with(current, _DICTATION_VERBS)
-        # Inside free text, a boundary counts only once that text already
-        # named its app ("send hi to mom on whatsapp | and then open notepad");
-        # "type if pressure drops then open the valve in notepad" stays one.
         explicit = bool(re.fullmatch(_SEQUENCE, sep, flags=re.I))
-        # After an order, "and then ..." is a step whatever its first word is. If no
-        # tool can do it the plan says so; it used to be dropped without a word.
-        ordered = explicit and _starts_with_verb(current) and not _QUESTION.match(_clean(current))
-        same = _same_order(current, piece)
-        # "open notepad and take a note": the opening is complete, so the rest is a step.
-        opened = _OPENING.match(_clean(current))
-        if opened and not same and _app_name(_clean(current)[opened.end():]) and not _one_app(_clean(current)[opened.end():], piece):
-            ordered = True
-        if same:
+        if _starts_with(current, _DICTATION_VERBS):
+            # Inside free text, a boundary counts only once that text already
+            # named its app ("send hi to mom on whatsapp | and then open notepad");
+            # "type if pressure drops then open the valve in notepad" stays one.
+            named = _NOTE_ENDS.search(current) if _starts_with(current, _NOTE_VERBS) else _names_an_app(current)
+            step = piece if explicit and named and _starts_with_verb(piece) else ""
+        else:
+            # After an order, "and then ..." is a step whatever its first word is, and
+            # so is "open notepad and take a note", whose opening is complete. If no tool
+            # can do it the plan says so; it used to be dropped without a word.
+            said = _clean(current)
+            opened = _OPENING.match(said)
+            whole = bool(opened) and bool(_app_name(said[opened.end():])) and not _one_app(said[opened.end():], piece)
+            order = not _QUESTION.match(said)  # "how do I restart it and clear the cache" is one question
+            verb = _starts_with_verb(piece) or order and _starts_with(piece, _MORE_VERBS)
+            ordered = order and explicit and _starts_with_verb(current)
+            step = _same_order(current, piece) or (piece if whole or ordered or verb else "")
+        if step:
             out.append(current)
-            current = same
-        elif (_starts_with_verb(piece) or ordered) and (not dictating or (explicit and _names_an_app(current))):
-            out.append(current)
-            current = piece
+            current = step
         else:
             current = f"{current}{sep}{piece}"
     out.append(current)
