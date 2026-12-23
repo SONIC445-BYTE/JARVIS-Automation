@@ -30,6 +30,13 @@ An item is only ✅ when confirmed from the **actual source of truth**, not from
 
 ## Closed items — with evidence
 
+### Hypo and hyper: JARVIS asks *(23 Dec 2026, night; branch `high-low`)*
+**Measured first** (speech-eval `51373247746`: 280 spoken sentences, computer voices, words that turn a sentence round). "No", "not", "never", "without", "negative", "positive", "left", "right": garbled in 3 of 224 ("nonom drug allergy", "noble bound tenderness"), never turned into the opposite. So comparing the ears on them, an open point from the reviewer, isn't worth it: it would have asked 14 needless questions to catch 2 of the 3. **Hypo and hyper: silently the opposite in 6 of 56**, three times "hypertension" for "hypotension", and in 4 of the 6 the second ear made the same mistake.
+
+**So JARVIS asks** before it writes such a word down: "Let me check one word: hypertension, high blood pressure? Say yes or no." After a no it offers the other one (`WakeService/high_low.py`, 60 word endings from tension to echoic). The price is one question for each such word, also when it was heard right.
+
+**Also from the recordings:** Whisper wrote "type do not start insulin today" three times over and then "thank you for watching"; now one copy stays. A stray "1" before "type" goes. Of 701 recorded sentences 465 are exactly right (463 before), none became worse.
+
 ### Jobs with a name (Phase 3d, first form) *(23 Dec 2026, night; branch `named-jobs`)*
 "When I say morning round, open Notepad and then open Calculator" → JARVIS reads all of it out, keeps it after a yes, and does it when it hears "morning round". Also: "call that morning round" for the steps it just did, "what jobs do you know", "what is in the job ...", "forget the job ...". After the same steps for the third time it says once that they could be a job.
 

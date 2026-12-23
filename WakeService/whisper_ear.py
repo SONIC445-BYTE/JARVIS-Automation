@@ -95,6 +95,11 @@ def once(words: List[Word], quick: Sequence[str] = (), until: float = 0.0) -> Li
         # The last copy may be cut off, even inside a number: "... times 4 calculate 2".
         if all(texts[i] == texts[i % size] for i in range(len(texts) - 1)) and texts[(len(texts) - 1) % size].startswith(texts[-1]) and (size >= 4 or len(texts) % size == 0):
             return words[:size]
+    # "type do not start insulin today" three times over and then "thank you for watching":
+    # copies at the start, something else at the end, and the quick ear heard one sentence.
+    for size in range(4, len(texts) // 2 + 1):
+        if texts[:size] == texts[size:2 * size] and quick and len(quick) < 1.5 * size:
+            return words[:size]
     if len(texts) > 4 and texts[-1] == texts[0] and texts[0] in _FIRST and quick and quick[-1] != texts[-1] and words[-1].start >= until > 0:
         # It had just begun again: "type fever in notepad type". But "type leave the wound
         # open" may end like it began: only a word after the quick ear's last one is made up.
@@ -158,6 +163,8 @@ def tidy(words: List[Word], quick: Sequence[str] = ()) -> List[Word]:
     """Times and one app, as the orders expect them: "5 p m" is "5 pm", "at 6a" is "at 6 am",
     "open what's up" is "open whatsapp", "tape ... in notepad" is "type ... in notepad";
     and doctors make ward rounds, not word rounds."""
+    if len(words) > 3 and words[0].text in ("1", "one", "a", "i") and words[1].text in _FIRST and quick and quick[0] == words[1].text:
+        words = words[1:]  # "1 type the patient ...": a breath before the first word; the quick ear began with "type"
     if words and words[0].text in ("tape", "types", "typed") and re.search(r"\b(?:in|into) (?:the )?(?:notepad|editor)$", " ".join(w.text for w in words)):
         words = [Word("type", words[0].start, words[0].end, words[0].sure), *words[1:]]
     # "note for the station temperature 38.5": one in ten notes for a patient began so. But a

@@ -1178,6 +1178,7 @@ class PersistentWakeService:
             chosen = unsure.answer(reply)
             if chosen:
                 text = unsure.with_word(chosen)
+                self._chosen_words = (*getattr(self, "_chosen_words", ()), *chosen.lower().split())
             elif not (unsure.sure and unsure.refused(reply)) and not (unsure.refused(reply) and self._right_as_heard(text)):
                 if unsure.refused(reply):
                     self._refused_names = tuple(unsure.options)
@@ -1221,6 +1222,41 @@ class PersistentWakeService:
         _ledger(boundary_ledger.NOT_UNDERSTOOD, text, "speech", reason_code="unsure_of_a_number")
         self._speak("Okay, I didn't do anything. Please say the whole sentence again, or type the numbers yourself.")
         return None
+
+    def _settle_high_or_low(self, text: str) -> Optional[str]:
+        """"Hypotension" and "hypertension" sound nearly the same to every ear, so the
+        person says which (WakeService/high_low.py). None: nothing is done."""
+        from WakeService import high_low
+        settled, self._chosen_words = set(getattr(self, "_chosen_words", ())), ()
+        if high_low.next_to_ask(text, settled) is None:
+            return text
+        try:
+            if not self._takes_free_text(text) and not self._changes_a_patient(text):
+                return text  # nothing is written down
+        except Exception:
+            return text
+        while (found := high_low.next_to_ask(text, settled)) is not None:
+            for word in (found, found.other):
+                self._set_state(JarvisState.SPEAK)
+                self._speak(f"{'Then is it' if word is not found else 'Let me check one word:'} {word.word}, {word.meaning}? Say yes or no.")
+                self._set_state(JarvisState.LISTEN)
+                reply = self._stt.listen_once(timeout=8.0, answer=True) or ""
+                self._last_activity = time.time()
+                if _is_affirmative(reply):
+                    text = high_low.with_word(text, found, word.word)
+                    settled.add(word.word)
+                    break
+                from WakeService.second_ear import Doubt
+                if not Doubt.refused(reply):
+                    word = None
+                    break
+            else:
+                word = None
+            if word is None:
+                _ledger(boundary_ledger.NOT_UNDERSTOOD, text, "speech", reason_code="unsure_high_or_low")
+                self._speak("Okay, I didn't do anything. Please say the whole sentence again, or type that word yourself.")
+                return None
+        return text
 
     def _ask_to_play(self, routed, text: str) -> str:
         """No app was named, so the words would go to a website on a guess."""
@@ -1686,11 +1722,13 @@ class PersistentWakeService:
                 if text is not None and isinstance(quick, list):
                     text = self._settle_numbers(text, quick)
                 self._last_activity = time.time()
-                if text is None:
-                    if single_command and not said_again:
-                        said_again = True  # "please say it again" must be possible
-                        turn_count -= 1
-                    continue
+            if text is not None:
+                text = self._settle_high_or_low(text)
+            if text is None:
+                if single_command and not said_again:
+                    said_again = True  # "please say it again" must be possible
+                    turn_count -= 1
+                continue
 
             # "Morning round": a job the person taught. Its orders go the usual way from here.
             text = self._job_called(text)
