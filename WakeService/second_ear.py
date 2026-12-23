@@ -16,6 +16,11 @@ from difflib import SequenceMatcher
 from pathlib import Path
 from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
+try:
+    from .answers import RIGHT_NAME
+except ImportError:  # tools/speech_eval loads this file by itself: the package wants Windows parts
+    from answers import RIGHT_NAME
+
 MODEL_NAME = "vosk-model-en-us-0.22-lgraph"
 MODEL_URL = "https://alphacephei.com/vosk/models/vosk-model-en-us-0.22-lgraph.zip"
 
@@ -91,7 +96,7 @@ class Doubt:
         """The chosen name, or None for anything that isn't a clear choice."""
         said = [w for w in "".join(c if c.isalnum() else " " for c in (reply or "").lower()).split()
                 if w not in ("the", "number", "please", "jarvis", "option", "it's", "its", "it", "is", "s")]
-        if len(self.options) == 1 and " ".join(said) in ("yes", "yeah", "yes yes", "yep", "correct", "right", "yes right", "yes correct"):
+        if len(self.options) == 1 and " ".join(said) in RIGHT_NAME:
             return self.options[0]
         if " ".join(said) in self.options:
             return " ".join(said)

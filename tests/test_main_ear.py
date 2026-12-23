@@ -1,6 +1,7 @@
 """The three ears together: a quick one, Whisper for sentences, and answers that need
 two listenings. The models themselves are measured in tools/speech_eval."""
 import json
+import re
 import sys
 import threading
 import types
@@ -41,7 +42,8 @@ def test_yes_from_the_main_ear_alone_does_not_count():
 
 @pytest.mark.parametrize("wrote,means", [
     ("Open Notepad, please.", "open notepad please"), ("Set an alarm for 6:30 p.m.", "set an alarm for 6:30 pm"), ("BP is 120/80, SpO2 98%.", "bp is 120/80 spo2 98 percent"),
-    ("Give 2.5 mg. Then review.", "give 2.5 mg then review"), ("He\u2019s stable; follow-up in 2 days!", "he's stable follow up in 2 days"), ("...", ""),
+    ("Give 2.5 mg. Then review.", "give 2.5 mg then review"), ("5,000 units", "5000 units"), ("Rs 1,00,000", "rs 100000"), ("5-7 days", "5 to 7 days"), ("2.5\u20135 mg", "2.5 to 5 mg"), ("Power -2.5.", "power minus 2.5"),
+    ("Tablet 1-0-1 after food", "tablet 1 0 1 after food"), (".5 mg", "0.5 mg"), ("500mg", "500 mg"), ("60 mg/dL", "60 mg per dl"), ("BP > 140/90", "bp greater than 140/90"), ("at 5p.m.", "at 5 pm"), ("take - 2 tablets", "take 2 tablets"), ("He\u2019s stable; follow-up in 2 days!", "he's stable follow up in 2 days"), ("...", ""),
 ])
 def test_it_is_written_as_the_orders_are(wrote, means):
     assert whisper_ear.as_spoken(wrote) == means
@@ -94,7 +96,7 @@ def _words(text):
 @pytest.mark.parametrize("wrote,means", [
     ("close tab close tab", "close tab"), ("mute mute mute", "mute"), ("type fever in notepad type fever in notepad type fever", "type fever in notepad"), ("open notepad", "open notepad"),
     ("type fever in notepad and type fever in notepad", "type fever in notepad and type fever in notepad"), ("set an alarm for 6 a m", "set an alarm for 6 am"), ("remind me to eat at 5 p m", "remind me to eat at 5 pm"),
-    ("set an alarm for 6:30 p m", "set an alarm for 6:30 pm"), ("set an alarm for 6a", "set an alarm for 6 am"), ("give a m tablet", "give a m tablet"), ("open what's up", "open whatsapp"),
+    ("set an alarm for 6:30 p m", "set an alarm for 6:30 pm"), ("set an alarm for 6a", "set an alarm for 6 am"), ("ckd stage 3a", "ckd stage 3a"), ("open bed 6a", "open bed 6a"), ("give a m tablet", "give a m tablet"), ("open what's up", "open whatsapp"),
     ("send hi to mom on what's up", "send hi to mom on whatsapp"), ("type he said what's up in notepad", "type he said what's up in notepad"), ("", ""),
     ("tape give paracetamol in notepad", "type give paracetamol in notepad"), ("tape the wound", "tape the wound"),
 ])
@@ -116,31 +118,82 @@ def test_what_is_written_after_the_last_sound_is_dropped(monkeypatch):
     ear._model = types.SimpleNamespace(transcribe=lambda audio, **k: ([types.SimpleNamespace(words=said)], None))
     sound = np.concatenate([np.full(16000, 9000), np.zeros(16000)]).astype("int16").tobytes()
     assert ear.hear(sound)[0] == "next patient" and ear._model.frames == 500  # five seconds are the least it looks at
+    assert ear.hear(sound, until=1.7)[0] == "next patient thanks for watching"  # the quick ear heard words there: they are kept
+
+
+def _pieces(*cut):
+    return [types.SimpleNamespace(word=w, start=float(i), end=i + 1.0, probability=0.9 - i / 100) for i, w in enumerate(cut)]
+
+
+@pytest.mark.parametrize("cut,means", [
+    ((" Give", " digoxin", " 0", ".25", " milligrams"), "give digoxin 0.25 milligrams"), ((" Calculate", " 2", ".5", " times", " 4."), "calculate 2.5 times 4"), ((" BP", " 120", "/80", "."), "bp 120/80"),
+    ((" 5", ",000", " units"), "5000 units"), ((" for", " 5", "-7", " days"), "for 5 to 7 days"), ((" power", " -", "2", ".5"), "power minus 2.5"), ((" at", " 5", " p", ".m", "."), "at 5 pm"), ((" stage", " 3a"), "stage 3a"),
+    ((" at", " 6", ":30", " a", ".m."), "at 6:30 am"), ((" Open", " Notepad", ",", " please."), "open notepad please"),
+])
+def test_a_number_that_the_library_cuts_is_put_together(cut, means):
+    """Review B1: "2.5" came as " 2" and ".5" and lost its point."""
+    words = whisper_ear.tidy(whisper_ear.whole_words(_pieces(*cut)))
+    assert " ".join(w.text for w in words) == means and all(a.start <= b.start for a, b in zip(words, words[1:]))
+
+
+def test_a_dose_reaches_the_order_as_it_was_said():
+    from AgentCore.command_router import CommandRouter
+    assert CommandRouter().resolve("type give enalapril 2.5 milligrams in notepad").message == "give enalapril 2.5 milligrams"
+    assert CommandRouter().resolve("calculate 2.5 times 4").message == "2.5 times 4"
+
+
+def test_dropped_work_is_never_begun():
+    """Review F3: Whisper finished every thrown-away sentence, so the last one waited."""
+    ear = whisper_ear.WhisperEar.__new__(whisper_ear.WhisperEar)
+    ear._one_at_a_time, did = threading.Lock(), []
+    ear._listen = lambda sound: did.append(sound) or []
+    assert ear.listen(b"a", wanted=lambda: False) == [] and did == [] and ear.listen(b"b", wanted=lambda: True) == [] and did == [b"b"]
+
+
+def test_a_damaged_model_is_checked_again(tmp_path, known, monkeypatch):
+    home = whisper_ear.fetch(tmp_path)
+    (home / "config.json").unlink()  # a file that vanished is fetched again
+    whisper_ear.fetch(tmp_path)
+    assert (home / "config.json").exists() and len(known[1]) == 3
+
+    class Broken:
+        def __init__(self, *a, **k):
+            raise RuntimeError("model.bin is broken")
+    monkeypatch.setitem(sys.modules, "faster_whisper", types.SimpleNamespace(WhisperModel=Broken))
+    with pytest.raises(RuntimeError):
+        whisper_ear.WhisperEar(tmp_path)
+    assert not (home / "complete.json").exists()  # so every hash is looked at next time
 
 
 # ------------------------------------------------------------ listening
 
 class Quick:
     """The quick ear, following a script: one entry for each half second of sound:
-    None (nothing yet), ("...", ) still speaking, or a finished sentence."""
+    None (nothing yet), ("...", ) still speaking, or a finished sentence. Like Vosk it
+    says when each word ended, and its clock runs on from sentence to sentence."""
 
     def __init__(self, script):
-        self.script, self.now, self.said = list(script), "", ""
+        self.script, self.now, self.said, self.clock, self.ends = list(script), "", "", 0.0, []
 
     def Reset(self):
-        self.now = ""
+        self.now, self.ends = "", []
 
     def AcceptWaveform(self, sound):
+        self.clock += len(sound) / 32000
         step = self.script.pop(0) if self.script else None
         self.now = step[0] if isinstance(step, tuple) else ""
         self.said = step if isinstance(step, str) else ""
+        self.ends += [self.clock] * (len((self.now or self.said).split()) - len(self.ends))
         return isinstance(step, str)
 
+    def times(self, text):
+        return [{"word": w, "start": end - 0.4, "end": end, "conf": 1.0} for w, end in zip(text.split(), self.ends)]
+
     def Result(self):
-        return json.dumps({"text": self.said, "result": [{"word": w, "start": i, "end": i + 1, "conf": 1.0} for i, w in enumerate(self.said.split())]})
+        return json.dumps({"text": self.said, "result": self.times(self.said)})
 
     def PartialResult(self):
-        return json.dumps({"partial": self.now})
+        return json.dumps({"partial": self.now, "partial_result": self.times(self.now)})
 
     def FinalResult(self):
         self.said = self.now
@@ -180,12 +233,15 @@ def ears(monkeypatch):
         s._first = Timed(s._recognizer)
         s.heard = []
         if whisper is not None:
-            def hear(sound):
+            def listen(sound, wanted=lambda: True):
                 s.heard.append(len(sound))
                 if isinstance(whisper, Exception):
                     raise whisper
-                return whisper, [Word(w, i, i + 1, 0.9) for i, w in enumerate(whisper.split())]
-            s._whisper = types.SimpleNamespace(hear=hear)
+                if callable(whisper):
+                    return whisper(sound)
+                n, long = len(whisper.split()), len(sound) / 32000
+                return [Word(w, i * long / n, (i + 1) * long / n, 0.9) for i, w in enumerate(whisper.split())]
+            s._whisper = types.SimpleNamespace(listen=listen)
         if among is not None:
             s._answers = lambda sound, free: answers.settle(among, free)
         return s
@@ -282,7 +338,7 @@ def test_whisper_starts_in_the_pause_and_is_not_asked_twice(ears):
 def test_a_very_slow_pc_gets_the_quick_ears_words(ears, monkeypatch):
     monkeypatch.setattr(local_stt, "PATIENCE", 0.05)
     s = ears(["open notepad"], whisper="open notepad please")
-    s._whisper = types.SimpleNamespace(hear=lambda sound: threading.Event().wait(1) or ("too late", []))
+    s._whisper = types.SimpleNamespace(listen=lambda sound, wanted: threading.Event().wait(1) or [Word("late", 0, 1, 0.9)])
     assert s.listen_once(5) == "open notepad"
 
 
@@ -309,7 +365,7 @@ def test_an_answer_is_taken_at_once(ears, said):
 
 def test_half_an_answer_is_not_taken_early(ears, monkeypatch):
     monkeypatch.setattr(local_stt, "LONGEST", 0.3)
-    s = ears([("yes but",)] * 400, whisper="yes but later", among="", loud=[LOUD, QUIET])
+    s = ears([("yes but",)] * 400, whisper=lambda sound: [Word("yes", 0, 0.2, 0.9), Word("but", 0.2, 0.4, 0.9), Word("later", 0.4, 0.7, 0.9)], among="", loud=[LOUD, QUIET])
     assert s.listen_once(0.2, answer=True) == "yes but later" and len(s._recognizer.script) < 390
 
 
@@ -332,3 +388,139 @@ def test_the_ear_before_can_be_brought_back(monkeypatch, tmp_path):
         monkeypatch.setitem(sys.modules, "vosk", types.SimpleNamespace(Model=None, KaldiRecognizer=None))
         local_stt.LocalSTT()
         assert loaded.pop() == model
+
+
+# ------------------------------------------------------------ the review of 61bab84d
+
+SAID = "note for this patient stop aspirin today and give clopidogrel 75 mg once daily after food".split()
+
+
+def _whispers_all(sound):
+    """A Whisper that hears every word perfectly: five words a second and a half."""
+    return [Word(w, i * 0.4, i * 0.4 + 0.4, 0.95) for i, w in enumerate(SAID) if i * 0.4 + 0.4 <= len(sound) / 32000 + 0.01]
+
+
+def _spoken(quiet_after=6):
+    """The quick ear writes a word every 0.4 s: here five words in four half seconds."""
+    steps = [(" ".join(SAID[:round((n + 1) * 1.25)]),) for n in range(13)]
+    return steps + [steps[-1]] * quiet_after + [" ".join(SAID)]
+
+
+@pytest.mark.parametrize("what,loud", [
+    ("a door slams at the start", [1.0] + [0.15] * 12 + [0.001]), ("a door slams in the middle", [0.15] * 6 + [1.0] + [0.15] * 6 + [0.001]),
+    ("a soft ending", [0.5] * 7 + [0.08] * 6 + [0.001]), ("a pause, then softer", [0.5] * 5 + [0.001] * 2 + [0.08] * 6 + [0.001]), ("nothing special", [0.3] * 13 + [0.001]),
+])
+def test_no_word_is_lost_to_noise_or_a_soft_voice(ears, what, loud):
+    """Review B2: loudness alone decided where the sentence ended."""
+    s = ears(_spoken(), whisper=_whispers_all, loud=loud)
+    assert s.listen_once(5) == " ".join(SAID), what
+
+
+def test_what_whisper_invents_in_the_silence_is_still_dropped(ears):
+    def invents(sound):
+        return [Word("next", 0.0, 0.5, 0.9), Word("patient", 0.5, 1.0, 0.9)] + [Word(w, 2.4, 2.6, 0.4) for w in ("thanks", "for", "watching")]
+    s = ears([("next",), ("next patient",)] + [("next patient",)] * 4 + ["next patient"], whisper=invents, loud=[LOUD, LOUD, QUIET])
+    assert s.listen_once(5) == "next patient"
+
+
+def test_the_second_ear_is_on_duty_after_every_silent_wait(ears):
+    """Review B3: after a silent wait it was still finishing, so the next sentence had no check."""
+    class Slow(Second):
+        def guesses(self):
+            threading.Event().wait(0.05)
+            return super().guesses()
+    s = ears([], whisper="give ceftriaxone")
+    s._second = Slow()
+    for _ in range(8):
+        s._recognizer.script = [None] * 400
+        assert not s.listen_once(0.05)
+        s._recognizer.script = [("gifts",), "give gifts of three excellent"]
+        assert s.listen_once(5) == "give ceftriaxone" and s.take_doubt() == "doubt" and s._second.bytes == 2 * 16000
+
+
+def test_two_never_use_the_second_ear_at_once(ears):
+    """Review F2: Vosk isn't made for that."""
+    class Busy(Second):
+        inside = worst = 0
+
+        def _in(self, wait=0.0):
+            Busy.inside += 1
+            Busy.worst = max(Busy.worst, Busy.inside)
+            threading.Event().wait(wait)
+            Busy.inside -= 1
+
+        def accept(self, sound):
+            self._in(0.002)
+
+        def guesses(self):
+            self._in(0.3)
+            return [0]
+
+        def doubt(self, words, sound, whisper=False):
+            self._in(0.05)
+            return "doubt"
+    s = ears(["give ceftriaxone"], whisper="give ceftriaxone")
+    s._second = Busy()
+    slow, local_stt._Alongside.guesses = local_stt._Alongside.guesses, lambda self: None  # as if the five seconds were over
+    try:
+        s.listen_once(5)
+        s._recognizer.script = ["ceph try axon"]
+        s.listen_once(5, answer=True)
+    finally:
+        local_stt._Alongside.guesses = slow
+    assert Busy.worst == 1 and s.take_doubt() == "doubt"
+
+
+_WAYS = [f"{a}{b}{c}" for a in ("", "jarvis ", "please ") for b in sorted(answers.WHOLE_YES | answers.RIGHT_NAME | set(answers.YES)) for c in ("", " please", " thanks", ".", ", jarvis")]
+
+
+def test_no_form_of_yes_counts_from_whisper_alone(ears):
+    """Review B4: "okay thanks" and "sure go ahead" got through."""
+    import jarvis
+    from WakeService.second_ear import Doubt
+    one = Doubt([], ["x"], [], ["ceftriaxone"])
+    taken = [w for w in _WAYS if jarvis._is_affirmative(w) or one.answer(w)]
+    assert len(taken) > 450 and [w for w in taken if answers.no_yes_from(w)] == []
+    for quick, among, whisper in (("the chest", "", "okay thanks"), ("guess", "yes", "yeah thanks"), ("a door", "", "sure go ahead"), ("", "", "it's right")):
+        assert not ears([quick] + [None] * 400, whisper=whisper, among=among).listen_once(0.3, answer=True), whisper
+
+
+@pytest.mark.parametrize("both", ["sure go ahead", "okay do it", "yes install it"])
+def test_a_longer_yes_heard_twice_counts(ears, both):
+    assert ears([both], whisper="", among=both).listen_once(5, answer=True) == both
+
+
+def test_continue_after_a_sign_in_page_is_an_answer_too():
+    """Review F4: one ear was enough to run the order again."""
+    import inspect
+
+    import jarvis
+    loop = inspect.getsource(jarvis.PersistentWakeService._conversation_loop)
+    assert re.search(r'listen_once\(timeout=8\.0, answer=self\._question_pending\(\) or getattr\(self, "_pending_resume"', loop)
+
+
+def test_the_person_is_told_once_when_only_the_small_ear_works(ears):
+    """Review F6."""
+    s = ears([])
+    assert s.trouble() == ""  # it may still be loading
+    s._main_ear = "missing"
+    assert "medicine names" in s.trouble() and s.trouble() == ""
+    s = ears(["open notepad"] * 3, whisper=RuntimeError("no memory"))
+    s._main_ear = "ready"
+    for _ in range(3):
+        assert s.trouble() == "" and s.listen_once(5) == "open notepad"
+    assert "isn't working" in s.trouble()
+    s = ears([])
+    s._begun -= 120
+    assert "still loading" in s.trouble()
+
+
+def test_a_sentence_said_while_the_second_ear_was_loading_is_checked_too(ears):
+    s = ears([("give",)] * 3 + ["give gifts"], whisper="give gifts")
+    real, second = s._first.accept, Second()
+
+    def accept(sound):
+        s._second = second
+        return real(sound)
+    s._first.accept = accept
+    assert s.listen_once(5) == "give gifts" and s.take_doubt() == "doubt"
