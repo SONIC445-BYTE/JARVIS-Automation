@@ -129,3 +129,11 @@ def test_two_lists_on_one_day_are_both_seen():
     with _online(_list("2099-01-01T09:30", ["laterdrug"]), "2099-01-01T09:30"):
         v.refresh(now=WEEK)
     assert "laterdrug" in v.words()
+
+
+@pytest.mark.parametrize("heard,good", [("docs a fill-in", True), ("'em faustina", True), ("al-quran niamh chloride", True), ("a[unk]", False), ('say "x"', False), ("7 days", False), ("ab", False)])
+def test_the_models_own_words_may_have_a_hyphen(heard, good):
+    """Run 51250371533: "fill-in" (heard for aminophylline) made the whole list be refused."""
+    data = {"made": "2026-12-23", "words": [{"word": w, "kind": "medicine"} for w in (*vocabulary._MUST_HAVE, *(f"madeup{'abcdefghij'[i // 100]}{'abcdefghij'[i // 10 % 10]}{'abcdefghij'[i % 10]}" for i in range(1000)))]}
+    data["words"][0]["as"] = [heard]
+    assert (vocabulary.check(json.dumps(data).encode()) is not None) is good
