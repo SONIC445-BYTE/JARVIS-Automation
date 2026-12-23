@@ -410,13 +410,19 @@ def test_a_doubt_in_a_job_without_free_text_is_not_asked_about():
     "make a note that he is stable and check the pulse in notepad", "note for this patient fever and check the pulse", "in notepad type he is stable and check the pulse",
     "set an alarm for 6 am to take medicine and call mom", "remind me to update the chart and call the lab at 5 pm", "take a note saying bring the file and clear the bed in notepad",
     "type check the pulse and then call the relatives in notepad", "message mom saying call me and bring the file on whatsapp", "note to calculate the clearance and update the chart in notepad",
+    # the review of 06766d36
+    "note for this patient clean the wound and close it", "note for this patient clean the wound and then close it", "note for this patient treatment complete and close the file", "note for this patient take the biopsy and then save it",
+    "note for this patient sign the form and open the file", "note for this patient give local anaesthesia and then tap the fluid in the chest", "note for this patient clean the area and then press the gauze in the wound",
+    "note for this patient drain the abscess and then start the clock", "type clean the area and then press the gauze in the wound",
     "add a note for this patient fever and check the pulse and call the ward", "note for this patient deaf and mute", "note for this patient stop aspirin and then start clopidogrel", "type deaf and mute in notepad",
     "type stop aspirin and then start clopidogrel in notepad", "type check the pulse and then call the relatives in notepad", "type he opened whatsapp, called mom, and slept in notepad", "type fever, open wound, and cough in notepad",
     "in notepad type stop aspirin and then start clopidogrel", "type in notepad open the window and then turn him every two hours", "note for this patient fever and then open the window",
     "i want you to type close the door and open the window in notepad", "enter fever and cough into the complaint box in word", "type fever and cough into the complaint box in word",
 ])
 def test_what_is_one_thing_is_never_cut(whole):  # B2
-    assert agent_loop.split_steps(whole) == [whole] and not agent_loop.is_multi_step(whole)
+    apps = START + [{"Name": n, "AppID": n} for n in ("File Explorer", "Clock", "Word")]
+    with mock.patch("platform_adapters.start_apps.list_start_apps", return_value=apps):
+        assert agent_loop.split_steps(whole) == [whole] and not agent_loop.is_multi_step(whole)
 
 
 @pytest.mark.parametrize("job,steps", [
@@ -436,12 +442,16 @@ def test_what_is_one_thing_is_never_cut(whole):  # B2
     ("in notepad, type he is stable", ["in notepad, type he is stable"]), ("search google for fever and then wake me up at 6 am", ["search google for fever", "wake me up at 6 am"]),
     ("open notepad, calculator and type hello in notepad", ["open notepad", "open calculator", "type hello in notepad"]), ("open notepad, calculator, and open youtube", ["open notepad", "open calculator", "open youtube"]),
     ("in notepad type hello and then search dengue on google", ["in notepad type hello", "search dengue on google"]), ("in notepad type hello and then open calculator", ["in notepad type hello", "open calculator"]),
+    ("add a note for this patient fever and close whatsapp", ["add a note for this patient fever", "close whatsapp"]), ("note for this patient fever and then press ok in paint", ["note for this patient fever", "press ok in paint"]),
+    ("note for this patient fever and then type hello in notepad and save it", ["note for this patient fever", "type hello in notepad", "save it"]), ("note for this patient fever and open file explorer", ["note for this patient fever", "open file explorer"]),
+    ("type hello in notepad and then press save in word", ["type hello in notepad", "press save in word"]),
     ("press ok in word. then open calculator", ["press ok in word", "open calculator"]), ("open notepad and type hello and then save it", ["open notepad", "type hello", "save it"]),
     ("press new in word and press save in word", ["press new in word", "press save in word"]), ("open word and press save in word", ["open word", "press save in word"]),
     ("set an alarm for 6 am and open calculator", ["set an alarm for 6 am", "open calculator"]), ("kindly open notepad and kindly open calculator", ["kindly open notepad", "kindly open calculator"]),
 ])
 def test_what_is_several_things_is_cut_there(job, steps):  # B3
-    assert agent_loop.split_steps(job) == steps
+    with mock.patch("platform_adapters.start_apps.list_start_apps", return_value=START):
+        assert agent_loop.split_steps(job) == steps
 
 
 def test_words_after_the_note_are_never_dropped_even_in_one_order():  # B3

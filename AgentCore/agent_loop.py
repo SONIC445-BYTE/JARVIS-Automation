@@ -212,14 +212,34 @@ def _opens_or_closes(clause: str) -> bool:
     return bool(verb) and (re.fullmatch(rf"(?:close|quit|exit) (?:it|this|that){_POLITE_END}", said, re.I) is not None or bool(_app_name(said[verb.end():])))
 
 
-def _whole_order(clause: str, rest: str = "") -> bool:
-    """Is this an order by itself, that nobody would dictate by accident? "save it",
-    "open WhatsApp", "next patient", "set an alarm for 6 am", "search dengue on google",
-    "type ... in notepad". Not "check the pulse" or "start clopidogrel"."""
+def _full_app_name(words: str) -> bool:
+    """The whole name of an app, not a part: "file" is not File Explorer."""
+    from platform_adapters.any_app import clean
+    plain = lambda n: clean(re.sub(r"^(?:microsoft|ms|google)\s+", "", n.strip(), flags=re.I))  # noqa: E731
+    name = plain(re.sub(rf"^(?:the|my)\s+|{_POLITE_END}", "", words.strip(), flags=re.I))
+    return bool(name) and (name in {plain(a) for a in _aliases()} or name in {plain(a.get("Name", "")) for a in _start_apps()})
+
+
+def _whole_order(clause: str, rest: str = "", inside: str = "") -> bool:
+    """Is this an order by itself? "save it", "open WhatsApp", "next patient", "set an alarm
+    for 6 am", "search dengue on google", "type ... in notepad". Not "check the pulse" or
+    "start clopidogrel".
+
+    `inside` a note that hasn't clearly ended the words may still be the note, so more is
+    needed: "patient" (a note for the list: "clean the wound and close it"; there is nothing
+    to save or close) or "notepad"."""
     from AgentCore.command_router import _DICTATED
-    return (_SAVE_IT.match(_clean(clause)) is not None or _opens_or_closes(clause) or bool(_skill_for(clause))
-            or _starts_with_verb(clause) and _names_an_app(clause)
-            or _DICTATED.fullmatch(_clean(clause)) is not None and re.search(rf"\b{_NOTEPAD}\b", clause + rest, re.I) is not None)
+    said = _clean(clause)
+    skill = _skill_for(clause)
+    if skill == "app_press" and inside:  # "press the gauze in the wound"
+        skill = skill if _full_app_name(re.split(r"\bin\b", said, flags=re.I)[-1]) else ""
+    if inside == "patient":
+        verb = re.match(r"^(?:open|launch|close|quit|exit)\b", said, re.I)
+        opens = bool(verb) and _full_app_name(said[verb.end():])
+    else:
+        opens = _SAVE_IT.match(said) is not None or _opens_or_closes(clause)
+    return (opens or bool(skill) or _starts_with_verb(clause) and _names_an_app(clause) and (inside != "patient" or not _OPENING.match(said))
+            or _DICTATED.fullmatch(said) is not None and re.search(rf"\b{_NOTEPAD}\b", clause + rest, re.I) is not None)
 
 
 def _commas(text: str) -> str:
@@ -262,8 +282,9 @@ def split_steps(text: str) -> List[str]:
         rest = "".join(tokens[i:])
         step = ""
         if kind == "patient note":
-            # Every word is the note, up to an order nobody would dictate.
-            if explicit and _whole_order(piece, rest) or _skill_for(piece) in ("opd_next", "opd_call") or _opens_or_closes(piece):
+            # Every word is the note, up to a clear order.
+            app = re.match(r"^(?:open|launch|close|quit|exit)\b", _clean(piece), re.I)
+            if explicit and _whole_order(piece, rest, "patient") or _skill_for(piece) in ("opd_next", "opd_call") or app and _full_app_name(_clean(piece)[app.end():]):
                 step = piece
         elif kind == "note":
             # The note ends at "in notepad" (or at its box). Another app's name is part
@@ -272,7 +293,7 @@ def split_steps(text: str) -> List[str]:
             ahead = re.match(rf"^(?:(?:type|write|note|(?:make|take|add|put|write|type) (?:down )?(?:a|the) (?:quick |new )?note) )?{_NOTEPAD}\b", said, re.I)
             more = re.search(rf"\b{_NOTEPAD}\b", piece + rest, re.I)
             if (verb and ended and (explicit or not more) or ended and explicit and _starts_with(piece, _MORE_VERBS)
-                    or _whole_order(piece, rest) and (ended or explicit and (ahead or not more))):
+                    or ended and _whole_order(piece, rest) or explicit and (ahead or not more) and _whole_order(piece, rest, "notepad")):
                 step = piece
         elif kind == "words":
             # "send hi to mom on whatsapp | and then open notepad"
