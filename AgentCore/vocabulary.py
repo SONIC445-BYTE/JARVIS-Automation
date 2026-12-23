@@ -29,7 +29,7 @@ BUILT_IN = Path(__file__).resolve().parent / "data"
 EVERY = 7 * 24 * 3600
 _MAX_BYTES = 5_000_000
 _KINDS = {"medicine", "condition", "place", "test", "finding", "scheme"}
-_HEARD_AS = re.compile(r"[a-z][a-z' ]{2,59}")
+_HEARD_AS = re.compile(r"[a-z'][a-z' -]{2,59}")  # the model's own words: "fill-in", "'em"
 _PLAIN = re.compile(r"[A-Za-z][A-Za-z0-9'\- ]{1,79}")
 #: Never on the list and never asked, because JARVIS reads its guesses aloud: "did you say ...?"
 NEVER = re.compile(r"suicid|kill|murder|self-?(?:harm|inflict|mutil|injur|death)|abus|rape|incest|violen|assault|pedophil|paedophil|perver|wuhan|chinese|"
