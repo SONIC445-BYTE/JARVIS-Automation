@@ -490,3 +490,25 @@ def test_the_start_menu_is_read_once_for_a_sentence():
 
 def test_searching_is_named_when_auto_is_offered(router):
     assert "search" in router.skills.run("switch to auto mode").text
+
+
+@pytest.mark.parametrize("mode", ["auto", "supervised"])
+def test_the_numbers_of_a_job_are_checked_in_the_conversation(mode):
+    """Both ears must have heard the same dose, also inside a job (WakeService/digits.py)."""
+    import jarvis
+    real, job = jarvis.PersistentWakeService._conversation_loop, "open notepad and type give digoxin 0.25 mg in notepad"
+
+    def talk(quick, *replies):
+        def loop(self, *a, **k):
+            heard = [quick.split()]
+            self._stt.take_doubt = lambda: None
+            self._stt.take_numbers = lambda: heard.pop() if heard else None
+            return real(self, *a, **k)
+        with mock.patch.object(jarvis.PersistentWakeService, "_conversation_loop", loop):
+            return _talk(job, *replies, mode=mode)
+    n, _, spoken = talk("open notepad and type give digoxin zero point two five milligrams in notepad", "yes", "yes")
+    assert "give digoxin 0.25 mg" in str(n.calls) and not any("check the numbers" in t for t in spoken)
+    n, _, spoken = talk("open notepad and type give digoxin zero point one two five milligrams in notepad", "no", "yes", "yes", "yes")
+    assert "give digoxin 0.125 mg" in str(n.calls) and "0.25" not in str(n.calls) and spoken[0].startswith("Let me check the numbers")
+    n, _, spoken = talk("open notepad and type give digoxin in notepad", "no")
+    assert n.calls == [] and "type the numbers yourself" in spoken[1]

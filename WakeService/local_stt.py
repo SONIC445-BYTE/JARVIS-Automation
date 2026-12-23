@@ -145,7 +145,7 @@ class LocalSTT:
         self._ahead = None       # Whisper at work on it, if it seems to be finished
         self._second_free = threading.Lock()  # one second ear, one listener at a time
         self._main_ear, self._failures, self._begun = "", 0, time.time()  # "", "ready", "missing"; failures in a row
-        self._told, self.last_heard = False, {}
+        self._told, self.last_heard, self._numbers = False, {}, None
         self._audio_queue = queue.Queue()
 
         self._initialize()
@@ -207,7 +207,7 @@ class LocalSTT:
     def _understand(self, quick: dict, sound: bytes, answer: bool) -> str:
         """The words of one finished sentence. `quick` is what the quick ear wrote."""
         from .answers import no_yes_from
-        self._doubt = None
+        self._doubt = self._numbers = None
         beside, self._beside = self._beside, None
         if beside is not None:
             beside.finish()
@@ -225,7 +225,7 @@ class LocalSTT:
                 if ahead is not None and until > ahead.length:
                     ahead.drop()  # something was said after it began
                     ahead = None
-                better, its_words = sentence((ahead or _Ahead(self._whisper, sound)).result(), sound, until)
+                better, its_words = sentence((ahead or _Ahead(self._whisper, sound)).result(), sound, until, quick_words)
                 self._failures = 0
                 if better:
                     words = with_am_or_pm(its_words, quick_words)
@@ -233,25 +233,20 @@ class LocalSTT:
             except Exception as e:
                 self._failures += 1
                 print(f"[Ear] Whisper failed this time ({type(e).__name__}); used the quick ear")
-        from .digits import differences
-        apart = differences([w.text for w in words], quick_words) if by_whisper else []
+        self._numbers = quick_words if by_whisper else None  # with one ear there is nothing to compare
         self.last_heard = {"quick": quick_words, "main": [(w.text, round(w.sure, 2)) for w in words]}  # for the hearing tests
-        checked = False
         if beside is not None:
             guesses = beside.guesses()
             if guesses is not None:
-                self._doubt, checked = self._second.compare(words, guesses, by_whisper, apart), True
+                self._doubt = self._second.compare(words, guesses, by_whisper)
         elif self._second is not None:
             if self._second_free.acquire(timeout=5):
                 try:
-                    self._doubt, checked = self._second.doubt(words, sound, by_whisper, apart), True
+                    self._doubt = self._second.doubt(words, sound, by_whisper)
                 finally:
                     self._second_free.release()
             else:
                 print("[Second ear] still busy; not used this time")
-        if apart and not checked:
-            from .second_ear import with_numbers
-            self._doubt = with_numbers(words, [], apart)
         return no_yes_from(text) if answer else text
 
     def trouble(self) -> str:
@@ -263,6 +258,12 @@ class LocalSTT:
             return ""
         self._told = True
         return ("My main ear is still loading" if slow else "My main ear isn't working") + ", so I hear less well, above all medicine names. Please check what I repeat."
+
+    def take_numbers(self) -> Optional[list]:
+        """The words of the quick ear, once: the numbers in them must be those of the
+        sentence. None: only one ear heard it."""
+        words, self._numbers = self._numbers, None
+        return words
 
     def take_doubt(self):
         """The doubt about the last sentence, once."""
@@ -321,7 +322,7 @@ class LocalSTT:
                 from .second_ear import Timed
                 self._first = Timed(self._recognizer)
             self._first.begin()
-            self._doubt, self._ahead, sound = None, None, bytearray()
+            self._doubt, self._numbers, self._ahead, sound = None, None, None, bytearray()
             quiet, loudest = 0, 0.0  # pieces of 0.2 s since the last loud one
             same, before = 0, ""     # pieces since the quick ear last wrote something new
             self._beside = _Alongside(self._second, self._second_free) if self._second is not None and not answer else None

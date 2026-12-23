@@ -1126,6 +1126,10 @@ class PersistentWakeService:
         """The sentence to act on, with every doubtful name chosen by the person.
         None: nothing is done."""
         refused, self._refused_names = getattr(self, "_refused_names", ()), ()
+        if unsure.too_many and self._words_matter(text, unsure):
+            _ledger(boundary_ledger.NOT_UNDERSTOOD, text, "speech", reason_code="unsure_of_many_names")
+            self._speak(f"I'm not sure of {unsure.too_many} words in that sentence, so I didn't do anything. Please say it in shorter parts.")
+            return None
         while unsure is not None:
             unsure = unsure.without(refused)  # said "none" a moment ago: don't ask the same again
             if unsure is None or not self._words_matter(text, unsure):
@@ -1137,19 +1141,42 @@ class PersistentWakeService:
             chosen = unsure.answer(reply)
             if chosen:
                 text = unsure.with_word(chosen)
-            elif unsure.about_a_number and unsure.refused(reply) and unsure.next_option():
-                unsure = unsure.next_option()  # the number as the other ear heard it
-                continue
-            elif unsure.about_a_number or not (unsure.sure and unsure.refused(reply)) and not (unsure.refused(reply) and self._right_as_heard(text)):
-                if unsure.refused(reply) and not unsure.about_a_number:
+            elif not (unsure.sure and unsure.refused(reply)) and not (unsure.refused(reply) and self._right_as_heard(text)):
+                if unsure.refused(reply):
                     self._refused_names = tuple(unsure.options)
                     self._name_missing = True  # perhaps a newer list has it
-                _ledger(boundary_ledger.NOT_UNDERSTOOD, text, "speech", reason_code="unsure_of_a_number" if unsure.about_a_number else "unsure_of_a_name")
-                self._speak("Okay, I didn't do anything. Please say the whole sentence again, or type " + ("the number" if unsure.about_a_number else "that word") + " yourself.")
+                _ledger(boundary_ledger.NOT_UNDERSTOOD, text, "speech", reason_code="unsure_of_a_name")
+                self._speak("Okay, I didn't do anything. Please say the whole sentence again, or type that word yourself.")
                 return None
             # else: an ordinary word the first ear was sure of, or right as it was heard; keep it.
             unsure = unsure.then(text)
         return text
+
+    def _settle_numbers(self, text: str, quick) -> Optional[str]:
+        """A dose is believed only if two ears heard the same numbers, all of them
+        (WakeService/digits.py). None: nothing is done."""
+        from WakeService import digits
+        from WakeService.second_ear import Doubt
+        if digits.agree(text.split(), quick):
+            return text
+        try:
+            if not self._takes_free_text(text):
+                return text  # a plain order: its answer says the number
+        except Exception:
+            return text
+        other = digits.other_way(text.split(), quick)
+        for sentence in [text] + ([other] if other and other != text else []):
+            self._set_state(JarvisState.SPEAK)
+            self._speak(f"Let me check the numbers. Did you say: {sentence}? Say yes or no.")
+            self._set_state(JarvisState.LISTEN)
+            reply = self._stt.listen_once(timeout=8.0, answer=True) or ""
+            if _is_affirmative(reply):
+                return sentence
+            if not Doubt.refused(reply):
+                break
+        _ledger(boundary_ledger.NOT_UNDERSTOOD, text, "speech", reason_code="unsure_of_a_number")
+        self._speak("Okay, I didn't do anything. Please say the whole sentence again, or type the numbers yourself.")
+        return None
 
     def _ask_to_play(self, routed, text: str) -> str:
         """No app was named, so the words would go to a website on a guess."""
@@ -1581,16 +1608,21 @@ class PersistentWakeService:
             from WakeService.second_ear import Doubt
             take = getattr(self._stt, "take_doubt", None)
             unsure = take() if callable(take) else None
-            if isinstance(unsure, Doubt):
-                text = self._settle_names(text, unsure)
+            take = getattr(self._stt, "take_numbers", None)
+            quick = take() if callable(take) else None  # now: the questions below are heard by the same ears
+            if not isinstance(unsure, Doubt):
+                self._refused_names = ()  # a refusal counts for the next sentence only
+            if isinstance(unsure, Doubt) or isinstance(quick, list):
+                if isinstance(unsure, Doubt):
+                    text = self._settle_names(text, unsure)
+                if text is not None and isinstance(quick, list):
+                    text = self._settle_numbers(text, quick)
                 self._last_activity = time.time()
                 if text is None:
                     if single_command and not said_again:
                         said_again = True  # "please say it again" must be possible
                         turn_count -= 1
                     continue
-            else:
-                self._refused_names = ()  # a refusal counts for the next sentence only
 
             # Agent loop: a request with several steps is planned over registered
             # tools only (owner decision, channel row 15). What then runs, and with

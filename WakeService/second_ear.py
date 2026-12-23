@@ -61,6 +61,7 @@ class Doubt:
     options: List[str]
     sure: bool = False  # the first ear was certain of `said`
     more: List[tuple] = field(default_factory=list)  # later names: (start and end counted from the end, options, sure)
+    too_many: int = 0  # so many unsure words that asking about each would be a quiz; 0: up to three
 
     def then(self, sentence: str) -> Optional["Doubt"]:
         """The next unsure name, in the sentence as it now stands. Places are
@@ -79,19 +80,8 @@ class Doubt:
     def with_word(self, option: str) -> str:
         return " ".join([*self.before, option, *self.after])
 
-    @property
-    def about_a_number(self) -> bool:
-        """The ears heard different numbers (digits.py). Asked one at a time, with yes or
-        no: to "One, 2. Two, 3." the answer "two" would mean either."""
-        return all(re.fullmatch(r"\d[\d.:/ ]*", o) for o in self.options)
-
-    def next_option(self) -> Optional["Doubt"]:
-        return Doubt(self.before, self.said, self.after, self.options[1:], self.sure, self.more) if len(self.options) > 1 else None
-
     def question(self) -> str:
         """With the whole sentence, so a word that got lost (a dose!) is noticed."""
-        if self.about_a_number:
-            return f"Let me check the number. Did you say: {self.with_word(self.options[0])}? Say yes or no."
         if len(self.options) == 1:
             return f"Did you say: {self.with_word(self.options[0])}? Say yes or no."
         return (f"I'm not sure of one word: {self.with_word('blank')}. Which is it? "
@@ -108,10 +98,8 @@ class Doubt:
         """The chosen name, or None for anything that isn't a clear choice."""
         said = [w for w in "".join(c if c.isalnum() else " " for c in (reply or "").lower()).split()
                 if w not in ("the", "number", "please", "jarvis", "option", "it's", "its", "it", "is", "s")]
-        if (len(self.options) == 1 or self.about_a_number) and " ".join(said) in RIGHT_NAME:
+        if len(self.options) == 1 and " ".join(said) in RIGHT_NAME:
             return self.options[0]
-        if self.about_a_number:
-            return None
         if " ".join(said) in self.options:
             return " ".join(said)
         if len(self.options) > 1 and len(said) == 1:
@@ -382,12 +370,6 @@ def _together(known: List[Hidden], by_sound: List[Hidden], first: Sequence[Word]
     return sorted(out)
 
 
-def with_numbers(first: Sequence[Word], found: List[Hidden], numbers: Sequence[tuple]) -> Optional[Doubt]:
-    """Names and numbers in one row of questions, in the order they were said."""
-    apart = [(a, b, options, False) for a, b, options in numbers if not any(x < b and a < y for x, y, _, _ in found)]
-    return _question(first, sorted([*found, *apart]))
-
-
 def _question(first: Sequence[Word], found: List[Hidden]) -> Optional[Doubt]:
     if not found:
         return None
@@ -395,7 +377,7 @@ def _question(first: Sequence[Word], found: List[Hidden]) -> Optional[Doubt]:
     found = [(*_edges(first, a, b, options), options, sure) for a, b, options, sure in found]
     a, b, options, sure = found[0]
     return Doubt(text[:a], text[a:b], text[b:], options, sure,
-                 more=[(len(text) - x, len(text) - y, o, sure_too) for x, y, o, sure_too in found[1:3]])
+                 more=[(len(text) - x, len(text) - y, o, sure_too) for x, y, o, sure_too in found[1:3]], too_many=len(found) if len(found) > 3 else 0)
 
 
 class Timed:
@@ -459,20 +441,19 @@ class SecondEar:
         """What each of the two listenings may have heard since begin(), best first."""
         return [[ear.words(a) for a in json.loads(ear.ear.FinalResult()).get("alternatives", [])] for ear, _ in self._ears]
 
-    def compare(self, first: Sequence[Word], guesses: List[List[List[Word]]], whisper: bool = False, numbers: Sequence[tuple] = ()) -> Optional[Doubt]:
-        """`whisper`: the first ear was Whisper, so its certainty is read differently.
-        `numbers`: where the ears heard different numbers (digits.py)."""
+    def compare(self, first: Sequence[Word], guesses: List[List[List[Word]]], whisper: bool = False) -> Optional[Doubt]:
+        """`whisper`: the first ear was Whisper, so its certainty is read differently."""
         found = [_hidden(first, lines, self.listed, spoken, whisper) for lines, (_, spoken) in zip(guesses, self._ears)]
         together = _together(found[0], found[1] if len(found) > 1 else [], first, self.listed) if found else []
         if whisper:
             together = _add_by_likeness(together, self._like.hidden(first, lambda w: not self.is_a_word(w)))
-        return with_numbers(first, together, numbers)
+        return _question(first, together)
 
-    def doubt(self, first: Sequence[Word], sound: bytes, whisper: bool = False, numbers: Sequence[tuple] = ()) -> Optional[Doubt]:
+    def doubt(self, first: Sequence[Word], sound: bytes, whisper: bool = False) -> Optional[Doubt]:
         try:
             self.begin()
             self.accept(sound)
-            return self.compare(first, self.guesses(), whisper, numbers)
+            return self.compare(first, self.guesses(), whisper)
         except Exception as e:
             print(f"[Second ear] not used this time: {type(e).__name__}")
             return None

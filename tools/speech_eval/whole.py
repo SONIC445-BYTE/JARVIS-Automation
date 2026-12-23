@@ -81,6 +81,7 @@ def plain(text: str) -> str:
 def main(voice_file: str, models: str, part: str = "doses") -> None:
     from piper import PiperVoice
     sys.modules["sounddevice"] = types.SimpleNamespace(InputStream=InputStream)
+    from WakeService.digits import agree
     from WakeService.local_stt import LocalSTT
     LocalSTT.MODEL_DIR = Path(models)
     ears, begun = LocalSTT(), time.time()
@@ -98,11 +99,11 @@ def main(voice_file: str, models: str, part: str = "doses") -> None:
                     continue
                 now["sound"] = sound
                 text = ears.listen_once(8.0) or ""
-                took, doubt = time.time() - now["ended"], ears.take_doubt()
+                took, doubt, quick = time.time() - now["ended"], ears.take_doubt(), ears.take_numbers()
                 want, got = plain(item["means"]), plain(text)
                 numbers = lambda t: re.findall(r"\d[\d./:]*", t)  # noqa: E731
                 row = {"way": way, "exact": got == want, "numbers": numbers(got) == numbers(want), "end": got.split()[-2:] == want.split()[-2:], "asks": doubt is not None, "took": took,
-                       "asks_number": doubt is not None and any(re.search(r"\d", o) for o in [doubt.options[0], *(m[2][0] for m in doubt.more)])}
+                       "asks_number": quick is not None and not agree(text.split(), quick) and text.startswith(("type", "note"))}  # JARVIS doesn't ask for plain orders
                 rows.append(row)
                 print("WHOLE|" + json.dumps({**row, "took": round(took, 2), "voice": name, "want": want, "got": got, "options": doubt and doubt.options, **ears.last_heard}), flush=True)
     for way in dict.fromkeys(r["way"] for r in rows):

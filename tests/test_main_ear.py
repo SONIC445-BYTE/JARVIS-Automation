@@ -43,7 +43,7 @@ def test_yes_from_the_main_ear_alone_does_not_count():
 @pytest.mark.parametrize("wrote,means", [
     ("Open Notepad, please.", "open notepad please"), ("Set an alarm for 6:30 p.m.", "set an alarm for 6:30 pm"), ("BP is 120/80, SpO2 98%.", "bp is 120/80 spo2 98 percent"),
     ("Give 2.5 mg. Then review.", "give 2.5 mg then review"), ("5,000 units", "5000 units"), ("Rs 1,00,000", "rs 100000"), ("5-7 days", "5 to 7 days"), ("2.5\u20135 mg", "2.5 to 5 mg"), ("Power -2.5.", "power minus 2.5"),
-    ("Tablet 1-0-1 after food", "tablet 1 0 1 after food"), (".5 mg", "0.5 mg"), ("500mg", "500 mg"), ("urea96, vitamin b12", "urea 96 vitamin b12"), ("60 mg/dL", "60 mg per dl"), ("BP > 140/90", "bp greater than 140/90"), ("at 5p.m.", "at 5 pm"), ("at 630 a.m.", "at 6:30 am"), ("at 6.30 pm", "at 6:30 pm"), ("at 12 pm", "at 12 pm"), ("give 630 mg", "give 630 mg"), ("take - 2 tablets", "take 2 tablets"), ("He\u2019s stable; follow-up in 2 days!", "he's stable follow up in 2 days"), ("...", ""),
+    ("Tablet 1-0-1 after food", "tablet 1 0 1 after food"), (".5 mg", "0.5 mg"), ("500mg", "500 mg"), ("urea96, vitamin b12", "urea 96 vitamin b12"), ("Blood group O-", "blood group o negative"), ("AB+ blood", "ab positive blood"), ("SpO2 \u2265 94%", "spo2 at least 94 percent"), ("10 mg/kg/day", "10 mg per kg per day"), ("60 mg/dL", "60 mg per dl"), ("BP > 140/90", "bp greater than 140/90"), ("at 5p.m.", "at 5 pm"), ("at 630 a.m.", "at 6:30 am"), ("at 6.30 pm", "at 6:30 pm"), ("at 12 pm", "at 12 pm"), ("give 630 mg", "give 630 mg"), ("take - 2 tablets", "take 2 tablets"), ("He\u2019s stable; follow-up in 2 days!", "he's stable follow up in 2 days"), ("...", ""),
 ])
 def test_it_is_written_as_the_orders_are(wrote, means):
     assert whisper_ear.as_spoken(wrote) == means
@@ -98,9 +98,7 @@ def _words(text):
     ("type fever in notepad and type fever in notepad", "type fever in notepad and type fever in notepad"), ("set an alarm for 6 a m", "set an alarm for 6 am"), ("remind me to eat at 5 p m", "remind me to eat at 5 pm"),
     ("set an alarm for 6:30 p m", "set an alarm for 6:30 pm"), ("set an alarm for 6a", "set an alarm for 6 am"), ("ckd stage 3a", "ckd stage 3a"), ("open bed 6a", "open bed 6a"), ("give a m tablet", "give a m tablet"), ("open what's up", "open whatsapp"),
     ("send hi to mom on what's up", "send hi to mom on whatsapp"), ("type he said what's up in notepad", "type he said what's up in notepad"), ("", ""),
-    ("calculate 2.5 times 4 calculate 2.5 times 4 calculate 2", "calculate 2.5 times 4"), ("calculate 10 divided by 2.5 calculate", "calculate 10 divided by 2.5"), ("give 25 and 2", "give 25 and 2"),
-    ("note for the station temperature 38.5", "note for this patient temperature 38.5"), ("note for the space in temperature 38.5", "note for this patient temperature 38.5"), ("note for the station master", "note for this patient master"),
-    ("go to the station", "go to the station"), ("type haemoglobin 8.4 and notepad", "type haemoglobin 8.4 in notepad"),
+    ("calculate 2.5 times 4 calculate 2.5 times 4 calculate 2", "calculate 2.5 times 4"), ("give 25 and 2", "give 25 and 2"),
     ("tape give paracetamol in notepad", "type give paracetamol in notepad"), ("tape the wound", "tape the wound"), ("the word round starts at 9", "the ward round starts at 9"), ("open word", "open word"),
 ])
 def test_small_slips_of_whisper(wrote, means):
@@ -268,11 +266,11 @@ class Second:
     def guesses(self):
         return [self.bytes]
 
-    def compare(self, words, guesses, whisper=False, numbers=()):
+    def compare(self, words, guesses, whisper=False):
         self.asked.append([w.text for w in words])
         return "doubt"
 
-    def doubt(self, words, sound, whisper=False, numbers=()):
+    def doubt(self, words, sound, whisper=False):
         return self.compare(words, [len(sound)])
 
 
@@ -459,7 +457,7 @@ def test_two_never_use_the_second_ear_at_once(ears):
             self._in(0.3)
             return [0]
 
-        def doubt(self, words, sound, whisper=False, numbers=()):
+        def doubt(self, words, sound, whisper=False):
             self._in(0.05)
             return "doubt"
     s = ears(["give ceftriaxone"], whisper="give ceftriaxone")
@@ -488,7 +486,7 @@ def test_no_form_of_yes_counts_from_whisper_alone(ears):
         assert not ears([quick] + [None] * 400, whisper=whisper, among=among).listen_once(0.3, answer=True), whisper
 
 
-@pytest.mark.parametrize("both", ["sure go ahead", "okay do it", "yes install it"])
+@pytest.mark.parametrize("both", ["sure go ahead", "okay do it", "yes confirm"])
 def test_a_longer_yes_heard_twice_counts(ears, both):
     assert ears([both], whisper="", among=both).listen_once(5, answer=True) == both
 
@@ -578,58 +576,107 @@ def test_the_digits_of_a_sentence(text, digits):
     assert [d for _, _, d in runs(text.split())] == digits
 
 
-@pytest.mark.parametrize("main,quick,asks", [
-    ("potassium 3.21 today", "potassium three point one today", [(1, 2, ["3.21", "3.1"])]), ("sodium 1.32", "sodium one thirty two", [(1, 2, ["1.32", "132"])]), ("give 0.25 mg", "give zero point two five milligrams", []),
-    ("bp 120/80", "b p one twenty over eighteen", [(1, 2, ["120/80"])]), ("give 5 to 7 days", "give five two seven days", []), ("give to tablets for 5 days", "give two tablets for five days", [(1, 2, ["2"])]), ("give 2 tablets", "give to tablets", []),
-    ("total count 11500", "total count eleven thousand five hundred", []), ("platelets 1 lakh 20000", "platelets one lakh twenty thousand", []), ("temperature 101.4", "temperature one hundred and one point for", []), ("sugar 312", "hugo three hundred and two", [(1, 2, ["312", "302"])]),
-    ("potassium 4.2 in notepad", "potassium four point to in notepad", []), ("go to the ward for rest", "go to the ward for rest", []), ("bp 130/90", "blood pressure one thirty over ninety", []), ("give 25 mg", "give the mg", [(1, 2, ["25"])]), ("no number", "number one", []),
+@pytest.mark.parametrize("main,quick,same,other", [
+    ("give 0.25 mg", "give zero point two five milligrams", True, ""), ("give 2 tablets", "give to tablets", True, ""), ("sodium 132", "sodium one thirty to", True, ""), ("temperature 101.4", "temperature one hundred and one point for", True, ""),
+    ("total count 11500", "total count eleven thousand five hundred", True, ""), ("platelets 1 lakh 20000", "platelets one lakh twenty thousand", True, ""), ("platelets 150000", "platelets one point five lakh", True, ""),
+    ("bp 130/90", "blood pressure one thirty over ninety", True, ""), ("go to the ward for rest", "go to the ward for rest", True, ""), ("give 5 to 7 days", "give five to seven days", True, ""),
+    ("potassium 3.21 today", "potassium three point one today", False, "potassium 3.1 today"), ("sodium 1.32", "sodium one thirty two", False, "sodium 132"), ("bp 120/80", "b p one twenty over eighteen", False, ""),
+    # review of 30d8b797: "to" and "for" in front of a number are words
+    ("increase insulin 25 units", "increase insulin to five units", False, "increase insulin 5 units"), ("reduce prednisolone 210 mg", "reduce prednisolone to ten milligrams", False, "reduce prednisolone 10 mg"),
+    ("give 2 tablets 45 days", "give two tablets for five days", False, "give 2 tablets 5 days"), ("give to tablets for 5 days", "give two tablets for five days", False, "give two tablets for 5 days"),
+    # and a number only one ear heard
+    ("give aspirin once daily", "give aspirin seventy five milligrams once daily", False, ""), ("give 25 mg", "give the mg", False, ""),
+    ("na 141 k 4.2 urea 96 creatinine 4.1", "na one forty one k four point two urea ninety six creatinine one point four", False, "na 141 k 4.2 urea 96 creatinine 1.4"), ("na 141 k 4.2", "na one forty k four point one", False, ""),
 ])
-def test_where_the_ears_heard_different_numbers(main, quick, asks):
-    from WakeService.digits import differences
-    assert differences(main.split(), quick.split()) == asks
+def test_do_the_ears_agree_about_the_numbers(main, quick, same, other):
+    from WakeService.digits import agree, other_way
+    assert agree(main.split(), quick.split()) is same
+    assert same or other_way(main.split(), quick.split()) == other
 
 
-def _settle(doubt, *replies):
+def _person(*replies):
     import jarvis
-    from unittest import mock
-    s = jarvis.PersistentWakeService.__new__(jarvis.PersistentWakeService)
     from AgentCore.intent_router import IntentRouter
-    said, queue = [], list(replies)
-    s._router, s._set_state, s._speak = IntentRouter(), lambda state: None, said.append
-    s._stt = types.SimpleNamespace(listen_once=lambda timeout=0, answer=False: queue.pop(0))
-    with mock.patch.object(jarvis, "_ledger"):
-        return s._settle_names(" ".join([*doubt.before, *doubt.said, *doubt.after]), doubt), said
+    s = jarvis.PersistentWakeService.__new__(jarvis.PersistentWakeService)
+    s.said, s.replies = [], list(replies)
+    s._router, s._set_state, s._speak = IntentRouter(), lambda state: None, s.said.append
+    s._stt = types.SimpleNamespace(listen_once=lambda timeout=0, answer=False: s.replies.pop(0))
+    return s
 
 
-def test_a_number_the_ears_disagree_about_is_asked_and_never_swapped_in(ears):
+@pytest.fixture
+def quiet_ledger(monkeypatch):
+    import jarvis
+    monkeypatch.setattr(jarvis, "_ledger", lambda *a, **k: None)
+
+
+def test_a_number_the_ears_disagree_about_is_asked_and_never_swapped_in(ears, quiet_ledger):
     """Hearing test 51310122542: 3.1 was written 3.21, with no question."""
     s = ears(["type potassium three point one today in notepad"], whisper="type potassium 3.21 today in notepad")
     text = s.listen_once(5)
-    doubt = s.take_doubt()
-    assert text == "type potassium 3.21 today in notepad" and doubt.options == ["3.21", "3.1"] and doubt.about_a_number
-    heard, said = _settle(doubt, "no", "yes")
-    assert heard == "type potassium 3.1 today in notepad"
-    assert said == ["Let me check the number. Did you say: type potassium 3.21 today in notepad? Say yes or no.", "Let me check the number. Did you say: type potassium 3.1 today in notepad? Say yes or no."]
-    assert _settle(doubt, "yes")[0] == text
-    for reply in ("two", "", "maybe", "3.1"):  # "two" could be the number or the second choice
-        assert _settle(doubt, reply)[0] is None
-    nothing, said = _settle(doubt, "no", "no")
-    assert nothing is None and "type the number yourself" in said[-1]
+    quick = s.take_numbers()
+    assert text == "type potassium 3.21 today in notepad" and quick == "type potassium three point one today in notepad".split() and s.take_numbers() is None
+    p = _person("no", "yes")
+    assert p._settle_numbers(text, quick) == "type potassium 3.1 today in notepad"
+    assert p.said == ["Let me check the numbers. Did you say: type potassium 3.21 today in notepad? Say yes or no.", "Let me check the numbers. Did you say: type potassium 3.1 today in notepad? Say yes or no."]
+    assert _person("yes")._settle_numbers(text, quick) == text
+    for replies in (["two"], [""], ["maybe"], ["cancel"], ["no", "no"], ["no", ""]):
+        p = _person(*replies)
+        assert p._settle_numbers(text, quick) is None and "type the numbers yourself" in p.said[-1] and p.replies == []
 
 
-def test_a_number_and_a_name_are_asked_in_the_order_they_were_said():
-    from WakeService.second_ear import with_numbers
-    line = _words("type give gifts 3.21 mg in notepad")
-    d = with_numbers(line, [(2, 3, ["ceftriaxone", "cefixime"], False)], [(3, 4, ["3.21", "3.1"])])
-    assert d.options == ["ceftriaxone", "cefixime"] and not d.about_a_number
-    d = d.then("type give ceftriaxone 3.21 mg in notepad")
-    assert d.about_a_number and d.with_word("3.1") == "type give ceftriaxone 3.1 mg in notepad"
+def test_one_question_covers_every_number_of_the_sentence(quiet_ledger):
+    """Review of 30d8b797: only three doubts were kept, so the fourth number passed."""
+    p = _person("no")
+    assert p._settle_numbers("type sodium 141 potassium 4.2 urea 96 creatinine 4.1 in notepad", "type sodium one forty potassium four point one urea ninety creatinine one point four in notepad".split()) is None
+    assert len(p.said) == 2 and "creatinine 4.1" in p.said[0]
 
 
-def test_a_plain_order_with_a_number_is_not_questioned(ears):
-    s = ears(["set volume to fourteen"], whisper="set volume to 40")
-    text = s.listen_once(5)
-    assert _settle(s.take_doubt())[1] == [] and text == "set volume to 40"
+@pytest.mark.parametrize("text,quick", [("set volume to 40", "set volume to fourteen"), ("open notepad", "open notepad one")])
+def test_a_plain_order_with_a_number_is_not_questioned(quiet_ledger, text, quick):
+    p = _person()
+    assert p._settle_numbers(text, quick.split()) == text and p.said == []
+
+
+def test_a_name_is_settled_first_and_the_numbers_of_the_final_sentence_are_checked(quiet_ledger):
+    """"create a 9 1.4": the 9 is the end of creatinine, and 1.4 is what both ears heard."""
+    from WakeService.second_ear import Doubt
+    d = Doubt("type urea 38 and".split(), "create a 9".split(), "1.4 in notepad".split(), ["creatinine", "kharia"])
+    p, quick = _person("one"), "type urea thirty eight and creatinine one point four in notepad".split()
+    text = p._settle_names("type urea 38 and create a 9 1.4 in notepad", d)
+    assert p._settle_numbers(text, quick) == "type urea 38 and creatinine 1.4 in notepad" and len(p.said) == 1
+    p = _person("one", "yes")
+    text = p._settle_names("type urea 38 and create a 9 14 in notepad", Doubt(d.before, d.said, "14 in notepad".split(), d.options))
+    assert p._settle_numbers(text, quick).startswith("type urea 38") and "Let me check the numbers" in p.said[1]
+
+
+def test_too_many_unsure_names_are_not_half_asked(quiet_ledger):
+    from WakeService.second_ear import _question
+    line = _words("type give aaa bbb ccc ddd in notepad")
+    d = _question(line, [(i, i + 1, ["ceftriaxone", "cefixime"], False) for i in (2, 3, 4, 5)])
+    p = _person()
+    assert d.too_many == 4 and p._settle_names("type give aaa bbb ccc ddd in notepad", d) is None and "not sure of 4 words" in p.said[0]
+    assert _question(line, [(2, 3, ["ceftriaxone"], False)]).too_many == 0
+
+
+# ------------------------------------------------------------ a slip is put right only if the quick ear agrees
+
+@pytest.mark.parametrize("main,quick,means", [
+    ("note for the station temperature 38.5", "note for this patient temperature thirty eight point five", "note for this patient temperature 38.5"),
+    ("note for the space in temperature 38.5", "note for this patient temperature thirty eight point five", "note for this patient temperature 38.5"),
+    ("note for the station refill the crash cart", "note for the station refill the crash cart", "note for the station refill the crash cart"),
+    ("note for these patients clinic is closed on friday", "note for these patients clinic is closed on friday", "note for these patients clinic is closed on friday"),
+    ("type haemoglobin 8.4 and notepad", "type haemoglobin eight point four in know that", "type haemoglobin 8.4 in notepad"), ("type we use word and notepad", "type we use word and notepad", "type we use word and notepad"),
+    ("calculate 10 divided by 2.5 calculate", "calculate ten divided by two point five", "calculate 10 divided by 2.5"), ("type fever in notepad type", "type fever in notepad", "type fever in notepad"),
+    ("note for this patient see yesterday's discharge note", "note for this patient see yesterday's discharge note", "note for this patient see yesterday's discharge note"),
+    ("open notepad and type leave the wound open", "open notepad and type leave the wound open", "open notepad and type leave the wound open"),
+    ("note for this patient family wants a copy of the note", "", "note for this patient family wants a copy of the note"),
+])
+def test_a_slip_is_put_right_only_if_the_quick_ear_heard_so(main, quick, means):
+    """Review of 30d8b797: a note for the station landed in a patient's record, and the
+    last word of "leave the wound open" was lost."""
+    loud = (np.ones(16000 * 20, dtype="int16") * 5000).tobytes()
+    assert whisper_ear.sentence(_words(main), loud, 0.0, quick.split())[0] == means
 
 
 def test_it_stops_listening_when_nothing_new_is_said_for_five_seconds(ears):
@@ -649,7 +696,7 @@ def test_no_module_of_the_ears_hides_one_of_pythons_own():
 
 @pytest.mark.parametrize("main,quick,means", [
     ("set an alarm for 630m", "set an alarm for six thirty am", "set an alarm for 6:30 am"), ("set an alarm for 6 30 m", "set an alarm for six thirty am", "set an alarm for 6 30 am"), ("set an alarm for 6.30 n", "set an alarm for six thirty p m", "set an alarm for 6:30 pm"),
-    ("remind me to call the lab at 5", "remind me to call the lab at five pm", "remind me to call the lab at 5 pm"), ("remind me at 5 pm", "remind me at five pm", "remind me at 5 pm"), ("give 25 mg", "give twenty five m", "give 25 mg"),
+    ("remind me to call the lab at 5", "remind me to call the lab at five pm", "remind me to call the lab at 5 pm"), ("remind me at 5 pm", "remind me at five pm", "remind me at 5 pm"), ("give 25 mg", "give twenty five m", "give 25 mg"), ("type potassium 3.21", "type potassium three point two one am", "type potassium 3.21"), ("give paracetamol 5", "give paracetamol five am", "give paracetamol 5"),
     ("set an alarm for 6030m", "set an alarm for six thirty am", "set an alarm for 6030m"), ("type 14", "type fourteen am", "type 14"), ("open notepad", "open notepad", "open notepad"), ("630m", "", "630m"),
 ])
 def test_am_and_pm_come_from_the_ear_that_heard_them(main, quick, means):

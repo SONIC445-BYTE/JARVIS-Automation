@@ -3,7 +3,8 @@
 In the hearing test (speech-eval run 51310122542) Whisper wrote "potassium 3.21" for 3.1,
 "sodium 1.32" for 132 and "1.255 mg" for 1.25 in 3 of 225 sentences, and sounded sure.
 The quick ear hears numbers as words ("three point one"), with another model and another
-way of writing, so the two rarely make the same mistake. Where they differ, JARVIS asks.
+way of writing, so the two rarely make the same mistake. Where they differ, in a number or in
+how many there are, JARVIS says the whole sentence and asks (jarvis._settle_numbers).
 """
 from __future__ import annotations
 
@@ -67,6 +68,10 @@ def runs(words: Sequence[str]) -> List[Run]:
         elif w in _MANY and inside:
             if small is None and re.fullmatch(r"\d+", text):
                 text, small = "", int(text)  # "5 thousand"
+            elif re.fullmatch(r"\d+\.\d*", text) and w != "hundred":  # "1.5 lakh", "one point five lakh"
+                text, small = "", float(text + str(small if small is not None else "")) * _MANY[w]
+                text, small = str(round(small)), None
+                continue
             if w == "hundred":
                 small = (small or 1) * 100
             else:
@@ -85,52 +90,40 @@ def runs(words: Sequence[str]) -> List[Run]:
     return out
 
 
-def differences(first: Sequence[str], second: Sequence[str]) -> List[Tuple[int, int, List[str]]]:
-    """Where the first ear's number isn't the second's: (its place, the number as the first
-    ear wrote it, then as the second heard it, if that can be told)."""
-    found: List[Tuple[int, int, List[str]]] = []
-    for a, b, other in _apart(first, second):
-        said = " ".join(first[a:b])
-        if said in _LIKE:
-            found.append((a, b, [other]))
-            continue
-        if "/" in said:  # 120/80 is one word and two numbers
-            other = ""
-        found.append((a, b, [said] + ([other] if other else [])))
-    return [f for i, f in enumerate(found) if f[:2] not in [g[:2] for g in found[:i]]]
+def _digits(words: Sequence[str]) -> List[str]:
+    return [re.sub(r"^0+(?=\d)", "", d) for _, _, d in runs(words)]
 
 
-def _digits(found: List[Run]) -> List[str]:
-    return [re.sub(r"^0+(?=\d)", "", d) for _, _, d in found]
+def _starts_number(word: str) -> bool:
+    return word in _ONES or word in _TENS or word[:1].isdigit()
 
 
-def _as_number(words: Sequence[str], wanted: List[str]) -> Optional[List[int]]:
-    """Which of its "to" and "for" must be numbers so that it says `wanted`; None if
-    that doesn't help."""
-    may = [i for i, w in enumerate(words) if w in _LIKE][:4]
+def _with_like(words: Sequence[str], wanted: List[str]) -> Optional[List[str]]:
+    """The words with a "to" or "for" written as the number it sounds like, so that they
+    say `wanted`: "give to tablets". Never in front of another number: "to five units" is
+    not 25 (review of 30d8b797)."""
+    may = [i for i, w in enumerate(words) if w in _LIKE and not _starts_number((*words, "", "")[i + 1])][:4]
     for choice in sorted(product((False, True), repeat=len(may)), key=sum):
         picked = [i for i, yes in zip(may, choice) if yes]
-        if _digits(runs([_LIKE[w] if i in picked else w for i, w in enumerate(words)])) == wanted:
-            return picked
+        tried = [_LIKE[w] if i in picked else w for i, w in enumerate(words)]
+        if _digits(tried) == wanted:
+            return tried
     return None
 
 
-def _apart(first: Sequence[str], second: Sequence[str]) -> List[Tuple[int, int, str]]:
+def agree(first: Sequence[str], second: Sequence[str]) -> bool:
+    """Did both ears hear the same numbers, in the same order, and no other?"""
+    return _with_like(second, _digits(first)) is not None
+
+
+def other_way(first: Sequence[str], second: Sequence[str]) -> str:
+    """The first ear's sentence with the number as the second ear heard it, if only one
+    differs and its place is clear; else ""."""
     a, b = runs(first), runs(second)
-    plain = lambda t: re.sub(r"^0+(?=\d)", "", t)  # noqa: E731
-    if _as_number(second, _digits(a)) is not None:  # "give to tablets" is no other number than 2
-        return []
-    lost = _as_number(first, _digits(b))
-    if lost:  # the first ear wrote "give to tablets", the second heard a number there
-        between = lambda i: any(e == i for _, e, _ in a) and any(s == i + 1 for s, _, _ in a)  # noqa: E731  ("5 to 7 days")
-        return [(i, i + 1, str(_ONES[_LIKE[first[i]]])) for i in lost if not between(i)]
     if len(a) == len(b):
-        return [(x, y, "" if plain(d) == plain(e) else e) for (x, y, d), (_, _, e) in zip(a, b) if plain(d) != plain(e)]
-    left = [plain(x[2]) for x in b]
-    out = []
-    for x, y, d in a:
-        if plain(d) in left:
-            left.remove(plain(d))
-        else:
-            out.append((x, y, ""))
-    return out
+        apart = [(x, y, e) for (x, y, d), (_, _, e) in zip(a, b) if _digits([d]) != _digits([e])]
+        if len(apart) == 1 and "/" not in "".join(first[apart[0][0]:apart[0][1]]):
+            x, y, e = apart[0]
+            return " ".join([*first[:x], e, *first[y:]])
+        return ""
+    return " ".join(_with_like(first, [re.sub(r"^0+(?=\d)", "", d) for _, _, d in b]) or [])
