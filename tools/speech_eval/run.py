@@ -138,7 +138,7 @@ class WhisperFirst:
                 piece = re.sub(r"(?<!\d)\.|\.(?!\d)", "", piece)
                 if piece:
                     words.append(Word(piece, w.start, w.end, w.probability))
-        return " ".join(w.word for w in words), words
+        return " ".join(w.text for w in words), words
 
 
 def jarvis(args) -> None:
