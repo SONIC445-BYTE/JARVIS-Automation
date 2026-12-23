@@ -21,7 +21,7 @@ _END = r"(?: (?:please|for me|now|thanks|thank you))*[.!]?"
 _ABOUT_IT = re.compile(rf"^(?:(?:can|could) you |please )?(?P<do>close|quit|exit|save) (?:it|this|that){_END}$", re.I)
 _IN_IT = re.compile(rf"^(?P<do>type|write|press|click|tap) (?P<what>\S.*?) (?:in|into|on) (?:it|there){_END}$", re.I)
 _TYPE = re.compile(rf"^(?:type|write) (?P<what>(?!down\b|(?:1|2|3|4|one|two|three|four|i{{1,3}}|iv)\b)\S.*?){_END}$", re.I)  # not "type 2 diabetes"
-_NOT_A_NAME = r"(?:(?:much|many|little|soon|well)\b|(?:needed|necessary|possible|before|usual|required)\W*$)"
+_NOT_A_NAME = r"(?:(?:much|many|little|soon|well|needed|necessary|required)\b|(?:possible|before|usual)\W*$)"
 _THE_NOTE = r"(?:it|this|that|the (?:note|file|document))"
 #: An order about the note itself at the very end: "... and save it as fever note". The
 #: words before it are as many as possible, so the last order is found first.
@@ -39,6 +39,25 @@ def orders_at_the_end(said: str) -> Tuple[str, List[str]]:
         said = m["words"]
         orders.insert(0, f"save it{m['name'] or ''}" if m["do"].lower().startswith("save") else "close it")
     return said, orders
+
+
+def name_with_an_order(orders: List[str]) -> bool:
+    """"save as fever note and open calculator" would name the file so, and open nothing
+    (review of 4392a943). "Pain, fever and cough" is a name."""
+    from AgentCore import agent_loop
+    names = [re.sub(r"^save it (?:as|to) ", "", o, flags=re.I) for o in orders if re.match(r"^save it (?:as|to) ", o, re.I)]
+    parts = [p for n in names for p in re.split(r"\s*,\s*|\s+(?:and|then|after that)\s+", n, flags=re.I)[1:]]
+    return any(agent_loop._kind(p) or agent_loop._starts_with_verb(p) or agent_loop._skill_for(p) for p in parts)
+
+
+def in_doubt(said: str, steps: List[str], added: bool) -> bool:
+    """May words that are about to be typed hold an order, or an order words? Then the
+    person is asked before anything is typed, in auto mode too. `added`: "in notepad" was
+    added here; where the person says it, it shows where the words end."""
+    from AgentCore import agent_loop
+    typed = [s for s in steps if re.match(r"^(?:type|write)\b", s, re.I) and (added or not agent_loop.words_end(s))]
+    closes = any(re.match(rf"^(?:close|quit|exit) (?:{_THE_NOTE}|notepad)\b", s, re.I) for s in steps)
+    return bool(typed) and (closes and re.search(rf"\b(?:close|quit|exit) {_THE_NOTE}\b", said, re.I) is not None or any(_STILL_AN_ORDER.search(s) for s in typed))
 
 
 @dataclass
@@ -86,13 +105,15 @@ def _note(said: str) -> str:
     "type fever and then call the next patient" was written into the note, whole)."""
     from AgentCore import agent_loop
     words, last = orders_at_the_end(said)
+    if name_with_an_order(last):
+        words, last = said, []  # "... save it as fever note and open calculator" is cut below
     if not _TYPE.match(words) or re.search(r"\b(?:notepad|note pad|editor)\b", said, re.I) or said.lower().startswith("write") and re.search(r"\bto (?:the |my )?\w+(?: \w+)?\W*$", words, re.I):  # a letter to somebody
         return ""
     steps = agent_loop.split_steps(f"open notepad and {words}")
     if len(steps) < 2 or steps[0] != "open notepad" or not _TYPE.match(steps[1]) or _elsewhere(steps[1]):
         return ""
     first, more = orders_at_the_end(steps[1])  # "... and save it and then open calculator"
-    if _STILL_AN_ORDER.search(first):
+    if _STILL_AN_ORDER.search(first) or name_with_an_order([*more, *steps[2:]]):
         return ""  # "hello and save it in documents": words, or an order? Then nothing is done.
     named = [re.sub(r"^(save|close|quit|exit) (?:it|this|that)\b", r"\1 notepad", o, flags=re.I) for o in [*more, *steps[2:], *last]]
     return " and then ".join([f"type {_TYPE.match(first)['what']} in notepad", *named])
