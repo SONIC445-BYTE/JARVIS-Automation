@@ -12,8 +12,9 @@ deleted or replaced by an older copy, reading stops with `Damaged` instead of
 showing a list that may be wrong. One thing is forgiven: a last line cut short
 by a power failure, which was never confirmed to anyone.
 
-Limit: someone who puts back older copies of BOTH places isn't noticed. That
-needs a record on another computer (Stage 2).
+Limit: someone who changes BOTH places (puts back older copies, or deletes the
+count and then the last lines) isn't noticed. That needs a record on another
+computer (Stage 2).
 """
 from __future__ import annotations
 
@@ -134,7 +135,7 @@ class EventLog:
             return old if old.exists() else None
 
     def events(self) -> List[Dict[str, Any]]:
-        with _guard:
+        with _alone(self.path):  # also for reading: the file and the count must belong together
             return self._read()[0]
 
     def change(self, decide) -> Any:

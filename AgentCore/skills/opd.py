@@ -28,12 +28,15 @@ def make_skills(queue=None, screen=None) -> List[Skill]:
     def on_the_screen(book) -> str:
         """Shows the list as it is on the disk. "" or what is wrong with the screen;
         that never means that the change wasn't saved."""
+        from AgentCore.event_log import Damaged
         try:
             events = book.log.events()
             screen.write(events, book.patients(), book.log.path.parent)
             if screen.is_open() and screen.shows(len(events)) is False:
                 return " The list on the screen hasn't changed yet."
             return ""
+        except Damaged:
+            return " That was saved, but the record was changed outside JARVIS just now, so please check the list."
         except OSError as e:
             return f" That is saved, but I couldn't update the list on the screen ({type(e).__name__})."
 

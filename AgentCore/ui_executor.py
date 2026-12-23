@@ -186,14 +186,16 @@ class UIExecutor:
         # this is a single central gate rather than a per-adapter patch,
         # and so no adapter ever gets called with the empty/missing
         # message this flag exists to prevent silently masking.
-        if getattr(intent, "message_required_but_missing", False):
+        meta = getattr(intent, "meta", None)
+        unclear = meta.get("unclear") if isinstance(meta, dict) else None
+        if unclear or getattr(intent, "message_required_but_missing", False):
             who = f" to {intent.target}" if intent.target else ""
             return ExecutionResult(
                 status=ExecutionStatus.FAILED,
                 step_id=0,
                 action_type=intent.action,
                 target=intent.target,
-                error=f"I didn't catch what you wanted to say{who} -- please include it, e.g. '...saying <message>'.",
+                error=unclear or f"I didn't catch what you wanted to say{who} -- please include it, e.g. '...saying <message>'.",
                 duration_ms=(time.time() - start_time) * 1000,
             )
 
