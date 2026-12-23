@@ -7,11 +7,6 @@
 ],
 "words": [
 {
-"word": "a-fib",
-"kind": "condition",
-"known": 56
-},
-{
 "word": "aagenaes syndrome",
 "kind": "condition",
 "known": 16
@@ -37,11 +32,6 @@
 "known": 11
 },
 {
-"word": "abdominal dropsy",
-"kind": "condition",
-"known": 55
-},
-{
 "word": "abdominal obesity",
 "kind": "condition",
 "known": 29,
@@ -65,11 +55,6 @@
 "word": "abdominal trauma",
 "kind": "condition",
 "known": 11
-},
-{
-"word": "abdominal typhus",
-"kind": "condition",
-"known": 104
 },
 {
 "word": "abetalipoproteinemia",
@@ -118,28 +103,6 @@
 "known": 23
 },
 {
-"word": "abstinence syndrome",
-"kind": "condition",
-"known": 43
-},
-{
-"word": "abuse",
-"kind": "condition",
-"known": 42,
-"hi": "दुर्व्यवहार",
-"bn": "অপব্যবহার"
-},
-{
-"word": "abusing",
-"kind": "condition",
-"known": 42
-},
-{
-"word": "abusive behavior",
-"kind": "condition",
-"known": 42
-},
-{
 "word": "acalculia",
 "kind": "condition",
 "known": 19
@@ -174,11 +137,6 @@
 "word": "accelerated idioventricular rhythm",
 "kind": "condition",
 "known": 9
-},
-{
-"word": "accelerated silicosis",
-"kind": "condition",
-"known": 45
 },
 {
 "word": "accessory breast",
@@ -234,16 +192,6 @@
 "hi": "ऐकोन्ड्रोप्लेजिया"
 },
 {
-"word": "achondroplastic dwarfism",
-"kind": "condition",
-"known": 53
-},
-{
-"word": "achondroplastic physique",
-"kind": "condition",
-"known": 53
-},
-{
 "word": "achromasia",
 "kind": "condition",
 "known": 85
@@ -269,16 +217,6 @@
 "known": 14
 },
 {
-"word": "acid brash",
-"kind": "condition",
-"known": 61
-},
-{
-"word": "acid indigestion",
-"kind": "condition",
-"known": 61
-},
-{
 "word": "acidosis",
 "kind": "condition",
 "known": 48,
@@ -294,36 +232,6 @@
 "word": "acne conglobata",
 "kind": "condition",
 "known": 8
-},
-{
-"word": "acne rosacea",
-"kind": "condition",
-"known": 49
-},
-{
-"word": "acne roscea",
-"kind": "condition",
-"known": 49
-},
-{
-"word": "acne varioliformis",
-"kind": "condition",
-"known": 103
-},
-{
-"word": "acne vulgaris",
-"kind": "condition",
-"known": 103
-},
-{
-"word": "acoustic neurofibromatosis",
-"kind": "condition",
-"known": 41
-},
-{
-"word": "acquired myasthenia",
-"kind": "condition",
-"known": 66
 },
 {
 "word": "acrania",
@@ -390,29 +298,14 @@
 "hi": "ऐक्टिनोमाइसीज़ता"
 },
 {
-"word": "active rickets",
-"kind": "condition",
-"known": 76
-},
-{
 "word": "acute abdomen",
 "kind": "condition",
 "known": 30
 },
 {
-"word": "acute appendicitis",
-"kind": "condition",
-"known": 90
-},
-{
 "word": "acute bronchitis",
 "kind": "condition",
-"known": 93
-},
-{
-"word": "acute cholecystitis",
-"kind": "condition",
-"known": 55
+"known": 31
 },
 {
 "word": "acute coronary syndrome",
@@ -421,34 +314,9 @@
 "hi": "एक्यूट कोरोनरी सिंड्रोम"
 },
 {
-"word": "acute coryza",
-"kind": "condition",
-"known": 150
-},
-{
-"word": "acute cystitis",
-"kind": "condition",
-"known": 66
-},
-{
 "word": "acute erythroid leukemia",
 "kind": "condition",
 "known": 9
-},
-{
-"word": "acute gastritis",
-"kind": "condition",
-"known": 80
-},
-{
-"word": "acute gingivitis",
-"kind": "condition",
-"known": 60
-},
-{
-"word": "acute hepatitis",
-"kind": "condition",
-"known": 91
 },
 {
 "word": "acute intermittent porphyria",
@@ -466,11 +334,6 @@
 "known": 42
 },
 {
-"word": "acute laryngotracheobronchitis",
-"kind": "condition",
-"known": 61
-},
-{
 "word": "acute leukemia",
 "kind": "condition",
 "known": 16
@@ -486,11 +349,6 @@
 "known": 44
 },
 {
-"word": "acute mania",
-"kind": "condition",
-"known": 67
-},
-{
 "word": "acute monocytic leukemia",
 "kind": "condition",
 "known": 8
@@ -502,25 +360,10 @@
 "hi": "अक्यूट मयलेईोड डिसीज़"
 },
 {
-"word": "acute nasopharyngitis",
-"kind": "condition",
-"known": 150
-},
-{
 "word": "acute pancreatitis",
 "kind": "condition",
 "known": 33,
 "bn": "তীব্র অগ্ন্যাশয় প্রদাহ"
-},
-{
-"word": "acute pneumonia",
-"kind": "condition",
-"known": 148
-},
-{
-"word": "acute poliomyelitis",
-"kind": "condition",
-"known": 129
 },
 {
 "word": "acute promyelocytic leukemia",
@@ -531,16 +374,6 @@
 "word": "acute prostatitis",
 "kind": "condition",
 "known": 18
-},
-{
-"word": "acute rhinitis",
-"kind": "condition",
-"known": 150
-},
-{
-"word": "acute silicosis",
-"kind": "condition",
-"known": 45
 },
 {
 "word": "acute stress reaction",
@@ -558,21 +391,11 @@
 "known": 64
 },
 {
-"word": "addison disease",
-"kind": "condition",
-"known": 64
-},
-{
 "word": "addison's disease",
 "kind": "condition",
 "known": 64,
 "hi": "एडीसन रोग",
 "bn": "অ্যাডিসন রোগ"
-},
-{
-"word": "adenofibromyomatous hyperplasia",
-"kind": "condition",
-"known": 52
 },
 {
 "word": "adenoid hypertrophy",
@@ -617,11 +440,6 @@
 "bn": "অ্যাডারমাটোগ্লিফিয়া"
 },
 {
-"word": "adh disorder",
-"kind": "condition",
-"known": 54
-},
-{
 "word": "adhesion",
 "kind": "condition",
 "known": 16
@@ -643,11 +461,6 @@
 "bn": "উপযোজন ব্যাধি"
 },
 {
-"word": "adrenal aplasia",
-"kind": "condition",
-"known": 64
-},
-{
 "word": "adrenal crisis",
 "kind": "condition",
 "known": 17
@@ -657,11 +470,6 @@
 "kind": "condition",
 "known": 11,
 "hi": "अधिवृक्क कैंसर"
-},
-{
-"word": "adrenal hypoplasia",
-"kind": "condition",
-"known": 64
 },
 {
 "word": "adrenal insufficiency",
@@ -674,24 +482,9 @@
 "known": 13
 },
 {
-"word": "adult autism",
-"kind": "condition",
-"known": 129
-},
-{
-"word": "adult rds",
-"kind": "condition",
-"known": 40
-},
-{
 "word": "adult refsum disease",
 "kind": "condition",
 "known": 18
-},
-{
-"word": "adult-onset diabetes",
-"kind": "condition",
-"known": 60
 },
 {
 "word": "adult-onset still's disease",
@@ -722,16 +515,6 @@
 "word": "aerophagia",
 "kind": "condition",
 "known": 29
-},
-{
-"word": "affective disorder",
-"kind": "condition",
-"known": 43
-},
-{
-"word": "affective psychosis",
-"kind": "condition",
-"known": 43
 },
 {
 "word": "african tick-bite fever",
@@ -812,19 +595,9 @@
 "known": 9
 },
 {
-"word": "air accident",
-"kind": "condition",
-"known": 40
-},
-{
 "word": "air embolism",
 "kind": "condition",
 "known": 25
-},
-{
-"word": "aircraft accident",
-"kind": "condition",
-"known": 40
 },
 {
 "word": "airsickness",
@@ -840,16 +613,6 @@
 "word": "alagille syndrome",
 "kind": "condition",
 "known": 23
-},
-{
-"word": "alalia literalis",
-"kind": "condition",
-"known": 74
-},
-{
-"word": "alalia syllabaris",
-"kind": "condition",
-"known": 74
 },
 {
 "word": "albinism",
@@ -879,26 +642,11 @@
 "known": 8
 },
 {
-"word": "alcohol abuse",
-"kind": "condition",
-"known": 20
-},
-{
-"word": "alcohol addiction",
-"kind": "condition",
-"known": 132
-},
-{
 "word": "alcohol intoxication",
 "kind": "condition",
 "known": 73,
 "hi": "अल्कोहल पॉइज़निंग",
 "bn": "অ্যালকোহল বিষক্রিয়া"
-},
-{
-"word": "alcohol poisoning",
-"kind": "condition",
-"known": 73
 },
 {
 "word": "alcohol withdrawal syndrome",
@@ -917,11 +665,6 @@
 "known": 11
 },
 {
-"word": "alcoholic delirium",
-"kind": "condition",
-"known": 53
-},
-{
 "word": "alcoholic hallucinosis",
 "kind": "condition",
 "known": 12
@@ -930,11 +673,6 @@
 "word": "alcoholic hepatitis",
 "kind": "condition",
 "known": 21
-},
-{
-"word": "alcoholic intoxication",
-"kind": "condition",
-"known": 73
 },
 {
 "word": "alcoholic liver disease",
@@ -981,16 +719,6 @@
 "hi": "एलर्जिक संस्पर्श त्वचाशोथ"
 },
 {
-"word": "allergic dermatitis",
-"kind": "condition",
-"known": 53
-},
-{
-"word": "allergic disease",
-"kind": "condition",
-"known": 127
-},
-{
 "word": "allergic rhinitis",
 "kind": "condition",
 "known": 58,
@@ -1025,11 +753,6 @@
 "known": 46,
 "hi": "अलोपेसिया अरीटा",
 "bn": "এলোপেসিয়া এরিয়াটা"
-},
-{
-"word": "alopecia circumscripta",
-"kind": "condition",
-"known": 46
 },
 {
 "word": "alopecia totalis",
@@ -1069,16 +792,6 @@
 "bn": "অ্যালপোর্ট সিনড্রোম"
 },
 {
-"word": "altitude bends",
-"kind": "condition",
-"known": 57
-},
-{
-"word": "altitude illness",
-"kind": "condition",
-"known": 57
-},
-{
 "word": "altitude sickness",
 "kind": "condition",
 "known": 57,
@@ -1100,21 +813,6 @@
 "known": 142
 },
 {
-"word": "alzheimer dementia",
-"kind": "condition",
-"known": 142
-},
-{
-"word": "alzheimer disease",
-"kind": "condition",
-"known": 142
-},
-{
-"word": "alzheimer's dementia",
-"kind": "condition",
-"known": 142
-},
-{
 "word": "alzheimer's disease",
 "kind": "condition",
 "known": 142,
@@ -1123,16 +821,6 @@
 },
 {
 "word": "alzheimers",
-"kind": "condition",
-"known": 142
-},
-{
-"word": "alzheimers dementia",
-"kind": "condition",
-"known": 142
-},
-{
-"word": "alzheimers disease",
 "kind": "condition",
 "known": 142
 },
@@ -1154,11 +842,6 @@
 "kind": "condition",
 "known": 45,
 "hi": "अमीबी प्रवाहिका"
-},
-{
-"word": "amebic dysentery",
-"kind": "condition",
-"known": 45
 },
 {
 "word": "amelia",
@@ -1195,21 +878,6 @@
 "known": 54
 },
 {
-"word": "amenorrhoea nos",
-"kind": "condition",
-"known": 54
-},
-{
-"word": "american syndrome",
-"kind": "condition",
-"known": 40
-},
-{
-"word": "american trypanosomiasis",
-"kind": "condition",
-"known": 73
-},
-{
 "word": "amnesia",
 "kind": "condition",
 "known": 82,
@@ -1218,16 +886,6 @@
 },
 {
 "word": "amnesiac",
-"kind": "condition",
-"known": 82
-},
-{
-"word": "amnesic syndrome",
-"kind": "condition",
-"known": 82
-},
-{
-"word": "amnestic syndrome",
 "kind": "condition",
 "known": 82
 },
@@ -1247,22 +905,7 @@
 "known": 45
 },
 {
-"word": "amoebic dysentery",
-"kind": "condition",
-"known": 45
-},
-{
-"word": "amoral personality",
-"kind": "condition",
-"known": 61
-},
-{
 "word": "amyloid",
-"kind": "condition",
-"known": 53
-},
-{
-"word": "amyloid disease",
 "kind": "condition",
 "known": 53
 },
@@ -1291,11 +934,6 @@
 "known": 109
 },
 {
-"word": "anaerobic vaginositis",
-"kind": "condition",
-"known": 58
-},
-{
 "word": "anal cancer",
 "kind": "condition",
 "known": 31
@@ -1317,16 +955,6 @@
 "kind": "condition",
 "known": 9,
 "hi": "पीड़ाहारी अपवृक्कता"
-},
-{
-"word": "anancastic neurosis",
-"kind": "condition",
-"known": 96
-},
-{
-"word": "anaphylactic reaction",
-"kind": "condition",
-"known": 78
 },
 {
 "word": "anaphylactic shock",
@@ -1364,11 +992,6 @@
 "word": "anaplastic thyroid cancer",
 "kind": "condition",
 "known": 9
-},
-{
-"word": "anarthria literalis",
-"kind": "condition",
-"known": 74
 },
 {
 "word": "anasarka",
@@ -1499,21 +1122,6 @@
 "known": 14
 },
 {
-"word": "angioneurotic edema",
-"kind": "condition",
-"known": 45
-},
-{
-"word": "angioneurotic edemas",
-"kind": "condition",
-"known": 45
-},
-{
-"word": "angioneurotic oedema",
-"kind": "condition",
-"known": 45
-},
-{
 "word": "angiosarcoma",
 "kind": "condition",
 "known": 27,
@@ -1538,11 +1146,6 @@
 "word": "animal bite",
 "kind": "condition",
 "known": 31
-},
-{
-"word": "animal hepatitis",
-"kind": "condition",
-"known": 91
 },
 {
 "word": "animal phobia",
@@ -1591,16 +1194,6 @@
 "known": 25
 },
 {
-"word": "ankylosing spondylarthritides",
-"kind": "condition",
-"known": 57
-},
-{
-"word": "ankylosing spondylarthritis",
-"kind": "condition",
-"known": 57
-},
-{
 "word": "ankylosing spondylitis",
 "kind": "condition",
 "known": 57,
@@ -1630,11 +1223,6 @@
 "hi": "जननांगीय चर्मकील"
 },
 {
-"word": "anogenital warts",
-"kind": "condition",
-"known": 52
-},
-{
 "word": "anophthalmia",
 "kind": "condition",
 "known": 22
@@ -1660,11 +1248,6 @@
 "kind": "condition",
 "known": 86,
 "bn": "ক্ষুধামান্দ্য"
-},
-{
-"word": "anorexia nerviosa",
-"kind": "condition",
-"known": 86
 },
 {
 "word": "anorexia nervosa",
@@ -1718,11 +1301,6 @@
 "known": 98,
 "hi": "एंथ्राक्स",
 "bn": "অ্যানথ্রাক্স"
-},
-{
-"word": "anthrax disease",
-"kind": "condition",
-"known": 98
 },
 {
 "word": "anthropophobia",
@@ -1781,16 +1359,6 @@
 "bn": "উদ্বেগমূলক ব্যাধি"
 },
 {
-"word": "anxiety neurosis",
-"kind": "condition",
-"known": 71
-},
-{
-"word": "anxiety state",
-"kind": "condition",
-"known": 71
-},
-{
 "word": "aortic aneurysm",
 "kind": "condition",
 "known": 27
@@ -1846,31 +1414,11 @@
 "known": 55
 },
 {
-"word": "aphthae epizooticae",
-"kind": "condition",
-"known": 70
-},
-{
-"word": "aphthous fever",
-"kind": "condition",
-"known": 70
-},
-{
 "word": "aphthous stomatitis",
 "kind": "condition",
 "known": 55,
 "hi": "मुंह के छाले",
 "bn": "মুখগহ্বরের ঘা"
-},
-{
-"word": "aphthous ulcer",
-"kind": "condition",
-"known": 55
-},
-{
-"word": "aphthous ulceration",
-"kind": "condition",
-"known": 55
 },
 {
 "word": "aplasia cutis congenita",
@@ -1895,11 +1443,6 @@
 "word": "appendix cancer",
 "kind": "condition",
 "known": 13
-},
-{
-"word": "appetite loss",
-"kind": "condition",
-"known": 45
 },
 {
 "word": "apraxia",
@@ -2009,11 +1552,6 @@
 "bn": "উচ্চ রক্তচাপ"
 },
 {
-"word": "arterial sclerosis",
-"kind": "condition",
-"known": 58
-},
-{
 "word": "arteriolosclerosis",
 "kind": "condition",
 "known": 9
@@ -2023,11 +1561,6 @@
 "kind": "condition",
 "known": 58,
 "hi": "धमनीकाठिन्य"
-},
-{
-"word": "arteriosclerosis nos",
-"kind": "condition",
-"known": 58
 },
 {
 "word": "arteriosclerotic heart disease",
@@ -2078,11 +1611,6 @@
 "known": 11
 },
 {
-"word": "articular gout",
-"kind": "condition",
-"known": 89
-},
-{
 "word": "asbestosis",
 "kind": "condition",
 "known": 36,
@@ -2112,11 +1640,6 @@
 "known": 11
 },
 {
-"word": "asocial personality",
-"kind": "condition",
-"known": 61
-},
-{
 "word": "asomatognosia",
 "kind": "condition",
 "known": 11
@@ -2127,16 +1650,6 @@
 "known": 11
 },
 {
-"word": "asperger disease",
-"kind": "condition",
-"known": 86
-},
-{
-"word": "asperger disorder",
-"kind": "condition",
-"known": 86
-},
-{
 "word": "asperger syndrome",
 "kind": "condition",
 "known": 86,
@@ -2144,37 +1657,7 @@
 "bn": "অ্যাসপারগারের সংলক্ষণ"
 },
 {
-"word": "asperger's disease",
-"kind": "condition",
-"known": 86
-},
-{
-"word": "asperger's disorder",
-"kind": "condition",
-"known": 86
-},
-{
-"word": "asperger's syndrome",
-"kind": "condition",
-"known": 86
-},
-{
 "word": "aspergers",
-"kind": "condition",
-"known": 86
-},
-{
-"word": "aspergers disease",
-"kind": "condition",
-"known": 86
-},
-{
-"word": "aspergers disorder",
-"kind": "condition",
-"known": 86
-},
-{
-"word": "aspergers syndrome",
 "kind": "condition",
 "known": 86
 },
@@ -2216,16 +1699,6 @@
 "known": 62
 },
 {
-"word": "aspie",
-"kind": "condition",
-"known": 86
-},
-{
-"word": "aspie syndrome",
-"kind": "condition",
-"known": 86
-},
-{
 "word": "aspiration pneumonia",
 "kind": "condition",
 "known": 25,
@@ -2253,12 +1726,6 @@
 "hi": "अस्प्लेनिया"
 },
 {
-"word": "assault",
-"kind": "condition",
-"known": 36,
-"hi": "हमला"
-},
-{
 "word": "asterixis",
 "kind": "condition",
 "known": 12
@@ -2281,11 +1748,6 @@
 "known": 130,
 "hi": "दमा",
 "bn": "হাঁপানি"
-},
-{
-"word": "asthma brionchiole",
-"kind": "condition",
-"known": 130
 },
 {
 "word": "astigmatism",
@@ -2334,11 +1796,6 @@
 "known": 27
 },
 {
-"word": "atheromatous plaque",
-"kind": "condition",
-"known": 67
-},
-{
 "word": "atherosclerosis",
 "kind": "condition",
 "known": 67,
@@ -2351,35 +1808,10 @@
 "bn": "অ্যাথেটোসিস"
 },
 {
-"word": "athlete's foot",
-"kind": "condition",
-"known": 51
-},
-{
-"word": "atomic warfare",
-"kind": "condition",
-"known": 69
-},
-{
 "word": "atopic dermatitis",
 "kind": "condition",
-"known": 60,
+"known": 53,
 "hi": "एटोपिक त्वचाशोथ"
-},
-{
-"word": "atopic eczema",
-"kind": "condition",
-"known": 53
-},
-{
-"word": "atopic neurodermatitis",
-"kind": "condition",
-"known": 53
-},
-{
-"word": "atopic rhinitis",
-"kind": "condition",
-"known": 58
 },
 {
 "word": "atrial fibrillation",
@@ -2404,11 +1836,6 @@
 "word": "atrioventricular septal defect",
 "kind": "condition",
 "known": 14
-},
-{
-"word": "atrophic arthritis",
-"kind": "condition",
-"known": 70
 },
 {
 "word": "atrophic gastritis",
@@ -2450,26 +1877,11 @@
 "bn": "আত্মসংবৃতি"
 },
 {
-"word": "autistic disorder",
-"kind": "condition",
-"known": 129
-},
-{
-"word": "autistic psychopathy",
-"kind": "condition",
-"known": 86
-},
-{
 "word": "autoimmune disease",
 "kind": "condition",
 "known": 70,
 "hi": "स्वप्रतिरक्षित रोग",
 "bn": "স্বতঃঅনাক্রম্য রোগ"
-},
-{
-"word": "autoimmune diseases",
-"kind": "condition",
-"known": 70
 },
 {
 "word": "autoimmune encephalitis",
@@ -2500,7 +1912,7 @@
 {
 "word": "autoimmune thyroiditis",
 "kind": "condition",
-"known": 52
+"known": 9
 },
 {
 "word": "autonomic dysreflexia",
@@ -2511,11 +1923,6 @@
 "word": "avellis syndrome",
 "kind": "condition",
 "known": 8
-},
-{
-"word": "avian flu",
-"kind": "condition",
-"known": 109
 },
 {
 "word": "avian influenza",
@@ -2547,19 +1954,9 @@
 "known": 46
 },
 {
-"word": "avp disorder",
-"kind": "condition",
-"known": 54
-},
-{
 "word": "axenfeld-rieger syndrome",
 "kind": "condition",
 "known": 9
-},
-{
-"word": "ayerza syndrome",
-"kind": "condition",
-"known": 46
 },
 {
 "word": "azoospermia",
@@ -2574,19 +1971,9 @@
 "known": 18
 },
 {
-"word": "b-cell cll",
-"kind": "condition",
-"known": 40
-},
-{
 "word": "b-cell lymphoma",
 "kind": "condition",
 "known": 14
-},
-{
-"word": "b-cll",
-"kind": "condition",
-"known": 40
 },
 {
 "word": "baastrup's syndrome",
@@ -2625,34 +2012,14 @@
 "bn": "ব্যাকটেরিয়াল ভ্যাজাইনোসিস"
 },
 {
-"word": "bacterial warfare",
-"kind": "condition",
-"known": 45
-},
-{
-"word": "bacteriological warfare",
-"kind": "condition",
-"known": 45
-},
-{
 "word": "bacteriuria",
 "kind": "condition",
 "known": 23
 },
 {
-"word": "bad breath",
-"kind": "condition",
-"known": 50
-},
-{
 "word": "bad trip",
 "kind": "condition",
 "known": 19
-},
-{
-"word": "bairnsdale ulcer",
-"kind": "condition",
-"known": 53
 },
 {
 "word": "baker's cyst",
@@ -2693,39 +2060,14 @@
 "known": 9
 },
 {
-"word": "ballistic trauma",
-"kind": "condition",
-"known": 42
-},
-{
 "word": "balo concentric sclerosis",
 "kind": "condition",
 "known": 13
 },
 {
-"word": "bancroftian elephantiasis",
-"kind": "condition",
-"known": 46
-},
-{
-"word": "bang's disease",
-"kind": "condition",
-"known": 73
-},
-{
 "word": "bannayan-riley-ruvalcaba syndrome",
 "kind": "condition",
 "known": 9
-},
-{
-"word": "bannwarth syndrome",
-"kind": "condition",
-"known": 82
-},
-{
-"word": "bannworth's syndrome",
-"kind": "condition",
-"known": 82
 },
 {
 "word": "barbiturate overdose",
@@ -2751,11 +2093,6 @@
 "word": "barotrauma",
 "kind": "condition",
 "known": 47
-},
-{
-"word": "barrel fever",
-"kind": "condition",
-"known": 53
 },
 {
 "word": "barrett's esophagus",
@@ -2804,26 +2141,6 @@
 "known": 15
 },
 {
-"word": "beauty mark",
-"kind": "condition",
-"known": 52
-},
-{
-"word": "beaver feaver",
-"kind": "condition",
-"known": 49
-},
-{
-"word": "beaver fever",
-"kind": "condition",
-"known": 49
-},
-{
-"word": "bechterew's disease",
-"kind": "condition",
-"known": 57
-},
-{
 "word": "becker muscular dystrophy",
 "kind": "condition",
 "known": 27
@@ -2837,11 +2154,6 @@
 "word": "beckwith-wiedemann syndrome",
 "kind": "condition",
 "known": 22
-},
-{
-"word": "bed wetting",
-"kind": "condition",
-"known": 50
 },
 {
 "word": "bedridden",
@@ -2874,49 +2186,14 @@
 "known": 65
 },
 {
-"word": "being blind",
-"kind": "condition",
-"known": 130
-},
-{
-"word": "being sick",
-"kind": "condition",
-"known": 114
-},
-{
-"word": "being unhoused",
-"kind": "condition",
-"known": 66
-},
-{
-"word": "being unsheltered",
-"kind": "condition",
-"known": 66
-},
-{
 "word": "bejel",
 "kind": "condition",
 "known": 15
 },
 {
-"word": "bekhterev syndrome",
-"kind": "condition",
-"known": 57
-},
-{
-"word": "bekhterev's disease",
-"kind": "condition",
-"known": 57
-},
-{
 "word": "belching",
 "kind": "condition",
 "known": 67
-},
-{
-"word": "bell palsy",
-"kind": "condition",
-"known": 53
 },
 {
 "word": "bell's palsy",
@@ -2929,11 +2206,6 @@
 "word": "benedikt syndrome",
 "kind": "condition",
 "known": 9
-},
-{
-"word": "benign lymphogranulomatosis",
-"kind": "condition",
-"known": 61
 },
 {
 "word": "bennett's fracture",
@@ -2949,11 +2221,6 @@
 "word": "benzodiazepine withdrawal syndrome",
 "kind": "condition",
 "known": 19
-},
-{
-"word": "beri-beri",
-"kind": "condition",
-"known": 68
 },
 {
 "word": "beriberi",
@@ -2973,16 +2240,6 @@
 "known": 20
 },
 {
-"word": "besnier's prurigo",
-"kind": "condition",
-"known": 53
-},
-{
-"word": "besnier-boeck-schaumann disease",
-"kind": "condition",
-"known": 61
-},
-{
 "word": "beta thalassemia",
 "kind": "condition",
 "known": 17
@@ -2994,30 +2251,10 @@
 "hi": "बेज़ार"
 },
 {
-"word": "bible bump",
-"kind": "condition",
-"known": 42
-},
-{
-"word": "bible cyst",
-"kind": "condition",
-"known": 42
-},
-{
 "word": "bicornuate uterus",
 "kind": "condition",
 "known": 16,
 "hi": "द्विशृंगी गर्भाशय"
-},
-{
-"word": "bilateral sciatica",
-"kind": "condition",
-"known": 58
-},
-{
-"word": "bilateral sciaticas",
-"kind": "condition",
-"known": 58
 },
 {
 "word": "bilharzia",
@@ -3073,11 +2310,6 @@
 "known": 45
 },
 {
-"word": "bipolar disease",
-"kind": "condition",
-"known": 97
-},
-{
 "word": "bipolar disorder",
 "kind": "condition",
 "known": 97,
@@ -3088,16 +2320,6 @@
 "word": "bipolar ii disorder",
 "kind": "condition",
 "known": 16
-},
-{
-"word": "bipolar illness",
-"kind": "condition",
-"known": 97
-},
-{
-"word": "bird flu",
-"kind": "condition",
-"known": 109
 },
 {
 "word": "birt-hogg-dube syndrome",
@@ -3117,20 +2339,10 @@
 "known": 11
 },
 {
-"word": "black death",
-"kind": "condition",
-"known": 70
-},
-{
 "word": "black eye",
 "kind": "condition",
 "known": 20,
 "bn": "কালো চোখ"
-},
-{
-"word": "blacking out",
-"kind": "condition",
-"known": 72
 },
 {
 "word": "blackout",
@@ -3157,16 +2369,6 @@
 "word": "bladder exstrophy",
 "kind": "condition",
 "known": 16
-},
-{
-"word": "bladder incontinence",
-"kind": "condition",
-"known": 52
-},
-{
-"word": "bladder infection",
-"kind": "condition",
-"known": 66
 },
 {
 "word": "blastomycosis",
@@ -3201,11 +2403,6 @@
 "known": 30
 },
 {
-"word": "blind",
-"kind": "condition",
-"known": 130
-},
-{
 "word": "blindness",
 "kind": "condition",
 "known": 130,
@@ -3235,44 +2432,9 @@
 "known": 21
 },
 {
-"word": "blood clot",
-"kind": "condition",
-"known": 58
-},
-{
-"word": "blood clots",
-"kind": "condition",
-"known": 58
-},
-{
 "word": "blood coagulation disease",
 "kind": "condition",
 "known": 23
-},
-{
-"word": "blood loss",
-"kind": "condition",
-"known": 87
-},
-{
-"word": "blood poisoning",
-"kind": "condition",
-"known": 89
-},
-{
-"word": "blood suffusion",
-"kind": "condition",
-"known": 58
-},
-{
-"word": "blood-poisoning",
-"kind": "condition",
-"known": 89
-},
-{
-"word": "blood-stained sputum",
-"kind": "condition",
-"known": 51
 },
 {
 "word": "bloodstream infection",
@@ -3306,11 +2468,6 @@
 "known": 8
 },
 {
-"word": "body dysmorphia",
-"kind": "condition",
-"known": 48
-},
-{
 "word": "body dysmorphic disorder",
 "kind": "condition",
 "known": 48,
@@ -3321,11 +2478,6 @@
 "kind": "condition",
 "known": 18,
 "hi": "शरीर की दुर्गंध"
-},
-{
-"word": "boeck sarcoid",
-"kind": "condition",
-"known": 61
 },
 {
 "word": "boerhaave syndrome",
@@ -3365,11 +2517,6 @@
 "hi": "अस्थिभंग"
 },
 {
-"word": "bone loss",
-"kind": "condition",
-"known": 87
-},
-{
 "word": "bone metastasis",
 "kind": "condition",
 "known": 13,
@@ -3379,11 +2526,6 @@
 "word": "bone resorption",
 "kind": "condition",
 "known": 11
-},
-{
-"word": "bonnevie-ullrich syndrome",
-"kind": "condition",
-"known": 66
 },
 {
 "word": "borderline intellectual functioning",
@@ -3404,11 +2546,6 @@
 "hi": "बोर्डेटेला ब्रोंकिसेप्टिका"
 },
 {
-"word": "bordetella infection",
-"kind": "condition",
-"known": 106
-},
-{
 "word": "borjeson-forssman-lehmann syndrome",
 "kind": "condition",
 "known": 8
@@ -3426,16 +2563,6 @@
 "bn": "বটুলিসম"
 },
 {
-"word": "botulism poisoning",
-"kind": "condition",
-"known": 76
-},
-{
-"word": "bouba",
-"kind": "condition",
-"known": 46
-},
-{
 "word": "bouchard's nodes",
 "kind": "condition",
 "known": 12
@@ -3444,11 +2571,6 @@
 "word": "boutonneuse fever",
 "kind": "condition",
 "known": 15
-},
-{
-"word": "bowel cancer",
-"kind": "condition",
-"known": 78
 },
 {
 "word": "bowel obstruction",
@@ -3482,21 +2604,6 @@
 "known": 16
 },
 {
-"word": "brain bleed",
-"kind": "condition",
-"known": 48
-},
-{
-"word": "brain concussion",
-"kind": "condition",
-"known": 53
-},
-{
-"word": "brain dead",
-"kind": "condition",
-"known": 53
-},
-{
 "word": "brain death",
 "kind": "condition",
 "known": 53,
@@ -3504,24 +2611,9 @@
 "bn": "মস্তিষ্কের মৃত্যু"
 },
 {
-"word": "brain haemorrhage",
-"kind": "condition",
-"known": 48
-},
-{
-"word": "brain hemorrhage",
-"kind": "condition",
-"known": 48
-},
-{
 "word": "brain herniation",
 "kind": "condition",
 "known": 20
-},
-{
-"word": "brain inflammation",
-"kind": "condition",
-"known": 75
 },
 {
 "word": "brain ischemia",
@@ -3550,16 +2642,6 @@
 "known": 22
 },
 {
-"word": "break-bone fever",
-"kind": "condition",
-"known": 115
-},
-{
-"word": "breakbone fever",
-"kind": "condition",
-"known": 115
-},
-{
 "word": "breast cancer",
 "kind": "condition",
 "known": 110,
@@ -3580,11 +2662,6 @@
 "bn": "স্তন রোগ"
 },
 {
-"word": "breast disorder",
-"kind": "condition",
-"known": 110
-},
-{
 "word": "breast fibroadenoma",
 "kind": "condition",
 "known": 33,
@@ -3601,16 +2678,6 @@
 "kind": "condition",
 "known": 23,
 "hi": "स्तन अतिवृद्धि"
-},
-{
-"word": "breast infection",
-"kind": "condition",
-"known": 54
-},
-{
-"word": "breast inflammation",
-"kind": "condition",
-"known": 54
 },
 {
 "word": "breast lump",
@@ -3658,24 +2725,9 @@
 "known": 10
 },
 {
-"word": "broken bone",
-"kind": "condition",
-"known": 84
-},
-{
 "word": "bromism",
 "kind": "condition",
 "known": 12
-},
-{
-"word": "bronchial cancer",
-"kind": "condition",
-"known": 107
-},
-{
-"word": "bronchial hyperreactivity",
-"kind": "condition",
-"known": 130
 },
 {
 "word": "bronchiectasis",
@@ -3705,11 +2757,6 @@
 "word": "bronchopulmonary dysplasia",
 "kind": "condition",
 "known": 20
-},
-{
-"word": "bronze john",
-"kind": "condition",
-"known": 91
 },
 {
 "word": "brucellosis",
@@ -3779,11 +2826,6 @@
 "known": 8
 },
 {
-"word": "bulging disc",
-"kind": "condition",
-"known": 47
-},
-{
 "word": "bulimia",
 "kind": "condition",
 "known": 66
@@ -3793,16 +2835,6 @@
 "kind": "condition",
 "known": 66,
 "bn": "বুলিমিয়া নার্ভোসা"
-},
-{
-"word": "bull neck",
-"kind": "condition",
-"known": 102
-},
-{
-"word": "bullet wound",
-"kind": "condition",
-"known": 42
 },
 {
 "word": "bullous impetigo",
@@ -3848,52 +2880,12 @@
 "bn": "পোড়া"
 },
 {
-"word": "burn out",
-"kind": "condition",
-"known": 53
-},
-{
-"word": "burn-out",
-"kind": "condition",
-"known": 53
-},
-{
-"word": "burn-out syndrome",
-"kind": "condition",
-"known": 53
-},
-{
-"word": "burned out",
-"kind": "condition",
-"known": 53
-},
-{
 "word": "burning mouth syndrome",
 "kind": "condition",
 "known": 19
 },
 {
-"word": "burning out",
-"kind": "condition",
-"known": 53
-},
-{
 "word": "burnout",
-"kind": "condition",
-"known": 53
-},
-{
-"word": "burnout syndrome",
-"kind": "condition",
-"known": 53
-},
-{
-"word": "burns",
-"kind": "condition",
-"known": 83
-},
-{
-"word": "burnt out",
 "kind": "condition",
 "known": 53
 },
@@ -3908,16 +2900,6 @@
 "kind": "condition",
 "known": 45,
 "bn": "বার্সাইটিস"
-},
-{
-"word": "bursitis nos",
-"kind": "condition",
-"known": 45
-},
-{
-"word": "buruli ulcer",
-"kind": "condition",
-"known": 53
 },
 {
 "word": "buruli ulcer disease",
@@ -3946,11 +2928,6 @@
 "known": 9
 },
 {
-"word": "caducus morbus",
-"kind": "condition",
-"known": 139
-},
-{
 "word": "caffeine dependence",
 "kind": "condition",
 "known": 17
@@ -3964,11 +2941,6 @@
 "word": "caffey disease",
 "kind": "condition",
 "known": 10
-},
-{
-"word": "caisson disease",
-"kind": "condition",
-"known": 47
 },
 {
 "word": "calcaneal fracture",
@@ -4001,11 +2973,6 @@
 "known": 51
 },
 {
-"word": "camel flu",
-"kind": "condition",
-"known": 43
-},
-{
 "word": "camptodactyly",
 "kind": "condition",
 "known": 12
@@ -4035,11 +3002,6 @@
 "bn": "ক্যান্সার"
 },
 {
-"word": "candida infection",
-"kind": "condition",
-"known": 55
-},
-{
 "word": "candidiasis",
 "kind": "condition",
 "known": 55,
@@ -4047,11 +3009,6 @@
 },
 {
 "word": "candidosis",
-"kind": "condition",
-"known": 55
-},
-{
-"word": "canker sore",
 "kind": "condition",
 "known": 55
 },
@@ -4139,39 +3096,9 @@
 "bn": "হৃৎযন্ত্রের ক্রিয়া বন্ধ হওয়া"
 },
 {
-"word": "cardiac arrhythmia",
-"kind": "condition",
-"known": 77
-},
-{
 "word": "cardiac asthma",
 "kind": "condition",
 "known": 17
-},
-{
-"word": "cardiac disease",
-"kind": "condition",
-"known": 50
-},
-{
-"word": "cardiac dysrhythmia",
-"kind": "condition",
-"known": 77
-},
-{
-"word": "cardiac failure",
-"kind": "condition",
-"known": 88
-},
-{
-"word": "cardiac insufficiency",
-"kind": "condition",
-"known": 88
-},
-{
-"word": "cardiac irregularities",
-"kind": "condition",
-"known": 77
 },
 {
 "word": "cardiac tamponade",
@@ -4201,11 +3128,6 @@
 "bn": "কার্ডিওমেগালি"
 },
 {
-"word": "cardiometabolic syndrome",
-"kind": "condition",
-"known": 40
-},
-{
 "word": "cardiomyopathies",
 "kind": "condition",
 "known": 46
@@ -4218,11 +3140,6 @@
 "bn": "কার্ডিওমায়োপ্যাথি"
 },
 {
-"word": "cardiopulmonary arrest",
-"kind": "condition",
-"known": 73
-},
-{
 "word": "cardiospasm",
 "kind": "condition",
 "known": 44
@@ -4233,21 +3150,6 @@
 "known": 79,
 "hi": "हृदयवाहिका रोग",
 "bn": "রক্ত সংবহনতন্ত্রের রোগ"
-},
-{
-"word": "cardiovascular diseases",
-"kind": "condition",
-"known": 79
-},
-{
-"word": "cardiovascular dysfunction",
-"kind": "condition",
-"known": 79
-},
-{
-"word": "cardiovascular insufficiency",
-"kind": "condition",
-"known": 88
 },
 {
 "word": "caries",
@@ -4355,11 +3257,6 @@
 "known": 11
 },
 {
-"word": "catatonic syndrome",
-"kind": "condition",
-"known": 41
-},
-{
 "word": "cauda equina syndrome",
 "kind": "condition",
 "known": 34
@@ -4397,11 +3294,6 @@
 "bn": "সিলিয়াক রোগ"
 },
 {
-"word": "celiac sprue",
-"kind": "condition",
-"known": 81
-},
-{
 "word": "cellulitis",
 "kind": "condition",
 "known": 54,
@@ -4416,11 +3308,6 @@
 "word": "central diabetes insipidus",
 "kind": "condition",
 "known": 8
-},
-{
-"word": "central neurofibromatosis",
-"kind": "condition",
-"known": 41
 },
 {
 "word": "central pontine myelinolysis",
@@ -4439,16 +3326,6 @@
 },
 {
 "word": "cephalalgia",
-"kind": "condition",
-"known": 142
-},
-{
-"word": "cephalgia syndrome",
-"kind": "condition",
-"known": 142
-},
-{
-"word": "cephalgia syndromes",
 "kind": "condition",
 "known": 142
 },
@@ -4484,11 +3361,6 @@
 "known": 15
 },
 {
-"word": "cerebral concussion",
-"kind": "condition",
-"known": 53
-},
-{
 "word": "cerebral contusion",
 "kind": "condition",
 "known": 19
@@ -4503,21 +3375,6 @@
 "kind": "condition",
 "known": 33,
 "hi": "प्रमस्तिष्क शोफ"
-},
-{
-"word": "cerebral haematoma",
-"kind": "condition",
-"known": 48
-},
-{
-"word": "cerebral haemorrhage",
-"kind": "condition",
-"known": 48
-},
-{
-"word": "cerebral hematoma",
-"kind": "condition",
-"known": 48
 },
 {
 "word": "cerebral hemorrhage",
@@ -4538,16 +3395,6 @@
 "bn": "সেরিব্রাল পালসি"
 },
 {
-"word": "cerebral pseudosclerosis",
-"kind": "condition",
-"known": 58
-},
-{
-"word": "cerebroatrophic hyperammonemia",
-"kind": "condition",
-"known": 46
-},
-{
 "word": "cerebrotendinous xanthomatosis",
 "kind": "condition",
 "known": 14
@@ -4562,11 +3409,6 @@
 "word": "cervarix",
 "kind": "condition",
 "known": 12
-},
-{
-"word": "cervical cancer",
-"kind": "condition",
-"known": 85
 },
 {
 "word": "cervical dystonia",
@@ -4606,11 +3448,6 @@
 "known": 29
 },
 {
-"word": "cervix cancer",
-"kind": "condition",
-"known": 85
-},
-{
 "word": "cervix erosion",
 "kind": "condition",
 "known": 21
@@ -4623,21 +3460,11 @@
 "bn": "জরায়ুমুখের ক্যান্সার"
 },
 {
-"word": "cfids",
-"kind": "condition",
-"known": 62
-},
-{
 "word": "chagas disease",
 "kind": "condition",
 "known": 73,
 "hi": "चगास रोग",
 "bn": "চাগাস রোগ"
-},
-{
-"word": "chagas' disease",
-"kind": "condition",
-"known": 73
 },
 {
 "word": "chalazia",
@@ -4664,16 +3491,6 @@
 "kind": "condition",
 "known": 37,
 "hi": "शैंकराभ"
-},
-{
-"word": "character disorder",
-"kind": "condition",
-"known": 67
-},
-{
-"word": "charcot disease",
-"kind": "condition",
-"known": 82
 },
 {
 "word": "charge syndrome",
@@ -4722,35 +3539,15 @@
 "known": 15
 },
 {
-"word": "chest cold",
-"kind": "condition",
-"known": 93
-},
-{
-"word": "chest infection",
-"kind": "condition",
-"known": 93
-},
-{
 "word": "chest pain",
 "kind": "condition",
 "known": 47,
 "bn": "বুকে ব্যথা"
 },
 {
-"word": "chest pains",
-"kind": "condition",
-"known": 47
-},
-{
 "word": "chest trauma",
 "kind": "condition",
 "known": 10
-},
-{
-"word": "chicken pox",
-"kind": "condition",
-"known": 116
 },
 {
 "word": "chickenpox",
@@ -4767,16 +3564,6 @@
 "bn": "চিকুনগুনিয়া"
 },
 {
-"word": "chikungunya fever",
-"kind": "condition",
-"known": 69
-},
-{
-"word": "chikv infection",
-"kind": "condition",
-"known": 69
-},
-{
 "word": "chilblains",
 "kind": "condition",
 "known": 29,
@@ -4786,16 +3573,6 @@
 "word": "child syndrome",
 "kind": "condition",
 "known": 8
-},
-{
-"word": "childbed fever",
-"kind": "condition",
-"known": 55
-},
-{
-"word": "childhood autism",
-"kind": "condition",
-"known": 129
 },
 {
 "word": "childhood disintegrative disease",
@@ -4833,16 +3610,6 @@
 "bn": "ক্ল্যামিডিয়া"
 },
 {
-"word": "chlamydial disease",
-"kind": "condition",
-"known": 70
-},
-{
-"word": "chlamydial infection",
-"kind": "condition",
-"known": 70
-},
-{
 "word": "chloracne",
 "kind": "condition",
 "known": 18
@@ -4875,11 +3642,6 @@
 "known": 162,
 "hi": "हैजा",
 "bn": "ওলাউঠা"
-},
-{
-"word": "cholera morbus",
-"kind": "condition",
-"known": 107
 },
 {
 "word": "cholestasis",
@@ -4994,16 +3756,6 @@
 "known": 13
 },
 {
-"word": "chronic alcoholism",
-"kind": "condition",
-"known": 132
-},
-{
-"word": "chronic anxiety",
-"kind": "condition",
-"known": 71
-},
-{
 "word": "chronic atrophic rhinitis",
 "kind": "condition",
 "known": 17
@@ -5017,37 +3769,12 @@
 {
 "word": "chronic bronchitis",
 "kind": "condition",
-"known": 93
-},
-{
-"word": "chronic cholecystitis",
-"kind": "condition",
-"known": 55
-},
-{
-"word": "chronic gastritis",
-"kind": "condition",
-"known": 80
-},
-{
-"word": "chronic gingivitis",
-"kind": "condition",
-"known": 60
+"known": 20
 },
 {
 "word": "chronic granulomatous disease",
 "kind": "condition",
 "known": 18
-},
-{
-"word": "chronic headache",
-"kind": "condition",
-"known": 142
-},
-{
-"word": "chronic headaches",
-"kind": "condition",
-"known": 142
 },
 {
 "word": "chronic lymphocytic leukemia",
@@ -5082,11 +3809,6 @@
 "known": 10
 },
 {
-"word": "chronic pericementitis",
-"kind": "condition",
-"known": 59
-},
-{
 "word": "chronic renal insufficiency",
 "kind": "condition",
 "known": 52,
@@ -5094,21 +3816,11 @@
 "bn": "দীর্গস্থায়ী বৃক্কীয় রোগ"
 },
 {
-"word": "chronic silicosis",
-"kind": "condition",
-"known": 45
-},
-{
 "word": "chronic thyroiditis",
 "kind": "condition",
 "known": 52,
 "hi": "हाशिमोटो थायरॉइडाइटिस",
 "bn": "হাশিমোতো রোগ"
-},
-{
-"word": "chronic tonsillitis",
-"kind": "condition",
-"known": 81
 },
 {
 "word": "chronic traumatic encephalopathy",
@@ -5157,26 +3869,6 @@
 "known": 9
 },
 {
-"word": "circadian dysrhythmia",
-"kind": "condition",
-"known": 55
-},
-{
-"word": "circulatory arrest",
-"kind": "condition",
-"known": 73
-},
-{
-"word": "circulatory shock",
-"kind": "condition",
-"known": 77
-},
-{
-"word": "circumscribed alopecia",
-"kind": "condition",
-"known": 46
-},
-{
 "word": "cirrhosis",
 "kind": "condition",
 "known": 92
@@ -5189,24 +3881,9 @@
 {
 "word": "classic autism",
 "kind": "condition",
-"known": 129,
+"known": 17,
 "hi": "क्लासिक आत्मकेंद्रित",
 "bn": "শৈশবকালীন অটিজম"
-},
-{
-"word": "classic dengue",
-"kind": "condition",
-"known": 115
-},
-{
-"word": "classical dengue",
-"kind": "condition",
-"known": 115
-},
-{
-"word": "classical typhus",
-"kind": "condition",
-"known": 88
 },
 {
 "word": "claudication",
@@ -5246,11 +3923,6 @@
 "known": 23
 },
 {
-"word": "clinical depression",
-"kind": "condition",
-"known": 100
-},
-{
 "word": "clitoromegaly",
 "kind": "condition",
 "known": 28,
@@ -5261,26 +3933,6 @@
 "word": "clonorchiasis",
 "kind": "condition",
 "known": 14
-},
-{
-"word": "clostridial tetanus",
-"kind": "condition",
-"known": 99
-},
-{
-"word": "club foot",
-"kind": "condition",
-"known": 44
-},
-{
-"word": "clubbed foot",
-"kind": "condition",
-"known": 44
-},
-{
-"word": "clubed foot",
-"kind": "condition",
-"known": 44
 },
 {
 "word": "clubfoot",
@@ -5336,11 +3988,6 @@
 "known": 18
 },
 {
-"word": "coeliac disease",
-"kind": "condition",
-"known": 81
-},
-{
 "word": "coenurosis",
 "kind": "condition",
 "known": 15
@@ -5388,29 +4035,14 @@
 "known": 43
 },
 {
-"word": "colica pictorum",
-"kind": "condition",
-"known": 53
-},
-{
 "word": "colitis",
 "kind": "condition",
 "known": 41
 },
 {
-"word": "colitis ulcerative",
-"kind": "condition",
-"known": 56
-},
-{
 "word": "collagenous colitis",
 "kind": "condition",
 "known": 9
-},
-{
-"word": "collapsed lung",
-"kind": "condition",
-"known": 56
 },
 {
 "word": "colles' fracture",
@@ -5423,41 +4055,11 @@
 "known": 27
 },
 {
-"word": "colon cancer",
-"kind": "condition",
-"known": 78
-},
-{
-"word": "colonic diverticulitis",
-"kind": "condition",
-"known": 44
-},
-{
-"word": "colonic inertia",
-"kind": "condition",
-"known": 91
-},
-{
 "word": "color blindness",
 "kind": "condition",
 "known": 88,
 "hi": "वर्णांधता",
 "bn": "বর্ণান্ধতা"
-},
-{
-"word": "color defecticality",
-"kind": "condition",
-"known": 88
-},
-{
-"word": "color-blindness",
-"kind": "condition",
-"known": 88
-},
-{
-"word": "color-vision disease",
-"kind": "condition",
-"known": 88
 },
 {
 "word": "colorado tick fever",
@@ -5478,16 +4080,6 @@
 "known": 19
 },
 {
-"word": "colour blindness",
-"kind": "condition",
-"known": 88
-},
-{
-"word": "colour-blindness",
-"kind": "condition",
-"known": 88
-},
-{
 "word": "coma",
 "kind": "condition",
 "known": 85,
@@ -5502,11 +4094,6 @@
 "bn": "সর্দি-কাশি"
 },
 {
-"word": "common flu",
-"kind": "condition",
-"known": 165
-},
-{
 "word": "common variable immunodeficiency",
 "kind": "condition",
 "known": 13
@@ -5515,16 +4102,6 @@
 "word": "commotio cordis",
 "kind": "condition",
 "known": 21
-},
-{
-"word": "communicable disease",
-"kind": "condition",
-"known": 99
-},
-{
-"word": "communicable diseases",
-"kind": "condition",
-"known": 99
 },
 {
 "word": "communication disorder",
@@ -5542,11 +4119,6 @@
 "known": 27
 },
 {
-"word": "compulsive gambling",
-"kind": "condition",
-"known": 46
-},
-{
 "word": "concussion",
 "kind": "condition",
 "known": 53,
@@ -5557,16 +4129,6 @@
 "kind": "condition",
 "known": 28,
 "bn": "আচরণগত ব্যাধি"
-},
-{
-"word": "condyloma acuminatum",
-"kind": "condition",
-"known": 52
-},
-{
-"word": "condylomata acuminata",
-"kind": "condition",
-"known": 52
 },
 {
 "word": "cone dystrophy",
@@ -5584,11 +4146,6 @@
 "known": 9
 },
 {
-"word": "congenital clubfoot",
-"kind": "condition",
-"known": 44
-},
-{
 "word": "congenital cytomegalovirus infection",
 "kind": "condition",
 "known": 16
@@ -5597,11 +4154,6 @@
 "word": "congenital diaphragmatic hernia",
 "kind": "condition",
 "known": 16
-},
-{
-"word": "congenital equinovarus",
-"kind": "condition",
-"known": 44
 },
 {
 "word": "congenital erythropoietic porphyria",
@@ -5645,26 +4197,11 @@
 "known": 21
 },
 {
-"word": "congo fever",
-"kind": "condition",
-"known": 40
-},
-{
-"word": "conical cornea",
-"kind": "condition",
-"known": 40
-},
-{
 "word": "conjoined twins",
 "kind": "condition",
 "known": 55,
 "hi": "संयुक्त जुड़वाँ",
 "bn": "সংযুক্ত যমজ"
-},
-{
-"word": "conjunctiva inflammation",
-"kind": "condition",
-"known": 87
 },
 {
 "word": "conjunctivaitis",
@@ -5699,11 +4236,6 @@
 "word": "consumption",
 "kind": "condition",
 "known": 190
-},
-{
-"word": "consumptive coagulopathy",
-"kind": "condition",
-"known": 40
 },
 {
 "word": "contact dermatitis",
@@ -5779,17 +4311,7 @@
 {
 "word": "corneal ulcer",
 "kind": "condition",
-"known": 50
-},
-{
-"word": "corona virus",
-"kind": "condition",
-"known": 131
-},
-{
-"word": "corona-virus",
-"kind": "condition",
-"known": 131
+"known": 20
 },
 {
 "word": "coronary artery disease",
@@ -5857,16 +4379,6 @@
 "known": 20
 },
 {
-"word": "cot death",
-"kind": "condition",
-"known": 48
-},
-{
-"word": "covid",
-"kind": "condition",
-"known": 228
-},
-{
 "word": "cowpox",
 "kind": "condition",
 "known": 33,
@@ -5887,11 +4399,6 @@
 "word": "cracked nipple",
 "kind": "condition",
 "known": 17
-},
-{
-"word": "cramp",
-"kind": "condition",
-"known": 46
 },
 {
 "word": "cramps",
@@ -5922,21 +4429,6 @@
 "known": 16
 },
 {
-"word": "cretin",
-"kind": "condition",
-"known": 69
-},
-{
-"word": "cretinism",
-"kind": "condition",
-"known": 42
-},
-{
-"word": "creutzfeldt-jacob disease",
-"kind": "condition",
-"known": 63
-},
-{
 "word": "creutzfeldt-jakob disease",
 "kind": "condition",
 "known": 63,
@@ -5948,35 +4440,15 @@
 "known": 42
 },
 {
-"word": "crib death",
-"kind": "condition",
-"known": 48
-},
-{
 "word": "crigler-najjar syndrome",
 "kind": "condition",
 "known": 22
-},
-{
-"word": "crimean fever",
-"kind": "condition",
-"known": 73
 },
 {
 "word": "crimean-congo hemorrhagic fever",
 "kind": "condition",
 "known": 40,
 "hi": "कांगो ज्वर"
-},
-{
-"word": "crohn",
-"kind": "condition",
-"known": 75
-},
-{
-"word": "crohn disease",
-"kind": "condition",
-"known": 75
 },
 {
 "word": "crohn's disease",
@@ -5990,16 +4462,6 @@
 "known": 9
 },
 {
-"word": "cross infection",
-"kind": "condition",
-"known": 40
-},
-{
-"word": "cross-eyed",
-"kind": "condition",
-"known": 74
-},
-{
 "word": "crossbite",
 "kind": "condition",
 "known": 11
@@ -6010,16 +4472,6 @@
 "known": 61,
 "hi": "कंठ-रोग",
 "bn": "খুংরিকাশি"
-},
-{
-"word": "croup syndrome",
-"kind": "condition",
-"known": 61
-},
-{
-"word": "croupy cough",
-"kind": "condition",
-"known": 61
 },
 {
 "word": "crouzon syndrome",
@@ -6067,11 +4519,6 @@
 "known": 14
 },
 {
-"word": "cutaneous disorder",
-"kind": "condition",
-"known": 42
-},
-{
 "word": "cutaneous larva migrans",
 "kind": "condition",
 "known": 20
@@ -6080,11 +4527,6 @@
 "word": "cutaneous leishmaniasis",
 "kind": "condition",
 "known": 15
-},
-{
-"word": "cutis hyperelastica",
-"kind": "condition",
-"known": 53
 },
 {
 "word": "cutis laxa",
@@ -6130,11 +4572,6 @@
 "known": 37
 },
 {
-"word": "cyprus fever",
-"kind": "condition",
-"known": 73
-},
-{
 "word": "cystic fibrosis",
 "kind": "condition",
 "known": 70,
@@ -6170,11 +4607,6 @@
 "hi": "सिस्टायटिस"
 },
 {
-"word": "cystitis acute",
-"kind": "condition",
-"known": 66
-},
-{
 "word": "cystocele",
 "kind": "condition",
 "known": 27,
@@ -6199,16 +4631,6 @@
 "word": "dacryocystitis",
 "kind": "condition",
 "known": 20
-},
-{
-"word": "daintree ulcer",
-"kind": "condition",
-"known": 53
-},
-{
-"word": "dancing eyes",
-"kind": "condition",
-"known": 55
 },
 {
 "word": "dandy-walker syndrome",
@@ -6240,25 +4662,10 @@
 "known": 47
 },
 {
-"word": "decubitus ulcer",
-"kind": "condition",
-"known": 52
-},
-{
 "word": "deep vein thrombosis",
 "kind": "condition",
 "known": 36,
 "bn": "গভীর শিরাস্থ থ্রম্বোসিস"
-},
-{
-"word": "defibrination syndrome",
-"kind": "condition",
-"known": 40
-},
-{
-"word": "deglutition disorders",
-"kind": "condition",
-"known": 42
 },
 {
 "word": "dehydration",
@@ -6278,11 +4685,6 @@
 "word": "delayed puberty",
 "kind": "condition",
 "known": 23
-},
-{
-"word": "deliberate self-harm",
-"kind": "condition",
-"known": 53
 },
 {
 "word": "delirium",
@@ -6310,11 +4712,6 @@
 "bn": "চিত্তভ্রংশ"
 },
 {
-"word": "dementia praecox",
-"kind": "condition",
-"known": 123
-},
-{
 "word": "demodicosis",
 "kind": "condition",
 "known": 17
@@ -6326,11 +4723,6 @@
 },
 {
 "word": "dengue",
-"kind": "condition",
-"known": 115
-},
-{
-"word": "dengue disease",
 "kind": "condition",
 "known": 115
 },
@@ -6369,11 +4761,6 @@
 "known": 93,
 "hi": "दंत-क्षरण",
 "bn": "দন্তক্ষয়"
-},
-{
-"word": "dental cavities",
-"kind": "condition",
-"known": 93
 },
 {
 "word": "dental disease",
@@ -6423,11 +4810,6 @@
 "kind": "condition",
 "known": 120,
 "hi": "अवसाद"
-},
-{
-"word": "depressive neurosis",
-"kind": "condition",
-"known": 45
 },
 {
 "word": "depressive personality disorder",
@@ -6483,11 +4865,6 @@
 "hi": "डर्मेटोमायोसाइटिस"
 },
 {
-"word": "dermatophytic onychomycosis",
-"kind": "condition",
-"known": 42
-},
-{
 "word": "dermatophytosis",
 "kind": "condition",
 "known": 61,
@@ -6540,11 +4917,6 @@
 "known": 13
 },
 {
-"word": "developmental dyscalculia",
-"kind": "condition",
-"known": 42
-},
-{
 "word": "developmental language disorder",
 "kind": "condition",
 "known": 9
@@ -6553,11 +4925,6 @@
 "word": "deviated septum",
 "kind": "condition",
 "known": 22
-},
-{
-"word": "devon colic",
-"kind": "condition",
-"known": 53
 },
 {
 "word": "dextrocardia",
@@ -6608,11 +4975,6 @@
 "kind": "condition",
 "known": 32,
 "hi": "मधुमेही न्यूरोपैथी"
-},
-{
-"word": "diabetic oculopathy",
-"kind": "condition",
-"known": 42
 },
 {
 "word": "diabetic retinopathy",
@@ -6678,25 +5040,10 @@
 "known": 16
 },
 {
-"word": "digeorge anomaly",
-"kind": "condition",
-"known": 40
-},
-{
-"word": "digeorge sequence",
-"kind": "condition",
-"known": 40
-},
-{
 "word": "digeorge syndrome",
 "kind": "condition",
 "known": 40,
 "hi": "डिजॉर्ज सिंड्रोम"
-},
-{
-"word": "digeorge's syndrome",
-"kind": "condition",
-"known": 40
 },
 {
 "word": "digoxin toxicity",
@@ -6752,11 +5099,6 @@
 "known": 16
 },
 {
-"word": "disc herniation",
-"kind": "condition",
-"known": 47
-},
-{
 "word": "discitis",
 "kind": "condition",
 "known": 11
@@ -6765,11 +5107,6 @@
 "word": "discoid lupus erythematosus",
 "kind": "condition",
 "known": 16
-},
-{
-"word": "disease warfare",
-"kind": "condition",
-"known": 45
 },
 {
 "word": "disinhibited attachment disorder",
@@ -6808,24 +5145,9 @@
 "known": 77
 },
 {
-"word": "disseminated candidiasis",
-"kind": "condition",
-"known": 55
-},
-{
 "word": "disseminated intravascular coagulation",
 "kind": "condition",
 "known": 40
-},
-{
-"word": "disseminated sclerosis",
-"kind": "condition",
-"known": 82
-},
-{
-"word": "disseminated toxoplasmosis",
-"kind": "condition",
-"known": 61
 },
 {
 "word": "dissociative amnesia",
@@ -6862,17 +5184,7 @@
 "known": 12
 },
 {
-"word": "divers' disease",
-"kind": "condition",
-"known": 47
-},
-{
 "word": "diverticulitis",
-"kind": "condition",
-"known": 44
-},
-{
-"word": "diverticulitis nos",
 "kind": "condition",
 "known": 44
 },
@@ -6897,31 +5209,9 @@
 "known": 9
 },
 {
-"word": "domestic abuse",
-"kind": "condition",
-"known": 83
-},
-{
-"word": "domestic violence",
-"kind": "condition",
-"known": 83,
-"hi": "घरेलू हिंसा",
-"bn": "পারিবারিক সহিংসতা"
-},
-{
 "word": "dopamine-responsive dystonia",
 "kind": "condition",
 "known": 9
-},
-{
-"word": "double vision",
-"kind": "condition",
-"known": 40
-},
-{
-"word": "dowager's hump",
-"kind": "condition",
-"known": 52
 },
 {
 "word": "down syndrome",
@@ -6929,16 +5219,6 @@
 "known": 104,
 "hi": "डाउन सिंड्रोम",
 "bn": "ডাউন সিনড্রোম"
-},
-{
-"word": "down's syndrome",
-"kind": "condition",
-"known": 104
-},
-{
-"word": "downs syndrome",
-"kind": "condition",
-"known": 104
 },
 {
 "word": "dracontiasis",
@@ -6976,11 +5256,6 @@
 "kind": "condition",
 "known": 62,
 "hi": "पानी में डूबना"
-},
-{
-"word": "drug abuse",
-"kind": "condition",
-"known": 53
 },
 {
 "word": "drug allergy",
@@ -7026,11 +5301,6 @@
 "known": 9
 },
 {
-"word": "dry mouth",
-"kind": "condition",
-"known": 41
-},
-{
 "word": "duane retraction syndrome",
 "kind": "condition",
 "known": 19
@@ -7068,7 +5338,7 @@
 {
 "word": "duodenal ulcer",
 "kind": "condition",
-"known": 78
+"known": 9
 },
 {
 "word": "duodenitis",
@@ -7184,22 +5454,12 @@
 "known": 62
 },
 {
-"word": "dysmetabolic syndrome",
-"kind": "condition",
-"known": 40
-},
-{
 "word": "dysmetria",
 "kind": "condition",
 "known": 10
 },
 {
 "word": "dysmorphia",
-"kind": "condition",
-"known": 48
-},
-{
-"word": "dysmorphic syndrome",
 "kind": "condition",
 "known": 48
 },
@@ -7262,11 +5522,6 @@
 "known": 45
 },
 {
-"word": "dysthymic disorder",
-"kind": "condition",
-"known": 45
-},
-{
 "word": "dystonia",
 "kind": "condition",
 "known": 36
@@ -7300,26 +5555,6 @@
 "bn": "আহারজনিত ব্যাধি"
 },
 {
-"word": "eating disorders",
-"kind": "condition",
-"known": 57
-},
-{
-"word": "ebola",
-"kind": "condition",
-"known": 150
-},
-{
-"word": "ebola disease",
-"kind": "condition",
-"known": 150
-},
-{
-"word": "ebola fever",
-"kind": "condition",
-"known": 150
-},
-{
 "word": "ebola hemorrhagic fever",
 "kind": "condition",
 "known": 150,
@@ -7340,11 +5575,6 @@
 "word": "eccyesis",
 "kind": "condition",
 "known": 62
-},
-{
-"word": "echinococcal disease",
-"kind": "condition",
-"known": 57
 },
 {
 "word": "echinococcosis",
@@ -7428,16 +5658,6 @@
 "bn": "শোথ"
 },
 {
-"word": "edema pulmonary",
-"kind": "condition",
-"known": 52
-},
-{
-"word": "edwards disease",
-"kind": "condition",
-"known": 46
-},
-{
 "word": "edwards syndrome",
 "kind": "condition",
 "known": 46
@@ -7453,11 +5673,6 @@
 "kind": "condition",
 "known": 53,
 "bn": "এহলারস-ড্যানলস সিনড্রোম"
-},
-{
-"word": "ehlers-danlos syndromes",
-"kind": "condition",
-"known": 53
 },
 {
 "word": "ehrlichiosis",
@@ -7477,26 +5692,11 @@
 "bn": "কনুই স্থানচ্যুতি"
 },
 {
-"word": "elective mutism",
-"kind": "condition",
-"known": 43
-},
-{
-"word": "electric shock",
-"kind": "condition",
-"known": 54
-},
-{
 "word": "electrical injury",
 "kind": "condition",
 "known": 54,
 "hi": "विद्युत स्पर्शाघात",
 "bn": "বৈদ্যুতিক শক"
-},
-{
-"word": "electrical trauma",
-"kind": "condition",
-"known": 54
 },
 {
 "word": "electrolyte imbalance",
@@ -7505,11 +5705,6 @@
 },
 {
 "word": "elephantiasis",
-"kind": "condition",
-"known": 46
-},
-{
-"word": "elephantiasis tropica",
 "kind": "condition",
 "known": 46
 },
@@ -7567,11 +5762,6 @@
 "known": 11
 },
 {
-"word": "encephalomyelitis disseminata",
-"kind": "condition",
-"known": 82
-},
-{
 "word": "encephalopathy",
 "kind": "condition",
 "known": 32
@@ -7585,16 +5775,6 @@
 "word": "endemic goiter",
 "kind": "condition",
 "known": 12
-},
-{
-"word": "endemic sprue",
-"kind": "condition",
-"known": 81
-},
-{
-"word": "endemic treponematoses",
-"kind": "condition",
-"known": 46
 },
 {
 "word": "endemic typhus",
@@ -7618,11 +5798,6 @@
 "known": 9
 },
 {
-"word": "endometrial ca",
-"kind": "condition",
-"known": 45
-},
-{
 "word": "endometrial cancer",
 "kind": "condition",
 "known": 45,
@@ -7638,11 +5813,6 @@
 "word": "endometrial polyp",
 "kind": "condition",
 "known": 19
-},
-{
-"word": "endometrial tumor",
-"kind": "condition",
-"known": 45
 },
 {
 "word": "endometriosis",
@@ -7663,11 +5833,6 @@
 "bn": "এন্ডোমেট্রাইটিস"
 },
 {
-"word": "endometrium tumor",
-"kind": "condition",
-"known": 45
-},
-{
 "word": "endophthalmitis",
 "kind": "condition",
 "known": 15
@@ -7686,16 +5851,6 @@
 "word": "entamoebiasis",
 "kind": "condition",
 "known": 45
-},
-{
-"word": "enteric fever",
-"kind": "condition",
-"known": 104
-},
-{
-"word": "enteric paratyphosis",
-"kind": "condition",
-"known": 56
 },
 {
 "word": "enteritis",
@@ -7770,16 +5925,6 @@
 "bn": "অক্ষিকোণ পর্দা"
 },
 {
-"word": "epidemic neuromyasthenia",
-"kind": "condition",
-"known": 62
-},
-{
-"word": "epidemic parotitis",
-"kind": "condition",
-"known": 101
-},
-{
 "word": "epidemic pleurodynia",
 "kind": "condition",
 "known": 16
@@ -7841,16 +5986,6 @@
 "bn": "মৃগী"
 },
 {
-"word": "epilepsy syndrome",
-"kind": "condition",
-"known": 139
-},
-{
-"word": "epileptic syndrome",
-"kind": "condition",
-"known": 139
-},
-{
 "word": "epileptiform",
 "kind": "condition",
 "known": 139
@@ -7877,11 +6012,6 @@
 "known": 62
 },
 {
-"word": "epithelial carcinoma",
-"kind": "condition",
-"known": 57
-},
-{
 "word": "epithelioma",
 "kind": "condition",
 "known": 57
@@ -7890,11 +6020,6 @@
 "word": "epityphlitis",
 "kind": "condition",
 "known": 90
-},
-{
-"word": "epizootic stomatitis",
-"kind": "condition",
-"known": 70
 },
 {
 "word": "epulis",
@@ -7923,16 +6048,6 @@
 "word": "ergotism",
 "kind": "condition",
 "known": 34
-},
-{
-"word": "erosive gastritis",
-"kind": "condition",
-"known": 80
-},
-{
-"word": "erosive gastropathy",
-"kind": "condition",
-"known": 80
 },
 {
 "word": "eructation",
@@ -8007,11 +6122,6 @@
 "known": 10
 },
 {
-"word": "esophageal achalasia",
-"kind": "condition",
-"known": 44
-},
-{
 "word": "esophageal atresia",
 "kind": "condition",
 "known": 23
@@ -8048,11 +6158,6 @@
 "known": 27
 },
 {
-"word": "esophagus cancer",
-"kind": "condition",
-"known": 54
-},
-{
 "word": "esotropia",
 "kind": "condition",
 "known": 14
@@ -8084,16 +6189,6 @@
 "known": 8
 },
 {
-"word": "ethanol poisoning",
-"kind": "condition",
-"known": 73
-},
-{
-"word": "ethanol toxicity",
-"kind": "condition",
-"known": 73
-},
-{
 "word": "ethylene glycol poisoning",
 "kind": "condition",
 "known": 19
@@ -8102,11 +6197,6 @@
 "word": "eumycotic mycetoma",
 "kind": "condition",
 "known": 9
-},
-{
-"word": "european typhus",
-"kind": "condition",
-"known": 88
 },
 {
 "word": "euthyroid sick syndrome",
@@ -8129,11 +6219,6 @@
 "known": 22
 },
 {
-"word": "exanthem subitum",
-"kind": "condition",
-"known": 43
-},
-{
 "word": "exanthema",
 "kind": "condition",
 "known": 47
@@ -8146,19 +6231,9 @@
 "bn": "রোসেওলা"
 },
 {
-"word": "exanthematous typhus",
-"kind": "condition",
-"known": 88
-},
-{
 "word": "excessive daytime sleepiness",
 "kind": "condition",
 "known": 9
-},
-{
-"word": "excessive sweating",
-"kind": "condition",
-"known": 47
 },
 {
 "word": "excessive tearing",
@@ -8189,11 +6264,6 @@
 "bn": "ফাঁসি দ্বারা মৃত্যুদণ্ড"
 },
 {
-"word": "exercise-induced asthma",
-"kind": "condition",
-"known": 130
-},
-{
 "word": "exfoliation syndrome",
 "kind": "condition",
 "known": 8
@@ -8220,11 +6290,6 @@
 "known": 12
 },
 {
-"word": "experimental silicosis",
-"kind": "condition",
-"known": 45
-},
-{
 "word": "exploding head syndrome",
 "kind": "condition",
 "known": 29
@@ -8236,11 +6301,6 @@
 "hi": "अभिव्यंजक अफेसिया"
 },
 {
-"word": "extra finger",
-"kind": "condition",
-"known": 47
-},
-{
 "word": "extramammary paget's disease",
 "kind": "condition",
 "known": 10
@@ -8249,16 +6309,6 @@
 "word": "extrasystoles",
 "kind": "condition",
 "known": 77
-},
-{
-"word": "extrauterine pregnancy",
-"kind": "condition",
-"known": 62
-},
-{
-"word": "extreme salivation",
-"kind": "condition",
-"known": 153
 },
 {
 "word": "extrinsic allergic alveolitis",
@@ -8273,24 +6323,9 @@
 "bn": "চক্ষুরোগ"
 },
 {
-"word": "eye floaters",
-"kind": "condition",
-"known": 47
-},
-{
 "word": "eye injury",
 "kind": "condition",
 "known": 10
-},
-{
-"word": "eyelid elephantiasis",
-"kind": "condition",
-"known": 46
-},
-{
-"word": "eyelid inflammation",
-"kind": "condition",
-"known": 42
 },
 {
 "word": "eyeliditis",
@@ -8301,11 +6336,6 @@
 "word": "fabry disease",
 "kind": "condition",
 "known": 31
-},
-{
-"word": "face blindness",
-"kind": "condition",
-"known": 47
 },
 {
 "word": "facial paralysis",
@@ -8325,24 +6355,9 @@
 "bn": "কাল্পনিক ব্যাধি"
 },
 {
-"word": "faint",
-"kind": "condition",
-"known": 72
-},
-{
 "word": "fainting",
 "kind": "condition",
 "known": 72
-},
-{
-"word": "fallen arch",
-"kind": "condition",
-"known": 47
-},
-{
-"word": "fallen arches",
-"kind": "condition",
-"known": 47
 },
 {
 "word": "falling",
@@ -8377,11 +6392,6 @@
 "known": 28
 },
 {
-"word": "familial hypospadias",
-"kind": "condition",
-"known": 41
-},
-{
 "word": "familial mediterranean fever",
 "kind": "condition",
 "known": 27
@@ -8397,25 +6407,10 @@
 "known": 11
 },
 {
-"word": "famine fever",
-"kind": "condition",
-"known": 88
-},
-{
-"word": "fanatic personality",
-"kind": "condition",
-"known": 42
-},
-{
 "word": "fanconi anemia",
 "kind": "condition",
 "known": 31,
 "bn": "ফ্যানকোনি রক্তশূন্যতা"
-},
-{
-"word": "far-sightedness",
-"kind": "condition",
-"known": 71
 },
 {
 "word": "farber lipogranulomatosis",
@@ -8438,11 +6433,6 @@
 "known": 13
 },
 {
-"word": "fasciitis necroticans",
-"kind": "condition",
-"known": 45
-},
-{
 "word": "fasciolopsiasis",
 "kind": "condition",
 "known": 9
@@ -8452,11 +6442,6 @@
 "kind": "condition",
 "known": 29,
 "hi": "छेरा रोग"
-},
-{
-"word": "fasds",
-"kind": "condition",
-"known": 46
 },
 {
 "word": "fat embolism",
@@ -8475,19 +6460,9 @@
 "hi": "थकान"
 },
 {
-"word": "fatigue syndrome",
-"kind": "condition",
-"known": 77
-},
-{
 "word": "fatness",
 "kind": "condition",
 "known": 153
-},
-{
-"word": "fatty liver",
-"kind": "condition",
-"known": 44
 },
 {
 "word": "fatty liver disease",
@@ -8512,20 +6487,10 @@
 "known": 16
 },
 {
-"word": "febrile response",
-"kind": "condition",
-"known": 139
-},
-{
 "word": "febrile seizure",
 "kind": "condition",
 "known": 34,
 "hi": "बुखारी दौरे"
-},
-{
-"word": "febris puerperalis",
-"kind": "condition",
-"known": 55
 },
 {
 "word": "fecal incontinence",
@@ -8536,11 +6501,6 @@
 "word": "fecolith",
 "kind": "condition",
 "known": 15
-},
-{
-"word": "feeding disorder",
-"kind": "condition",
-"known": 57
 },
 {
 "word": "felty's syndrome",
@@ -8564,16 +6524,6 @@
 "known": 18
 },
 {
-"word": "fetal death",
-"kind": "condition",
-"known": 50
-},
-{
-"word": "fetal demise",
-"kind": "condition",
-"known": 50
-},
-{
 "word": "fetal distress",
 "kind": "condition",
 "known": 15
@@ -8582,11 +6532,6 @@
 "word": "fetal erythroblastosis",
 "kind": "condition",
 "known": 26
-},
-{
-"word": "fetor oris",
-"kind": "condition",
-"known": 50
 },
 {
 "word": "fever",
@@ -8619,11 +6564,6 @@
 "bn": "ফাইব্রোমায়ালজিয়া"
 },
 {
-"word": "fibromyalgia syndrome",
-"kind": "condition",
-"known": 66
-},
-{
 "word": "fibrosarcoma",
 "kind": "condition",
 "known": 15
@@ -8639,11 +6579,6 @@
 "known": 8
 },
 {
-"word": "field fever",
-"kind": "condition",
-"known": 77
-},
-{
 "word": "filarial elephantiasis",
 "kind": "condition",
 "known": 46,
@@ -8656,26 +6591,6 @@
 "known": 43,
 "hi": "फाइलेरिया",
 "bn": "গোদ রোগ"
-},
-{
-"word": "filatov's disease",
-"kind": "condition",
-"known": 59
-},
-{
-"word": "firearm trauma",
-"kind": "condition",
-"known": 42
-},
-{
-"word": "firearm wound",
-"kind": "condition",
-"known": 42
-},
-{
-"word": "firesetting behavior",
-"kind": "condition",
-"known": 49
 },
 {
 "word": "first-degree atrioventricular block",
@@ -8708,34 +6623,9 @@
 "known": 47
 },
 {
-"word": "flea typhus",
-"kind": "condition",
-"known": 88
-},
-{
-"word": "flea-borne rickettsiosis",
-"kind": "condition",
-"known": 88
-},
-{
-"word": "flea-borne typhus",
-"kind": "condition",
-"known": 88
-},
-{
 "word": "fleckles",
 "kind": "condition",
 "known": 74
-},
-{
-"word": "flesh-eating disease",
-"kind": "condition",
-"known": 45
-},
-{
-"word": "flight accident",
-"kind": "condition",
-"known": 40
 },
 {
 "word": "floater",
@@ -8747,16 +6637,6 @@
 "word": "floaters",
 "kind": "condition",
 "known": 47
-},
-{
-"word": "flu infection",
-"kind": "condition",
-"known": 165
-},
-{
-"word": "fluid retention",
-"kind": "condition",
-"known": 83
 },
 {
 "word": "fluoride toxicity",
@@ -8811,39 +6691,9 @@
 "bn": "খাদ্যে অ্যালার্জি"
 },
 {
-"word": "food hypersensitivity",
-"kind": "condition",
-"known": 41
-},
-{
 "word": "food intolerance",
 "kind": "condition",
 "known": 25
-},
-{
-"word": "food poisoning",
-"kind": "condition",
-"known": 62
-},
-{
-"word": "food-borne illness",
-"kind": "condition",
-"known": 62
-},
-{
-"word": "foodborne botulism",
-"kind": "condition",
-"known": 76
-},
-{
-"word": "foodborne disease",
-"kind": "condition",
-"known": 62
-},
-{
-"word": "foodborne diseases",
-"kind": "condition",
-"known": 62
 },
 {
 "word": "foodborne illness",
@@ -8880,21 +6730,6 @@
 "known": 8
 },
 {
-"word": "fothergill disease",
-"kind": "condition",
-"known": 45
-},
-{
-"word": "fothergill's disease",
-"kind": "condition",
-"known": 45
-},
-{
-"word": "fothergill's neuralgia",
-"kind": "condition",
-"known": 45
-},
-{
 "word": "fournier gangrene",
 "kind": "condition",
 "known": 27
@@ -8905,17 +6740,7 @@
 "known": 8
 },
 {
-"word": "fragilitas ossium",
-"kind": "condition",
-"known": 44
-},
-{
 "word": "frambesia",
-"kind": "condition",
-"known": 46
-},
-{
-"word": "frambesia tropica",
 "kind": "condition",
 "known": 46
 },
@@ -8923,21 +6748,6 @@
 "word": "frambosie",
 "kind": "condition",
 "known": 46
-},
-{
-"word": "franceschetti syndrome",
-"kind": "condition",
-"known": 41
-},
-{
-"word": "franceschetti-klein syndrome",
-"kind": "condition",
-"known": 41
-},
-{
-"word": "franceschetti-zwalen-klein syndrome",
-"kind": "condition",
-"known": 41
 },
 {
 "word": "fraser syndrome",
@@ -8991,11 +6801,6 @@
 "known": 9
 },
 {
-"word": "frontalis acne",
-"kind": "condition",
-"known": 103
-},
-{
 "word": "frontotemporal dementia",
 "kind": "condition",
 "known": 31
@@ -9033,11 +6838,6 @@
 "known": 10
 },
 {
-"word": "fungal infection",
-"kind": "condition",
-"known": 49
-},
-{
 "word": "fungal infectious disease",
 "kind": "condition",
 "known": 49,
@@ -9048,11 +6848,6 @@
 "word": "fungal keratitis",
 "kind": "condition",
 "known": 8
-},
-{
-"word": "fungi infection",
-"kind": "condition",
-"known": 49
 },
 {
 "word": "furuncle",
@@ -9087,21 +6882,11 @@
 "known": 16
 },
 {
-"word": "gall bladderitis",
-"kind": "condition",
-"known": 55
-},
-{
 "word": "gallbladder cancer",
 "kind": "condition",
 "known": 29,
 "hi": "पित्ताशय का कर्कट रोग",
 "bn": "পিত্তথলির ক্যান্সার"
-},
-{
-"word": "gallon distemper",
-"kind": "condition",
-"known": 53
 },
 {
 "word": "gallstone",
@@ -9116,24 +6901,9 @@
 "known": 9
 },
 {
-"word": "gambling addiction",
-"kind": "condition",
-"known": 46
-},
-{
-"word": "gambling disorder",
-"kind": "condition",
-"known": 46
-},
-{
 "word": "gamekeeper's thumb",
 "kind": "condition",
 "known": 9
-},
-{
-"word": "gammaherpesviral mononucleosis",
-"kind": "condition",
-"known": 59
 },
 {
 "word": "ganglia",
@@ -9146,11 +6916,6 @@
 "known": 42,
 "hi": "नाड़ीग्रन्थि पुटी",
 "bn": "গ্যাংলিয়ন সিস্ট"
-},
-{
-"word": "ganglion cysts",
-"kind": "condition",
-"known": 42
 },
 {
 "word": "gangliosidosis",
@@ -9180,29 +6945,9 @@
 "known": 14
 },
 {
-"word": "gardnerella vaginitis",
-"kind": "condition",
-"known": 58
-},
-{
 "word": "gas gangrene",
 "kind": "condition",
 "known": 28
-},
-{
-"word": "gastric cancer",
-"kind": "condition",
-"known": 73
-},
-{
-"word": "gastric fever",
-"kind": "condition",
-"known": 104
-},
-{
-"word": "gastric flu",
-"kind": "condition",
-"known": 107
 },
 {
 "word": "gastric mucosal hypertrophy",
@@ -9222,24 +6967,9 @@
 "bn": "গ্যাস্ট্রাইটিস"
 },
 {
-"word": "gastritis hemorrhagic",
-"kind": "condition",
-"known": 80
-},
-{
 "word": "gastro",
 "kind": "condition",
 "known": 107
-},
-{
-"word": "gastro-duodenal ulcer",
-"kind": "condition",
-"known": 78
-},
-{
-"word": "gastroduodenal ulcer",
-"kind": "condition",
-"known": 78
 },
 {
 "word": "gastroenteritis",
@@ -9247,11 +6977,6 @@
 "known": 107,
 "hi": "जठरांत्र शोथ",
 "bn": "পাকস্থলী ও অন্ত্রের প্রদাহ"
-},
-{
-"word": "gastroesophageal reflux",
-"kind": "condition",
-"known": 62
 },
 {
 "word": "gastroesophageal reflux disease",
@@ -9341,16 +7066,6 @@
 "bn": "জেনিটাল হার্পিস"
 },
 {
-"word": "genital ulcer",
-"kind": "condition",
-"known": 50
-},
-{
-"word": "genital warts",
-"kind": "condition",
-"known": 52
-},
-{
 "word": "genodermatosis",
 "kind": "condition",
 "known": 42
@@ -9378,25 +7093,10 @@
 "known": 21
 },
 {
-"word": "ger disease",
-"kind": "condition",
-"known": 62
-},
-{
 "word": "germ cell tumor",
 "kind": "condition",
 "known": 19,
 "bn": "জনন কোষের টিউমার"
-},
-{
-"word": "germ warfare",
-"kind": "condition",
-"known": 45
-},
-{
-"word": "german measles",
-"kind": "condition",
-"known": 87
 },
 {
 "word": "gerstmann syndrome",
@@ -9423,7 +7123,7 @@
 {
 "word": "gestational hypertension",
 "kind": "condition",
-"known": 67
+"known": 17
 },
 {
 "word": "ghon's complex",
@@ -9437,27 +7137,12 @@
 "hi": "जाइंट सेल आर्टेराइटिस"
 },
 {
-"word": "giant urticaria",
-"kind": "condition",
-"known": 45
-},
-{
-"word": "giant urticarias",
-"kind": "condition",
-"known": 45
-},
-{
 "word": "giantism",
 "kind": "condition",
 "known": 46
 },
 {
 "word": "giardia",
-"kind": "condition",
-"known": 49
-},
-{
-"word": "giardia infection",
 "kind": "condition",
 "known": 49
 },
@@ -9470,16 +7155,6 @@
 "word": "giardiasis",
 "kind": "condition",
 "known": 49
-},
-{
-"word": "gibraltar fever",
-"kind": "condition",
-"known": 73
-},
-{
-"word": "gideon's disease",
-"kind": "condition",
-"known": 42
 },
 {
 "word": "gigacromegaly",
@@ -9531,16 +7206,6 @@
 "known": 26
 },
 {
-"word": "glandular fever",
-"kind": "condition",
-"known": 59
-},
-{
-"word": "glans penisitis",
-"kind": "condition",
-"known": 42
-},
-{
 "word": "glanzmann's thrombasthenia",
 "kind": "condition",
 "known": 15
@@ -9558,11 +7223,6 @@
 "known": 54,
 "hi": "ग्लयोब्लास्टोमा मल्टीफार्मी",
 "bn": "গ্লিওব্লাস্টোমা"
-},
-{
-"word": "glioblastoma multiforme",
-"kind": "condition",
-"known": 54
 },
 {
 "word": "gliomatosis cerebri",
@@ -9607,11 +7267,6 @@
 "known": 11
 },
 {
-"word": "gluten enteropathy",
-"kind": "condition",
-"known": 81
-},
-{
 "word": "glycogen storage disease",
 "kind": "condition",
 "known": 23
@@ -9620,11 +7275,6 @@
 "word": "gnathomiasis",
 "kind": "condition",
 "known": 10
-},
-{
-"word": "goat fever",
-"kind": "condition",
-"known": 73
 },
 {
 "word": "goiter",
@@ -9679,11 +7329,6 @@
 "bn": "গেঁটেবাত"
 },
 {
-"word": "gouty arthropathy",
-"kind": "condition",
-"known": 89
-},
-{
 "word": "gracile syndrome",
 "kind": "condition",
 "known": 9
@@ -9693,11 +7338,6 @@
 "kind": "condition",
 "known": 27,
 "bn": "গ্র্যাফট-ভার্সাস-হোস্ট ডিজিজ"
-},
-{
-"word": "granulated eyelids",
-"kind": "condition",
-"known": 42
 },
 {
 "word": "granuloma",
@@ -9725,11 +7365,6 @@
 "known": 8
 },
 {
-"word": "granulomatous colitis",
-"kind": "condition",
-"known": 75
-},
-{
 "word": "granulosa cell tumour",
 "kind": "condition",
 "known": 10
@@ -9750,19 +7385,9 @@
 "known": 12
 },
 {
-"word": "great pox",
-"kind": "condition",
-"known": 126
-},
-{
 "word": "greig cephalopolysyndactyly syndrome",
 "kind": "condition",
 "known": 9
-},
-{
-"word": "groin hernia",
-"kind": "condition",
-"known": 44
 },
 {
 "word": "growth hormone deficiency",
@@ -9771,29 +7396,9 @@
 "hi": "विकास हार्मोन की कमी"
 },
 {
-"word": "guillain-barre syndrome",
-"kind": "condition",
-"known": 67
-},
-{
-"word": "guinon's disease",
-"kind": "condition",
-"known": 67
-},
-{
 "word": "gummatous syphilis",
 "kind": "condition",
 "known": 15
-},
-{
-"word": "gunshot injuries",
-"kind": "condition",
-"known": 42
-},
-{
-"word": "gunshot injury",
-"kind": "condition",
-"known": 42
 },
 {
 "word": "gunshot wound",
@@ -9801,11 +7406,6 @@
 "known": 42,
 "hi": "बैलिस्टिक आघात",
 "bn": "ব্যালিস্টিক আঘাত"
-},
-{
-"word": "gunshot wounds",
-"kind": "condition",
-"known": 42
 },
 {
 "word": "guttate psoriasis",
@@ -9856,11 +7456,6 @@
 "known": 51
 },
 {
-"word": "haemorrhagic fever",
-"kind": "condition",
-"known": 47
-},
-{
 "word": "haemorrhoid",
 "kind": "condition",
 "known": 114
@@ -9876,11 +7471,6 @@
 "known": 12
 },
 {
-"word": "hair loss",
-"kind": "condition",
-"known": 51
-},
-{
 "word": "hairy cell leukemia",
 "kind": "condition",
 "known": 18
@@ -9889,11 +7479,6 @@
 "word": "hairy tongue",
 "kind": "condition",
 "known": 19
-},
-{
-"word": "half-wit",
-"kind": "condition",
-"known": 69
 },
 {
 "word": "halitosis",
@@ -9971,19 +7556,9 @@
 "known": 8
 },
 {
-"word": "hansen's disease",
-"kind": "condition",
-"known": 147
-},
-{
 "word": "hantavirus pulmonary syndrome",
 "kind": "condition",
 "known": 28
-},
-{
-"word": "harmful use",
-"kind": "condition",
-"known": 53
 },
 {
 "word": "hartnup disease",
@@ -9992,35 +7567,15 @@
 "bn": "হার্টনাপ রোগ"
 },
 {
-"word": "hashimoto disease",
-"kind": "condition",
-"known": 52
-},
-{
-"word": "hashimoto's disease",
-"kind": "condition",
-"known": 52
-},
-{
 "word": "hashimoto's encephalopathy",
 "kind": "condition",
 "known": 14,
 "bn": "হাশিমোটোর এনসেফালোপ্যাথি"
 },
 {
-"word": "hashimoto's thyroiditis",
-"kind": "condition",
-"known": 52
-},
-{
 "word": "haverhill fever",
 "kind": "condition",
 "known": 8
-},
-{
-"word": "head cold",
-"kind": "condition",
-"known": 150
 },
 {
 "word": "headache",
@@ -10030,55 +7585,10 @@
 "bn": "মাথাব্যথা"
 },
 {
-"word": "headache syndrome",
-"kind": "condition",
-"known": 142
-},
-{
-"word": "headache syndromes",
-"kind": "condition",
-"known": 142
-},
-{
-"word": "health anxiety",
-"kind": "condition",
-"known": 60
-},
-{
-"word": "health phobia",
-"kind": "condition",
-"known": 60
-},
-{
-"word": "healthcare-associated infection",
-"kind": "condition",
-"known": 40
-},
-{
-"word": "hearing voice",
-"kind": "condition",
-"known": 97
-},
-{
-"word": "heart ailment",
-"kind": "condition",
-"known": 50
-},
-{
-"word": "heart arrest",
-"kind": "condition",
-"known": 73
-},
-{
 "word": "heart arrhythmia",
 "kind": "condition",
 "known": 77,
 "hi": "अतालता"
-},
-{
-"word": "heart attack",
-"kind": "condition",
-"known": 139
 },
 {
 "word": "heart cancer",
@@ -10092,26 +7602,11 @@
 "hi": "हृद्रोध"
 },
 {
-"word": "heart defect",
-"kind": "condition",
-"known": 49
-},
-{
 "word": "heart disease",
 "kind": "condition",
 "known": 50,
 "hi": "हृदय रोग",
 "bn": "হৃদ্রোগ"
-},
-{
-"word": "heart diseases",
-"kind": "condition",
-"known": 50
-},
-{
-"word": "heart disorder",
-"kind": "condition",
-"known": 50
 },
 {
 "word": "heart failure",
@@ -10121,25 +7616,10 @@
 "bn": "হৃৎপিণ্ডের অকৃতকার্যতা"
 },
 {
-"word": "heart malformation",
-"kind": "condition",
-"known": 49
-},
-{
-"word": "heart trouble",
-"kind": "condition",
-"known": 50
-},
-{
 "word": "heart valve disease",
 "kind": "condition",
 "known": 33,
 "bn": "বহুকপাটিকা হৃদরোগ"
-},
-{
-"word": "heart-congenital defect",
-"kind": "condition",
-"known": 49
 },
 {
 "word": "heartburn",
@@ -10184,11 +7664,6 @@
 "word": "heberden's node",
 "kind": "condition",
 "known": 15
-},
-{
-"word": "helicopter accident",
-"kind": "condition",
-"known": 40
 },
 {
 "word": "heliosis",
@@ -10340,11 +7815,6 @@
 "bn": "হিমোফিলিয়া"
 },
 {
-"word": "hemophilia nos",
-"kind": "condition",
-"known": 79
-},
-{
 "word": "hemophiliac",
 "kind": "condition",
 "known": 79
@@ -10381,21 +7851,6 @@
 "known": 16
 },
 {
-"word": "hemorrhagic fever",
-"kind": "condition",
-"known": 47
-},
-{
-"word": "hemorrhagic gastritis",
-"kind": "condition",
-"known": 80
-},
-{
-"word": "hemorrhagic stroke",
-"kind": "condition",
-"known": 48
-},
-{
 "word": "hemorrhaging",
 "kind": "condition",
 "known": 87
@@ -10406,11 +7861,6 @@
 "known": 114,
 "hi": "बाबासीर",
 "bn": "অর্শরোগ"
-},
-{
-"word": "hemorrhoidal disease",
-"kind": "condition",
-"known": 114
 },
 {
 "word": "hemorrhoids",
@@ -10434,21 +7884,6 @@
 "known": 16
 },
 {
-"word": "hepatic cancer",
-"kind": "condition",
-"known": 67
-},
-{
-"word": "hepatic cirrhosis",
-"kind": "condition",
-"known": 92
-},
-{
-"word": "hepatic echinococcosis",
-"kind": "condition",
-"known": 57
-},
-{
 "word": "hepatic encephalopathy",
 "kind": "condition",
 "known": 36
@@ -10457,21 +7892,6 @@
 "word": "hepatic hemangioma",
 "kind": "condition",
 "known": 8
-},
-{
-"word": "hepatic lipidosis",
-"kind": "condition",
-"known": 44
-},
-{
-"word": "hepatic neoplasm",
-"kind": "condition",
-"known": 67
-},
-{
-"word": "hepatic steatosis",
-"kind": "condition",
-"known": 44
 },
 {
 "word": "hepatic vein thrombosis",
@@ -10509,11 +7929,6 @@
 "word": "hepatocellular carcinoma",
 "kind": "condition",
 "known": 37
-},
-{
-"word": "hepatolenticular degeneration",
-"kind": "condition",
-"known": 58
 },
 {
 "word": "hepatomegaly",
@@ -10603,11 +8018,6 @@
 "known": 86
 },
 {
-"word": "herniated disc",
-"kind": "condition",
-"known": 47
-},
-{
 "word": "herpangina",
 "kind": "condition",
 "known": 23
@@ -10616,16 +8026,6 @@
 "word": "herpes",
 "kind": "condition",
 "known": 80
-},
-{
-"word": "herpes genitalia",
-"kind": "condition",
-"known": 40
-},
-{
-"word": "herpes genitalis",
-"kind": "condition",
-"known": 40
 },
 {
 "word": "herpes gestationis",
@@ -10643,11 +8043,6 @@
 "known": 80,
 "hi": "सरल परिसर्प",
 "bn": "হার্পিস সিমপ্লেক্স"
-},
-{
-"word": "herpes zona",
-"kind": "condition",
-"known": 78
 },
 {
 "word": "herpes zoster",
@@ -10671,24 +8066,9 @@
 "known": 52
 },
 {
-"word": "heterochromia iridis",
-"kind": "condition",
-"known": 52
-},
-{
-"word": "heterochromia iridum",
-"kind": "condition",
-"known": 52
-},
-{
 "word": "heterophoria",
 "kind": "condition",
 "known": 11
-},
-{
-"word": "hexa deficiency",
-"kind": "condition",
-"known": 44
 },
 {
 "word": "hiatus hernia",
@@ -10723,11 +8103,6 @@
 "known": 29
 },
 {
-"word": "high-altitude sickness",
-"kind": "condition",
-"known": 57
-},
-{
 "word": "hip dysplasia",
 "kind": "condition",
 "known": 32
@@ -10745,11 +8120,6 @@
 },
 {
 "word": "hipokampus",
-"kind": "condition",
-"known": 62
-},
-{
-"word": "hippo teeth",
 "kind": "condition",
 "known": 62
 },
@@ -10793,11 +8163,6 @@
 "hi": "अभिनयपूर्ण व्यक्तित्व विकार"
 },
 {
-"word": "hiv aids",
-"kind": "condition",
-"known": 213
-},
-{
 "word": "hiv and pregnancy",
 "kind": "condition",
 "known": 11
@@ -10809,46 +8174,11 @@
 "hi": "एचआईवी संक्रमण"
 },
 {
-"word": "hives",
-"kind": "condition",
-"known": 66
-},
-{
-"word": "hodgkin disease",
-"kind": "condition",
-"known": 60
-},
-{
 "word": "hodgkin lymphoma",
 "kind": "condition",
 "known": 60,
 "hi": "हॉजकिन लिंफोमा",
 "bn": "হজকিন লিম্ফোমা"
-},
-{
-"word": "hodgkin's disease",
-"kind": "condition",
-"known": 60
-},
-{
-"word": "hodgkin's lymphoma",
-"kind": "condition",
-"known": 60
-},
-{
-"word": "hodgkin's sarcoma",
-"kind": "condition",
-"known": 60
-},
-{
-"word": "hodgkins lymphoma",
-"kind": "condition",
-"known": 60
-},
-{
-"word": "hog flu",
-"kind": "condition",
-"known": 103
 },
 {
 "word": "holoprosencephaly",
@@ -10859,11 +8189,6 @@
 "word": "holt-oram syndrome",
 "kind": "condition",
 "known": 15
-},
-{
-"word": "holy fire",
-"kind": "condition",
-"known": 57
 },
 {
 "word": "homelessness",
@@ -10883,11 +8208,6 @@
 "known": 9
 },
 {
-"word": "hoof-and-mouth disease",
-"kind": "condition",
-"known": 70
-},
-{
 "word": "hordeolum",
 "kind": "condition",
 "known": 77,
@@ -10905,11 +8225,6 @@
 "known": 17
 },
 {
-"word": "hospital fever",
-"kind": "condition",
-"known": 88
-},
-{
 "word": "hospital-acquired infection",
 "kind": "condition",
 "known": 40
@@ -10925,19 +8240,9 @@
 "known": 36
 },
 {
-"word": "household violence",
-"kind": "condition",
-"known": 83
-},
-{
 "word": "houselessness",
 "kind": "condition",
 "known": 66
-},
-{
-"word": "hpv infection",
-"kind": "condition",
-"known": 78
 },
 {
 "word": "hughes-stovin syndrome",
@@ -10948,16 +8253,6 @@
 "word": "human granulocytic anaplasmosis",
 "kind": "condition",
 "known": 10
-},
-{
-"word": "human influenza",
-"kind": "condition",
-"known": 165
-},
-{
-"word": "human obesity",
-"kind": "condition",
-"known": 153
 },
 {
 "word": "human papillomavirus infection",
@@ -10973,21 +8268,6 @@
 "hi": "ह्यूमैन पैराइन्फ्लुएन्जा वाइरस"
 },
 {
-"word": "human pregnancy",
-"kind": "condition",
-"known": 191
-},
-{
-"word": "huntington chorea",
-"kind": "condition",
-"known": 67
-},
-{
-"word": "huntington's chorea",
-"kind": "condition",
-"known": 67
-},
-{
 "word": "huntington's disease",
 "kind": "condition",
 "known": 67,
@@ -10998,16 +8278,6 @@
 "word": "hurling",
 "kind": "condition",
 "known": 114
-},
-{
-"word": "hutchinson-gilford disease",
-"kind": "condition",
-"known": 58
-},
-{
-"word": "hydatid disease",
-"kind": "condition",
-"known": 57
 },
 {
 "word": "hydatidiform mole",
@@ -11112,11 +8382,6 @@
 },
 {
 "word": "hyperandrogenemia",
-"kind": "condition",
-"known": 61
-},
-{
-"word": "hyperandrogenic anovulation",
 "kind": "condition",
 "known": 61
 },
@@ -11473,16 +8738,6 @@
 "known": 60
 },
 {
-"word": "hypochondriacal disorder",
-"kind": "condition",
-"known": 60
-},
-{
-"word": "hypochondriacal neurosis",
-"kind": "condition",
-"known": 60
-},
-{
 "word": "hypochondriasis",
 "kind": "condition",
 "known": 60,
@@ -11579,11 +8834,6 @@
 "known": 23
 },
 {
-"word": "hypophyseal gigantism",
-"kind": "condition",
-"known": 46
-},
-{
 "word": "hypopigmentation",
 "kind": "condition",
 "known": 14,
@@ -11663,16 +8913,6 @@
 "known": 24
 },
 {
-"word": "hysteric psychopathy",
-"kind": "condition",
-"known": 46
-},
-{
-"word": "hysterical personality",
-"kind": "condition",
-"known": 46
-},
-{
 "word": "ichthyosis",
 "kind": "condition",
 "known": 35,
@@ -11709,25 +8949,9 @@
 "known": 30
 },
 {
-"word": "idiopathic steatorrhea",
-"kind": "condition",
-"known": 81
-},
-{
 "word": "idiosyncratic drug reaction",
 "kind": "condition",
 "known": 8
-},
-{
-"word": "idiot",
-"kind": "condition",
-"known": 69,
-"hi": "मुर्ख"
-},
-{
-"word": "ignis sacer",
-"kind": "condition",
-"known": 57
 },
 {
 "word": "ileitis",
@@ -11746,16 +8970,6 @@
 "known": 13
 },
 {
-"word": "imbecile",
-"kind": "condition",
-"known": 69
-},
-{
-"word": "immune deficiency",
-"kind": "condition",
-"known": 40
-},
-{
 "word": "immune disorder",
 "kind": "condition",
 "known": 12
@@ -11769,16 +8983,6 @@
 "word": "impaired fasting glucose",
 "kind": "condition",
 "known": 11
-},
-{
-"word": "impaired gait",
-"kind": "condition",
-"known": 55
-},
-{
-"word": "impaired vision",
-"kind": "condition",
-"known": 56
 },
 {
 "word": "imperforate anus",
@@ -11798,19 +9002,9 @@
 "hi": "इम्पेटीगो"
 },
 {
-"word": "impetigo contagiosa",
-"kind": "condition",
-"known": 47
-},
-{
 "word": "impotence",
 "kind": "condition",
 "known": 66
-},
-{
-"word": "improper use",
-"kind": "condition",
-"known": 42
 },
 {
 "word": "impulse control disorder",
@@ -11856,16 +9050,6 @@
 "bn": "বদহজম"
 },
 {
-"word": "induced malaria",
-"kind": "condition",
-"known": 197
-},
-{
-"word": "induced miscarriage",
-"kind": "condition",
-"known": 196
-},
-{
 "word": "induration",
 "kind": "condition",
 "known": 8
@@ -11881,36 +9065,6 @@
 "known": 12
 },
 {
-"word": "infantile autism",
-"kind": "condition",
-"known": 129
-},
-{
-"word": "infantile colic",
-"kind": "condition",
-"known": 41
-},
-{
-"word": "infantile paralysis",
-"kind": "condition",
-"known": 129
-},
-{
-"word": "infantile polyarteritis",
-"kind": "condition",
-"known": 52
-},
-{
-"word": "infectious colitis",
-"kind": "condition",
-"known": 107
-},
-{
-"word": "infectious diarrhea",
-"kind": "condition",
-"known": 107
-},
-{
 "word": "infectious disease",
 "kind": "condition",
 "known": 99,
@@ -11918,30 +9072,10 @@
 "bn": "সংক্রামক রোগ"
 },
 {
-"word": "infectious diseases",
-"kind": "condition",
-"known": 99
-},
-{
-"word": "infectious disorder",
-"kind": "condition",
-"known": 99
-},
-{
-"word": "infectious hepatitis",
-"kind": "condition",
-"known": 100
-},
-{
 "word": "infectious mononucleosis",
 "kind": "condition",
 "known": 59,
 "hi": "संक्रामक मोनोन्यूक्लिओसिस"
-},
-{
-"word": "infectious neuronitis",
-"kind": "condition",
-"known": 67
 },
 {
 "word": "infective endocarditis",
@@ -11961,19 +9095,9 @@
 "bn": "উপদ্রব"
 },
 {
-"word": "inflammatory cardiomyopathy",
-"kind": "condition",
-"known": 54
-},
-{
 "word": "inflammatory myopathy",
 "kind": "condition",
 "known": 8
-},
-{
-"word": "inflammatory rheumatism",
-"kind": "condition",
-"known": 53
 },
 {
 "word": "influenza",
@@ -11981,11 +9105,6 @@
 "known": 165,
 "hi": "इनफ्लुएंजा",
 "bn": "ইনফ্লুয়েঞ্জা"
-},
-{
-"word": "influenza infection",
-"kind": "condition",
-"known": 165
 },
 {
 "word": "ingrown nail",
@@ -12028,11 +9147,6 @@
 "bn": "আঘাত"
 },
 {
-"word": "insipidus diabetes",
-"kind": "condition",
-"known": 54
-},
-{
 "word": "insolation",
 "kind": "condition",
 "known": 61
@@ -12050,24 +9164,9 @@
 "known": 101
 },
 {
-"word": "instabilitas oculorum",
-"kind": "condition",
-"known": 55
-},
-{
-"word": "insular sclerosis",
-"kind": "condition",
-"known": 82
-},
-{
 "word": "insulinoma",
 "kind": "condition",
 "known": 29
-},
-{
-"word": "intellectual disabilities",
-"kind": "condition",
-"known": 72
 },
 {
 "word": "intellectual disability",
@@ -12096,11 +9195,6 @@
 "word": "internuclear ophthalmoplegia",
 "kind": "condition",
 "known": 11
-},
-{
-"word": "interstitial fibrosis",
-"kind": "condition",
-"known": 44
 },
 {
 "word": "interstitial lung disease",
@@ -12143,36 +9237,14 @@
 "known": 23
 },
 {
-"word": "intestine inflammation",
-"kind": "condition",
-"known": 107
-},
-{
 "word": "intestineitis",
 "kind": "condition",
 "known": 107
 },
 {
-"word": "intimate partner violence",
-"kind": "condition",
-"known": 18,
-"hi": "अंतरंग भागीदार की हिंसा",
-"bn": "অন্তরঙ্গ সঙ্গীর প্রতি সহিংসতা"
-},
-{
 "word": "intoxication",
 "kind": "condition",
 "known": 73
-},
-{
-"word": "intracerebral haemorrhage",
-"kind": "condition",
-"known": 48
-},
-{
-"word": "intracerebral hemorrhage",
-"kind": "condition",
-"known": 48
 },
 {
 "word": "intracranial aneurysm",
@@ -12185,16 +9257,6 @@
 "kind": "condition",
 "known": 33,
 "bn": "ইন্ট্রাক্রেনিয়াল রক্তক্ষরণ"
-},
-{
-"word": "intractable headache",
-"kind": "condition",
-"known": 142
-},
-{
-"word": "intractable headaches",
-"kind": "condition",
-"known": 142
 },
 {
 "word": "intrauterine growth restriction",
@@ -12219,11 +9281,6 @@
 "kind": "condition",
 "known": 24,
 "bn": "অন্তর্মুখী স্তনবৃন্ত"
-},
-{
-"word": "involuntary urination",
-"kind": "condition",
-"known": 52
 },
 {
 "word": "iodine deficiency",
@@ -12263,16 +9320,6 @@
 "bn": "লৌহ সঞ্চয় ব্যাধি"
 },
 {
-"word": "iron-deficiency anemia",
-"kind": "condition",
-"known": 48
-},
-{
-"word": "irregular heartbeat",
-"kind": "condition",
-"known": 77
-},
-{
 "word": "irregular menstruation",
 "kind": "condition",
 "known": 8
@@ -12283,11 +9330,6 @@
 "known": 63,
 "hi": "इरीटेबल बाउल सिंड्रोम",
 "bn": "উপদাহী অন্ত্র সংলক্ষণ"
-},
-{
-"word": "irritable colon",
-"kind": "condition",
-"known": 63
 },
 {
 "word": "irritant dermatitis",
@@ -12302,11 +9344,6 @@
 },
 {
 "word": "ischaemia",
-"kind": "condition",
-"known": 59
-},
-{
-"word": "ischaemic disease",
 "kind": "condition",
 "known": 59
 },
@@ -12326,11 +9363,6 @@
 "kind": "condition",
 "known": 10,
 "hi": "अग्नाशयी न्यूरोएंडोक्राइन ट्यूमर"
-},
-{
-"word": "isolated polydactyly",
-"kind": "condition",
-"known": 47
 },
 {
 "word": "isovaleric acidemia",
@@ -12358,16 +9390,6 @@
 "word": "jacobsen syndrome",
 "kind": "condition",
 "known": 16
-},
-{
-"word": "jail fever",
-"kind": "condition",
-"known": 88
-},
-{
-"word": "jakob-creutzfeldt disease",
-"kind": "condition",
-"known": 63
 },
 {
 "word": "janeway lesion",
@@ -12434,11 +9456,6 @@
 "bn": "পূর্ণচ্যুতি"
 },
 {
-"word": "joint dislocations",
-"kind": "condition",
-"known": 48
-},
-{
 "word": "joint effusion",
 "kind": "condition",
 "known": 10
@@ -12459,11 +9476,6 @@
 "known": 18
 },
 {
-"word": "juvenile diabetes",
-"kind": "condition",
-"known": 49
-},
-{
 "word": "juvenile myelomonocytic leukemia",
 "kind": "condition",
 "known": 9
@@ -12480,11 +9492,6 @@
 "bn": "জুভেনাইল ইডিওপ্যাথিক আর্থ্রাইটিস"
 },
 {
-"word": "juvenile-onset diabetes",
-"kind": "condition",
-"known": 49
-},
-{
 "word": "kabuki syndrome",
 "kind": "condition",
 "known": 19
@@ -12493,11 +9500,6 @@
 "word": "kallmann syndrome",
 "kind": "condition",
 "known": 27
-},
-{
-"word": "kaposi sarcoma",
-"kind": "condition",
-"known": 43
 },
 {
 "word": "kaposi's sarcoma",
@@ -12510,20 +9512,10 @@
 "known": 8
 },
 {
-"word": "katayama fever",
-"kind": "condition",
-"known": 77
-},
-{
 "word": "kawasaki disease",
 "kind": "condition",
 "known": 52,
 "hi": "कावासाकी रोग"
-},
-{
-"word": "kawasaki's disease",
-"kind": "condition",
-"known": 52
 },
 {
 "word": "kearns-sayre syndrome",
@@ -12622,16 +9614,6 @@
 "known": 34
 },
 {
-"word": "kidney calculi",
-"kind": "condition",
-"known": 86
-},
-{
-"word": "kidney calculus",
-"kind": "condition",
-"known": 86
-},
-{
 "word": "kidney cancer",
 "kind": "condition",
 "known": 36,
@@ -12657,24 +9639,9 @@
 "bn": "বৃক্কের অকার্যকারীতা"
 },
 {
-"word": "kidney impairment",
-"kind": "condition",
-"known": 70
-},
-{
-"word": "kidney infection",
-"kind": "condition",
-"known": 44
-},
-{
 "word": "kidney papillary necrosis",
 "kind": "condition",
 "known": 9
-},
-{
-"word": "kidney stone",
-"kind": "condition",
-"known": 86
 },
 {
 "word": "kidney stone disease",
@@ -12682,11 +9649,6 @@
 "known": 86,
 "hi": "गुर्दे की पथरी",
 "bn": "বৃক্ক পাথর রোগ"
-},
-{
-"word": "kidney stones",
-"kind": "condition",
-"known": 86
 },
 {
 "word": "kienbock's disease",
@@ -12699,19 +9661,9 @@
 "known": 12
 },
 {
-"word": "killing oneself",
-"kind": "condition",
-"known": 202
-},
-{
 "word": "kinetosis",
 "kind": "condition",
 "known": 60
-},
-{
-"word": "kissing disease",
-"kind": "condition",
-"known": 59
 },
 {
 "word": "klatskin's tumor",
@@ -12735,11 +9687,6 @@
 "known": 55,
 "hi": "चौर्योन्माद",
 "bn": "তুচ্ছ চুরির বাতিক"
-},
-{
-"word": "klinefelter syndrome",
-"kind": "condition",
-"known": 60
 },
 {
 "word": "klinefelter's syndrome",
@@ -12785,36 +9732,11 @@
 "known": 44
 },
 {
-"word": "korsakoff syndrome",
-"kind": "condition",
-"known": 44
-},
-{
-"word": "korsakoff's psychosis",
-"kind": "condition",
-"known": 44
-},
-{
 "word": "korsakoff's syndrome",
 "kind": "condition",
 "known": 44,
 "hi": "कोर्साकॉफ़ संलक्षण",
 "bn": "কর্সাকফ সিনড্রোম"
-},
-{
-"word": "korsakov psychosis",
-"kind": "condition",
-"known": 44
-},
-{
-"word": "korsakov's psychosis",
-"kind": "condition",
-"known": 44
-},
-{
-"word": "korsakov's syndrome",
-"kind": "condition",
-"known": 44
 },
 {
 "word": "kostmann syndrome",
@@ -12827,19 +9749,9 @@
 "known": 24
 },
 {
-"word": "kraepelin-morel disease",
-"kind": "condition",
-"known": 123
-},
-{
 "word": "kraurosis vulvae",
 "kind": "condition",
 "known": 10
-},
-{
-"word": "kreol",
-"kind": "condition",
-"known": 74
 },
 {
 "word": "krukenberg tumor",
@@ -12847,20 +9759,10 @@
 "known": 13
 },
 {
-"word": "kumasi ulcer",
-"kind": "condition",
-"known": 53
-},
-{
 "word": "kuru",
 "kind": "condition",
 "known": 56,
 "hi": "कुरु रोग"
-},
-{
-"word": "kuru encephalopathy",
-"kind": "condition",
-"known": 56
 },
 {
 "word": "kwashiokor",
@@ -12895,11 +9797,6 @@
 "known": 28
 },
 {
-"word": "lactase persistence",
-"kind": "condition",
-"known": 60
-},
-{
 "word": "lactic acidosis",
 "kind": "condition",
 "known": 25,
@@ -12915,16 +9812,6 @@
 "kind": "condition",
 "known": 60,
 "hi": "लैक्टोस इंटोलरेंस"
-},
-{
-"word": "lactose intolerant",
-"kind": "condition",
-"known": 60
-},
-{
-"word": "lactose malabsorption",
-"kind": "condition",
-"known": 60
 },
 {
 "word": "lacunar amnesia",
@@ -12982,11 +9869,6 @@
 "known": 34
 },
 {
-"word": "laryngeal inflammation",
-"kind": "condition",
-"known": 51
-},
-{
 "word": "laryngeal papillomatosis",
 "kind": "condition",
 "known": 8
@@ -13018,11 +9900,6 @@
 "word": "laryngotracheobronchitis",
 "kind": "condition",
 "known": 61
-},
-{
-"word": "larynx inflammation",
-"kind": "condition",
-"known": 51
 },
 {
 "word": "larynxitis",
@@ -13062,16 +9939,6 @@
 "known": 10
 },
 {
-"word": "lazy eye",
-"kind": "condition",
-"known": 58
-},
-{
-"word": "lead intoxication",
-"kind": "condition",
-"known": 53
-},
-{
 "word": "lead poisoning",
 "kind": "condition",
 "known": 53,
@@ -13079,30 +9946,10 @@
 "bn": "সীসা বিষক্রিয়া"
 },
 {
-"word": "lead toxicity",
-"kind": "condition",
-"known": 53
-},
-{
-"word": "learning difficulty",
-"kind": "condition",
-"known": 47
-},
-{
-"word": "learning disabilities",
-"kind": "condition",
-"known": 47
-},
-{
 "word": "learning disability",
 "kind": "condition",
 "known": 47,
 "hi": "अधिगम अशक्तता"
-},
-{
-"word": "learning disorder",
-"kind": "condition",
-"known": 47
 },
 {
 "word": "left ventricular hypertrophy",
@@ -13115,27 +9962,12 @@
 "known": 9
 },
 {
-"word": "leg cramp",
-"kind": "condition",
-"known": 46
-},
-{
 "word": "legionella",
 "kind": "condition",
 "known": 51
 },
 {
-"word": "legionella pneumonia",
-"kind": "condition",
-"known": 51
-},
-{
 "word": "legionellosis",
-"kind": "condition",
-"known": 51
-},
-{
-"word": "legionnaire's disease",
 "kind": "condition",
 "known": 51
 },
@@ -13175,16 +10007,6 @@
 "word": "leishmaniosis",
 "kind": "condition",
 "known": 78
-},
-{
-"word": "lejeune syndrome",
-"kind": "condition",
-"known": 42
-},
-{
-"word": "lejeune's syndrome",
-"kind": "condition",
-"known": 42
 },
 {
 "word": "lennox-gastaut sindrome",
@@ -13236,11 +10058,6 @@
 "known": 107,
 "hi": "रक्त का कैंसर",
 "bn": "লিউকেমিয়া"
-},
-{
-"word": "leukemia nos",
-"kind": "condition",
-"known": 107
 },
 {
 "word": "leukemias",
@@ -13325,11 +10142,6 @@
 "known": 17
 },
 {
-"word": "ligamento roto",
-"kind": "condition",
-"known": 49
-},
-{
 "word": "lightheadedness",
 "kind": "condition",
 "known": 10
@@ -13382,16 +10194,6 @@
 "bn": "লাইপোমা"
 },
 {
-"word": "lipomatous neoplasm",
-"kind": "condition",
-"known": 51
-},
-{
-"word": "lipomatous tumor",
-"kind": "condition",
-"known": 51
-},
-{
 "word": "lisp",
 "kind": "condition",
 "known": 27,
@@ -13402,11 +10204,6 @@
 "kind": "condition",
 "known": 20,
 "bn": "লিসেনসেফালি"
-},
-{
-"word": "listeria infection",
-"kind": "condition",
-"known": 46
 },
 {
 "word": "listeriosis",
@@ -13444,24 +10241,9 @@
 "bn": "যকৃতের রোগ"
 },
 {
-"word": "liver echinococcus",
-"kind": "condition",
-"known": 57
-},
-{
 "word": "liver failure",
 "kind": "condition",
 "known": 37
-},
-{
-"word": "liver inflammation",
-"kind": "condition",
-"known": 91
-},
-{
-"word": "liver steatosis",
-"kind": "condition",
-"known": 44
 },
 {
 "word": "liveritis",
@@ -13479,19 +10261,9 @@
 "known": 8
 },
 {
-"word": "lobstein's syndrome",
-"kind": "condition",
-"known": 44
-},
-{
 "word": "localized scleroderma",
 "kind": "condition",
 "known": 12
-},
-{
-"word": "lock-jaw",
-"kind": "condition",
-"known": 99
 },
 {
 "word": "locked-in syndrome",
@@ -13540,24 +10312,9 @@
 "known": 31
 },
 {
-"word": "long-haul covid",
-"kind": "condition",
-"known": 48
-},
-{
 "word": "louping ill",
 "kind": "condition",
 "known": 11
-},
-{
-"word": "louse-borne rickettsiosis",
-"kind": "condition",
-"known": 88
-},
-{
-"word": "louse-borne typhus",
-"kind": "condition",
-"known": 88
 },
 {
 "word": "low milk supply",
@@ -13565,19 +10322,9 @@
 "known": 13
 },
 {
-"word": "low thyroid",
-"kind": "condition",
-"known": 67
-},
-{
 "word": "low vision",
 "kind": "condition",
 "known": 10
-},
-{
-"word": "low-needs autism",
-"kind": "condition",
-"known": 86
 },
 {
 "word": "lower back pain",
@@ -13616,11 +10363,6 @@
 "known": 61
 },
 {
-"word": "lumbar pain",
-"kind": "condition",
-"known": 61
-},
-{
 "word": "lung abscess",
 "kind": "condition",
 "known": 29
@@ -13631,26 +10373,6 @@
 "known": 107,
 "hi": "फेफड़ों का कैंसर",
 "bn": "ফুসফুসের ক্যান্সার"
-},
-{
-"word": "lung carcinoma",
-"kind": "condition",
-"known": 107
-},
-{
-"word": "lung embolism",
-"kind": "condition",
-"known": 60
-},
-{
-"word": "lung fibrosis",
-"kind": "condition",
-"known": 44
-},
-{
-"word": "lupus",
-"kind": "condition",
-"known": 78
 },
 {
 "word": "lupus erythematosus",
@@ -13689,21 +10411,11 @@
 "known": 48
 },
 {
-"word": "lyme borreliosis",
-"kind": "condition",
-"known": 82
-},
-{
 "word": "lyme disease",
 "kind": "condition",
 "known": 82,
 "hi": "लाइम रोग",
 "bn": "লাইম রোগ"
-},
-{
-"word": "lyme neuroborreliosis",
-"kind": "condition",
-"known": 82
 },
 {
 "word": "lymphadenitis",
@@ -13725,11 +10437,6 @@
 "word": "lymphangitis",
 "kind": "condition",
 "known": 23
-},
-{
-"word": "lymphatic filariasis",
-"kind": "condition",
-"known": 46
 },
 {
 "word": "lymphatic malformation",
@@ -13768,11 +10475,6 @@
 "known": 61
 },
 {
-"word": "lymphoid cancer",
-"kind": "condition",
-"known": 69
-},
-{
 "word": "lymphoma",
 "kind": "condition",
 "known": 69,
@@ -13790,11 +10492,6 @@
 "known": 18
 },
 {
-"word": "lymphoplasmacytic leukemia",
-"kind": "condition",
-"known": 40
-},
-{
 "word": "lymphoproliferative disorders",
 "kind": "condition",
 "known": 9
@@ -13808,11 +10505,6 @@
 "word": "lysosomal storage disease",
 "kind": "condition",
 "known": 22
-},
-{
-"word": "lyssa",
-"kind": "condition",
-"known": 153
 },
 {
 "word": "machado-joseph disease",
@@ -13860,19 +10552,9 @@
 "known": 9
 },
 {
-"word": "madras eye",
-"kind": "condition",
-"known": 87
-},
-{
 "word": "maffucci syndrome",
 "kind": "condition",
 "known": 8
-},
-{
-"word": "major depression",
-"kind": "condition",
-"known": 100
 },
 {
 "word": "major depressive disorder",
@@ -13921,19 +10603,9 @@
 "known": 10
 },
 {
-"word": "male impotence",
-"kind": "condition",
-"known": 66
-},
-{
 "word": "male infertility",
 "kind": "condition",
 "known": 18
-},
-{
-"word": "malignant epithelioma",
-"kind": "condition",
-"known": 57
 },
 {
 "word": "malignant hypertension",
@@ -13944,31 +10616,6 @@
 "word": "malignant hyperthermia",
 "kind": "condition",
 "known": 27
-},
-{
-"word": "malignant lymphoma",
-"kind": "condition",
-"known": 69
-},
-{
-"word": "malignant melanoma",
-"kind": "condition",
-"known": 77
-},
-{
-"word": "malignant mesothelioma",
-"kind": "condition",
-"known": 42
-},
-{
-"word": "malignant neoplasm",
-"kind": "condition",
-"known": 207
-},
-{
-"word": "malignant tumor",
-"kind": "condition",
-"known": 207
 },
 {
 "word": "malingering",
@@ -14004,39 +10651,14 @@
 "known": 12
 },
 {
-"word": "malta fever",
-"kind": "condition",
-"known": 73
-},
-{
-"word": "maltese fever",
-"kind": "condition",
-"known": 73
-},
-{
-"word": "mammary cancer",
-"kind": "condition",
-"known": 110
-},
-{
 "word": "mammary paget's disease",
 "kind": "condition",
 "known": 21
 },
 {
-"word": "man boobs",
-"kind": "condition",
-"known": 55
-},
-{
 "word": "mandibular fracture",
 "kind": "condition",
 "known": 15
-},
-{
-"word": "mandibulofacial dysostosis",
-"kind": "condition",
-"known": 41
 },
 {
 "word": "manganism",
@@ -14048,26 +10670,6 @@
 "kind": "condition",
 "known": 67,
 "hi": "उन्माद"
-},
-{
-"word": "manic",
-"kind": "condition",
-"known": 67
-},
-{
-"word": "manic depression",
-"kind": "condition",
-"known": 97
-},
-{
-"word": "manic syndrome",
-"kind": "condition",
-"known": 67
-},
-{
-"word": "manqa",
-"kind": "condition",
-"known": 105
 },
 {
 "word": "mantle cell lymphoma",
@@ -14098,16 +10700,6 @@
 "bn": "মারফান সিন্ড্রোম"
 },
 {
-"word": "marfan's syndrome",
-"kind": "condition",
-"known": 62
-},
-{
-"word": "marie-strumpell disease",
-"kind": "condition",
-"known": 57
-},
-{
 "word": "marinesco-sjogren syndrome",
 "kind": "condition",
 "known": 11
@@ -14121,11 +10713,6 @@
 "word": "marjolin's ulcer",
 "kind": "condition",
 "known": 9
-},
-{
-"word": "marsh fever",
-"kind": "condition",
-"known": 197
 },
 {
 "word": "marshall syndrome",
@@ -14166,16 +10753,6 @@
 "kind": "condition",
 "known": 45,
 "bn": "মাতৃমৃত্যু"
-},
-{
-"word": "maternal mortality",
-"kind": "condition",
-"known": 45
-},
-{
-"word": "mathematics disorder",
-"kind": "condition",
-"known": 42
 },
 {
 "word": "mayaro virus disease",
@@ -14226,16 +10803,6 @@
 "known": 14
 },
 {
-"word": "medical fatigue",
-"kind": "condition",
-"known": 77
-},
-{
-"word": "medical phobia",
-"kind": "condition",
-"known": 94
-},
-{
 "word": "medication overuse headache",
 "kind": "condition",
 "known": 20
@@ -14244,16 +10811,6 @@
 "word": "medinensis",
 "kind": "condition",
 "known": 57
-},
-{
-"word": "mediterranean anemia",
-"kind": "condition",
-"known": 64
-},
-{
-"word": "mediterranean fever",
-"kind": "condition",
-"known": 73
 },
 {
 "word": "medullary sponge kidney",
@@ -14355,25 +10912,10 @@
 "known": 19
 },
 {
-"word": "meniere disease",
-"kind": "condition",
-"known": 51
-},
-{
 "word": "meniere's disease",
 "kind": "condition",
 "known": 51,
 "hi": "मेनिएर रोग"
-},
-{
-"word": "meniere's syndrome",
-"kind": "condition",
-"known": 51
-},
-{
-"word": "meniere's vertigo",
-"kind": "condition",
-"known": 51
 },
 {
 "word": "meningioma",
@@ -14414,11 +10956,6 @@
 "known": 59
 },
 {
-"word": "meninx inflammation",
-"kind": "condition",
-"known": 108
-},
-{
 "word": "meninxitis",
 "kind": "condition",
 "known": 108
@@ -14439,11 +10976,6 @@
 "known": 8
 },
 {
-"word": "menopausal syndrome",
-"kind": "condition",
-"known": 99
-},
-{
 "word": "menopause",
 "kind": "condition",
 "known": 99,
@@ -14456,19 +10988,9 @@
 "known": 38
 },
 {
-"word": "menstrual cramps",
-"kind": "condition",
-"known": 62
-},
-{
 "word": "menstrual disorder",
 "kind": "condition",
 "known": 13
-},
-{
-"word": "mental depression",
-"kind": "condition",
-"known": 120
 },
 {
 "word": "mental disorder",
@@ -14476,41 +10998,6 @@
 "known": 133,
 "hi": "मानसिक रोग",
 "bn": "মানসিক ব্যাধি"
-},
-{
-"word": "mental disorders",
-"kind": "condition",
-"known": 133
-},
-{
-"word": "mental dysfunction",
-"kind": "condition",
-"known": 133
-},
-{
-"word": "mental illness",
-"kind": "condition",
-"known": 133
-},
-{
-"word": "mental illnesses",
-"kind": "condition",
-"known": 133
-},
-{
-"word": "mental morbidity",
-"kind": "condition",
-"known": 133
-},
-{
-"word": "mental retardation",
-"kind": "condition",
-"known": 72
-},
-{
-"word": "mental stress",
-"kind": "condition",
-"known": 40
 },
 {
 "word": "mentulagra",
@@ -14553,11 +11040,6 @@
 "kind": "condition",
 "known": 42,
 "hi": "मेसोथेलियोमा"
-},
-{
-"word": "mesothelioma cancer",
-"kind": "condition",
-"known": 42
 },
 {
 "word": "mesquinoc",
@@ -14643,11 +11125,6 @@
 "word": "mevalonic aciduria",
 "kind": "condition",
 "known": 8
-},
-{
-"word": "mexican typhus",
-"kind": "condition",
-"known": 88
 },
 {
 "word": "microangiopathic hemolytic anemia",
@@ -14743,29 +11220,9 @@
 "bn": "মাইগ্রেন"
 },
 {
-"word": "migraine disorder",
-"kind": "condition",
-"known": 98
-},
-{
-"word": "migraine disorders",
-"kind": "condition",
-"known": 98
-},
-{
-"word": "migraine variant",
-"kind": "condition",
-"known": 98
-},
-{
 "word": "mild cognitive impairment",
 "kind": "condition",
 "known": 20
-},
-{
-"word": "mild stroke",
-"kind": "condition",
-"known": 42
 },
 {
 "word": "miliaria",
@@ -14788,11 +11245,6 @@
 "word": "minamata disease",
 "kind": "condition",
 "known": 44
-},
-{
-"word": "mini-stroke",
-"kind": "condition",
-"known": 42
 },
 {
 "word": "miosis",
@@ -14842,24 +11294,9 @@
 "known": 9
 },
 {
-"word": "mnire's vertigo",
-"kind": "condition",
-"known": 51
-},
-{
 "word": "mobius syndrome",
 "kind": "condition",
 "known": 27
-},
-{
-"word": "moccasin foot",
-"kind": "condition",
-"known": 51
-},
-{
-"word": "mole nos",
-"kind": "condition",
-"known": 52
 },
 {
 "word": "molluscum contagiosum",
@@ -14882,12 +11319,6 @@
 "known": 14
 },
 {
-"word": "mongolian spot",
-"kind": "condition",
-"known": 36,
-"bn": "মঙ্গোলীয় দাগ"
-},
-{
 "word": "monilethrix",
 "kind": "condition",
 "known": 9
@@ -14908,11 +11339,6 @@
 "word": "monoclonal gammopathy",
 "kind": "condition",
 "known": 10
-},
-{
-"word": "monocytic angina",
-"kind": "condition",
-"known": 59
 },
 {
 "word": "monocytosis",
@@ -14945,17 +11371,7 @@
 "known": 13
 },
 {
-"word": "moobs",
-"kind": "condition",
-"known": 55
-},
-{
 "word": "mood disorder",
-"kind": "condition",
-"known": 43
-},
-{
-"word": "mood disorders",
 "kind": "condition",
 "known": 43
 },
@@ -14963,16 +11379,6 @@
 "word": "morbilli",
 "kind": "condition",
 "known": 144
-},
-{
-"word": "morbus comitialis",
-"kind": "condition",
-"known": 139
-},
-{
-"word": "morel-kraepelin disease",
-"kind": "condition",
-"known": 123
 },
 {
 "word": "morgellons",
@@ -14985,11 +11391,6 @@
 "known": 37
 },
 {
-"word": "moron",
-"kind": "condition",
-"known": 69
-},
-{
 "word": "morquio syndrome",
 "kind": "condition",
 "known": 22
@@ -14998,16 +11399,6 @@
 "word": "morton's neuroma",
 "kind": "condition",
 "known": 18
-},
-{
-"word": "moscow typhus",
-"kind": "condition",
-"known": 88
-},
-{
-"word": "mossman ulcer",
-"kind": "condition",
-"known": 53
 },
 {
 "word": "motion sickness",
@@ -15024,16 +11415,6 @@
 "bn": "চেষ্টীয় স্নায়ুকোষ রোগ"
 },
 {
-"word": "mouches volantes",
-"kind": "condition",
-"known": 47
-},
-{
-"word": "mountain sickness",
-"kind": "condition",
-"known": 57
-},
-{
 "word": "mouth breathing",
 "kind": "condition",
 "known": 12
@@ -15048,11 +11429,6 @@
 "word": "mouth disease",
 "kind": "condition",
 "known": 12
-},
-{
-"word": "mouth dryness",
-"kind": "condition",
-"known": 41
 },
 {
 "word": "mouth ulcer",
@@ -15120,11 +11496,6 @@
 "known": 70
 },
 {
-"word": "mucus colitis",
-"kind": "condition",
-"known": 63
-},
-{
 "word": "muenke syndrome",
 "kind": "condition",
 "known": 11
@@ -15139,11 +11510,6 @@
 "kind": "condition",
 "known": 15,
 "bn": "মাল্টিসিস্টিক ডিসপ্লেস্টিক কিডনি"
-},
-{
-"word": "multicystic ovaries",
-"kind": "condition",
-"known": 61
 },
 {
 "word": "multifocal atrial tachycardia",
@@ -15172,21 +11538,11 @@
 "known": 12
 },
 {
-"word": "multiple lipomatosis",
-"kind": "condition",
-"known": 51
-},
-{
 "word": "multiple myeloma",
 "kind": "condition",
 "known": 61,
 "hi": "मल्टीपल माइलोमा",
 "bn": "মজ্জাকোষার্বুদ"
-},
-{
-"word": "multiple personality",
-"kind": "condition",
-"known": 64
 },
 {
 "word": "multiple pregnancy",
@@ -15213,26 +11569,6 @@
 "bn": "মাম্প্স"
 },
 {
-"word": "munchausen syndrome",
-"kind": "condition",
-"known": 45
-},
-{
-"word": "murine typhus",
-"kind": "condition",
-"known": 88
-},
-{
-"word": "muscae volitantes",
-"kind": "condition",
-"known": 47
-},
-{
-"word": "muscle ache",
-"kind": "condition",
-"known": 42
-},
-{
 "word": "muscle atrophy",
 "kind": "condition",
 "known": 22
@@ -15243,29 +11579,9 @@
 "known": 46
 },
 {
-"word": "muscle dysfunction",
-"kind": "condition",
-"known": 46
-},
-{
 "word": "muscle dysmorphia",
 "kind": "condition",
 "known": 24
-},
-{
-"word": "muscle pain",
-"kind": "condition",
-"known": 42
-},
-{
-"word": "muscle spasm",
-"kind": "condition",
-"known": 47
-},
-{
-"word": "muscles ache",
-"kind": "condition",
-"known": 42
 },
 {
 "word": "muscular disease",
@@ -15279,11 +11595,6 @@
 "bn": "মাসকুলার ডিসট্রফি"
 },
 {
-"word": "muscular spasm",
-"kind": "condition",
-"known": 47
-},
-{
 "word": "mushroom poisoning",
 "kind": "condition",
 "known": 40,
@@ -15293,16 +11604,6 @@
 "word": "myalgia",
 "kind": "condition",
 "known": 42
-},
-{
-"word": "myalgic encephalitis",
-"kind": "condition",
-"known": 62
-},
-{
-"word": "myalgic encephalomyelitis",
-"kind": "condition",
-"known": 62
 },
 {
 "word": "myasthenia gravis",
@@ -15409,11 +11710,6 @@
 "known": 47
 },
 {
-"word": "myocardial infarct",
-"kind": "condition",
-"known": 139
-},
-{
 "word": "myocardial infarction",
 "kind": "condition",
 "known": 139,
@@ -15421,21 +11717,11 @@
 "bn": "হৃৎপেশীর রক্তাভাবজনিত মৃত্যু"
 },
 {
-"word": "myocardial inflammation",
-"kind": "condition",
-"known": 54
-},
-{
 "word": "myocarditis",
 "kind": "condition",
 "known": 54,
 "hi": "हृद्पेशीशोथ",
 "bn": "হৃৎপেশীপ্রদাহ"
-},
-{
-"word": "myocardium inflammation",
-"kind": "condition",
-"known": 54
 },
 {
 "word": "myocardiumitis",
@@ -15569,11 +11855,6 @@
 "known": 14
 },
 {
-"word": "nanbh",
-"kind": "condition",
-"known": 83
-},
-{
 "word": "narcissistic personality disorder",
 "kind": "condition",
 "known": 58,
@@ -15586,11 +11867,6 @@
 "hi": "नार्कोलेप्सी"
 },
 {
-"word": "nasal bleeding",
-"kind": "condition",
-"known": 62
-},
-{
 "word": "nasal congestion",
 "kind": "condition",
 "known": 27
@@ -15599,11 +11875,6 @@
 "word": "nasal fracture",
 "kind": "condition",
 "known": 16
-},
-{
-"word": "nasal hemorrhage",
-"kind": "condition",
-"known": 62
 },
 {
 "word": "nasal polyps",
@@ -15619,26 +11890,6 @@
 "word": "nasopharynx carcinoma",
 "kind": "condition",
 "known": 24
-},
-{
-"word": "near sighted",
-"kind": "condition",
-"known": 95
-},
-{
-"word": "near sightedness",
-"kind": "condition",
-"known": 95
-},
-{
-"word": "near vision",
-"kind": "condition",
-"known": 95
-},
-{
-"word": "near-sightedness",
-"kind": "condition",
-"known": 95
 },
 {
 "word": "nearsightedness",
@@ -15742,11 +11993,6 @@
 "known": 53
 },
 {
-"word": "neoplastic disease",
-"kind": "condition",
-"known": 53
-},
-{
 "word": "nephritic syndrome",
 "kind": "condition",
 "known": 20,
@@ -15805,11 +12051,6 @@
 "bn": "নেফ্রোটিক সিন্ড্রোম"
 },
 {
-"word": "nephrotic syndromes",
-"kind": "condition",
-"known": 50
-},
-{
 "word": "nephrotoxicity",
 "kind": "condition",
 "known": 20
@@ -15818,11 +12059,6 @@
 "word": "nerve injury",
 "kind": "condition",
 "known": 8
-},
-{
-"word": "nervous fever",
-"kind": "condition",
-"known": 104
 },
 {
 "word": "nervous system malformations",
@@ -15991,11 +12227,6 @@
 "known": 25
 },
 {
-"word": "neurotic depression",
-"kind": "condition",
-"known": 45
-},
-{
 "word": "neutral spine",
 "kind": "condition",
 "known": 12
@@ -16018,16 +12249,6 @@
 "known": 9
 },
 {
-"word": "niacin deficiency",
-"kind": "condition",
-"known": 54
-},
-{
-"word": "niacin-tryptophan deficiency",
-"kind": "condition",
-"known": 54
-},
-{
 "word": "nicorette",
 "kind": "condition",
 "known": 10
@@ -16041,11 +12262,6 @@
 "word": "nicotine poisoning",
 "kind": "condition",
 "known": 11
-},
-{
-"word": "niddm",
-"kind": "condition",
-"known": 60
 },
 {
 "word": "niemann-pick disease",
@@ -16070,16 +12286,6 @@
 "kind": "condition",
 "known": 10,
 "bn": "নাইমেগেন ব্রেকেজ সিনড্রোম"
-},
-{
-"word": "nipah encephalitis",
-"kind": "condition",
-"known": 45
-},
-{
-"word": "nipah fever",
-"kind": "condition",
-"known": 45
 },
 {
 "word": "nipah virus infection",
@@ -16151,16 +12357,6 @@
 "bn": "নন-হজক্কিন লিম্ফোমা"
 },
 {
-"word": "non-hodgkin's",
-"kind": "condition",
-"known": 42
-},
-{
-"word": "non-hodgkin's lymphoma",
-"kind": "condition",
-"known": 42
-},
-{
 "word": "non-small-cell lung carcinoma",
 "kind": "condition",
 "known": 16
@@ -16171,24 +12367,9 @@
 "known": 15
 },
 {
-"word": "nondelusional dysmorphophobia",
-"kind": "condition",
-"known": 48
-},
-{
 "word": "nonspecific interstitial pneumonia",
 "kind": "condition",
 "known": 8
-},
-{
-"word": "nonsyndromic polydactyly",
-"kind": "condition",
-"known": 47
-},
-{
-"word": "nontropical sprue",
-"kind": "condition",
-"known": 81
 },
 {
 "word": "noonan syndrome",
@@ -16204,11 +12385,6 @@
 "word": "norum disease",
 "kind": "condition",
 "known": 8
-},
-{
-"word": "nose bleed",
-"kind": "condition",
-"known": 62
 },
 {
 "word": "nose-picking",
@@ -16227,11 +12403,6 @@
 "known": 49
 },
 {
-"word": "nosocomial infection",
-"kind": "condition",
-"known": 40
-},
-{
 "word": "nosophobia",
 "kind": "condition",
 "known": 25,
@@ -16246,11 +12417,6 @@
 "word": "nuchal cord",
 "kind": "condition",
 "known": 19
-},
-{
-"word": "nuclear war",
-"kind": "condition",
-"known": 69
 },
 {
 "word": "nuclear warfare",
@@ -16281,11 +12447,6 @@
 "known": 17
 },
 {
-"word": "nutritional deficiency",
-"kind": "condition",
-"known": 124
-},
-{
 "word": "nyctalopia",
 "kind": "condition",
 "known": 64
@@ -16300,11 +12461,6 @@
 "kind": "condition",
 "known": 55,
 "hi": "अक्षिदोलन"
-},
-{
-"word": "obese",
-"kind": "condition",
-"known": 153
 },
 {
 "word": "obesity",
@@ -16332,31 +12488,6 @@
 "bn": "আবেশিক অনুকর্ষী ব্যক্তিত্ব ব্যাধি"
 },
 {
-"word": "obsolete cheilopalatoschisis",
-"kind": "condition",
-"known": 53
-},
-{
-"word": "obsolete dyspepsia",
-"kind": "condition",
-"known": 55
-},
-{
-"word": "obsolete hemophilia",
-"kind": "condition",
-"known": 79
-},
-{
-"word": "obsolete nevus",
-"kind": "condition",
-"known": 52
-},
-{
-"word": "obsolete onychomycosis",
-"kind": "condition",
-"known": 42
-},
-{
 "word": "obstetric fistula",
 "kind": "condition",
 "known": 23,
@@ -16374,20 +12505,10 @@
 "bn": "রোধক প্রসব"
 },
 {
-"word": "obstructive laryngitis",
-"kind": "condition",
-"known": 61
-},
-{
 "word": "obstructive sleep apnea",
 "kind": "condition",
 "known": 19,
 "bn": "অবরোধজনিত নিদ্রাকালীন শ্বাসব্যাঘাত"
-},
-{
-"word": "occupational burn-out",
-"kind": "condition",
-"known": 53
 },
 {
 "word": "occupational burnout",
@@ -16431,16 +12552,6 @@
 "known": 8
 },
 {
-"word": "odd-eye",
-"kind": "condition",
-"known": 52
-},
-{
-"word": "odd-eyed",
-"kind": "condition",
-"known": 52
-},
-{
 "word": "odontalgia",
 "kind": "condition",
 "known": 56
@@ -16461,11 +12572,6 @@
 "known": 14
 },
 {
-"word": "odor blindness",
-"kind": "condition",
-"known": 49
-},
-{
 "word": "odynophagia",
 "kind": "condition",
 "known": 18
@@ -16476,30 +12582,15 @@
 "known": 83
 },
 {
-"word": "oesophageal cancer",
-"kind": "condition",
-"known": 54
-},
-{
 "word": "ogilvie syndrome",
 "kind": "condition",
 "known": 12
-},
-{
-"word": "ohara's fever",
-"kind": "condition",
-"known": 54
 },
 {
 "word": "ohtahara syndrome",
 "kind": "condition",
 "known": 10,
 "bn": "ওটাহারা সিন্ড্রোম"
-},
-{
-"word": "olamide's cyst",
-"kind": "condition",
-"known": 42
 },
 {
 "word": "olecranon bursitis",
@@ -16594,11 +12685,6 @@
 "known": 12
 },
 {
-"word": "ophidic accident",
-"kind": "condition",
-"known": 56
-},
-{
 "word": "ophthalmic zoster",
 "kind": "condition",
 "known": 12
@@ -16645,11 +12731,6 @@
 "known": 27
 },
 {
-"word": "oral aphthae",
-"kind": "condition",
-"known": 55
-},
-{
 "word": "oral candidiasis",
 "kind": "condition",
 "known": 23
@@ -16660,19 +12741,9 @@
 "known": 8
 },
 {
-"word": "oral malodor",
-"kind": "condition",
-"known": 50
-},
-{
 "word": "oral mucocele",
 "kind": "condition",
 "known": 12
-},
-{
-"word": "oral ulcer",
-"kind": "condition",
-"known": 55
 },
 {
 "word": "orbital cellulitis",
@@ -16701,11 +12772,6 @@
 "known": 20
 },
 {
-"word": "ork orks",
-"kind": "condition",
-"known": 53
-},
-{
 "word": "ornithine carbamoyltransferase deficiency",
 "kind": "condition",
 "known": 10
@@ -16719,11 +12785,6 @@
 "word": "ornithosis",
 "kind": "condition",
 "known": 37
-},
-{
-"word": "orofacial cleft",
-"kind": "condition",
-"known": 53
 },
 {
 "word": "oropharynx cancer",
@@ -16832,16 +12893,6 @@
 "hi": "आस्टियोजेनेसिस इम्परफेक्टा"
 },
 {
-"word": "osteogenic sarcoma",
-"kind": "condition",
-"known": 40
-},
-{
-"word": "osteoid sarcoma",
-"kind": "condition",
-"known": 40
-},
-{
 "word": "osteoma",
 "kind": "condition",
 "known": 24
@@ -16893,11 +12944,6 @@
 "known": 44
 },
 {
-"word": "osteopsathyrosis idiopathica",
-"kind": "condition",
-"known": 44
-},
-{
 "word": "osteosarcoma",
 "kind": "condition",
 "known": 40
@@ -16908,24 +12954,9 @@
 "known": 15
 },
 {
-"word": "osteosclerosis congenita",
-"kind": "condition",
-"known": 53
-},
-{
 "word": "otalgia",
 "kind": "condition",
 "known": 23
-},
-{
-"word": "otite",
-"kind": "condition",
-"known": 54
-},
-{
-"word": "otite medial",
-"kind": "condition",
-"known": 54
 },
 {
 "word": "otitis externa",
@@ -16938,11 +12969,6 @@
 "known": 54,
 "hi": "मध्यकर्णशोथ",
 "bn": "ওটিটিস মিডিয়া"
-},
-{
-"word": "otogenic vertigo",
-"kind": "condition",
-"known": 51
 },
 {
 "word": "otomycosis",
@@ -16988,11 +13014,6 @@
 "word": "ovarian torsion",
 "kind": "condition",
 "known": 27
-},
-{
-"word": "overactive thyroid",
-"kind": "condition",
-"known": 56
 },
 {
 "word": "overbite",
@@ -17043,11 +13064,6 @@
 "bn": "ব্যথা"
 },
 {
-"word": "painter's colic",
-"kind": "condition",
-"known": 53
-},
-{
 "word": "palindromic rheumatism",
 "kind": "condition",
 "known": 8
@@ -17087,11 +13103,6 @@
 "word": "pancreas divisum",
 "kind": "condition",
 "known": 8
-},
-{
-"word": "pancreas inflammation",
-"kind": "condition",
-"known": 66
 },
 {
 "word": "pancreasitis",
@@ -17136,11 +13147,6 @@
 "bn": "অত্যাতঙ্ক আক্রমণ"
 },
 {
-"word": "panic attacks",
-"kind": "condition",
-"known": 64
-},
-{
 "word": "panic disorder",
 "kind": "condition",
 "known": 52,
@@ -17183,11 +13189,6 @@
 "known": 89
 },
 {
-"word": "papillomavirus infections",
-"kind": "condition",
-"known": 78
-},
-{
 "word": "paracetamol toxicity",
 "kind": "condition",
 "known": 23,
@@ -17207,11 +13208,6 @@
 "word": "paragonimiasis",
 "kind": "condition",
 "known": 12
-},
-{
-"word": "paralysis agitans",
-"kind": "condition",
-"known": 112
 },
 {
 "word": "parametritis",
@@ -17239,11 +13235,6 @@
 "word": "paranoid",
 "kind": "condition",
 "known": 80
-},
-{
-"word": "paranoid personality",
-"kind": "condition",
-"known": 42
 },
 {
 "word": "paranoid personality disorder",
@@ -17314,11 +13305,6 @@
 "known": 15
 },
 {
-"word": "parkinson disease",
-"kind": "condition",
-"known": 112
-},
-{
 "word": "parkinson's disease",
 "kind": "condition",
 "known": 112,
@@ -17329,11 +13315,6 @@
 "word": "parkinsonian syndrome",
 "kind": "condition",
 "known": 22
-},
-{
-"word": "parkinsonismus idiopathicus",
-"kind": "condition",
-"known": 112
 },
 {
 "word": "paronychia",
@@ -17365,16 +13346,6 @@
 "word": "paroxysmal nocturnal hemoglobinuria",
 "kind": "condition",
 "known": 25
-},
-{
-"word": "paroxysmal sleep",
-"kind": "condition",
-"known": 66
-},
-{
-"word": "passing out",
-"kind": "condition",
-"known": 72
 },
 {
 "word": "pasteurellosis",
@@ -17421,21 +13392,6 @@
 "word": "pathologic fracture",
 "kind": "condition",
 "known": 12
-},
-{
-"word": "pathological firesetting",
-"kind": "condition",
-"known": 49
-},
-{
-"word": "pathological gambling",
-"kind": "condition",
-"known": 46
-},
-{
-"word": "pathological stealing",
-"kind": "condition",
-"known": 55
 },
 {
 "word": "patulous eustachian tube",
@@ -17503,11 +13459,6 @@
 "known": 15
 },
 {
-"word": "pelvic infection",
-"kind": "condition",
-"known": 43
-},
-{
 "word": "pelvic inflammatory diseases",
 "kind": "condition",
 "known": 43,
@@ -17561,21 +13512,11 @@
 "known": 8
 },
 {
-"word": "peptic ulcer",
-"kind": "condition",
-"known": 78
-},
-{
 "word": "peptic ulcer disease",
 "kind": "condition",
 "known": 78,
 "hi": "पैप्टिक अल्सर",
 "bn": "পেপটিক আলসার"
-},
-{
-"word": "peptic ulcers",
-"kind": "condition",
-"known": 78
 },
 {
 "word": "perforated eardrum",
@@ -17619,11 +13560,6 @@
 "known": 59
 },
 {
-"word": "perinatal depression",
-"kind": "condition",
-"known": 56
-},
-{
 "word": "perinatal infectious disease",
 "kind": "condition",
 "known": 13
@@ -17632,11 +13568,6 @@
 "word": "perineal tear",
 "kind": "condition",
 "known": 8
-},
-{
-"word": "period cramps",
-"kind": "condition",
-"known": 62
 },
 {
 "word": "periodic fever syndrome",
@@ -17660,11 +13591,6 @@
 "known": 59,
 "hi": "पेरियोडोंटल रोग",
 "bn": "পায়োরিয়া"
-},
-{
-"word": "periodontium inflammation",
-"kind": "condition",
-"known": 59
 },
 {
 "word": "periodontiumitis",
@@ -17709,20 +13635,10 @@
 "known": 10
 },
 {
-"word": "peripheral neurofibromatosis",
-"kind": "condition",
-"known": 41
-},
-{
 "word": "peripheral neuropathy",
 "kind": "condition",
 "known": 39,
 "hi": "तंत्रिकाशोथ"
-},
-{
-"word": "peritoneum inflammation",
-"kind": "condition",
-"known": 61
 },
 {
 "word": "peritoneumitis",
@@ -17746,11 +13662,6 @@
 "word": "periventricular leukomalacia",
 "kind": "condition",
 "known": 8
-},
-{
-"word": "permanent coma",
-"kind": "condition",
-"known": 53
 },
 {
 "word": "pernicious anemia",
@@ -17792,26 +13703,6 @@
 "known": 15
 },
 {
-"word": "pes dermatophytosis",
-"kind": "condition",
-"known": 51
-},
-{
-"word": "pes planovalgus",
-"kind": "condition",
-"known": 47
-},
-{
-"word": "pes planus",
-"kind": "condition",
-"known": 47
-},
-{
-"word": "pes valgus",
-"kind": "condition",
-"known": 47
-},
-{
 "word": "pesticide poisoning",
 "kind": "condition",
 "known": 12
@@ -17827,11 +13718,6 @@
 "known": 28
 },
 {
-"word": "petechial fever",
-"kind": "condition",
-"known": 88
-},
-{
 "word": "peutz-jeghers syndrome",
 "kind": "condition",
 "known": 24
@@ -17840,11 +13726,6 @@
 "word": "peyronie's disease",
 "kind": "condition",
 "known": 38
-},
-{
-"word": "pfeiffer's disease",
-"kind": "condition",
-"known": 59
 },
 {
 "word": "phace association",
@@ -17953,11 +13834,6 @@
 "known": 94
 },
 {
-"word": "phobic disorder",
-"kind": "condition",
-"known": 94
-},
-{
 "word": "phocomelia",
 "kind": "condition",
 "known": 19
@@ -18009,11 +13885,6 @@
 "known": 9
 },
 {
-"word": "phthisis pulmonalis",
-"kind": "condition",
-"known": 190
-},
-{
 "word": "phtisis",
 "kind": "condition",
 "known": 190
@@ -18028,17 +13899,6 @@
 "word": "physical birth injuries",
 "kind": "condition",
 "known": 11
-},
-{
-"word": "physical trauma",
-"kind": "condition",
-"known": 67
-},
-{
-"word": "physical violence",
-"kind": "condition",
-"known": 23,
-"hi": "शारीरिक हिंसा"
 },
 {
 "word": "phytophotodermatitis",
@@ -18057,16 +13917,6 @@
 "hi": "पाइका"
 },
 {
-"word": "pica disease",
-"kind": "condition",
-"known": 45
-},
-{
-"word": "pica disorder",
-"kind": "condition",
-"known": 45
-},
-{
 "word": "pick disease",
 "kind": "condition",
 "known": 24
@@ -18082,24 +13932,9 @@
 "known": 16
 },
 {
-"word": "pig flu",
-"kind": "condition",
-"known": 103
-},
-{
-"word": "pig influenza",
-"kind": "condition",
-"known": 103
-},
-{
 "word": "pigmented villonodular synovitis",
 "kind": "condition",
 "known": 12
-},
-{
-"word": "piles",
-"kind": "condition",
-"known": 114
 },
 {
 "word": "pilocytic astrocytoma",
@@ -18115,12 +13950,6 @@
 "word": "pilonidal cyst",
 "kind": "condition",
 "known": 29
-},
-{
-"word": "pilot suicide",
-"kind": "condition",
-"known": 19,
-"hi": "पायलट द्वारा आत्महत्या"
 },
 {
 "word": "pimple",
@@ -18144,19 +13973,9 @@
 "hi": "एक नंबर की हिन्दी हैं"
 },
 {
-"word": "pink eye",
-"kind": "condition",
-"known": 87
-},
-{
 "word": "pinkeye",
 "kind": "condition",
 "known": 87
-},
-{
-"word": "pint paralysis",
-"kind": "condition",
-"known": 53
 },
 {
 "word": "pinta disease",
@@ -18185,11 +14004,6 @@
 "known": 16
 },
 {
-"word": "pituitary gigantism",
-"kind": "condition",
-"known": 46
-},
-{
 "word": "pityriasis rosea",
 "kind": "condition",
 "known": 35
@@ -18205,11 +14019,6 @@
 "known": 43,
 "hi": "सेहुँआ",
 "bn": "টিনিয়া ভার্সিকালার"
-},
-{
-"word": "pjege",
-"kind": "condition",
-"known": 74
 },
 {
 "word": "placenta accreta",
@@ -18262,11 +14071,6 @@
 "kind": "condition",
 "known": 8,
 "bn": "সুষুম্নাশীর্ষবাহ্য প্লাজমাকোষার্বুদ"
-},
-{
-"word": "plasmodium infection",
-"kind": "condition",
-"known": 197
 },
 {
 "word": "pleomorphic adenoma",
@@ -18382,11 +14186,6 @@
 "known": 21
 },
 {
-"word": "polio",
-"kind": "condition",
-"known": 129
-},
-{
 "word": "poliomyelitis",
 "kind": "condition",
 "known": 129,
@@ -18423,16 +14222,6 @@
 "word": "polyarthritis",
 "kind": "condition",
 "known": 17
-},
-{
-"word": "polycystic ovaries",
-"kind": "condition",
-"known": 61
-},
-{
-"word": "polycystic ovary",
-"kind": "condition",
-"known": 61
 },
 {
 "word": "polycythemia",
@@ -18500,11 +14289,6 @@
 "kind": "condition",
 "known": 40,
 "bn": "পলিপ"
-},
-{
-"word": "polypapilloma tropicum",
-"kind": "condition",
-"known": 46
 },
 {
 "word": "polyphagia",
@@ -18589,24 +14373,9 @@
 "known": 13
 },
 {
-"word": "post-coma unresponsiveness",
-"kind": "condition",
-"known": 41
-},
-{
 "word": "post-concussion syndrome",
 "kind": "condition",
 "known": 24
-},
-{
-"word": "post-covid condition",
-"kind": "condition",
-"known": 48
-},
-{
-"word": "post-covid syndrome",
-"kind": "condition",
-"known": 48
 },
 {
 "word": "post-dural-puncture headache",
@@ -18614,24 +14383,9 @@
 "known": 16
 },
 {
-"word": "post-infectious polyneuritis",
-"kind": "condition",
-"known": 67
-},
-{
 "word": "post-nasal drip",
 "kind": "condition",
 "known": 14
-},
-{
-"word": "post-natal depression",
-"kind": "condition",
-"known": 56
-},
-{
-"word": "post-partum depression",
-"kind": "condition",
-"known": 56
 },
 {
 "word": "post-polio syndrome",
@@ -18654,11 +14408,6 @@
 "known": 86,
 "hi": "अभिघातजन्य तनाव विकार",
 "bn": "আঘাত পরবর্তী চাপজনিত ব্যাধি"
-},
-{
-"word": "postaxial polydactyly",
-"kind": "condition",
-"known": 47
 },
 {
 "word": "postcholecystectomy syndrome",
@@ -18686,25 +14435,10 @@
 "known": 14
 },
 {
-"word": "postinfectious polyneuritis",
-"kind": "condition",
-"known": 67
-},
-{
-"word": "postnatal depression",
-"kind": "condition",
-"known": 56
-},
-{
 "word": "postpartum depression",
 "kind": "condition",
 "known": 56,
 "bn": "প্রসবোত্তর বিষণ্নতা"
-},
-{
-"word": "postpartum eclampsia",
-"kind": "condition",
-"known": 48
 },
 {
 "word": "postpartum hemorrhage",
@@ -18712,11 +14446,6 @@
 "known": 35,
 "hi": "प्रसवोत्तर रक्तस्रवण",
 "bn": "প্রসবোত্তর রক্তপাত"
-},
-{
-"word": "postpartum infections",
-"kind": "condition",
-"known": 55
 },
 {
 "word": "postpartum psychosis",
@@ -18745,11 +14474,6 @@
 "known": 13
 },
 {
-"word": "prader-willi syndrome",
-"kind": "condition",
-"known": 44
-},
-{
 "word": "pre-eclampsia",
 "kind": "condition",
 "known": 67,
@@ -18757,19 +14481,9 @@
 "bn": "প্রি-এক্লাম্পসিয়া"
 },
 {
-"word": "pre-eclamptic toxaemia",
-"kind": "condition",
-"known": 67
-},
-{
 "word": "pre-excitation syndrome",
 "kind": "condition",
 "known": 10
-},
-{
-"word": "pre-term birth",
-"kind": "condition",
-"known": 47
 },
 {
 "word": "precocious puberty",
@@ -18804,24 +14518,9 @@
 "bn": "মনুষ্য গর্ভধারণ"
 },
 {
-"word": "pregnancy toxemia",
-"kind": "condition",
-"known": 67
-},
-{
-"word": "pregnant person",
-"kind": "condition",
-"known": 191
-},
-{
 "word": "premature atrial contraction",
 "kind": "condition",
 "known": 11
-},
-{
-"word": "premature birth",
-"kind": "condition",
-"known": 47
 },
 {
 "word": "premature ejaculation",
@@ -18853,11 +14552,6 @@
 "bn": "রজঃস্রাবের পূর্বের লক্ষণ"
 },
 {
-"word": "premenstrual tension",
-"kind": "condition",
-"known": 54
-},
-{
 "word": "premmies",
 "kind": "condition",
 "known": 47
@@ -18879,11 +14573,6 @@
 "bn": "চালশে"
 },
 {
-"word": "pressure sores",
-"kind": "condition",
-"known": 52
-},
-{
 "word": "pressure ulcer",
 "kind": "condition",
 "known": 52,
@@ -18902,11 +14591,6 @@
 "known": 15
 },
 {
-"word": "pretibial fever",
-"kind": "condition",
-"known": 77
-},
-{
 "word": "priapism",
 "kind": "condition",
 "known": 49,
@@ -18921,11 +14605,6 @@
 "word": "primary biliary cholangitis",
 "kind": "condition",
 "known": 24
-},
-{
-"word": "primary cancer",
-"kind": "condition",
-"known": 207
 },
 {
 "word": "primary ciliary dyskinesia",
@@ -18969,11 +14648,6 @@
 "known": 19
 },
 {
-"word": "prison fever",
-"kind": "condition",
-"known": 88
-},
-{
 "word": "problem gambling",
 "kind": "condition",
 "known": 46
@@ -18989,26 +14663,11 @@
 "known": 21
 },
 {
-"word": "professional burn-out",
-"kind": "condition",
-"known": 53
-},
-{
-"word": "professional burnout",
-"kind": "condition",
-"known": 53
-},
-{
 "word": "progeria",
 "kind": "condition",
 "known": 58,
 "hi": "प्रोजेरिया",
 "bn": "অকাল জরা"
-},
-{
-"word": "progeria syndrome",
-"kind": "condition",
-"known": 58
 },
 {
 "word": "prognathism",
@@ -19043,11 +14702,6 @@
 "known": 25
 },
 {
-"word": "prolapsed disc",
-"kind": "condition",
-"known": 47
-},
-{
 "word": "pronator teres syndrome",
 "kind": "condition",
 "known": 8
@@ -19063,41 +14717,11 @@
 "known": 47
 },
 {
-"word": "prostate adenoma",
-"kind": "condition",
-"known": 52
-},
-{
 "word": "prostate cancer",
 "kind": "condition",
 "known": 84,
 "hi": "प्रोस्टेट कैंसर",
 "bn": "প্রোস্টেট ক্যান্সার"
-},
-{
-"word": "prostate enlargement",
-"kind": "condition",
-"known": 52
-},
-{
-"word": "prostate glanditis",
-"kind": "condition",
-"known": 49
-},
-{
-"word": "prostatic adenoma",
-"kind": "condition",
-"known": 52
-},
-{
-"word": "prostatic cancer",
-"kind": "condition",
-"known": 84
-},
-{
-"word": "prostatic hyperplasia",
-"kind": "condition",
-"known": 52
 },
 {
 "word": "prostatic hypertrophy",
@@ -19242,54 +14866,9 @@
 "hi": "सोरियासिस संधिशोथ"
 },
 {
-"word": "psoriatic disease",
-"kind": "condition",
-"known": 82
-},
-{
 "word": "psychasthenia",
 "kind": "condition",
 "known": 18
-},
-{
-"word": "psychiatric condition",
-"kind": "condition",
-"known": 133
-},
-{
-"word": "psychiatric disability",
-"kind": "condition",
-"known": 133
-},
-{
-"word": "psychiatric disease",
-"kind": "condition",
-"known": 133
-},
-{
-"word": "psychiatric disorder",
-"kind": "condition",
-"known": 133
-},
-{
-"word": "psychiatric disorders",
-"kind": "condition",
-"known": 133
-},
-{
-"word": "psychiatric illness",
-"kind": "condition",
-"known": 133
-},
-{
-"word": "psychiatric morbidity",
-"kind": "condition",
-"known": 133
-},
-{
-"word": "psychogenic ibs",
-"kind": "condition",
-"known": 63
 },
 {
 "word": "psychogenic non-epileptic seizures",
@@ -19301,26 +14880,6 @@
 "kind": "condition",
 "known": 15,
 "bn": "মনোরোগজনিত ব্যথা"
-},
-{
-"word": "psychogenic tics",
-"kind": "condition",
-"known": 67
-},
-{
-"word": "psychoinfantile personality",
-"kind": "condition",
-"known": 46
-},
-{
-"word": "psychological abuse",
-"kind": "condition",
-"known": 39
-},
-{
-"word": "psychological disorder",
-"kind": "condition",
-"known": 133
 },
 {
 "word": "psychological stress",
@@ -19335,24 +14894,9 @@
 "known": 26
 },
 {
-"word": "psychopath personality",
-"kind": "condition",
-"known": 61
-},
-{
-"word": "psychopathic personality",
-"kind": "condition",
-"known": 61
-},
-{
 "word": "psychopathy",
 "kind": "condition",
 "known": 61
-},
-{
-"word": "psychophysiologic disorder",
-"kind": "condition",
-"known": 43
 },
 {
 "word": "psychosocial short stature",
@@ -19364,11 +14908,6 @@
 "word": "psychosomatic disease",
 "kind": "condition",
 "known": 9
-},
-{
-"word": "psychosomatic disorder",
-"kind": "condition",
-"known": 43
 },
 {
 "word": "psychotic depression",
@@ -19389,11 +14928,6 @@
 "word": "ptosis",
 "kind": "condition",
 "known": 38
-},
-{
-"word": "puerperal fever",
-"kind": "condition",
-"known": 55
 },
 {
 "word": "puerperal infection",
@@ -19423,19 +14957,9 @@
 "known": 12
 },
 {
-"word": "pulmonary congestion",
-"kind": "condition",
-"known": 52
-},
-{
 "word": "pulmonary contusion",
 "kind": "condition",
 "known": 19
-},
-{
-"word": "pulmonary echinococcosis",
-"kind": "condition",
-"known": 57
 },
 {
 "word": "pulmonary edema",
@@ -19448,11 +14972,6 @@
 "kind": "condition",
 "known": 60,
 "bn": "ফুসফুসীয় ধমনীরোধ"
-},
-{
-"word": "pulmonary embolus",
-"kind": "condition",
-"known": 60
 },
 {
 "word": "pulmonary emphysema",
@@ -19477,19 +14996,9 @@
 "bn": "ফুসফুসীয় উচ্চ রক্তচাপ"
 },
 {
-"word": "pulmonary oedema",
-"kind": "condition",
-"known": 52
-},
-{
 "word": "pulmonary sequestration",
 "kind": "condition",
 "known": 11
-},
-{
-"word": "pulmonary thrombosis",
-"kind": "condition",
-"known": 60
 },
 {
 "word": "pulmonary tuberculosis",
@@ -19518,11 +15027,6 @@
 "known": 15
 },
 {
-"word": "puppetlike syndrome",
-"kind": "condition",
-"known": 45
-},
-{
 "word": "pure red-cell aplasia",
 "kind": "condition",
 "known": 10
@@ -19538,11 +15042,6 @@
 "kind": "condition",
 "known": 22,
 "hi": "मुंहासे"
-},
-{
-"word": "putrid breath",
-"kind": "condition",
-"known": 50
 },
 {
 "word": "pycnodysostosis",
@@ -19616,19 +15115,9 @@
 "known": 61
 },
 {
-"word": "pyrosis idiopathica",
-"kind": "condition",
-"known": 61
-},
-{
 "word": "pyrrhexia",
 "kind": "condition",
 "known": 139
-},
-{
-"word": "pythogenic fever",
-"kind": "condition",
-"known": 104
 },
 {
 "word": "pyuria",
@@ -19639,36 +15128,6 @@
 "word": "quadrantanopia",
 "kind": "condition",
 "known": 9
-},
-{
-"word": "quart mania",
-"kind": "condition",
-"known": 53
-},
-{
-"word": "querulant personality",
-"kind": "condition",
-"known": 42
-},
-{
-"word": "quincke edema",
-"kind": "condition",
-"known": 45
-},
-{
-"word": "quincke's edema",
-"kind": "condition",
-"known": 45
-},
-{
-"word": "quinckes edema",
-"kind": "condition",
-"known": 45
-},
-{
-"word": "rabbit fever",
-"kind": "condition",
-"known": 54
 },
 {
 "word": "rabies",
@@ -19691,16 +15150,6 @@
 "word": "radiation burn",
 "kind": "condition",
 "known": 12
-},
-{
-"word": "radiation poisoning",
-"kind": "condition",
-"known": 56
-},
-{
-"word": "radiation sickness",
-"kind": "condition",
-"known": 56
 },
 {
 "word": "radiation syndrome",
@@ -19740,21 +15189,6 @@
 "known": 18
 },
 {
-"word": "rare genodermatosis",
-"kind": "condition",
-"known": 42
-},
-{
-"word": "rare hives",
-"kind": "condition",
-"known": 66
-},
-{
-"word": "rare urticaria",
-"kind": "condition",
-"known": 66
-},
-{
 "word": "rash",
 "kind": "condition",
 "known": 47
@@ -19765,37 +15199,12 @@
 "known": 15
 },
 {
-"word": "rat fever",
-"kind": "condition",
-"known": 77
-},
-{
 "word": "rat-bite fever",
 "kind": "condition",
 "known": 15
 },
 {
 "word": "raynaud syndrome",
-"kind": "condition",
-"known": 49
-},
-{
-"word": "raynaud's disease",
-"kind": "condition",
-"known": 49
-},
-{
-"word": "raynaud's phenomenon",
-"kind": "condition",
-"known": 49
-},
-{
-"word": "raynaud's syndrome",
-"kind": "condition",
-"known": 49
-},
-{
-"word": "raynauds phenomenon",
 "kind": "condition",
 "known": 49
 },
@@ -19811,29 +15220,9 @@
 "bn": "প্রতিক্রিয়াশীল সংযুক্তি ব্যাধি"
 },
 {
-"word": "reaven syndrome",
-"kind": "condition",
-"known": 40
-},
-{
-"word": "reaven's syndrome",
-"kind": "condition",
-"known": 40
-},
-{
 "word": "receptive aphasia",
 "kind": "condition",
 "known": 18
-},
-{
-"word": "recklinghausen's neurofibromatosis",
-"kind": "condition",
-"known": 41
-},
-{
-"word": "rectal cancer",
-"kind": "condition",
-"known": 78
 },
 {
 "word": "rectal prolapse",
@@ -19852,11 +15241,6 @@
 "known": 17
 },
 {
-"word": "rectocolonic cancer",
-"kind": "condition",
-"known": 78
-},
-{
 "word": "rectovaginal fistula",
 "kind": "condition",
 "known": 13
@@ -19872,11 +15256,6 @@
 "known": 19
 },
 {
-"word": "red plague",
-"kind": "condition",
-"known": 151
-},
-{
 "word": "reflex epilepsy",
 "kind": "condition",
 "known": 11
@@ -19886,26 +15265,6 @@
 "kind": "condition",
 "known": 36,
 "hi": "अपवर्तन दोष"
-},
-{
-"word": "regional colitis",
-"kind": "condition",
-"known": 75
-},
-{
-"word": "regional enteritis",
-"kind": "condition",
-"known": 75
-},
-{
-"word": "regional ileitis",
-"kind": "condition",
-"known": 75
-},
-{
-"word": "regional ileocolitis",
-"kind": "condition",
-"known": 75
 },
 {
 "word": "regressive autism",
@@ -19928,11 +15287,6 @@
 "known": 16
 },
 {
-"word": "remitting fever",
-"kind": "condition",
-"known": 73
-},
-{
 "word": "renal agenesis",
 "kind": "condition",
 "known": 17
@@ -19941,16 +15295,6 @@
 "word": "renal artery obstruction",
 "kind": "condition",
 "known": 16
-},
-{
-"word": "renal calculi",
-"kind": "condition",
-"known": 86
-},
-{
-"word": "renal calculus",
-"kind": "condition",
-"known": 86
 },
 {
 "word": "renal cell carcinoma",
@@ -19969,24 +15313,9 @@
 "known": 10
 },
 {
-"word": "renal failure",
-"kind": "condition",
-"known": 70
-},
-{
 "word": "renal glycosuria",
 "kind": "condition",
 "known": 13
-},
-{
-"word": "renal impairment",
-"kind": "condition",
-"known": 70
-},
-{
-"word": "renal insufficiency",
-"kind": "condition",
-"known": 70
 },
 {
 "word": "renal osteodystrophy",
@@ -20032,20 +15361,10 @@
 "bn": "শ্বাস তন্ত্রের রোগ"
 },
 {
-"word": "respiratory distress",
-"kind": "condition",
-"known": 77
-},
-{
 "word": "respiratory failure",
 "kind": "condition",
 "known": 43,
 "hi": "श्वसन पात"
-},
-{
-"word": "respiratory insufficiency",
-"kind": "condition",
-"known": 43
 },
 {
 "word": "restless legs syndrome",
@@ -20110,11 +15429,6 @@
 "known": 12
 },
 {
-"word": "retractile mesenteritis",
-"kind": "condition",
-"known": 61
-},
-{
 "word": "retrognathism",
 "kind": "condition",
 "known": 9
@@ -20151,22 +15465,7 @@
 "known": 46
 },
 {
-"word": "rett's disorder",
-"kind": "condition",
-"known": 46
-},
-{
-"word": "rett's syndrome",
-"kind": "condition",
-"known": 46
-},
-{
 "word": "reye syndrome",
-"kind": "condition",
-"known": 49
-},
-{
-"word": "reye's syndrome",
 "kind": "condition",
 "known": 49
 },
@@ -20189,21 +15488,6 @@
 "word": "rhabdomyosarcoma",
 "kind": "condition",
 "known": 23
-},
-{
-"word": "rheumatic disease",
-"kind": "condition",
-"known": 68
-},
-{
-"word": "rheumatic diseases",
-"kind": "condition",
-"known": 68
-},
-{
-"word": "rheumatic disorder",
-"kind": "condition",
-"known": 68
 },
 {
 "word": "rheumatic fever",
@@ -20237,11 +15521,6 @@
 "known": 63,
 "hi": "नासाशोथ",
 "bn": "নাসাপ্রদাহ"
-},
-{
-"word": "rhino-sinusitis",
-"kind": "condition",
-"known": 150
 },
 {
 "word": "rhinolith",
@@ -20337,29 +15616,9 @@
 "known": 18
 },
 {
-"word": "river blindness",
-"kind": "condition",
-"known": 65
-},
-{
-"word": "road accident",
-"kind": "condition",
-"known": 79
-},
-{
 "word": "roberts syndrome",
 "kind": "condition",
 "known": 11
-},
-{
-"word": "rock fever",
-"kind": "condition",
-"known": 73
-},
-{
-"word": "rodent ulcer",
-"kind": "condition",
-"known": 40
 },
 {
 "word": "rolando fracture",
@@ -20373,11 +15632,6 @@
 },
 {
 "word": "roseola",
-"kind": "condition",
-"known": 43
-},
-{
-"word": "roseola infantum",
 "kind": "condition",
 "known": 43
 },
@@ -20416,17 +15670,7 @@
 "bn": "রুবেলা"
 },
 {
-"word": "rubella infection",
-"kind": "condition",
-"known": 87
-},
-{
 "word": "rubeola",
-"kind": "condition",
-"known": 144
-},
-{
-"word": "rubeola infection",
 "kind": "condition",
 "known": 144
 },
@@ -20454,13 +15698,8 @@
 {
 "word": "runny nose",
 "kind": "condition",
-"known": 63,
+"known": 26,
 "bn": "সর্দি"
-},
-{
-"word": "ruptured disc",
-"kind": "condition",
-"known": 47
 },
 {
 "word": "ruptured spleen",
@@ -20488,26 +15727,6 @@
 "known": 17
 },
 {
-"word": "salmonella enteritis",
-"kind": "condition",
-"known": 56
-},
-{
-"word": "salmonella gastroenteritis",
-"kind": "condition",
-"known": 56
-},
-{
-"word": "salmonella infection",
-"kind": "condition",
-"known": 56
-},
-{
-"word": "salmonella infections",
-"kind": "condition",
-"known": 56
-},
-{
 "word": "salmonelloses",
 "kind": "condition",
 "known": 56
@@ -20528,11 +15747,6 @@
 "word": "sandhoff disease",
 "kind": "condition",
 "known": 13
-},
-{
-"word": "sandy blight",
-"kind": "condition",
-"known": 65
 },
 {
 "word": "sanfilippo syndrome",
@@ -20572,16 +15786,6 @@
 "known": 29
 },
 {
-"word": "sarcoptic itch",
-"kind": "condition",
-"known": 105
-},
-{
-"word": "sars-cov infection",
-"kind": "condition",
-"known": 78
-},
-{
 "word": "saturnism",
 "kind": "condition",
 "known": 53
@@ -20615,11 +15819,6 @@
 "known": 81
 },
 {
-"word": "scarlatiniform rash",
-"kind": "condition",
-"known": 81
-},
-{
 "word": "scarlet fever",
 "kind": "condition",
 "known": 81,
@@ -20628,11 +15827,6 @@
 },
 {
 "word": "scarring",
-"kind": "condition",
-"known": 65
-},
-{
-"word": "scars",
 "kind": "condition",
 "known": 65
 },
@@ -20650,16 +15844,6 @@
 "word": "scheuermann's disease",
 "kind": "condition",
 "known": 21
-},
-{
-"word": "schistosoma infection",
-"kind": "condition",
-"known": 77
-},
-{
-"word": "schistosome infection",
-"kind": "condition",
-"known": 77
 },
 {
 "word": "schistosomiasis",
@@ -20703,11 +15887,6 @@
 "known": 21
 },
 {
-"word": "schizotypal disorder",
-"kind": "condition",
-"known": 42
-},
-{
 "word": "schizotypal personality disorder",
 "kind": "condition",
 "known": 42
@@ -20716,21 +15895,6 @@
 "word": "schmorl's nodes",
 "kind": "condition",
 "known": 15
-},
-{
-"word": "school sores",
-"kind": "condition",
-"known": 47
-},
-{
-"word": "sciatic neuralgia",
-"kind": "condition",
-"known": 58
-},
-{
-"word": "sciatic neuralgias",
-"kind": "condition",
-"known": 58
 },
 {
 "word": "sciatica",
@@ -20771,11 +15935,6 @@
 "known": 12
 },
 {
-"word": "sclerosing mesenteritis",
-"kind": "condition",
-"known": 61
-},
-{
 "word": "scolioses",
 "kind": "condition",
 "known": 70
@@ -20813,11 +15972,6 @@
 "hi": "गंडमाला"
 },
 {
-"word": "scrotal varices",
-"kind": "condition",
-"known": 44
-},
-{
 "word": "scrub typhus",
 "kind": "condition",
 "known": 23
@@ -20828,16 +15982,6 @@
 "known": 93,
 "hi": "स्कर्वी",
 "bn": "স্কার্ভি"
-},
-{
-"word": "searl ulcer",
-"kind": "condition",
-"known": 53
-},
-{
-"word": "searle's ulcer",
-"kind": "condition",
-"known": 53
 },
 {
 "word": "seasickness",
@@ -20856,16 +16000,6 @@
 },
 {
 "word": "seborrhea",
-"kind": "condition",
-"known": 47
-},
-{
-"word": "seborrheic dermatitis",
-"kind": "condition",
-"known": 47
-},
-{
-"word": "seborrheic eczema",
 "kind": "condition",
 "known": 47
 },
@@ -20891,11 +16025,6 @@
 "known": 47,
 "hi": "त्वग्वसास्राव",
 "bn": "ঘর্মমেদীয় চর্মপ্রদাহ"
-},
-{
-"word": "seborrhoeic eczema",
-"kind": "condition",
-"known": 47
 },
 {
 "word": "seckel syndrome",
@@ -20930,21 +16059,11 @@
 "bn": "উপবিষ্ট জীবনচর্যা"
 },
 {
-"word": "sedlackova syndrome",
-"kind": "condition",
-"known": 40
-},
-{
 "word": "seizure",
 "kind": "condition",
 "known": 38,
 "hi": "दौरा",
 "bn": "খিঁচুনি"
-},
-{
-"word": "seizure disorder",
-"kind": "condition",
-"known": 139
 },
 {
 "word": "selective mutism",
@@ -20958,50 +16077,15 @@
 "known": 11
 },
 {
-"word": "self-abuse",
-"kind": "condition",
-"known": 53
-},
-{
 "word": "self-defeating personality disorder",
 "kind": "condition",
 "known": 13
-},
-{
-"word": "self-harm",
-"kind": "condition",
-"known": 53
-},
-{
-"word": "self-inflicted death",
-"kind": "condition",
-"known": 202
-},
-{
-"word": "self-injurious behavior",
-"kind": "condition",
-"known": 53
 },
 {
 "word": "self-injury",
 "kind": "condition",
 "known": 53,
 "hi": "आत्मक्षति"
-},
-{
-"word": "self-killing",
-"kind": "condition",
-"known": 202
-},
-{
-"word": "self-murder",
-"kind": "condition",
-"known": 202
-},
-{
-"word": "self-mutilation",
-"kind": "condition",
-"known": 53
 },
 {
 "word": "seminoma",
@@ -21065,11 +16149,6 @@
 "bn": "সেপ্টিসেমিক প্লেগ"
 },
 {
-"word": "serum hepatitis",
-"kind": "condition",
-"known": 102
-},
-{
 "word": "serum sickness",
 "kind": "condition",
 "known": 30
@@ -21090,20 +16169,10 @@
 "known": 24
 },
 {
-"word": "severe dystrophinopathy",
-"kind": "condition",
-"known": 48
-},
-{
 "word": "sexual addiction",
 "kind": "condition",
 "known": 27,
 "bn": "যৌন আসক্তি"
-},
-{
-"word": "sexual desire",
-"kind": "condition",
-"known": 40
 },
 {
 "word": "sexual dysfunction",
@@ -21117,16 +16186,6 @@
 "kind": "condition",
 "known": 12,
 "bn": "রতিক্রিয়াকালীন মাথাধরা"
-},
-{
-"word": "sexual impotence",
-"kind": "condition",
-"known": 66
-},
-{
-"word": "sexual malfunction",
-"kind": "condition",
-"known": 44
 },
 {
 "word": "sexual maturation disorder",
@@ -21193,25 +16252,10 @@
 "known": 78
 },
 {
-"word": "ship fever",
-"kind": "condition",
-"known": 88
-},
-{
 "word": "shock",
 "kind": "condition",
 "known": 77,
 "hi": "शॉक"
-},
-{
-"word": "shock lung",
-"kind": "condition",
-"known": 40
-},
-{
-"word": "shop typhus",
-"kind": "condition",
-"known": 88
 },
 {
 "word": "short bowel syndrome",
@@ -21225,24 +16269,9 @@
 "known": 14
 },
 {
-"word": "short sighted",
-"kind": "condition",
-"known": 95
-},
-{
-"word": "short sightedness",
-"kind": "condition",
-"known": 95
-},
-{
 "word": "short stature",
 "kind": "condition",
 "known": 11
-},
-{
-"word": "short-sightedness",
-"kind": "condition",
-"known": 95
 },
 {
 "word": "shortsightedness",
@@ -21271,11 +16300,6 @@
 "hi": "कंधे की समस्याएं"
 },
 {
-"word": "shprintzen syndrome",
-"kind": "condition",
-"known": 40
-},
-{
 "word": "shwachman-diamond syndrome",
 "kind": "condition",
 "known": 15
@@ -21291,29 +16315,9 @@
 "known": 19
 },
 {
-"word": "siamese twins",
-"kind": "condition",
-"known": 55
-},
-{
-"word": "sicca syndrome",
-"kind": "condition",
-"known": 61
-},
-{
-"word": "sick headache",
-"kind": "condition",
-"known": 98
-},
-{
 "word": "sick sinus syndrome",
 "kind": "condition",
 "known": 18
-},
-{
-"word": "sickle cell",
-"kind": "condition",
-"known": 69
 },
 {
 "word": "sickle-cell disease",
@@ -21333,11 +16337,6 @@
 "known": 130
 },
 {
-"word": "silica pneumoconiosis",
-"kind": "condition",
-"known": 45
-},
-{
 "word": "silicosis",
 "kind": "condition",
 "known": 45
@@ -21353,11 +16352,6 @@
 "known": 18
 },
 {
-"word": "simple cystitis",
-"kind": "condition",
-"known": 66
-},
-{
 "word": "simple-type schizophrenia",
 "kind": "condition",
 "known": 8,
@@ -21369,11 +16363,6 @@
 "known": 12
 },
 {
-"word": "simulation sickness",
-"kind": "condition",
-"known": 60
-},
-{
 "word": "singultus",
 "kind": "condition",
 "known": 92
@@ -21382,11 +16371,6 @@
 "word": "sinus bradycardia",
 "kind": "condition",
 "known": 12
-},
-{
-"word": "sinus infection",
-"kind": "condition",
-"known": 75
 },
 {
 "word": "sinusitis",
@@ -21417,26 +16401,6 @@
 "known": 29
 },
 {
-"word": "sixth disease",
-"kind": "condition",
-"known": 43
-},
-{
-"word": "sixth finger",
-"kind": "condition",
-"known": 47
-},
-{
-"word": "sjogren syndrome",
-"kind": "condition",
-"known": 61
-},
-{
-"word": "sjogren's syndrome",
-"kind": "condition",
-"known": 61
-},
-{
 "word": "sjogren-larsson syndrome",
 "kind": "condition",
 "known": 14
@@ -21445,16 +16409,6 @@
 "word": "skeletal fluorosis",
 "kind": "condition",
 "known": 11
-},
-{
-"word": "skeletal jointitis",
-"kind": "condition",
-"known": 91
-},
-{
-"word": "skeletal sarcoma",
-"kind": "condition",
-"known": 40
 },
 {
 "word": "skin abrasion",
@@ -21477,59 +16431,9 @@
 "bn": "চর্ম সংক্রান্ত জটিলতা"
 },
 {
-"word": "skin diseases",
-"kind": "condition",
-"known": 42
-},
-{
-"word": "skin disorder",
-"kind": "condition",
-"known": 42
-},
-{
-"word": "skin eruption",
-"kind": "condition",
-"known": 47
-},
-{
-"word": "skin inflammation",
-"kind": "condition",
-"known": 62
-},
-{
-"word": "skin injury",
-"kind": "condition",
-"known": 108
-},
-{
-"word": "skin rash",
-"kind": "condition",
-"known": 47
-},
-{
-"word": "skin seborrheic",
-"kind": "condition",
-"known": 47
-},
-{
 "word": "skin tag",
 "kind": "condition",
 "known": 18
-},
-{
-"word": "skin ulcer",
-"kind": "condition",
-"known": 50
-},
-{
-"word": "skin vesiculation",
-"kind": "condition",
-"known": 61
-},
-{
-"word": "skin wound",
-"kind": "condition",
-"known": 108
 },
 {
 "word": "skull fracture",
@@ -21544,35 +16448,10 @@
 "bn": "নিদ্রাকালীন শ্বাসব্যাঘাত"
 },
 {
-"word": "sleep apnoea",
-"kind": "condition",
-"known": 58
-},
-{
 "word": "sleep disorder",
 "kind": "condition",
 "known": 40,
 "bn": "নিদ্রা ব্যাধি"
-},
-{
-"word": "sleep disorders",
-"kind": "condition",
-"known": 40
-},
-{
-"word": "sleep enuresis",
-"kind": "condition",
-"known": 50
-},
-{
-"word": "sleep-walking",
-"kind": "condition",
-"known": 67
-},
-{
-"word": "sleeping sickness",
-"kind": "condition",
-"known": 81
 },
 {
 "word": "sleeplessness",
@@ -21584,16 +16463,6 @@
 "kind": "condition",
 "known": 67,
 "hi": "निद्राचार"
-},
-{
-"word": "slipped disc",
-"kind": "condition",
-"known": 47
-},
-{
-"word": "slow fever",
-"kind": "condition",
-"known": 104
 },
 {
 "word": "slowness",
@@ -21616,11 +16485,6 @@
 "known": 151,
 "hi": "चेचक",
 "bn": "গুটিবসন্ত"
-},
-{
-"word": "smell blindness",
-"kind": "condition",
-"known": 49
 },
 {
 "word": "smith's fracture",
@@ -21648,31 +16512,6 @@
 "known": 17
 },
 {
-"word": "snail fever",
-"kind": "condition",
-"known": 77
-},
-{
-"word": "snake bite",
-"kind": "condition",
-"known": 56
-},
-{
-"word": "snake bites",
-"kind": "condition",
-"known": 56
-},
-{
-"word": "snake envenomation",
-"kind": "condition",
-"known": 56
-},
-{
-"word": "snake envenoming",
-"kind": "condition",
-"known": 56
-},
-{
 "word": "snakebite",
 "kind": "condition",
 "known": 56,
@@ -21692,16 +16531,6 @@
 "known": 64,
 "hi": "सामाजिक दुर्भीति",
 "bn": "সামাজিক উদ্বেগমূলক ব্যাধি"
-},
-{
-"word": "social phobia",
-"kind": "condition",
-"known": 64
-},
-{
-"word": "sociopathic personality",
-"kind": "condition",
-"known": 61
 },
 {
 "word": "sociopathy",
@@ -21747,12 +16576,7 @@
 {
 "word": "somatization disorder",
 "kind": "condition",
-"known": 43
-},
-{
-"word": "somatoform disorder",
-"kind": "condition",
-"known": 43
+"known": 19
 },
 {
 "word": "somatostatinoma",
@@ -21800,11 +16624,6 @@
 "known": 47
 },
 {
-"word": "spastic colon",
-"kind": "condition",
-"known": 63
-},
-{
 "word": "spasticity",
 "kind": "condition",
 "known": 23
@@ -21820,11 +16639,6 @@
 "kind": "condition",
 "known": 26,
 "bn": "নির্দিষ্ট ভীতি"
-},
-{
-"word": "speckled monster",
-"kind": "condition",
-"known": 151
 },
 {
 "word": "speech disorder",
@@ -21864,11 +16678,6 @@
 "known": 21
 },
 {
-"word": "spider fear",
-"kind": "condition",
-"known": 55
-},
-{
 "word": "spigelian hernia",
 "kind": "condition",
 "known": 12
@@ -21905,11 +16714,6 @@
 "known": 10
 },
 {
-"word": "spinal meningitis",
-"kind": "condition",
-"known": 108
-},
-{
 "word": "spinal muscular atrophy",
 "kind": "condition",
 "known": 40
@@ -21935,16 +16739,6 @@
 "known": 37,
 "hi": "स्प्लेनोमेगाली",
 "bn": "স্প্লিনোমেগালি"
-},
-{
-"word": "split mind",
-"kind": "condition",
-"known": 64
-},
-{
-"word": "spondylarthritis ankylopoietica",
-"kind": "condition",
-"known": 57
 },
 {
 "word": "spondylitis",
@@ -21978,16 +16772,6 @@
 "hi": "सर्वाइकल स्पॉन्डिलोसिस"
 },
 {
-"word": "spongioblastoma multiforme",
-"kind": "condition",
-"known": 54
-},
-{
-"word": "spontaneous abortion",
-"kind": "condition",
-"known": 75
-},
-{
 "word": "spontaneous bacterial peritonitis",
 "kind": "condition",
 "known": 15
@@ -22019,11 +16803,6 @@
 "known": 74
 },
 {
-"word": "squint eyes",
-"kind": "condition",
-"known": 74
-},
-{
 "word": "ssri discontinuation syndrome",
 "kind": "condition",
 "known": 20
@@ -22036,11 +16815,6 @@
 },
 {
 "word": "stammering",
-"kind": "condition",
-"known": 74
-},
-{
-"word": "stammering symptom",
 "kind": "condition",
 "known": 74
 },
@@ -22083,11 +16857,6 @@
 "known": 12
 },
 {
-"word": "stein-leventhal syndrome",
-"kind": "condition",
-"known": 61
-},
-{
 "word": "stenocardia",
 "kind": "condition",
 "known": 75
@@ -22121,16 +16890,6 @@
 "bn": "উত্তেজক মনোব্যাধি"
 },
 {
-"word": "stomach ache",
-"kind": "condition",
-"known": 58
-},
-{
-"word": "stomach bug",
-"kind": "condition",
-"known": 107
-},
-{
 "word": "stomach cancer",
 "kind": "condition",
 "known": 73,
@@ -22141,36 +16900,6 @@
 "word": "stomach disease",
 "kind": "condition",
 "known": 11
-},
-{
-"word": "stomach flu",
-"kind": "condition",
-"known": 107
-},
-{
-"word": "stomach inflammation",
-"kind": "condition",
-"known": 80
-},
-{
-"word": "stomach pain",
-"kind": "condition",
-"known": 58
-},
-{
-"word": "stomach ulcer",
-"kind": "condition",
-"known": 50
-},
-{
-"word": "stomach ulcers",
-"kind": "condition",
-"known": 78
-},
-{
-"word": "stomach virus",
-"kind": "condition",
-"known": 107
 },
 {
 "word": "stomachitis",
@@ -22200,26 +16929,6 @@
 "known": 12
 },
 {
-"word": "strep throat",
-"kind": "condition",
-"known": 56
-},
-{
-"word": "strept throat",
-"kind": "condition",
-"known": 56
-},
-{
-"word": "streptococcal angina",
-"kind": "condition",
-"known": 56
-},
-{
-"word": "streptococcal erysipelas",
-"kind": "condition",
-"known": 57
-},
-{
 "word": "streptococcal pharyngitis",
 "kind": "condition",
 "known": 56,
@@ -22242,11 +16951,6 @@
 "known": 12
 },
 {
-"word": "stress ulcer",
-"kind": "condition",
-"known": 50
-},
-{
 "word": "stretch marks",
 "kind": "condition",
 "known": 37,
@@ -22263,11 +16967,6 @@
 "word": "strongyloidiasis",
 "kind": "condition",
 "known": 19
-},
-{
-"word": "struma lymphomatosa",
-"kind": "condition",
-"known": 52
 },
 {
 "word": "stupor",
@@ -22292,21 +16991,6 @@
 "known": 26
 },
 {
-"word": "subarachnoid haematoma",
-"kind": "condition",
-"known": 43
-},
-{
-"word": "subarachnoid haemorrhage",
-"kind": "condition",
-"known": 43
-},
-{
-"word": "subarachnoid hematoma",
-"kind": "condition",
-"known": 43
-},
-{
 "word": "subarachnoid hemorrhage",
 "kind": "condition",
 "known": 43,
@@ -22328,27 +17012,10 @@
 "known": 16
 },
 {
-"word": "subdural haematoma",
-"kind": "condition",
-"known": 41
-},
-{
 "word": "subdural hematoma",
 "kind": "condition",
 "known": 41,
 "bn": "সাবডুরাল হেমাটোমা"
-},
-{
-"word": "subglottic laryngitis",
-"kind": "condition",
-"known": 61
-},
-{
-"word": "substance abuse",
-"kind": "condition",
-"known": 53,
-"hi": "नशीली दवा का सेवन",
-"bn": "মাদকের অপব্যবহার"
 },
 {
 "word": "substance intoxication",
@@ -22393,37 +17060,9 @@
 "known": 62
 },
 {
-"word": "sugar diabetes",
-"kind": "condition",
-"known": 185
-},
-{
-"word": "suicidal ideation",
-"kind": "condition",
-"known": 28,
-"hi": "मृत्य्विच्छा"
-},
-{
-"word": "suicide",
-"kind": "condition",
-"known": 202,
-"hi": "आत्महत्या",
-"bn": "আত্মহত্যা"
-},
-{
-"word": "suicide disease",
-"kind": "condition",
-"known": 45
-},
-{
 "word": "sulfhemoglobinemia",
 "kind": "condition",
 "known": 8
-},
-{
-"word": "sun-stroke",
-"kind": "condition",
-"known": 61
 },
 {
 "word": "sunburn",
@@ -22441,21 +17080,6 @@
 "word": "superior canal dehiscence",
 "kind": "condition",
 "known": 8
-},
-{
-"word": "supernumerary digit",
-"kind": "condition",
-"known": 47
-},
-{
-"word": "supernumerary digits",
-"kind": "condition",
-"known": 47
-},
-{
-"word": "suppression amblyopia",
-"kind": "condition",
-"known": 58
 },
 {
 "word": "suppurative thyroiditis",
@@ -22490,11 +17114,6 @@
 "hi": "सूजन"
 },
 {
-"word": "swine flu",
-"kind": "condition",
-"known": 103
-},
-{
 "word": "swine influenza",
 "kind": "condition",
 "known": 103,
@@ -22517,11 +17136,6 @@
 "known": 10
 },
 {
-"word": "symptomatic bacteriuria",
-"kind": "condition",
-"known": 66
-},
-{
 "word": "syncope",
 "kind": "condition",
 "known": 72
@@ -22535,11 +17149,6 @@
 "word": "synechia",
 "kind": "condition",
 "known": 9
-},
-{
-"word": "synovial cyst",
-"kind": "condition",
-"known": 42
 },
 {
 "word": "synovial sarcoma",
@@ -22559,19 +17168,9 @@
 "bn": "উপদংশ"
 },
 {
-"word": "syphilitic chancre",
-"kind": "condition",
-"known": 126
-},
-{
 "word": "syringomyelia",
 "kind": "condition",
 "known": 34
-},
-{
-"word": "systemic candidiasis",
-"kind": "condition",
-"known": 55
 },
 {
 "word": "systemic lupus erythematosus",
@@ -22601,19 +17200,9 @@
 "known": 25
 },
 {
-"word": "taiga encephalitis",
-"kind": "condition",
-"known": 40
-},
-{
 "word": "taijin kyofusho",
 "kind": "condition",
 "known": 21
-},
-{
-"word": "takao syndrome",
-"kind": "condition",
-"known": 40
 },
 {
 "word": "takayasu's arteritis",
@@ -22627,11 +17216,6 @@
 },
 {
 "word": "talipes",
-"kind": "condition",
-"known": 44
-},
-{
-"word": "talipes equinovarus",
 "kind": "condition",
 "known": 44
 },
@@ -22750,16 +17334,6 @@
 "known": 41
 },
 {
-"word": "testis cancer",
-"kind": "condition",
-"known": 41
-},
-{
-"word": "testis tumor",
-"kind": "condition",
-"known": 41
-},
-{
 "word": "tetanus",
 "kind": "condition",
 "known": 99,
@@ -22817,64 +17391,14 @@
 "known": 11
 },
 {
-"word": "the bends",
-"kind": "condition",
-"known": 47
-},
-{
-"word": "the bottleache",
-"kind": "condition",
-"known": 53
-},
-{
-"word": "the clap",
-"kind": "condition",
-"known": 101
-},
-{
-"word": "the flu",
-"kind": "condition",
-"known": 165
-},
-{
-"word": "the horrors",
-"kind": "condition",
-"known": 53
-},
-{
-"word": "the plague",
-"kind": "condition",
-"known": 124
-},
-{
-"word": "the shakes",
-"kind": "condition",
-"known": 53
-},
-{
-"word": "the zoots",
-"kind": "condition",
-"known": 53
-},
-{
 "word": "thelaziasis",
 "kind": "condition",
 "known": 9
 },
 {
-"word": "thermonuclear warfare",
-"kind": "condition",
-"known": 69
-},
-{
 "word": "thiamine deficiency",
 "kind": "condition",
 "known": 9
-},
-{
-"word": "thiamine-deficiency syndrome",
-"kind": "condition",
-"known": 68
 },
 {
 "word": "third-degree atrioventricular block",
@@ -22890,11 +17414,6 @@
 "word": "thoracic outlet syndrome",
 "kind": "condition",
 "known": 22
-},
-{
-"word": "three-day measles",
-"kind": "condition",
-"known": 87
 },
 {
 "word": "thromboangiitis obliterans",
@@ -22943,11 +17462,6 @@
 "bn": "থ্রম্বোসিস"
 },
 {
-"word": "thrombotic disorder",
-"kind": "condition",
-"known": 58
-},
-{
 "word": "thrombotic microangiopathy",
 "kind": "condition",
 "known": 10
@@ -22961,11 +17475,6 @@
 "word": "thrombus",
 "kind": "condition",
 "known": 58
-},
-{
-"word": "throwing up",
-"kind": "condition",
-"known": 114
 },
 {
 "word": "thrush",
@@ -23017,11 +17526,6 @@
 "known": 13
 },
 {
-"word": "thyroid insufficiency",
-"kind": "condition",
-"known": 67
-},
-{
 "word": "thyroid medullary carcinoma",
 "kind": "condition",
 "known": 13
@@ -23049,11 +17553,6 @@
 "hi": "अनैच्छिक गति विकार"
 },
 {
-"word": "tic douloureux",
-"kind": "condition",
-"known": 45
-},
-{
 "word": "ticdolereax",
 "kind": "condition",
 "known": 45
@@ -23074,25 +17573,10 @@
 "known": 16
 },
 {
-"word": "tight foreskin",
-"kind": "condition",
-"known": 59
-},
-{
-"word": "tight frenulum",
-"kind": "condition",
-"known": 59
-},
-{
 "word": "timothy syndrome",
 "kind": "condition",
 "known": 11,
 "hi": "टीमोठी सिंड्रोम"
-},
-{
-"word": "tinea",
-"kind": "condition",
-"known": 61
 },
 {
 "word": "tinea barbae",
@@ -23122,11 +17606,6 @@
 "known": 16
 },
 {
-"word": "tinea flava",
-"kind": "condition",
-"known": 43
-},
-{
 "word": "tinea nigra",
 "kind": "condition",
 "known": 10
@@ -23137,16 +17616,6 @@
 "known": 51,
 "hi": "पैर की दाद",
 "bn": "পায়ের দাদ"
-},
-{
-"word": "tinea unguium",
-"kind": "condition",
-"known": 42
-},
-{
-"word": "tinea versicolor",
-"kind": "condition",
-"known": 43
 },
 {
 "word": "tinel sign",
@@ -23177,11 +17646,6 @@
 "known": 17
 },
 {
-"word": "tonsil inflammation",
-"kind": "condition",
-"known": 81
-},
-{
 "word": "tonsilitis",
 "kind": "condition",
 "known": 81
@@ -23197,16 +17661,6 @@
 "kind": "condition",
 "known": 15,
 "hi": "दन्ताल्पता"
-},
-{
-"word": "tooth cavity",
-"kind": "condition",
-"known": 93
-},
-{
-"word": "tooth decay",
-"kind": "condition",
-"known": 93
 },
 {
 "word": "toothache",
@@ -23231,21 +17685,11 @@
 "known": 8
 },
 {
-"word": "tourette disorder",
-"kind": "condition",
-"known": 67
-},
-{
 "word": "tourette syndrome",
 "kind": "condition",
 "known": 67,
 "hi": "टॉरेट संलक्षण",
 "bn": "ট্যুরেট সিনড্রোম"
-},
-{
-"word": "tourette's syndrome",
-"kind": "condition",
-"known": 67
 },
 {
 "word": "toxic epidermal necrolysis",
@@ -23262,11 +17706,6 @@
 "kind": "condition",
 "known": 13,
 "bn": "বিষাক্ত বহুগ্রন্থিবিশিষ্ট গলগণ্ড"
-},
-{
-"word": "toxic shock",
-"kind": "condition",
-"known": 42
 },
 {
 "word": "toxic shock syndrome",
@@ -23313,26 +17752,11 @@
 "bn": "ট্রাকোমা"
 },
 {
-"word": "trachoma dubium",
-"kind": "condition",
-"known": 65
-},
-{
-"word": "traffic accident",
-"kind": "condition",
-"known": 79
-},
-{
 "word": "traffic collision",
 "kind": "condition",
 "known": 79,
 "hi": "यातायात टक्कर",
 "bn": "সড়ক দুর্ঘটনা"
-},
-{
-"word": "traffic crash",
-"kind": "condition",
-"known": 79
 },
 {
 "word": "trance",
@@ -23367,22 +17791,6 @@
 "known": 25
 },
 {
-"word": "transsexual",
-"kind": "condition",
-"known": 67
-},
-{
-"word": "transsexualism",
-"kind": "condition",
-"known": 67,
-"bn": "রূপান্তরকামিতা"
-},
-{
-"word": "transsexuality",
-"kind": "condition",
-"known": 67
-},
-{
 "word": "transthyretin amyloidosis",
 "kind": "condition",
 "known": 13
@@ -23404,21 +17812,6 @@
 "known": 37,
 "hi": "अभिघातजन्य मस्तिष्क की चोंट",
 "bn": "মস্তিষ্কের আঘাতজনিত জখম"
-},
-{
-"word": "traumatic injury",
-"kind": "condition",
-"known": 67
-},
-{
-"word": "traumatic neurosis",
-"kind": "condition",
-"known": 86
-},
-{
-"word": "travel sickness",
-"kind": "condition",
-"known": 60
 },
 {
 "word": "traveler's diarrhea",
@@ -23483,16 +17876,6 @@
 "known": 43
 },
 {
-"word": "trichomonas infection",
-"kind": "condition",
-"known": 48
-},
-{
-"word": "trichomonas infections",
-"kind": "condition",
-"known": 48
-},
-{
 "word": "trichomoniasis",
 "kind": "condition",
 "known": 48,
@@ -23526,11 +17909,6 @@
 "hi": "ट्राइकोराइसिस"
 },
 {
-"word": "trichuriasis infection",
-"kind": "condition",
-"known": 43
-},
-{
 "word": "tricuspid atresia",
 "kind": "condition",
 "known": 15
@@ -23544,16 +17922,6 @@
 "word": "tricuspid valve stenosis",
 "kind": "condition",
 "known": 11
-},
-{
-"word": "trifacial neuralgia",
-"kind": "condition",
-"known": 45
-},
-{
-"word": "trifocal neuralgia",
-"kind": "condition",
-"known": 45
 },
 {
 "word": "trigeminal neuralgia",
@@ -23582,11 +17950,6 @@
 "word": "triple-a syndrome",
 "kind": "condition",
 "known": 12
-},
-{
-"word": "triple-x female",
-"kind": "condition",
-"known": 43
 },
 {
 "word": "triquina",
@@ -23630,11 +17993,6 @@
 "hi": "ट्रिपैनोसोमियासिस"
 },
 {
-"word": "tubal pregnancy",
-"kind": "condition",
-"known": 62
-},
-{
 "word": "tuberculosis",
 "kind": "condition",
 "known": 190,
@@ -23675,11 +18033,6 @@
 "hi": "टुलारेमिया"
 },
 {
-"word": "tummy ache",
-"kind": "condition",
-"known": 58
-},
-{
 "word": "tumor",
 "kind": "condition",
 "known": 78,
@@ -23706,11 +18059,6 @@
 "known": 66,
 "hi": "टर्नर सिंड्रोम",
 "bn": "টার্নার সিনড্রোম"
-},
-{
-"word": "turner's syndrome",
-"kind": "condition",
-"known": 66
 },
 {
 "word": "twin-to-twin transfusion syndrome",
@@ -23740,36 +18088,11 @@
 "bn": "টাইফয়েড জ্বর"
 },
 {
-"word": "typhoid infection",
-"kind": "condition",
-"known": 104
-},
-{
 "word": "typhus",
 "kind": "condition",
 "known": 88,
 "hi": "टाइफ़स",
 "bn": "টাইফাস জ্বর"
-},
-{
-"word": "typhus exanthematique",
-"kind": "condition",
-"known": 88
-},
-{
-"word": "typhus fever",
-"kind": "condition",
-"known": 88
-},
-{
-"word": "typhus group",
-"kind": "condition",
-"known": 88
-},
-{
-"word": "typhus-group rickettsiosis",
-"kind": "condition",
-"known": 88
 },
 {
 "word": "typhusemia",
@@ -23784,7 +18107,7 @@
 {
 "word": "ulcer",
 "kind": "condition",
-"known": 95,
+"known": 50,
 "hi": "व्रण"
 },
 {
@@ -23816,11 +18139,6 @@
 "known": 16
 },
 {
-"word": "underactive thyroid",
-"kind": "condition",
-"known": 67
-},
-{
 "word": "undernutrition",
 "kind": "condition",
 "known": 124
@@ -23835,21 +18153,6 @@
 "kind": "condition",
 "known": 11,
 "hi": "अनडिफ़रेंशिएटेड प्लियोमोर्फिक सार्कोमा"
-},
-{
-"word": "undulant fever",
-"kind": "condition",
-"known": 73
-},
-{
-"word": "undulating fever",
-"kind": "condition",
-"known": 73
-},
-{
-"word": "uneducated person",
-"kind": "condition",
-"known": 69
 },
 {
 "word": "unequal leg length",
@@ -23870,11 +18173,6 @@
 "word": "uniparental disomy",
 "kind": "condition",
 "known": 18
-},
-{
-"word": "unipolar depression",
-"kind": "condition",
-"known": 100
 },
 {
 "word": "unplanned pregnancy",
@@ -23903,29 +18201,14 @@
 "known": 13
 },
 {
-"word": "upset stomach",
-"kind": "condition",
-"known": 133
-},
-{
 "word": "uraemia",
 "kind": "condition",
 "known": 43
 },
 {
-"word": "urban typhus",
-"kind": "condition",
-"known": 88
-},
-{
 "word": "uremia",
 "kind": "condition",
 "known": 43
-},
-{
-"word": "uremic poisoning",
-"kind": "condition",
-"known": 42
 },
 {
 "word": "ureterocele",
@@ -23948,11 +18231,6 @@
 "known": 39
 },
 {
-"word": "urinary bladderitis",
-"kind": "condition",
-"known": 44
-},
-{
 "word": "urinary incontinence",
 "kind": "condition",
 "known": 52,
@@ -23970,11 +18248,6 @@
 "known": 66,
 "hi": "मूत्र मार्ग संक्रमण",
 "bn": "মূত্রনালীর সংক্রমণ"
-},
-{
-"word": "urogenital trichomonas",
-"kind": "condition",
-"known": 48
 },
 {
 "word": "urolithiasis",
@@ -24055,11 +18328,6 @@
 "known": 15
 },
 {
-"word": "uvea inflammation",
-"kind": "condition",
-"known": 40
-},
-{
 "word": "uveaitis",
 "kind": "condition",
 "known": 40
@@ -24088,11 +18356,6 @@
 "known": 16
 },
 {
-"word": "vagina inflammation",
-"kind": "condition",
-"known": 48
-},
-{
 "word": "vaginaitis",
 "kind": "condition",
 "known": 48
@@ -24101,11 +18364,6 @@
 "word": "vaginal atresia",
 "kind": "condition",
 "known": 12
-},
-{
-"word": "vaginal bacteriosis",
-"kind": "condition",
-"known": 58
 },
 {
 "word": "vaginal bleeding",
@@ -24124,11 +18382,6 @@
 "known": 55,
 "hi": "योनि स्राव",
 "bn": "যোনিস্রাব"
-},
-{
-"word": "vaginal inflammation",
-"kind": "condition",
-"known": 48
 },
 {
 "word": "vaginal septum",
@@ -24188,11 +18441,6 @@
 "known": 44
 },
 {
-"word": "varicose vein",
-"kind": "condition",
-"known": 62
-},
-{
 "word": "varicose veins",
 "kind": "condition",
 "known": 62,
@@ -24202,11 +18450,6 @@
 "word": "variegate porphyria",
 "kind": "condition",
 "known": 8
-},
-{
-"word": "varix",
-"kind": "condition",
-"known": 62
 },
 {
 "word": "varus deformity",
@@ -24234,20 +18477,10 @@
 "known": 10
 },
 {
-"word": "vascular sclerosis",
-"kind": "condition",
-"known": 58
-},
-{
 "word": "vasculitis",
 "kind": "condition",
 "known": 48,
 "bn": "ভ্যাসকুলাইটিস"
-},
-{
-"word": "vasculitis syndrome",
-"kind": "condition",
-"known": 48
 },
 {
 "word": "vasomotor rhinitis",
@@ -24260,49 +18493,14 @@
 "known": 23
 },
 {
-"word": "vegetative state",
-"kind": "condition",
-"known": 41
-},
-{
-"word": "vehicle collision",
-"kind": "condition",
-"known": 79
-},
-{
 "word": "velamentous cord insertion",
 "kind": "condition",
 "known": 10
 },
 {
-"word": "velocardiofacial syndrome",
-"kind": "condition",
-"known": 40
-},
-{
-"word": "venereal disease",
-"kind": "condition",
-"known": 137
-},
-{
-"word": "venereal herpes",
-"kind": "condition",
-"known": 40
-},
-{
-"word": "venereal wart",
-"kind": "condition",
-"known": 52
-},
-{
 "word": "venezuelan hemorrhagic fever",
 "kind": "condition",
 "known": 8
-},
-{
-"word": "venous ectasia",
-"kind": "condition",
-"known": 62
 },
 {
 "word": "venous thrombosis",
@@ -24315,11 +18513,6 @@
 "kind": "condition",
 "known": 21,
 "bn": "শিরার আলসার"
-},
-{
-"word": "venous varices",
-"kind": "condition",
-"known": 62
 },
 {
 "word": "ventricular fibrillation",
@@ -24345,11 +18538,6 @@
 "word": "ventricular tachycardia",
 "kind": "condition",
 "known": 31
-},
-{
-"word": "vermiform appendixitis",
-"kind": "condition",
-"known": 90
 },
 {
 "word": "vernal conjunctivitis",
@@ -24433,11 +18621,6 @@
 "known": 15
 },
 {
-"word": "viral disease",
-"kind": "condition",
-"known": 45
-},
-{
 "word": "viral hemorrhagic fever",
 "kind": "condition",
 "known": 47
@@ -24447,11 +18630,6 @@
 "kind": "condition",
 "known": 37,
 "bn": "ভাইরাল হেপাটাইটিস"
-},
-{
-"word": "viral infection",
-"kind": "condition",
-"known": 45
 },
 {
 "word": "viral infectious disease",
@@ -24472,26 +18650,6 @@
 "hi": "वाइरस-जनित निमोनिया"
 },
 {
-"word": "virus disease",
-"kind": "condition",
-"known": 45
-},
-{
-"word": "virus diseases",
-"kind": "condition",
-"known": 45
-},
-{
-"word": "virus infection",
-"kind": "condition",
-"known": 45
-},
-{
-"word": "virus-genital herpes",
-"kind": "condition",
-"known": 40
-},
-{
 "word": "visceral leishmaniasis",
 "kind": "condition",
 "known": 34,
@@ -24501,31 +18659,6 @@
 "word": "vision disorder",
 "kind": "condition",
 "known": 8
-},
-{
-"word": "vision impairment",
-"kind": "condition",
-"known": 56
-},
-{
-"word": "vision loss",
-"kind": "condition",
-"known": 56
-},
-{
-"word": "visual amnesia",
-"kind": "condition",
-"known": 48
-},
-{
-"word": "visual disabilities",
-"kind": "condition",
-"known": 56
-},
-{
-"word": "visual disability",
-"kind": "condition",
-"known": 56
 },
 {
 "word": "visual hallucination",
@@ -24539,19 +18672,9 @@
 "hi": "दृष्टिबाधित"
 },
 {
-"word": "visual impairments",
-"kind": "condition",
-"known": 56
-},
-{
 "word": "visual verbal agnosia",
 "kind": "condition",
 "known": 20
-},
-{
-"word": "vitamin deficiencies",
-"kind": "condition",
-"known": 48
 },
 {
 "word": "vitamin deficiency",
@@ -24574,11 +18697,6 @@
 "word": "vitreous detachment",
 "kind": "condition",
 "known": 14
-},
-{
-"word": "vitreous floaters",
-"kind": "condition",
-"known": 47
 },
 {
 "word": "vitreous hemorrhage",
@@ -24606,11 +18724,6 @@
 "known": 65
 },
 {
-"word": "vomit",
-"kind": "condition",
-"known": 114
-},
-{
 "word": "vomiting",
 "kind": "condition",
 "known": 114,
@@ -24632,11 +18745,6 @@
 "word": "von willebrand's disease",
 "kind": "condition",
 "known": 33
-},
-{
-"word": "vrolik's disease",
-"kind": "condition",
-"known": 44
 },
 {
 "word": "vulvar cancer",
@@ -24672,16 +18780,6 @@
 "known": 16
 },
 {
-"word": "warts",
-"kind": "condition",
-"known": 89
-},
-{
-"word": "water brash",
-"kind": "condition",
-"known": 61
-},
-{
 "word": "water intoxication",
 "kind": "condition",
 "known": 39,
@@ -24690,12 +18788,7 @@
 {
 "word": "water retention",
 "kind": "condition",
-"known": 83
-},
-{
-"word": "water warts",
-"kind": "condition",
-"known": 48
+"known": 10
 },
 {
 "word": "waterhouse-friderichsen syndrome",
@@ -24730,11 +18823,6 @@
 "bn": "ওজন কমানো"
 },
 {
-"word": "weil's disease",
-"kind": "condition",
-"known": 77
-},
-{
 "word": "werner syndrome",
 "kind": "condition",
 "known": 25,
@@ -24745,11 +18833,6 @@
 "kind": "condition",
 "known": 27,
 "bn": "ভের্নিকে এনসেফালোপ্যাথি"
-},
-{
-"word": "wernicke-korsakoff syndrome",
-"kind": "condition",
-"known": 44
 },
 {
 "word": "west nile fever",
@@ -24763,21 +18846,6 @@
 "known": 19
 },
 {
-"word": "west-siberian encephalitis",
-"kind": "condition",
-"known": 40
-},
-{
-"word": "westphal pseudosclerosis",
-"kind": "condition",
-"known": 58
-},
-{
-"word": "westphal-strumpell syndrome",
-"kind": "condition",
-"known": 58
-},
-{
 "word": "whiplash injuries",
 "kind": "condition",
 "known": 21
@@ -24788,29 +18856,9 @@
 "known": 31
 },
 {
-"word": "whipworm disease",
-"kind": "condition",
-"known": 43
-},
-{
-"word": "whipworm infection",
-"kind": "condition",
-"known": 43
-},
-{
-"word": "white death",
-"kind": "condition",
-"known": 190
-},
-{
 "word": "white piedra",
 "kind": "condition",
 "known": 8
-},
-{
-"word": "white plague",
-"kind": "condition",
-"known": 190
 },
 {
 "word": "whitlow",
@@ -24818,24 +18866,9 @@
 "known": 25
 },
 {
-"word": "whole-brain death",
-"kind": "condition",
-"known": 53
-},
-{
-"word": "whooping cough",
-"kind": "condition",
-"known": 106
-},
-{
 "word": "wiedemann-rautenstrauch syndrome",
 "kind": "condition",
 "known": 12
-},
-{
-"word": "williams syndrome",
-"kind": "condition",
-"known": 49
 },
 {
 "word": "williams-beuren syndrome",
@@ -24843,21 +18876,11 @@
 "known": 49
 },
 {
-"word": "willis-ekbom disease",
-"kind": "condition",
-"known": 47
-},
-{
 "word": "wilson disease",
 "kind": "condition",
 "known": 58,
 "hi": "उइल्सन डीजीस",
 "bn": "উইল্সন ডিজিস"
-},
-{
-"word": "wilson's disease",
-"kind": "condition",
-"known": 58
 },
 {
 "word": "wiskott-aldrich syndrome",
@@ -24869,11 +18892,6 @@
 "word": "withdrawal",
 "kind": "condition",
 "known": 43
-},
-{
-"word": "wittmaack-ekbom syndrome",
-"kind": "condition",
-"known": 47
 },
 {
 "word": "wolf-hirschhorn syndrome",
@@ -24891,21 +18909,6 @@
 "known": 13
 },
 {
-"word": "woolsorter's disease",
-"kind": "condition",
-"known": 98
-},
-{
-"word": "woolsorters' disease",
-"kind": "condition",
-"known": 98
-},
-{
-"word": "worn out",
-"kind": "condition",
-"known": 53
-},
-{
 "word": "wound",
 "kind": "condition",
 "known": 108,
@@ -24921,11 +18924,6 @@
 "kind": "condition",
 "known": 33,
 "hi": "वुचेरेरिया बैंक्रोफ़्टी"
-},
-{
-"word": "wuhan pneumonia",
-"kind": "condition",
-"known": 228
 },
 {
 "word": "x-linked adrenoleukodystrophy",
@@ -24977,24 +18975,9 @@
 "hi": "क्षेरोस्तोमिया"
 },
 {
-"word": "xxx syndrome",
-"kind": "condition",
-"known": 43
-},
-{
 "word": "xxxy syndrome",
 "kind": "condition",
 "known": 13
-},
-{
-"word": "xxy syndrome",
-"kind": "condition",
-"known": 60
-},
-{
-"word": "xxy trisomy",
-"kind": "condition",
-"known": 60
 },
 {
 "word": "xxyy syndrome",
@@ -25025,19 +19008,9 @@
 "bn": "পীতজ্বর"
 },
 {
-"word": "yellow jack",
-"kind": "condition",
-"known": 91
-},
-{
 "word": "yellow nail syndrome",
 "kind": "condition",
 "known": 17
-},
-{
-"word": "yellow plague",
-"kind": "condition",
-"known": 91
 },
 {
 "word": "yersinia enterocolitica",
@@ -25092,16 +19065,6 @@
 "word": "zygomycosis",
 "kind": "condition",
 "known": 9
-},
-{
-"word": "zymotic disease",
-"kind": "condition",
-"known": 99
-},
-{
-"word": "zymotic diseases",
-"kind": "condition",
-"known": 99
 },
 {
 "word": "abacavir",
@@ -37931,12 +31894,6 @@
 "known": 24
 },
 {
-"word": "secretin",
-"kind": "medicine",
-"known": 39,
-"bn": "সিক্রেটিন"
-},
-{
 "word": "secukinumab",
 "kind": "medicine",
 "known": 23
@@ -44844,8 +38801,8 @@
 "kind": "place",
 "known": 37,
 "state": "Bihar",
-"hi": "अररिया जिला",
-"bn": "আরারিয়া জেলা"
+"hi": "अररिया",
+"bn": "আরারিয়া"
 },
 {
 "word": "Arasapura",
@@ -45623,9 +39580,9 @@
 "word": "Aurangabad",
 "kind": "place",
 "known": 86,
-"state": "Bihar",
-"hi": "औरंगाबाद",
-"bn": "আওরাঙ্গাবাদ"
+"state": "Maharashtra",
+"hi": "संभाजीनगर जिला",
+"bn": "সম্ভাজিনগর জেলা"
 },
 {
 "word": "Aurangabad Bangar",
@@ -46460,7 +40417,7 @@
 "word": "Bahadurganj",
 "kind": "place",
 "known": 15,
-"state": "Uttar Pradesh",
+"state": "Bihar",
 "bn": "বাহাদুরগঞ্জ"
 },
 {
@@ -46570,7 +40527,7 @@
 "word": "Baikunthpur",
 "kind": "place",
 "known": 20,
-"state": "Madhya Pradesh",
+"state": "Chhattisgarh",
 "bn": "বৈকুণ্ঠপুর"
 },
 {
@@ -47325,14 +41282,6 @@
 "state": "West Bengal",
 "bn": "বনগাঁ",
 "hi": "बनगाँव"
-},
-{
-"word": "Bangarapet",
-"kind": "place",
-"known": 20,
-"state": "Karnataka",
-"hi": "बंगारपेट",
-"bn": "বঙ্গারপেট"
 },
 {
 "word": "Bangarmau",
@@ -50987,8 +44936,8 @@
 "kind": "place",
 "known": 29,
 "state": "Jammu and Kashmir",
-"hi": "बडगाम",
-"bn": "বড়গাম"
+"hi": "बड़गांव ज़िला",
+"bn": "বড়গাম জেলা"
 },
 {
 "word": "Budge Budge",
@@ -54280,8 +48229,8 @@
 "kind": "place",
 "known": 68,
 "state": "Odisha",
-"hi": "कटक",
-"bn": "কটক"
+"hi": "कटक जिला",
+"bn": "কটক জেলা"
 },
 {
 "word": "Dabaka",
@@ -58039,8 +51988,8 @@
 "kind": "place",
 "known": 38,
 "state": "Punjab",
-"hi": "फरीदकोट जिला",
-"bn": "ফরিদকোট"
+"bn": "ফরিদকোট জেলা",
+"hi": "फरीदकोट जिला"
 },
 {
 "word": "Faridnagar",
@@ -68745,26 +62694,6 @@
 "hi": "कीलकुंदा"
 },
 {
-"word": "Killai",
-"kind": "place",
-"known": 13,
-"state": "Tamil Nadu",
-"hi": "किल्लई"
-},
-{
-"word": "Killikkurussimangalam",
-"kind": "place",
-"known": 7,
-"state": "Kerala"
-},
-{
-"word": "Killiyur",
-"kind": "place",
-"known": 13,
-"state": "Tamil Nadu",
-"hi": "किल्लियूर"
-},
-{
 "word": "Kilvelur",
 "kind": "place",
 "known": 15,
@@ -73558,8 +67487,8 @@
 "kind": "place",
 "known": 19,
 "state": "Maharashtra",
-"hi": "मलकापुर",
-"bn": "মালকাপুর"
+"bn": "মলকাপুর",
+"hi": "मलकापुर"
 },
 {
 "word": "Malkera",
@@ -74078,8 +68007,8 @@
 "kind": "place",
 "known": 38,
 "state": "Madhya Pradesh",
-"hi": "मंदसौर जिला",
-"bn": "মান্দসুর জেলা"
+"hi": "मंदसौर",
+"bn": "মান্দসৌর"
 },
 {
 "word": "Mandu",
@@ -76185,12 +70114,6 @@
 "known": 7,
 "state": "Haryana",
 "hi": "मोरनी हिल्स"
-},
-{
-"word": "Moron",
-"kind": "place",
-"known": 7,
-"state": "Punjab"
 },
 {
 "word": "Morshi",
@@ -78776,8 +72699,8 @@
 "kind": "place",
 "known": 40,
 "state": "Gujarat",
-"hi": "नवसारी",
-"bn": "নাভসারী"
+"hi": "नवसारी जिला",
+"bn": "নওসারি জেলা"
 },
 {
 "word": "Navunda",
@@ -88601,13 +82524,6 @@
 "state": "Karnataka"
 },
 {
-"word": "Shankarapeta Kesavapatnam",
-"kind": "place",
-"known": 6,
-"state": "Telangana",
-"hi": "केशवपट्टनम"
-},
-{
 "word": "Shankargarh",
 "kind": "place",
 "known": 16,
@@ -89766,7 +83682,7 @@
 "word": "Sirsi",
 "kind": "place",
 "known": 22,
-"state": "Uttar Pradesh",
+"state": "Karnataka",
 "hi": "सिर्सि",
 "bn": "শিরসি"
 },
@@ -96990,8 +90906,8 @@
 "kind": "place",
 "known": 37,
 "state": "Haryana",
-"hi": "यमुनानगर जिला",
-"bn": "যমুনানগর জেলা"
+"hi": "यमुनानगर",
+"bn": "যমুনানগর"
 },
 {
 "word": "Yana",
