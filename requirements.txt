@@ -38,3 +38,17 @@ keyring
 pywin32
 # The Level6 sandbox copies pytest from this machine; pinned via constraints.txt.
 pytest==9.0.2
+# Finding words by picture in apps that hide their buttons (platform_adapters/by_picture.py).
+# rapidocr: PaddleOCR's models, inside the package. Not the newer "rapidocr" package:
+# it brings opencv-python-headless, which the Level6 sandbox's lock doesn't allow.
+# winrt-*: the reader built into Windows.
+rapidocr_onnxruntime==1.4.4; python_version < "3.13"
+onnxruntime==1.32.0
+winrt-runtime==3.2.1; sys_platform == "win32"
+winrt-Windows.Foundation==3.2.1; sys_platform == "win32"
+winrt-Windows.Foundation.Collections==3.2.1; sys_platform == "win32"
+winrt-Windows.Globalization==3.2.1; sys_platform == "win32"
+winrt-Windows.Graphics.Imaging==3.2.1; sys_platform == "win32"
+winrt-Windows.Media.Ocr==3.2.1; sys_platform == "win32"
+winrt-Windows.Security.Cryptography==3.2.1; sys_platform == "win32"
+winrt-Windows.Storage.Streams==3.2.1; sys_platform == "win32"
