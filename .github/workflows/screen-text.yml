@@ -24,10 +24,14 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: "3.12", architecture: x64}
       - run: |
-          pip install -q pywinauto pygetwindow mss numpy opencv-python pytesseract rapidocr_onnxruntime==1.4.4 psutil
-          pip install -q winrt-runtime winrt-Windows.Media.Ocr winrt-Windows.Graphics.Imaging winrt-Windows.Globalization winrt-Windows.Security.Cryptography winrt-Windows.Storage.Streams winrt-Windows.Foundation winrt-Windows.Foundation.Collections
+          pip install -q -r requirements.txt -c constraints.txt
           choco install tesseract -y --no-progress | Select-Object -Last 2
       - shell: pwsh
         run: |
           Stop-Process -Name wwahost, SearchHost, StartMenuExperienceHost -Force -ErrorAction SilentlyContinue
           python tools/screen_text/measure.py
+      - if: always()
+        shell: pwsh
+        run: |
+          $env:JARVIS_CLINICAL_AUDIT_KEY = [Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
+          python tools/screen_text/press_check.py

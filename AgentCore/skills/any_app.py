@@ -33,9 +33,11 @@ def _said(patterns, text, m):
     return {k: v.strip(" ?.,'\"") for k, v in m.groupdict().items()}
 
 
-def make_skills(ui=None) -> List[Skill]:
+def make_skills(ui=None, picture=None) -> List[Skill]:
     if ui is None:
         from platform_adapters import any_app as ui
+    if picture is None:
+        from platform_adapters import by_picture as picture
 
     def options(m, text):
         app = _said(_OPTIONS, text, m)["app"]
@@ -52,6 +54,12 @@ def make_skills(ui=None) -> List[Skill]:
         target, problem = ui.aim(said["app"], said["name"], ui.PRESSABLE)
         if target is None and "can't find" in problem:  # a button labelled 7, called "seven"
             target, _ = ui.aim(said["app"], m.group("name").strip(" ?.,'\""), ui.PRESSABLE)
+        if target is None and problem == f"I can't find '{said['name']}' there.":
+            spot, by_eye = picture.aim(said["app"], said["name"])  # tier 2: the app hides its buttons
+            if spot is None:
+                return SkillResult(by_eye, ok=False)
+            return SkillResult(f"I can see the word '{spot.name}' in {said['app']}, but the app doesn't tell me that it's a button. "
+                               "Click on it? Say yes or no.", confirm=lambda: _do("press_by_picture", spot, ui, lambda: picture.press(spot)))
         if target is None:
             return SkillResult(problem, ok=False)
         return SkillResult(f"Press '{target.name}' in {said['app']}? Say yes or no.",
