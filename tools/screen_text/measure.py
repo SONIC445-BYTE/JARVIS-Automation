@@ -91,7 +91,7 @@ def places(name, pieces):
             continue
         run = [w]
         for nxt in want[1:]:
-            near = [x for x in words if x[0] == nxt and abs(x[2] - run[-1][2]) < (run[-1][4] - run[-1][2]) and 0 <= x[1] - run[-1][3] + 2 < 1.4 * (run[-1][4] - run[-1][2])]
+            near = [x for x in words if x[0] == nxt and abs(x[2] - run[-1][2]) < (run[-1][4] - run[-1][2]) and -2 <= x[1] - run[-1][3] < 1.2 * (run[-1][4] - run[-1][2])]
             if not near:
                 break
             run.append(min(near, key=lambda x: x[1]))
@@ -99,7 +99,7 @@ def places(name, pieces):
             continue
         high = run[0][4] - run[0][2]
         beside = [x for x in words if x not in run and abs(x[2] - run[0][2]) < high * .6
-                  and (0 <= x[1] - run[-1][3] + 2 < .6 * high or 0 <= run[0][1] - x[3] + 2 < .6 * high)]
+                  and (-2 <= x[1] - run[-1][3] < .7 * high or -2 <= run[0][1] - x[3] < .7 * high)]
         if not beside:
             found.append((run[0][1], run[0][2], run[-1][3], run[0][4]))
     return found
