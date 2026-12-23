@@ -1,0 +1,27 @@
+name: startup-check
+
+# How long the speech models take to load on real Windows (blueprint D3).
+
+on:
+  workflow_dispatch:
+  push:
+    paths: ["tools/startup_check.py", ".github/workflows/startup-check.yml"]
+
+permissions: {contents: read}
+
+jobs:
+  time:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix: {os: [windows-latest, windows-11-arm]}
+    env: {PYTHONUTF8: "1"}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", architecture: x64, cache: pip}
+      - run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt -c constraints.txt
+      - run: python tools/startup_check.py
