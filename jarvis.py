@@ -771,7 +771,9 @@ class PersistentWakeService:
             
             self._wake_detector = WakeDetector(callback=self._signal_wake_detected)
             self._stt = LocalSTT()
-            
+            from AgentCore import vocabulary
+            vocabulary.refresh_in_background()  # weekly; a new list is used from the next start
+
             print("[Service] Core components initialized")
             
             # Sprint 6: conversation components. Phase 5b: every mode needs
@@ -885,6 +887,32 @@ class PersistentWakeService:
             return f"Installed {pending.platform_display_name}. {retry_msg}"
 
         return f"Installed {pending.platform_display_name}."
+
+    def _words_matter(self, text: str) -> bool:
+        """"open settings" is understood whatever a word in it sounds like. Free
+        text ("type ...", "search ...") and anything not understood is worth a question."""
+        try:
+            got = self._router.classify(text)
+        except Exception:
+            return True
+        action = got.extracted_entities.get("resolved_intent")
+        return action is None or bool(action.message)
+
+    def _ask_which_word(self, text: str, unsure) -> Optional[str]:
+        """The sentence to act on, or None: nothing is done."""
+        self._set_state(JarvisState.SPEAK)
+        self._speak(unsure.question())
+        self._set_state(JarvisState.LISTEN)
+        reply = self._stt.listen_once(timeout=8.0) or ""
+        chosen = unsure.answer(reply)
+        if chosen:
+            return unsure.with_word(chosen)
+        if _is_negative(reply) or reply.strip().lower() in ("none", "none of them", "neither"):
+            if unsure.sure:
+                return text  # it was an ordinary word after all
+        _ledger(boundary_ledger.NOT_UNDERSTOOD, text, "speech", reason_code="unsure_of_a_name")
+        self._speak("Okay, I didn't do anything. Please say the whole sentence again, or type that word yourself.")
+        return None
 
     def _ask_to_play(self, routed, text: str) -> str:
         """No app was named, so the words would go to a website on a guess."""
@@ -1305,6 +1333,17 @@ class PersistentWakeService:
                 self._speak(response)
                 self._last_activity = time.time()
                 continue
+
+            # A medicine or a place may hide in the everyday words the first
+            # listening wrote. JARVIS asks; it never puts the name in by itself.
+            from WakeService.second_ear import Doubt
+            take = getattr(self._stt, "take_doubt", None)
+            unsure = take() if callable(take) else None
+            if isinstance(unsure, Doubt) and self._words_matter(text):
+                text = self._ask_which_word(text, unsure)
+                self._last_activity = time.time()
+                if text is None:
+                    continue
 
             # Agent loop, stage 1 (owner decision, channel row 15): a request
             # with several steps is planned over registered tools only, said,

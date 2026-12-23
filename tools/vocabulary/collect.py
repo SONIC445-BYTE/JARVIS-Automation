@@ -95,11 +95,11 @@ def wikidata(name: str) -> list[dict]:
     if name == "places":
         states = sorted({r["item"] for r in ask(STATES)} | {HOME})
         print(f"STATES: {len(states)}", flush=True)
-        items = set(states)
+        inside = {s: s for s in states}
         for state in states:
             for step in STEPS:
-                items |= {r["item"] for r in ask(BELOW % (step, state, FINE if state == HOME else COARSE))}
-        items = sorted(items)
+                inside.update({r["item"]: state for r in ask(BELOW % (step, state, FINE if state == HOME else COARSE)) if r["item"] not in states})
+        items = sorted(inside)
         print(f"INSIDE INDIA: {len(items)}", flush=True)
         items = sorted(set(states) | {r["item"] for r in batches(KINDS, items) if A_PLACE.search(r["what"])})
     else:
@@ -109,7 +109,10 @@ def wikidata(name: str) -> list[dict]:
         row = found.setdefault(r["item"], {"item": r["item"], "known": r["known"]})
         row[r["lang"]] = r["name"]
     print(f"WIKIDATA {name}: {len(items)} items, {sum('en' in r for r in found.values())} with an English name", flush=True)
-    return [r for r in found.values() if "en" in r]
+    rows = [r for r in found.values() if "en" in r]
+    for r in rows if name == "places" else []:
+        r["state"] = found.get(inside[r["item"]], {}).get("en", "")
+    return rows
 
 
 #: Not medicines: forms, units and packing words in the Jan Aushadhi list.
@@ -151,6 +154,8 @@ def build(rxnorm: list[str], indian: list[str], medicines: list[dict], who_names
         w = words.setdefault((kind, name.lower()), {"word": name, "kind": kind, "known": 0})
         row = row or {}
         w["known"] = max(w["known"], int(row.get("known", 0)))
+        if clean(row.get("state", "").replace("&", "and")):
+            w["state"] = row["state"]
         for lang, plain in OWN_SCRIPT.items():
             if plain.fullmatch(row.get(lang, "")):
                 w[lang] = row[lang]

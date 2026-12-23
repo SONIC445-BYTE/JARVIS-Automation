@@ -88,6 +88,27 @@ def words() -> Dict[str, str]:
     return out
 
 
+#: A place in another state is listened for only if it is this well known (pages
+#: in this many languages). With all 8,000 places, one ordinary sentence in three
+#: "had" a town in it (hearing test 51228482635).
+WELL_KNOWN_PLACE = 35
+
+
+def listen_for(state: Optional[str] = None) -> Dict[str, dict]:
+    """The names the second ear may hear: every medicine, condition and test, the
+    places of this state, and well-known places of all India. {name: {kind, known}}
+    The state is West Bengal unless JARVIS_STATE says otherwise."""
+    state = (state or os.environ.get("JARVIS_STATE") or "West Bengal").strip().lower()
+    out = {}
+    for w in current()["words"]:
+        if w["kind"] != "place" or w.get("known", 0) >= WELL_KNOWN_PLACE or w.get("state", "").lower() == state:
+            out[w["word"].lower()] = {"kind": w["kind"], "known": w.get("known", 0)}
+    for source in (BUILT_IN / "local_words.txt", folder() / "my_words.txt"):
+        for word, kind in _lines(source).items():
+            out[word] = {"kind": kind, "known": max(WELL_KNOWN_PLACE, out.get(word, {}).get("known", 0))}
+    return out
+
+
 def _fetch(name: str, limit: int) -> bytes:
     import requests
     with requests.get(ADDRESS + name, timeout=30, stream=True, allow_redirects=False) as r:

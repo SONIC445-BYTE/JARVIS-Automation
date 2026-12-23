@@ -70,6 +70,9 @@ class LocalSTT:
         self._stop_event = threading.Event()
         self._model = None
         self._recognizer = None
+        self._first = None       # the recogniser with word times (second_ear.Timed)
+        self._second = None      # listens again for medicines and places
+        self._doubt = None
         self._audio_queue = queue.Queue()
         
         self._initialize()
@@ -87,7 +90,11 @@ class LocalSTT:
             
             if model_path.exists():
                 self._model = Model(str(model_path))
+                from .second_ear import Timed
                 self._recognizer = KaldiRecognizer(self._model, 16000)
+                self._recognizer.SetWords(True)
+                self._first = Timed(self._recognizer)
+                threading.Thread(target=self._load_second_ear, name="jarvis-second-ear", daemon=True).start()
                 print("DEBUG LocalSTT: Vosk model loaded successfully")
             else:
                 print("WARNING LocalSTT: Model not available")
@@ -97,17 +104,42 @@ class LocalSTT:
         except Exception as e:
             print(f"ERROR LocalSTT: {e}")
     
-    def _download_model(self):
-        """Download Vosk model if not present."""
+    def _load_second_ear(self):
+        """In the background: JARVIS answers with one ear until this is ready."""
+        if os.environ.get("JARVIS_SECOND_EAR", "1").strip() == "0":
+            return
+        try:
+            from . import second_ear
+            if not (self.MODEL_DIR / second_ear.MODEL_NAME).exists():
+                self._download_model(second_ear.MODEL_NAME, second_ear.MODEL_URL, "128 MB")
+            ear = second_ear.SecondEar(self.MODEL_DIR)
+            self._second = ear
+            print(f"[Second ear] ready: {ear.knows} medicines, conditions and places")
+        except Exception as e:
+            print(f"[Second ear] not available ({type(e).__name__}); JARVIS listens once")
+
+    def _listen_again(self, answer: dict, sound: bytes) -> None:
+        """Did the sentence hide a medicine's name? Keeps the doubt for take_doubt()."""
+        if self._second is not None and self._first is not None:
+            self._doubt = self._second.doubt(self._first.words(answer), sound)
+
+    def take_doubt(self):
+        """The doubt about the last sentence, once."""
+        found, self._doubt = self._doubt, None
+        return found
+
+    def _download_model(self, name: str = "", url: str = "", size: str = "1.8 GB"):
+        """Download a Vosk model if not present."""
+        name, url = name or self.MODEL_NAME, url or self.MODEL_URL
         import urllib.request
         import zipfile
         
         self.MODEL_DIR.mkdir(parents=True, exist_ok=True)
-        zip_path = self.MODEL_DIR / f"{self.MODEL_NAME}.zip"
+        zip_path = self.MODEL_DIR / f"{name}.zip"
         
         try:
-            print(f"Downloading Vosk model (~1.8GB, this will take a while)...")
-            urllib.request.urlretrieve(self.MODEL_URL, zip_path)
+            print(f"Downloading speech model {name} ({size}, this can take a while)...")
+            urllib.request.urlretrieve(url, zip_path)
             
             print("Extracting model...")
             with zipfile.ZipFile(zip_path, 'r') as zip_ref:
@@ -138,7 +170,11 @@ class LocalSTT:
                     self._audio_queue.get_nowait()
             except queue.Empty:
                 pass
-            self._recognizer.Reset()
+            if self._first is None or self._first.ear is not self._recognizer:
+                from .second_ear import Timed
+                self._first = Timed(self._recognizer)
+            self._first.begin()
+            self._doubt, sound = None, bytearray()
             peak = {"max": 0.0}
 
             def callback(indata, frames, time_info, status):
@@ -166,16 +202,21 @@ class LocalSTT:
                         
                     try:
                         audio = self._audio_queue.get(timeout=0.1)
-                        if self._recognizer.AcceptWaveform(audio):
+                        sound += audio
+                        if self._first.accept(audio):
                             result = json.loads(self._recognizer.Result())
                             if result.get("text") and accept(result["text"]):
+                                self._listen_again(result, bytes(sound))
                                 return result["text"]
                     except queue.Empty:
                         continue
                 
                 # Get final result
                 result = json.loads(self._recognizer.FinalResult())
-                return accept(result.get("text") or "")
+                text = accept(result.get("text") or "")
+                if text:
+                    self._listen_again(result, bytes(sound))
+                return text
                 
         except Exception as e:
             print(f"ERROR LocalSTT: {e}")
