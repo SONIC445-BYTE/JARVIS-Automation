@@ -32,7 +32,7 @@ _CLOCK = rf"(?:{_SAID_WHEN}|at (?:noon|midday|midnight)|in half an hour)"
 #: ("open the daily report" is just a report). If the rest isn't understood, JARVIS
 #: asks; it neither opens now nor guesses a day.
 _OPEN = (r"^(?!.*\b(?:and then|then|and (?:type|write|send|play|search|close|open|press))\b)(?:please )?(?:open|launch|start) "
-         rf"(?=.*\b{_CLOCK}(?!\w)|.+ (?:{_REPEAT}|tomorrow(?: \w+)?|(?:on |next |this ){_WEEKDAY}|every (?:week|month|year|hour|\w+ (?:minutes|hours|days|weeks)))[.!?\s]*$)(?P<rest>.+)$")
+         rf"(?=.*\b{_CLOCK}(?!\w)|.+ (?:{_REPEAT}|tomorrow(?: \w+)?|(?:on |next |this ){_WEEKDAY}|tonight|this (?:evening|afternoon|night)|every (?:week|month|year|hour|\w+ (?:minutes|hours|days|weeks)))(?: please)?[.!?\s]*$)(?P<rest>.+)$")
 #: A repeated order with a clock time that isn't opening. Not when the words may belong
 #: to a note or a message: "message mom saying take it every day at 9 am".
 _OTHER = (rf"^(?!.*\b(?:notepad|note pad|editor|note|saying|says|that|remind)\b)(?:please )?(?:close|quit|type|write|send|message|play|press|click|save|read|search|post|email|delete|run)\b"
@@ -96,6 +96,8 @@ def understand_time(rest: str, now: datetime) -> Optional[Dict]:
         when += timedelta(days=1)
     elif day == "tonight" and not (when.date() == now.date() and when.hour >= 17 or when.date() != now.date() and when.hour < 4):
         return None  # "tonight at 9 am"
+    elif day == "today" and when.hour == when.minute == 0:
+        return None  # "today at midnight": the one that was, or tonight?
     elif day == "today" and when.date() != now.date():
         return {"problem": "That time has already passed today, so I haven't planned anything."}
     elif named and not repeat:  # "on monday": the coming one, once. "Next monday" means two things: ask.
@@ -143,7 +145,8 @@ def make_skills(clock: Callable[[], datetime] = datetime.now, understand: Option
 
     def add(m, text):
         now = clock()
-        plan = understand_time(re.sub(r"^\s*(?:please\s+)?(?:open|launch|start)\s+", "", text.strip(" .!?"), flags=re.I), now)
+        said = re.sub(r"\s+please$", "", text.strip(" .!?"), flags=re.I)
+        plan = understand_time(re.sub(r"^\s*(?:please\s+)?(?:open|launch|start)\s+", "", said, flags=re.I), now)
         if plan is None:
             return SkillResult(_UNSURE, ok=False)
         if "problem" in plan:

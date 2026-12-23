@@ -238,3 +238,9 @@ def test_names_with_and_without_a_pronunciation_are_listened_for_apart():
 def test_the_two_listenings_become_one_question(known, by_sound, want):
     first = [Word(w, i, i + 1, 0.9) for i, w in enumerate("give a sick love today metformin".split())]
     assert se._together(known, by_sound, first, {"metformin": {}, "ceftriaxone": {}, "aceclofenac": {}}) == want
+
+
+@pytest.mark.parametrize("reply,three,two", [("free", "c", None), ("tree", "c", None), ("three", "c", None), ("won", "a", "a"), ("too", "b", "b"), ("feel free", None, None)])
+def test_three_is_often_heard_as_free(reply, three, two):
+    """As heard in the hearing test 51256327680."""
+    assert Doubt([], ["x"], [], ["a", "b", "c"]).answer(reply) == three and Doubt([], ["x"], [], ["a", "b"]).answer(reply) == two

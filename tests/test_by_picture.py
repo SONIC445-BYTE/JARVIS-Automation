@@ -42,7 +42,7 @@ def test_two_readers_seeing_the_same_place_is_one_place_and_a_disagreement_is_tw
                                          ("Enter your PIN code", True), ("SIM PIN code", True), ("Enter 4-digit PIN code to confirm", True), ("Card expiry", True), ("Expiry MM/YY", True), ("Name on card", True),
                                          ("Verified by Visa", True), ("Enter the code we sent you", True), ("User ID / Pwd / Login", True), ("EnteryourPINcode", True), ("Pin code: 721507 Jhargram", False),
                                          ("Spinal", False), ("Opinion", False), ("Signing doctor", False), ("Admission card", False), ("Account of illness", False), ("Login: ward4", False), ("ICD code", False),
-                                         ("Footprint", False), ("Laptop", False), ("Cardnotes", False), ("Discharge card", False), ("Pupil", False)])
+                                         ("Footprint", False), ("Laptop", False), ("Cardnotes", False), ("Discharge card", False), ("Pupil", False), ("PwD category", False), ("PwDcategory", False), ("PwD certificate no. 12", False), ("Pwd", True), ("Pwd:", True)])
 def test_secrets_are_noticed_even_if_the_reader_loses_spaces(text, secret):
     assert bp._asks_a_secret([line("Ward 4", 0, 0), line(text, 0, 40)]) is secret
 

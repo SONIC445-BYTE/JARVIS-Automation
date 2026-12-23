@@ -96,7 +96,8 @@ class Doubt:
         if " ".join(said) in self.options:
             return " ".join(said)
         if len(self.options) > 1 and len(said) == 1:
-            for n, words in enumerate((("one", "first", "1", "won"), ("two", "second", "2", "to", "too"), ("three", "third", "3"))):
+            three = ("three", "third", "3") + (("free", "tree") if len(self.options) == 3 else ())  # as the hearing test heard it
+            for n, words in enumerate((("one", "first", "1", "won"), ("two", "second", "2", "to", "too"), three)):
                 if said[0] in words and n < len(self.options):
                     return self.options[n]
         return None

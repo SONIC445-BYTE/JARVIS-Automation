@@ -37,12 +37,12 @@ Piece = Tuple[str, float, float, float, float]  # text, left, top, right, bottom
 #: (a postal address), "expiry" (medicines have one) or "verified by" (lab reports).
 _SECRETS = re.compile(r"\b(pass ?(?:word|code|key|phrase)s?|[mta]?pin(?! ?codes?\b)|otp|one time|(?:verification|security|access|login|digit|digits|sms) code|verification|"
                       r"cvv|cvc|valid thru|(?:credit|debit|atm|bank) cards?|card (?:number|no|holder)|account (?:number|no)|upi|captcha|not a robot|"
-                      r"card expiry|expiry (?:date )?mm|name on (?:the )?card|verified by (?:visa|master ?card|rupay)|pwd|enter the code|code (?:we|that was) sent|"
+                      r"card expiry|expiry (?:date )?mm|name on (?:the )?card|verified by (?:visa|master ?card|rupay)|pwd(?! ?(?:category|certificate|quota|candidate|status|type|percent|reservation|applicant|patient|person|card))|enter the code|code (?:we|that was) sent|"
                       r"(?:enter|sim|digit|confirm|your)(?: \w+){0,3} pin ?code|pin ?code to confirm|"
                       r"sign in|log in|pay now|proceed to pay|payment|net ?banking)\b", re.I)
 #: The same in text whose spaces the reader lost ("Enteryourpassword").
 _SECRETS_JOINED = re.compile(r"pass(?:word|code|key|phrase)|onetime|(?:verification|security|access|login|digits?|sms)code|(?:credit|debit|atm|bank)card|card(?:number|no\b|holder)|"
-                             r"account(?:number|no\b)|captcha|notarobot|signin\b|cardexpiry|expirymm|nameoncard|verifiedby(?:visa|master|rupay)|^pwd|pwd$|enterthecode|codewesent|(?:enter|sim|digit|your)pincode|paynow|proceedtopay|netbanking|enter(?:your)?[mta]?pin\b|^[mta]?pin$|^otp|otp$|^cvv|cvv$|^upi|upi$", re.I)
+                             r"account(?:number|no\b)|captcha|notarobot|signin\b|cardexpiry|expirymm|nameoncard|verifiedby(?:visa|master|rupay)|^pwd(?! ?(?:category|certificate|quota|candidate|status|type|percent|reservation|applicant|patient|person|card))|pwd$|enterthecode|codewesent|(?:enter|sim|digit|your)pincode|paynow|proceedtopay|netbanking|enter(?:your)?[mta]?pin\b|^[mta]?pin$|^otp|otp$|^cvv|cvv$|^upi|upi$", re.I)
 
 
 def _asks_a_secret(pieces) -> bool:

@@ -131,6 +131,7 @@ def test_searches_and_messages_about_days_are_left_alone(said):  # B1
     ("open whatsapp every morning at 9 am", "2026-12-23T09:00", "0123456"), ("open whatsapp every monday and friday at 9 am", "2026-12-25T09:00", "04"),
     ("open whatsapp every evening at seven thirty p m", "2026-12-23T19:30", "0123456"), ("open whatsapp on weekends at 9 am", "2026-12-26T09:00", "56"),
     ("open whatsapp tomorrow morning at 9 am", "2026-12-24T09:00", ""), ("open whatsapp in 10 minutes", "2026-12-23T08:10", ""), ("open my whatsapp daily at 9 am", "2026-12-23T09:00", "0123456"),
+    ("open whatsapp every day at 9 am please", "2026-12-23T09:00", "0123456"), ("open whatsapp tonight at midnight", "2026-12-24T00:00", ""),
 ])
 def test_the_right_day(w, said, when, days):
     got = w.say(said)
@@ -138,7 +139,8 @@ def test_the_right_day(w, said, when, days):
 
 
 @pytest.mark.parametrize("said", ["open whatsapp on 25 december at 9 am", "open whatsapp day after tomorrow at 9 am", "open whatsapp every day", "open whatsapp tomorrow", "open whatsapp next thursday at 9 am", "open whatsapp tonight at 9 am", "open whatsapp every other day at 9 am",
-                                  "open whatsapp every month at 9 am", "open whatsapp every day in 10 minutes", "open whatsapp at 9 am for the ward round", "open whatsapp at 9 am or 10 am", "open whatsapp on monday"])
+                                  "open whatsapp every month at 9 am", "open whatsapp every day in 10 minutes", "open whatsapp at 9 am for the ward round", "open whatsapp at 9 am or 10 am", "open whatsapp on monday",
+                                  "open whatsapp every day please", "open whatsapp tonight", "open whatsapp this evening please", "open whatsapp today at midnight"])
 def test_a_day_it_does_not_understand_is_asked_about(w, said):
     """Neither opened now nor planned for a guessed day."""
     assert IntentRouter().classify(said).extracted_entities.get("skill") == "schedule_add"
