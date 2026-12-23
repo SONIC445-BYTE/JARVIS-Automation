@@ -1,7 +1,11 @@
 """The practice OPD list: every change is an event, can be undone, and is what is said."""
 import json
 import re
+import shutil
+import subprocess
 import threading
+from datetime import datetime
+from pathlib import Path
 
 import pytest
 
@@ -241,3 +245,113 @@ def test_reading_while_another_copy_saves_is_no_false_alarm(q):  # review of 4d3
         q.patients()  # raised Damaged now and then
         looks += 1
     assert other.returncode == 0 and looks > 5 and len(q.patients()[0]["notes"]) == 60
+
+
+# ------------------------------------------------------------ appointments (blueprint, "Appointment / schedule query")
+
+class Morning:
+    """The list on 23 December, with a clock that can be moved."""
+
+    def __init__(self):
+        self.now = datetime(2026, 12, 23, 10, 0)
+        self.reg = NormalizingRegistry(opd.make_skills(clock=lambda: self.now))
+        self("start the practice queue")
+
+    def __call__(self, text):
+        return self.reg.run(text).text
+
+    def book(self):
+        return OpdQueue(clock=lambda: self.now)
+
+
+@pytest.fixture
+def day():
+    return Morning()
+
+
+def test_a_patient_pushed_to_a_time_waits_until_then(day):
+    day("next patient")
+    assert day("push this patient to 3 pm") == "Token 1 is booked for 3 PM."
+    assert day("next patient") == "Token 2, please. 6 waiting; 1 booked for later."
+    assert day("what's my next appointment") == "The next appointment is token 1 at 3 PM."
+    day.now = datetime(2026, 12, 23, 15, 0)
+    assert day("what's my next appointment") == "Token 1 was booked for 3 PM and is waiting. No more after that."
+    assert day("next patient").startswith("Token 1, please. Token 2 is done.")  # the time has come: before those who have none
+
+
+def test_nobody_is_left_out_when_only_bookings_remain(day):
+    q = OpdQueue(clock=lambda: day.now)
+    for t in range(1, 9):
+        day(f"push token {t} to 4 pm") if t < 3 else day(f"token {t} is not here")
+    assert day("next patient") == "There is no next patient. Nobody is waiting; 6 not here, 2 booked for later. Token 1 is booked for 4 PM."
+    assert day("call token 1") == "Token 1, please. The booking for 4 PM is taken off." and states(q)[1] == "with_doctor"
+
+
+@pytest.mark.parametrize("said,token,at", [
+    ("push token 5 to 3 pm", 5, "15:00"), ("move token five to half past eleven am", 5, "11:30"), ("book token 6 for quarter to four pm", 6, "15:45"), ("postpone token 5 in half an hour", 5, "10:30"),
+    ("give token 7 an appointment at four pm", 7, "16:00"), ("book an appointment for token 7 at 4:15 pm please", 7, "16:15"), ("shift token 5's appointment to twelve noon", 5, "12:00"),
+    ("push the patient to 3 30 pm", 1, "15:30"), ("reschedule him to 2 pm today", 1, "14:00"), ("push her by 20 minutes", 1, "10:20"), ("push token 5 back to 5 o'clock pm", 5, "17:00"),
+])
+def test_times_as_people_say_them(day, said, token, at):
+    day("next patient")
+    day(said)
+    assert {p["token"]: p["at"] for p in day.book().patients() if p["at"]} == {token: f"2026-12-23T{at}"}, day(said)
+
+
+@pytest.mark.parametrize("said,why", [("push token 5 to 4", "am or pm"), ("push token 5 to 9 am", "isn't later today"), ("push token 5 in 20 hours", "isn't later today"), ("push token 25 to 3 pm", "no token 25"),
+                                      ("push this patient to 3 pm", "Nobody is with you"), ("cancel the appointment for token 5", "has no appointment")])
+def test_what_is_unclear_or_impossible_changes_nothing(day, said, why):
+    before = len(day.book().log.events())
+    assert why in day(said) and len(day.book().log.events()) == before
+
+
+def test_changing_cancelling_and_undoing_a_booking(day):
+    day("push token 5 to 11 am")
+    assert day("push token 5 by 30 minutes") == "Token 5 is booked for 11:30 AM instead of 11 AM."
+    assert day("book token 6 for 11:30 am") == "Token 6 is booked for 11:30 AM. Token 5 has the same time."
+    assert day("cancel the appointment for token 6") == "Token 6 has no time any more, and is waiting."
+    assert day("undo the last patient change") == "Undone: token 6 is booked for 11:30 AM again."
+    day("undo the last patient change")
+    assert day("undo the last patient change") == "Undone: token 5 is booked for 11 AM again."
+    assert day("what are my appointments today") == "Booked: token 5 at 11 AM."
+    assert day("push token 5 to 11 am") == "Token 5 is already booked for 11 AM."
+    day.now = datetime(2026, 12, 23, 11, 40)
+    assert day("push token 5 by 10 minutes") == "Token 5 is booked for 11:50 AM instead of 11 AM."  # from now, not from a time that has passed
+
+
+def test_a_patient_who_is_done_is_not_booked(day):
+    day("next patient"), day("done with this patient")
+    assert "done for today" in day("push token 1 to 3 pm")
+
+
+def test_leaving_a_booking_takes_the_time_away(day):
+    day("push token 5 to 3 pm"), day("token 5 is not here"), day("token 5 is back")
+    assert {p["token"]: (p["state"], p["at"]) for p in day.book().patients()}[5] == ("waiting", None)
+
+
+@pytest.mark.parametrize("text", ["move the patient to icu", "push the button", "push save in word", "book an appointment with dr sen", "move token 5 to tests", "remind me to push the patient to 3 pm", "book a cab for 3 pm",
+                                  "type push this patient to 3 pm in notepad", "send push him to 3 pm to mom on whatsapp", "show my calendar", "open the appointments app"])
+def test_other_sentences_make_no_appointment(text):
+    assert not str(IntentRouter().classify(text).extracted_entities.get("skill") or "").startswith(("opd_book", "opd_unbook", "opd_app"))
+
+
+def test_the_page_gets_the_times(day, tmp_path):
+    day("push token 5 to 3 pm")
+    book = day.book()
+    opd_screen.write(book.log.events(), book.patients(), tmp_path)
+    data = json.loads(re.fullmatch(r"show\((.*)\);\n", (tmp_path / "list.js").read_text(), re.S).group(1))
+    assert [p["at"] for p in data["patients"] if p["state"] == "booked"] == ["2026-12-23T15:00"]
+
+
+def test_an_older_record_without_bookings_still_reads(q):
+    q.start(3), q.next()
+    assert all(p["at"] is None for p in q.patients()) and "Token 1 is with you" in q.who()
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="needs node to run the page's own sorting")
+def test_the_page_lists_patients_in_the_order_jarvis_calls_them():
+    page = (Path(opd_screen.__file__).parent / "opd_page.html").read_text(encoding="utf-8")
+    sort = re.search(r"\.sort\((\(a,b\)=>.*?)\);\n", page).group(1)
+    people = [{"token": 2, "at": None}, {"token": 6, "at": "2026-12-23T11:00"}, {"token": 4, "at": None}, {"token": 5, "at": "2026-12-23T11:00"}, {"token": 7, "at": "2026-12-23T10:30"}]
+    out = subprocess.run(["node", "-e", f"console.log(JSON.stringify({json.dumps(people)}.sort({sort}).map(p=>p.token)))"], capture_output=True, text=True, timeout=30)
+    assert json.loads(out.stdout) == [7, 5, 6, 2, 4], out.stderr

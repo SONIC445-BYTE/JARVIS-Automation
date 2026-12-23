@@ -4,9 +4,11 @@ them asks first, except starting again when a list is already open."""
 from __future__ import annotations
 
 import re
-from typing import List, Optional
+from datetime import datetime, timedelta
+from typing import Callable, List, Optional
 
 from .base import Skill, SkillResult, audit_skill
+from .reminders import _NUMW, parse_when
 from .spoken import normalize
 
 _NUMBER = r"(?:\d+|(?:(?:twenty|thirty|forty|fifty)[ -]?)?(?:one|two|three|four|five|six|seven|eight|nine)|ten|eleven|twelve)"
@@ -17,13 +19,32 @@ _NOTE = re.compile(rf"^(?!.*\b(?:in|into|on|to) (?:the |my )?(?:notepad|note pad
                    r"(?P<note>\S.*)$", re.I | re.S)
 
 
-def make_skills(queue=None, screen=None) -> List[Skill]:
+#: Whose appointment: "this patient", "him", "token 5", "token 5's appointment".
+_WHOSE = rf"(?:(?:this |the )?patient|him|her|them|token (?:number )?(?P<token>{_NUMBER}))(?:'s)?(?: appointment)?"
+_AT = rf"(?:(?:12 |twelve )?(?:noon|midday)|(?:(?:half|quarter) past |quarter to )?{_NUMW}(?:[\s-]+{_NUMW}){{0,2}}(?:\s*o'?\s*clock)?(?:\s*[ap]\s*\.?\s*m\b\.?)?)"
+_LONG = rf"(?:half an hour|(?:an?|{_NUMW}(?:[\s-]+{_NUMW})?)\s+(?:minutes?|mins?|hours?|hrs?))"
+
+
+def time_said(how: str, words: str, now: datetime, booked: Optional[datetime]) -> Optional[datetime]:
+    """"to 3 pm", "in half an hour", "by 30 minutes" (later than the time it had, if any)."""
+    words = re.sub(r"\bhalf an hour\b", "30 minutes", words.strip().lower())
+    if re.search(r"\b(?:minutes?|mins?|hours?|hrs?)$", words):
+        later = parse_when(normalize(f"in {words}"), now)
+        return later and max(booked or now, now).replace(second=0, microsecond=0) + (later - now) if how == "by" else later
+    part = re.match(r"(half past|quarter past|quarter to) (.+)$", words)
+    if part:
+        hour = parse_when(normalize("at " + part.group(2)), now)
+        return hour and hour + timedelta(minutes={"half past": 30, "quarter past": 15, "quarter to": -15}[part.group(1)])
+    return parse_when(normalize("at " + re.sub(r"^(?:12 |twelve )?(?:noon|midday)$", "12 pm", words)), now)
+
+
+def make_skills(queue=None, screen=None, clock: Callable[[], datetime] = datetime.now) -> List[Skill]:
     from AgentCore.hospital import opd_queue
     if screen is None:
         from AgentCore.hospital import opd_screen as screen
 
     def q():
-        return queue or opd_queue.OpdQueue()
+        return queue or opd_queue.OpdQueue(clock=clock)
 
     def on_the_screen(book) -> str:
         """Shows the list as it is on the disk. "" or what is wrong with the screen;
@@ -92,6 +113,10 @@ def make_skills(queue=None, screen=None) -> List[Skill]:
         words = _NOTE.match(text.strip())  # the person's own words: "seven" stays "seven"
         return do("note", lambda b: b.note((words or m).group("note").strip(), token(m)))
 
+    def book(m, text):
+        how = (m.group("how") or "at").lower()
+        return do("book", lambda b: b.book(token(m), lambda booked: time_said(how, m.group("when"), clock(), booked)))
+
     move = lambda why, to, say: lambda m, text: do(why, lambda b: b.move(why, to, token(m), say))
     return [
         Skill("opd_start", [rf"^(?:start|begin|make|open) (?:a |the )?new (?:{_LIST})$", rf"^(?:start|begin) (?:a |the )?(?:{_LIST})$"], start, changes_state=True),
@@ -108,6 +133,14 @@ def make_skills(queue=None, screen=None) -> List[Skill]:
               move("back", opd_queue.WAITING, "Token {t} is waiting again."), changes_state=True),
         Skill("opd_done", [rf"^(?:i am |i'm )?(?:done|finished) with {_ONE}$", rf"^finish {_ONE}$", rf"^{_ONE} is (?:done|finished)$"],
               move("done", opd_queue.DONE, "Token {t} is done."), changes_state=True),
+        Skill("opd_book", [rf"^(?:please )?(?:push|move|shift|postpone|delay|reschedule|book|put) {_WHOSE} (?:back )?(?P<how>to|till|until|for|at|by|in) (?P<when>{_AT}|{_LONG})(?: please| today)*[.!]?$",
+                           rf"^(?:please )?(?:give|make|fix|book) (?:{_WHOSE} )?an appointment (?P<how>at|for|in) (?P<when>{_AT}|{_LONG})(?: please| today)*[.!]?$",
+                           rf"^(?:please )?(?:make|fix|book) an appointment (?:for|with) {_WHOSE} (?P<how>at|for|in) (?P<when>{_AT}|{_LONG})(?: please| today)*[.!]?$"], book, changes_state=True),
+        Skill("opd_unbook", [rf"^(?:cancel|remove|drop) (?:the )?appointment (?:of|for) {_WHOSE}[.!]?$", rf"^(?:cancel|remove|drop) token (?:number )?(?P<token>{_NUMBER})(?:'s)? appointment[.!]?$"],
+              lambda m, text: do("unbook", lambda b: b.unbook(token(m))), changes_state=True),
+        Skill("opd_appointments", [r"^(?:what(?:'s| is)|when(?:'s| is)|who(?:'s| is)) (?:my |the )?(?P<one>next) appointment\??$",
+                                   r"^(?:what are|show|list|tell me|do i have)(?: me)?(?: my| the| any)? appointments(?: left)?(?: for)?(?: today)?\??$"],
+              lambda m, text: do("ask", lambda b: (b.appointments(only_next=bool(m.groupdict().get("one"))), False))),
         Skill("opd_note", [_NOTE.pattern], note, changes_state=True),
         Skill("opd_undo", [r"^undo (?:the )?(?:last )?(?:patient|queue|list) change$", r"^(?:go )?back to the (?:last|previous) patient$"],
               lambda m, text: do("undo", lambda b: b.undo()), changes_state=True),

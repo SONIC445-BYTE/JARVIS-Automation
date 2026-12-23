@@ -32,14 +32,16 @@ footer q{color:var(--ink)}
 </style>
 <div id="warn">Practice only: these patients are invented. Don't put a real patient's details here. Nothing on this list goes to hospital software.</div>
 <main><div id="now"></div><div id="lists"></div></main>
-<footer>Say: <q>next patient</q> · <q>this patient is not here</q> · <q>token 3 is back</q> · <q>send this patient for tests</q> · <q>note for this patient, …</q> · <q>undo the last patient change</q></footer>
+<footer>Say: <q>next patient</q> · <q>this patient is not here</q> · <q>token 3 is back</q> · <q>send this patient for tests</q> · <q>push this patient to 3 pm</q> · <q>what is my next appointment</q> · <q>note for this patient, …</q> · <q>undo the last patient change</q></footer>
 <script>
 let last=null;
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e};
 const mins=t=>{const m=Math.max(0,Math.floor(Date.now()/60000-t/60));return m<1?"just now":m<60?m+" min":Math.floor(m/60)+" h "+m%60+" min"};
 const who=p=>p.name+", "+p.age+" "+p.sex;
 function draw(){
-  const by=s=>last.patients.filter(p=>p.state===s).sort((a,b)=>a.token-b.token);
+  const d=new Date(),here=new Date(d-d.getTimezoneOffset()*60000).toISOString().slice(0,16);
+  const due=p=>p.state==="booked"&&p.at<=here;  // the time has come: waiting, before those without a time
+  const by=s=>last.patients.filter(p=>s==="waiting"?p.state===s||due(p):p.state===s&&!due(p)).sort((a,b)=>a.at===b.at?a.token-b.token:!a.at?1:!b.at?-1:a.at<b.at?-1:1);
   const now=document.getElementById("now"),lists=document.getElementById("lists");
   const cur=by("with_doctor")[0],next=by("waiting")[0];
   now.replaceChildren(el("h2",cur?"With the doctor":"Nobody is with the doctor"));
@@ -48,11 +50,11 @@ function draw(){
     if(cur.notes.length){const u=el("ul");cur.notes.forEach(n=>u.append(el("li",n)));now.append(u)}
   }else now.append(el("div",next?"Say “next patient” to call token "+next.token+".":"Nobody is waiting.","who"));
   lists.replaceChildren();
-  [["waiting","Waiting"],["tests","At tests"],["away","Not here"],["done","Done"]].forEach(([s,name])=>{
+  [["waiting","Waiting"],["booked","Booked for later"],["tests","At tests"],["away","Not here"],["done","Done"]].forEach(([s,name])=>{
     const ps=by(s);if(!ps.length&&s!=="waiting")return;
     const sec=el("section",undefined,s),ol=el("ol");sec.append(el("h2",name+" ("+ps.length+")"),ol);
     if(!ps.length)ol.append(el("li","Nobody","none"));
-    ps.forEach(p=>{const li=el("li",undefined,"p");li.append(el("strong",p.token),el("span",who(p)),el("small",mins(p.since)));
+    ps.forEach(p=>{const li=el("li",undefined,"p");li.append(el("strong",p.token),el("span",who(p)),el("small",p.at?new Date(p.at).toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit"}):mins(p.since)));
       if(p.notes.length)li.append(el("em",p.notes.join(" · ")));ol.append(li)});
     lists.append(sec);
   });

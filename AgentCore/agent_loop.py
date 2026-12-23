@@ -64,7 +64,7 @@ _PEOPLE_ADAPTERS = {"whatsapp_desktop", "whatsapp_web", "telegram_desktop", "tel
 _AUTO_ACTIONS = {("text_editor", "send_message"), ("calculator", "calculate")}
 _AUTO_SKILLS = {"reminders", "alarm", "volume_set", "volume_step", "mute", "brightness_set", "brightness_step", "mic_check", "speaker_check"}
 _SEARCH_ADAPTERS = {"browser", "google", "youtube", "amazon", "spotify"}
-_READ_ONLY_SKILLS = {"weather", "opd_who", "opd_show", "schedule_show", "reminder_list", "reminders_list", "list_reminders", "brightness_get", "volume_get"}
+_READ_ONLY_SKILLS = {"weather", "opd_who", "opd_show", "opd_appointments", "schedule_show", "reminder_list", "reminders_list", "list_reminders", "brightness_get", "volume_get"}
 
 # Words that start a new step. Adapter verbs plus the skills' openers.
 _STEP_VERBS = (
@@ -76,7 +76,7 @@ _STEP_VERBS = (
 )
 #: These start a step too, but only after a plain order: "... and call the relatives"
 #: may belong to a question, a message, a note or an alarm.
-_MORE_VERBS = ("click", "press", "tap", "clear", "cancel", "delete", "switch", "update", "call", "bring")
+_MORE_VERBS = ("click", "press", "tap", "clear", "cancel", "delete", "switch", "update", "call", "bring", "push", "postpone", "reschedule", "book")
 _NOTEPAD = r"(?:in|into|on|to) (?:the |my )?(?:notepad|note pad|(?:text )?editor)"
 _POLITE_END = r"(?:\s+(?:please|for me|now|thanks|thank you))*\W*$"
 _SAVE_IT = re.compile(rf"^save (?:it|this|that|the (?:note|file|document))(?: (?:as|to) \S.*)?{_POLITE_END}", re.I)
