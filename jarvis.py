@@ -764,6 +764,7 @@ class PersistentWakeService:
                     self._wake_event.clear()
                     self._handle_wake_detected()
                 self._do_remote_job()
+                self._open_what_is_due()
         except KeyboardInterrupt:
             print("\n[Service] Interrupted by user")
 
@@ -816,6 +817,31 @@ class PersistentWakeService:
         if "error" in job:
             raise job["error"]
         return job.get("answer", (False, False, ""))
+
+    def _open_what_is_due(self) -> None:
+        """"Open WhatsApp every day at 9 am" (AgentCore/skills/schedule.py). Here,
+        because this thread is free only while nobody is talking to JARVIS."""
+        if time.time() - getattr(self, "_looked_at_schedule", 0) < 15:
+            return
+        self._looked_at_schedule = time.time()
+        from datetime import datetime
+        from AgentCore.intent import Intent
+        from AgentCore.skills import schedule
+        try:
+            due = schedule.take_due(datetime.now())
+        except OSError as e:
+            print(f"[Schedule] {type(e).__name__}: can't write it down, so nothing is opened")
+            return
+        for item in due:
+            app = item["app"]
+            if item["late"]:
+                self._speak(f"I didn't open {app} at its time, because I wasn't running or was busy.")
+                continue
+            if not getattr(self, "_odav", None):
+                self._speak(f"I couldn't open {app}: the action engine didn't load.")
+                continue
+            r = self._odav.run_intent(Intent(adapter=item["adapter"], action="open_app", target=app, message="", source_text=f"open {app}"))
+            self._speak(f"As planned: {r.message}")
 
     def _do_remote_job(self) -> None:
         try:
