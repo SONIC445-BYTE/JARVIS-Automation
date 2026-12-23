@@ -30,6 +30,13 @@ An item is only ✅ when confirmed from the **actual source of truth**, not from
 
 ## Closed items — with evidence
 
+### Jobs with a name (Phase 3d, first form) *(23 Dec 2026, night; branch `named-jobs`)*
+"When I say morning round, open Notepad and then open Calculator" → JARVIS reads all of it out, keeps it after a yes, and does it when it hears "morning round". Also: "call that morning round" for the steps it just did, "what jobs do you know", "what is in the job ...", "forget the job ...". After the same steps for the third time it says once that they could be a job.
+
+**Not what the plan first drew:** no code is written and nothing is learned in secret. A job is a list of orders JARVIS already understands, and it goes the usual way: the plan, the questions, "ask" or "auto". So a job can do nothing that the same words couldn't. Not in a job: notes about a patient, changes to a patient list, JARVIS's own permissions, another job. Not from a phone. What was typed, sent or searched isn't counted.
+
+**Found on the way in `memory_store.py`, unused until now:** `delete()` waited for ever for its own lock; a failed save was only printed, so "kept" could be said of something that wasn't; a half-written file was replaced by an empty one at the next save. All three fixed.
+
 ### The five small points from the review of `6ca35f8b` *(23 Dec 2026, night; branch `one-source`)*
 **One source is one source:** the pharmacy's word and the pharmacy's own entry no longer confirm each other, nor the doctor's word and the discharge entry; the family's word on top does. An entry from before a "no" never counts again, also not after somebody says "given". After a "no", medicines given out again count although the old dispensing stays in the record. `..;` in a next-page address is refused. Tablets and strips aren't compared. The survey prints the name of a known code again.
 **Also:** "bed 4 and bed 5 can go home", "beds 4, 5 and 6 have paid", "the summary for bed 4 is ready and the medicines for bed 4 are given" are orders of their own, each asked about like any job with several steps.

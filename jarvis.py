@@ -1057,7 +1057,39 @@ class PersistentWakeService:
                 return look() if look else ""
             except Exception as e:
                 return f"I couldn't look at the note first ({type(e).__name__})."
-        return agent_loop.run(plan, do, ask, say, going=lambda: self._running and not _escape_held(), auto=auto, reason_to_ask=reason_to_ask)
+        said = agent_loop.run(plan, do, ask, say, going=lambda: self._running and not _escape_held(), auto=auto, reason_to_ask=reason_to_ask)
+        if plan.ok and said.startswith("All "):  # done and seen, every step
+            from AgentCore import jobs
+            try:
+                said += jobs.finished([s.text for s in plan.steps], self._router)
+            except Exception as e:
+                print(f"[Jobs] {type(e).__name__}")
+        return said
+
+    def _job_called(self, text: str) -> Optional[str]:
+        """The orders of a job, if `text` is its name; else the text. None: asked, and the answer wasn't yes."""
+        from AgentCore import jobs
+        try:
+            known = jobs.Jobs()
+            job = known.find(text)
+            if job is None:
+                near = known.like(text)
+                if near is None or self._router.classify(text).handler not in ("llm", "action_platform_unknown"):
+                    return text
+                self._set_state(JarvisState.SPEAK)
+                self._speak(f"Do you mean the job '{near.name}'? Say yes or no.")
+                self._set_state(JarvisState.LISTEN)
+                reply = self._stt.listen_once(timeout=8.0, answer=True) or ""
+                self._last_activity = time.time()
+                if not _is_affirmative(reply):
+                    self._speak("Okay, I didn't do anything.")
+                    return None
+                job = near
+        except Exception as e:  # no job is known then, and the words mean what they always did
+            print(f"[Jobs] {type(e).__name__}")
+            return text
+        print(f"[Jobs] '{job.name}': {len(job.steps)} steps")
+        return jobs.as_order(job.steps)
 
     def _tell_ear_trouble(self) -> None:
         """Once, after an answer: only the small ear is working, so more is misheard."""
@@ -1659,6 +1691,11 @@ class PersistentWakeService:
                         said_again = True  # "please say it again" must be possible
                         turn_count -= 1
                     continue
+
+            # "Morning round": a job the person taught. Its orders go the usual way from here.
+            text = self._job_called(text)
+            if text is None:
+                continue
 
             # "Save it", "close it": the app JARVIS worked in a moment ago.
             from AgentCore import followup

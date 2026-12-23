@@ -127,6 +127,8 @@ class MemoryStore:
             # with an empty store) -- this is the pre-existing behavior
             # for genuinely corrupt JSON, not something D2 changes.
             print(f"[MemoryStore] Load error: {e}")
+            # Kept aside: the next save would write an empty store over it.
+            os.replace(self._store_file, self._store_file.with_name(f"{self._store_file.name}.damaged-{int(time.time())}"))
             return
 
         if data.get("format") == FORMAT_AES_GCM:
@@ -247,11 +249,14 @@ class MemoryStore:
                 "updated_at": time.time()
             }
 
-            try:
-                with open(self._store_file, 'w') as f:
-                    json.dump(data, f)
-            except Exception as e:
-                print(f"[MemoryStore] Save error: {e}")
+            # Whole or not at all, and an error is told: it used to be printed only, so
+            # "kept" could be said of something that wasn't.
+            part = self._store_file.with_suffix(".part")
+            with open(part, 'w') as f:
+                json.dump(data, f)
+                f.flush()
+                os.fsync(f.fileno())
+            os.replace(part, self._store_file)
     
     # ============ Public API ============
     
@@ -316,11 +321,11 @@ class MemoryStore:
     def delete(self, key: str) -> bool:
         """Delete a record."""
         with self._lock:
-            if key in self._memory:
-                del self._memory[key]
-                self._save()
-                return True
-            return False
+            if key not in self._memory:
+                return False
+            del self._memory[key]
+        self._save()  # takes the lock itself: inside it, this waited for ever
+        return True
     
     def get_by_category(self, category: str) -> Dict[str, Any]:
         """Get all records in a category."""
