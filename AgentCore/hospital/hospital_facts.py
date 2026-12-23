@@ -4,7 +4,7 @@
 Of the nine steps a system like OpenMRS knows three: that the patient may go (a
 discharge entry), that the medicines ordered for home were given out (dispensings),
 that the patient has left (the stay was closed). For the others there is no answer, and
-no answer is never read as "not done".
+no answer is never read as "not done", nor as "taken back".
 
 Nothing about the patient is kept: a stay is known by its ID in that system, and what
 comes back is a step, a time and a count. No name, no diagnosis, no medicine.
@@ -13,14 +13,18 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
+from functools import wraps
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 WORDS_FILE = Path(__file__).with_name("openmrs_words.yaml")
 #: So many entries of the last days are looked through for stays that are open.
 MOST_ENTRIES, DAYS = 1000, 60
 _NOT_MEANT = {"cancelled", "stopped", "entered-in-error", "draft"}
+_WRONG = {"cancelled", "entered-in-error"}
+#: FHIR's codes for giving out a part only (v3 ActPharmacySupplyType), and OpenMRS's words.
+_PART = {"ffp", "ffps", "rfp", "rfps", "tfs", "partial fill", "first fill - part fill", "refill - part fill"}
 
 
 class NotATestSystem(RuntimeError):
@@ -29,12 +33,14 @@ class NotATestSystem(RuntimeError):
 
 @dataclass(frozen=True)
 class Seen:
-    """`done`: False only where the system shows that something is still missing.
-    `at`: when, if the system says when."""
+    """`done`: False only where the system shows that something is still missing, None
+    where it gave no answer this time. `at`: when, if the system says when. `first`: the
+    earliest thing it rests on, which must be later than a "no" to count against it."""
     step: str
-    done: bool
+    done: Optional[bool]
     at: Optional[float] = None
     why: str = ""
+    first: Optional[float] = None
 
 
 def must_be_a_test_system() -> None:
@@ -50,17 +56,6 @@ def read_words(path: Path = WORDS_FILE) -> Dict[str, List[str]]:
         if not words.get(key) or not all(isinstance(w, str) for w in words[key]):
             raise ValueError(f"{path.name}: '{key}' needs at least one kind of entry")
     return {k: [w.strip().lower() for w in v] for k, v in words.items()}
-
-
-def kind(concept: Any) -> str:
-    """The words of a code: "Discharge", "Visit Note"."""
-    for c in concept if isinstance(concept, list) else [concept]:
-        for coding in (c or {}).get("coding", []) or []:
-            if coding.get("display") or coding.get("code"):
-                return coding.get("display") or coding["code"]
-        if (c or {}).get("text"):
-            return c["text"]
-    return ""
 
 
 def when(said: Any) -> Optional[float]:
@@ -85,17 +80,48 @@ def _start(entry: Dict[str, Any]) -> Optional[float]:
     return when((entry.get("period") or {}).get("start"))
 
 
+def _understood(read: Callable) -> Callable:
+    """A strange answer is a failed reading, not a fault in the middle of a sentence."""
+    @wraps(read)
+    def careful(*args, **kw):
+        from AgentCore.hospital.fhir_reader import ReadFailed
+        try:
+            return read(*args, **kw)
+        except (AttributeError, TypeError, KeyError, IndexError) as e:
+            raise ReadFailed("its answer was not understood") from e
+    return careful
+
+
+def _amount(quantity: Any) -> Optional[float]:
+    value = (quantity or {}).get("value")
+    return float(value) if isinstance(value, (int, float)) else None
+
+
+def _given(order: Dict[str, Any], dispensed: List[Dict[str, Any]]) -> Optional[List[Optional[float]]]:
+    """The times it was given out, or None if it wasn't, or only a part of it."""
+    mine = [d for d in dispensed if d.get("status") == "completed" and any(_id(r) == order["id"] for r in d.get("authorizingPrescription", []) or [])]
+    names = lambda d: {str(n).strip().lower() for n in [(d.get("type") or {}).get("text"), *(c.get(k) for c in (d.get("type") or {}).get("coding", []) or [] for k in ("display", "code"))] if n}  # noqa: E731
+    ordered, amounts = _amount((order.get("dispenseRequest") or {}).get("quantity")), [_amount(d.get("quantity")) for d in mine]
+    if mine and ordered and all(a is not None for a in amounts):
+        whole = sum(amounts) >= ordered
+    else:
+        whole = any(not names(d) & _PART for d in mine)
+    return [when(d.get("whenHandedOver")) or when(d.get("whenPrepared")) for d in mine] if whole else None
+
+
+@_understood
 def open_stays(client, now: datetime, most: int, words: Optional[Dict[str, List[str]]] = None) -> Tuple[List[str], bool]:
     """The in-patient stays that nobody closed, the longest first; and whether there may be more."""
     words = words or read_words()
     since = (now - timedelta(days=DAYS)).strftime("%Y-%m-%d")
-    entries = client.pages("Encounter", {"date": f"ge{since}", "_sort": "-date"}, MOST_ENTRIES)
+    entries = [e for e in client.pages("Encounter", {"date": f"ge{since}", "_sort": "-date"}, MOST_ENTRIES) if e.get("status") not in _WRONG]
     admitted = {_id(e["partOf"]) for e in entries if e.get("partOf") and _is(e, words["admission"])}
     stays = [e for e in entries if not e.get("partOf") and e.get("id") in admitted and not (e.get("period") or {}).get("end")]
     stays.sort(key=lambda e: (_start(e) or 0, e["id"]))
     return [e["id"] for e in stays[:most]], len(stays) > most or len(entries) >= MOST_ENTRIES
 
 
+@_understood
 def facts(client, stay_id: str, now: datetime, words: Optional[Dict[str, List[str]]] = None) -> List[Seen]:
     """What the system says about this stay. A step that isn't in the answer: it can't say."""
     from AgentCore.hospital.fhir_reader import ReadFailed
@@ -104,34 +130,33 @@ def facts(client, stay_id: str, now: datetime, words: Optional[Dict[str, List[st
     patient = _id(stay.get("subject"))
     if stay.get("resourceType") != "Encounter" or not patient:
         raise ReadFailed("the stay was not understood")
-    entries = [e for e in client.pages("Encounter", {"patient": patient}, MOST_ENTRIES) if _id(e.get("partOf")) == stay_id]
+    entries = [e for e in client.pages("Encounter", {"patient": patient}, MOST_ENTRIES) if _id(e.get("partOf")) == stay_id and e.get("status") not in _WRONG]
     out: List[Seen] = []
 
     past = lambda t: t is not None and t <= present + 60  # noqa: E731  (two clocks never agree to the second)
-    discharges = [e for e in entries if _is(e, words["discharge"]) and past(_start(e))]
-    back = [_start(e) for e in entries if _is(e, words["admission"]) and past(_start(e))]
-    if discharges and max(back, default=0) > max(_start(e) for e in discharges):
-        discharges = []  # admitted again after it
+    came = max((_start(e) for e in entries if _is(e, words["admission"]) and past(_start(e))), default=0)
+    # An earlier discharge, before the patient was admitted again, is over, and so are its medicines.
+    discharges = [e for e in entries if _is(e, words["discharge"]) and past(_start(e)) and _start(e) > came]
     if discharges:
-        out.append(Seen("may_go", True, min(max(_start(e) for e in discharges), present), "a discharge entry"))
+        at = min(max(_start(e) for e in discharges), present)
+        out.append(Seen("may_go", True, at, "a discharge entry", at))
     end = when((stay.get("period") or {}).get("end"))
     if past(end):
-        out.append(Seen("left", True, min(end, present), "the stay was closed"))
+        out.append(Seen("left", True, min(end, present), "the stay was closed", min(end, present)))
 
     # Only what was ordered in the discharge entry is for home; the ward's own orders say
     # nothing about it. No such order: the system can't say, and it isn't "nothing needed".
     home = {e["id"] for e in discharges}
     if home:
-        orders = {o["id"] for o in client.optional("MedicationRequest", {"patient": patient}) or [] if _id(o.get("encounter")) in home and o.get("status") not in _NOT_MEANT}
-        dispensed = client.optional("MedicationDispense", {"patient": patient}) if orders else None
-        if dispensed is not None:  # a system that keeps no dispensings can't say
-            given: Dict[str, Optional[float]] = {}
-            for d in dispensed:
-                if d.get("status") == "completed":
-                    for ref in d.get("authorizingPrescription", []) or []:
-                        given[_id(ref)] = when(d.get("whenHandedOver")) or when(d.get("whenPrepared"))
-            done = orders & set(given)
-            times = [given[o] for o in done if given[o]]
-            whole = done == orders
-            out.append(Seen("medicines", whole, min(max(times), present) if whole and times else None, f"{len(done)} of {len(orders)} given out"))
+        orders = client.optional("MedicationRequest", {"patient": patient})
+        mine = [o for o in orders or [] if _id(o.get("encounter")) in home and o.get("status") not in _NOT_MEANT]
+        dispensed = client.optional("MedicationDispense", {"patient": patient}) if mine else []
+        if orders is None or dispensed is None:
+            out.append(Seen("medicines", None, why="no answer"))
+        elif mine:
+            given = [_given(o, dispensed) for o in mine]
+            times = [t for g in given for t in g or []]
+            whole = all(g is not None for g in given)
+            known = whole and times and all(times)
+            out.append(Seen("medicines", whole, min(max(times), present) if known else None, f"{sum(g is not None for g in given)} of {len(mine)} given out", min(times) if known else None))
     return out

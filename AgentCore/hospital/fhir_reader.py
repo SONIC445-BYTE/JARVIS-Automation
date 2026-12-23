@@ -28,7 +28,7 @@ import os
 import re
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional
-from urllib.parse import urlparse
+from urllib.parse import unquote, urlparse
 
 DEFAULT_ALLOWED_HOSTS = ("localhost", "127.0.0.1", "::1")
 _LOOPBACK = {"localhost", "127.0.0.1", "::1"}
@@ -128,22 +128,30 @@ class ReadOnlyFHIRClient:
         return [e["resource"] for e in bundle.get("entry", []) if "resource" in e][:limit]
 
     def pages(self, resource: str, params: Dict[str, Any], most: int) -> List[Dict[str, Any]]:
-        """Up to `most` of them, page after page. The next page's address comes from the
-        server's answer, so it may only be a page of this same system."""
-        out: List[Dict[str, Any]] = []
+        """Up to `most` of them, each once, page after page. The next page's address comes
+        from the server's answer, so it may only be a page of this same system."""
+        out: Dict[Any, Dict[str, Any]] = {}
+        base, asked = urlparse(self.base_url), set()
         bundle = self._request("GET", resource, params=dict(params, _count=50))
-        base = urlparse(self.base_url)
         while True:
-            if bundle.get("resourceType") != "Bundle":
+            if not isinstance(bundle, dict) or bundle.get("resourceType") != "Bundle":
                 raise ReadFailed("expected a FHIR Bundle")
-            out += [e["resource"] for e in bundle.get("entry", []) or [] if "resource" in e]
-            further = next((link.get("url", "") for link in bundle.get("link", []) or [] if link.get("relation") == "next"), "")
+            for e in bundle.get("entry", []) or []:
+                r = e.get("resource") if isinstance(e, dict) else None
+                if isinstance(r, dict):
+                    out.setdefault(r.get("id") or len(out), r)  # a list that grows while it is read shows one twice
+            further = next((link.get("url", "") for link in bundle.get("link", []) or [] if isinstance(link, dict) and link.get("relation") == "next"), "")
             if not further or len(out) >= most:
-                return out[:most]
+                return list(out.values())[:most]
             page = urlparse(further)
-            if page.path.rstrip("/") != base.path and not page.path.startswith(base.path + "/") or ".." in page.path:
+            path = unquote(page.path)
+            if (path.rstrip("/") != base.path and not path.startswith(base.path + "/")) or "%" in path or "\\" in path or ".." in path.split("/"):
                 raise ReadFailed("the next page is not in the same hospital system")
-            bundle = self._request("GET", f"{base.scheme}://{base.netloc}{page.path}?{page.query}", what=resource)
+            where = f"{base.scheme}://{base.netloc}{page.path}?{page.query}"
+            if where in asked or len(asked) >= 100:
+                raise ReadFailed("its pages don't come to an end")
+            asked.add(where)
+            bundle = self._request("GET", where, what=resource)
 
     # -- reads ---------------------------------------------------------------
     def capability(self) -> Dict[str, Any]:

@@ -58,6 +58,10 @@ def test_the_survey_prints_no_patient_data(capsys, monkeypatch):
     c = _client()
     c._session.table["metadata"] = (200, {"resourceType": "CapabilityStatement", "rest": [{"resource": [{"type": t} for t in ("Encounter", "Condition", "MedicationRequest", "Patient")]}]})
     monkeypatch.setattr(fr, "ReadOnlyFHIRClient", lambda: c)
+    monkeypatch.delenv("JARVIS_FHIR_TEST_SYSTEM", raising=False)
+    assert hospital_survey.main() == 1 and c.requests_made == []  # not without the mark of a test system
+    capsys.readouterr()
+    monkeypatch.setenv("JARVIS_FHIR_TEST_SYSTEM", "1")
     assert hospital_survey.main() == 0
     said = capsys.readouterr().out
     assert "Encounter" in said and "MedicationDispense" in said
@@ -148,7 +152,7 @@ def board(hospital):
 
 
 def test_the_open_in_patient_stays_become_beds(board):
-    assert board.last.ok and board.last.text == ("The practice discharge board is open with 2 stays from the test hospital. Its system doesn't say who lies in which bed, so I numbered them. "
+    assert board.last.ok and board.last.text == ("The practice discharge board is open with 2 stays from the test hospital. Its system doesn't say who lies in which bed, so I numbered them. I looked at stays of the last 60 days. "
                                                  "From the hospital's system: bed 2 may go home, since 11:20 AM.")
     assert board.bed(1)["state"] == "in" and board.bed(2)["state"] == "held" and board.state(2, "may_go") == "seen" and board.state(2, "summary") == "open"
     assert board("what is holding bed 2") == "Bed 2 is waiting for the summary (doctor, for 40 minutes) and the medicines (pharmacy, for 40 minutes). 5 more steps come after that."
@@ -316,3 +320,187 @@ def test_the_words_file_is_checked(tmp_path):
 def test_a_stay_is_asked_for_by_its_id_only(bad):
     with pytest.raises(fr.RefusedRequest):
         _client().encounter(bad)
+
+
+# -- review of 8a1504f9 -------------------------------------------------------
+
+def test_the_survey_never_prints_what_somebody_typed():
+    from tools.hospital_survey import kind, word
+    assert kind([{"text": "CT head, Asha Das, 14-03-1990, fall"}]) == kind({"coding": [{"display": "Call the son of Asha Das"}]}) == "(free text)"
+    assert kind([{"coding": [{"system": "x", "code": "1", "display": "Discharge"}], "text": "Asha Das"}]) == "Discharge" and kind(None) == "(no kind)"
+    assert word("finished") == "finished" and word("Asha Das 98300") == "(something else)"
+
+
+def test_the_doctors_no_is_kept_when_the_entry_was_not_read_yet(board, hospital):
+    hospital.entry("asha", "Discharge", "2026-12-23T11:50:00")
+    assert board("the doctor says bed 1 cannot go home", after=5) == "Written down: bed 1 isn't to go home."
+    assert board("check the discharge board", after=5) == "Not the same: bed 1 isn't to go home, but there is a discharge entry."
+    assert board.bed(1)["state"] == "in"
+
+
+def test_the_nurses_no_is_kept_when_the_entry_was_not_read_yet(board, hospital):
+    hospital.give("ravi", hospital.order("ravi", hospital.entries[3]["id"]))
+    assert board("the nurse says the medicines for bed 2 are not given", after=5).startswith("Written down: the medicines for bed 2, not done.")
+    assert board("check the discharge board", after=5) == "Not the same: the medicines for bed 2: open here, but there it is done."
+    assert board.state(2, "medicines") == "open"
+
+
+def test_a_no_does_not_start_the_waiting_time_again(board):
+    board("the nurse says the medicines for bed 2 are not given", after=10)
+    assert "the medicines (pharmacy, for 1 hour, late)" in board("what is holding bed 2", after=10)
+
+
+def test_an_entry_without_a_time_never_beats_a_no(board, hospital):
+    hospital.give("ravi", hospital.order("ravi", hospital.entries[3]["id"]), at=None)
+    board("check the discharge board")
+    board("the nurse says the medicines for bed 2 are not given", after=10)
+    hospital.no_dispensing = True
+    assert board("check the discharge board", after=5) == "Nothing new in the hospital's system."
+    hospital.no_dispensing = False
+    board("check the discharge board", after=5)
+    assert board.state(2, "medicines") == "open"
+
+
+def test_after_a_no_everything_must_be_given_out_again(board, hospital):
+    entry = hospital.entries[3]["id"]
+    first, second = hospital.order("ravi", entry), hospital.order("ravi", entry)
+    hospital.give("ravi", first)
+    board("the nurse says the medicines for bed 2 are not given", after=10)
+    hospital.give("ravi", second, at="2026-12-23T12:20:00")
+    board("check the discharge board", after=20)
+    assert board.state(2, "medicines") == "open"
+    hospital.dispensed.clear()
+    hospital.give("ravi", first, at="2026-12-23T12:31:00")
+    hospital.give("ravi", second, at="2026-12-23T12:31:00")
+    board("check the discharge board", after=20)
+    assert board.state(2, "medicines") == "seen"
+
+
+def test_two_clocks(board, hospital):
+    """The hospital's clock is 50 seconds ahead: its entry is older than the "no", though its time is later."""
+    hospital.entry("asha", "Discharge", "2026-12-23T12:05:40")
+    board("bed 1 cannot go home", after=5)
+    board("check the discharge board", after=5)
+    assert board.bed(1)["state"] == "in"
+
+
+def test_no_answer_is_not_taken_back(board, hospital):
+    hospital.give("ravi", hospital.order("ravi", hospital.entries[3]["id"]))
+    board("check the discharge board")
+    hospital.no_dispensing = True
+    assert board("check the discharge board") == "Nothing new in the hospital's system." and board.state(2, "medicines") == "seen"
+
+
+def test_an_entry_taken_back_leaves_what_a_person_said(board, hospital):
+    hospital.give("ravi", hospital.order("ravi", hospital.entries[3]["id"]))
+    board("check the discharge board")
+    board("the family confirms the medicines for bed 2")
+    assert board.state(2, "medicines") == "confirmed"
+    hospital.dispensed.clear()
+    board("check the discharge board")
+    assert board.state(2, "medicines") == "said"
+    assert "already written down" in board("the family confirms the medicines for bed 2")  # one word never counts twice
+    assert board.state(2, "medicines") == "said"
+    hospital.orders.clear()
+    board("check the discharge board")
+    assert board.state(2, "medicines") == "said"
+
+
+def test_medicines_of_an_earlier_discharge_do_not_count(board, hospital):
+    hospital.give("ravi", hospital.order("ravi", hospital.entries[3]["id"]), at="2026-12-23T11:30:00")
+    hospital.entry("ravi", "Admission", "2026-12-23T11:50:00")
+    hospital.entry("ravi", "Discharge", "2026-12-23T15:00:00")
+    board("check the discharge board", after=200)
+    assert board.bed(2)["state"] == "held" and board.state(2, "medicines") == "open"
+
+
+def test_cleaned_after_an_earlier_leaving_does_not_count(board, hospital):
+    period = hospital.visits["v-ravi"]["period"]
+    period["end"] = "2026-12-23T12:05:00"
+    board("check the discharge board", after=10)
+    board("bed 2 is clean", after=10)
+    assert board.bed(2)["state"] == "empty"
+    del period["end"]
+    board("check the discharge board", after=10)
+    assert board.bed(2)["state"] == "held"
+    period["end"] = "2026-12-23T12:40:00"
+    board("check the discharge board", after=20)
+    assert board.bed(2)["state"] == "left" and board.state(2, "clean") == "open"
+    board("bed 2 is clean", after=10)
+    assert board.bed(2)["state"] == "empty"
+
+
+def test_a_stay_closed_by_mistake(board, hospital):
+    hospital.visits["v-ravi"]["period"]["end"] = "2026-12-23T12:05:00"
+    board("check the discharge board", after=10)
+    assert board("bed 2 has not left").startswith("Written down: bed 2 is still here. The hospital's system still has it as done since 12:05 PM")
+    board("check the discharge board", after=10)
+    assert board.bed(2)["state"] == "held" and board("bed 1 is still here") == "Written down: bed 1 is still here."
+
+
+def test_undo_of_a_no(board, hospital):
+    hospital.entry("asha", "Discharge", "2026-12-23T11:50:00")
+    board("bed 1 cannot go home")
+    board("check the discharge board")
+    assert board("undo the last discharge change") == "Undone. The doctor's word for bed 1: I no longer count that as a no."
+    assert board.bed(1)["state"] == "held"
+
+
+def test_the_day_is_told_when_it_was_not_today(hospital):
+    hospital.entries[3]["period"]["start"] = "2026-12-22T09:15:00"
+    b = Board(hospital)
+    assert "bed 2 may go home, since 9:15 AM yesterday." in b("start the discharge board from the test hospital")
+    hospital.entries[3]["period"]["start"] = "2026-12-21T09:15:00"
+    assert "since 9:15 AM on 21 December." in b("check the discharge board")
+
+
+@pytest.mark.parametrize("further", [f"{BASE}/%2e%2e/%2e%2e/rest/v1/user", f"{BASE}/%252e%252e/rest"])
+def test_a_hidden_way_out_of_the_system(further):
+    with pytest.raises(fr.ReadFailed):
+        _reader(_page(1, further), _page(2)).pages("Encounter", {}, 100)
+
+
+def test_pages_that_never_end():
+    again = _page(1, f"{BASE}?p=2")
+    with pytest.raises(fr.ReadFailed, match="come to an end"):
+        _reader(*[again] * 5).pages("Encounter", {}, 1000)
+    with pytest.raises(fr.ReadFailed, match="come to an end"):
+        _reader(*[{"resourceType": "Bundle", "link": [{"relation": "next", "url": f"{BASE}?p={n}"}]} for n in range(200)]).pages("Encounter", {}, 1000)
+
+
+def test_a_stay_on_two_pages_is_one_bed():
+    assert len(_reader(_page(1, f"{BASE}?p=2"), _page(1, f"{BASE}?p=3"), _page(2)).pages("Encounter", {}, 100)) == 2
+
+
+def test_entries_made_by_mistake_do_not_count(hospital):
+    hospital.entries[3]["status"] = "entered-in-error"
+    b = Board(hospital)
+    b("start the discharge board from the test hospital")
+    assert b.bed(2)["state"] == "in"
+
+
+@pytest.mark.parametrize("part,ordered,out", [({"text": "Partial Fill"}, None, (1,)), ({"coding": [{"code": "FFP"}]}, None, (1,)), (None, 30, (10,)), (None, 30, (10, 10))])
+def test_a_part_of_a_medicine_is_not_the_medicine(board, hospital, part, ordered, out):
+    order = hospital.order("ravi", hospital.entries[3]["id"])
+    if ordered:
+        hospital.orders[-1]["dispenseRequest"] = {"quantity": {"value": ordered}}
+    for n in out:
+        hospital.give("ravi", order)
+        hospital.dispensed[-1].update({"quantity": {"value": n}} if ordered else {}, **({"type": part} if part else {}))
+    board("check the discharge board")
+    assert board.state(2, "medicines") == "open"
+    if ordered:
+        hospital.give("ravi", order)
+        hospital.dispensed[-1]["quantity"] = {"value": 20}
+        board("check the discharge board")
+        assert board.state(2, "medicines") == "seen"
+
+
+@pytest.mark.parametrize("odd", [["a list"], {"resourceType": "Encounter", "id": "v-ravi", "subject": {"reference": "Patient/ravi"}, "period": "today"}])
+def test_an_odd_answer_is_a_failed_reading(board, hospital, odd):
+    hospital.visits["v-ravi"] = odd
+    hospital.broken.add("v-asha")
+    real = hospital.request
+    hospital.request = lambda m, url, params=None, **kw: FakeResponse(200, odd) if url.endswith("/v-ravi") else real(m, url, params, **kw) if "/v-" in url else FakeResponse(200, {"resourceType": "Bundle", "entry": [None, {"resource": None}]})
+    said = board("check the discharge board")
+    assert not board.last.ok and "skill failed" not in said and "Error" not in said

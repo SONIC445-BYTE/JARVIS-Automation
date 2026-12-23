@@ -30,8 +30,16 @@ An item is only ✅ when confirmed from the **actual source of truth**, not from
 
 ## Closed items — with evidence
 
+### Review of `8a1504f9` (branch `hospital-facts`): FAIL, four blockers, all real, all fixed *(23 Dec 2026, night)*
+1. **A person's "no" could lose.** It wasn't written down when the step wasn't done yet, so an older entry read later won; an entry without a time counted as new after a gap; one new dispensing covered for the old ones. Now a "no" is always kept, and only entries clearly newer than it (two minutes, for two clocks) count against it; for medicines, all of them.
+2. **No answer was read as "taken back".** One failed answer opened the medicines again. Now it changes nothing. And what a person confirmed stays when the entry goes, as one person's word, counted once.
+3. **False states:** medicines of an earlier discharge counted for a later one; a bed was "clean" from an earlier leaving.
+4. **The survey** read a system without the mark of a test system and could print free text, which may hold a name. Now it refuses, and prints only words that belong to a code.
+
+Also: the day is told when it isn't today; "bed 2 has not left"; partial dispensings; entries made in error; endless or repeated pages; odd answers. 25 of the new test cases fail on the old code.
+
 ### Stage 2, part 2.2: the discharge board and a hospital's test system *(23 Dec 2026, night; branch `hospital-facts`)*
-**Looked first, then built.** `tools/hospital_survey.py` reads a hospital system (GET only) and prints kinds and counts, no patient data. Against OpenMRS's demo data (run `51356883937`, 500 visit entries read): a visit's "status" was "unknown" for all 500 and its "class" out-patient for all 500, so neither can be used; "Admission" and "Discharge" entries exist (12 each); a closed stay has an end time; dispensings are offered but the demo holds none; claims, coverage and documents aren't offered; invoices answered with an error; no bed number was found in the places it lists.
+**Looked first, then built.** `tools/hospital_survey.py` reads a hospital system (GET only) and prints kinds and counts, no patient data. Against OpenMRS's demo data (run `51356883937`, 500 visit entries read): a visit's "status" was "unknown" for all 500 and its "class" out-patient for all 500, so neither can be used; "Admission" and "Discharge" entries exist (12 each); a closed stay has an end time; dispensings and medication orders are offered but none were returned; claims, coverage and documents aren't offered; invoices answered with an error; no bed number was found in the places it lists.
 
 **So of nine steps the system can speak for three:** may go home (a discharge entry), medicines for home (all orders of the discharge entry dispensed), has left (stay closed). Which entry means what is in a file (`openmrs_words.yaml`, DRAFT).
 

@@ -73,6 +73,7 @@ jobs:
           JARVIS_FHIR_BASE_URL: http://localhost:8080/openmrs/ws/fhir2/R4
           JARVIS_FHIR_USER: admin
           JARVIS_FHIR_PASSWORD: Admin123
+          JARVIS_FHIR_TEST_SYSTEM: "1"
         run: python -m tools.hospital_survey
       - name: Run the live harness tests
         env:

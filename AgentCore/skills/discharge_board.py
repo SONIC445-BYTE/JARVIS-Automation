@@ -97,6 +97,8 @@ def make_skills(board=None, screen=None, clock: Callable[[], datetime] = datetim
             return SkillResult("I only read a hospital's test system for this board, and the one on this PC isn't marked as a test system. With real patients it needs the hospital's written permission first.", ok=False)
         except fhir_reader.RefusedRequest as e:
             return SkillResult(f"I won't read from that hospital system: {e}.", ok=False)
+        except ValueError as e:  # the hospital's own file
+            return SkillResult(f"The list of what the hospital's entries mean is written wrong ({e}). Nothing has changed.", ok=False)
         except fhir_reader.ReadFailed as e:
             audit_skill("practice_discharge", "read", "fhir", "read stays (read only)", ok=False, error="read_failed")
             return SkillResult(f"I couldn't read the hospital's system: {e}. Nothing has changed.", ok=False)
@@ -128,7 +130,7 @@ def make_skills(board=None, screen=None, clock: Callable[[], datetime] = datetim
         if not started.ok:
             return started
         news = do("read", lambda b: b.heard_from_the_system(found))
-        return SkillResult(started.text + (" There may be more stays than these." if more else "") + (f" {news.text}" if news.ok else "") + missed(failed), ok=True, audit_warning=started.audit_warning or news.audit_warning)
+        return SkillResult(started.text + (" There may be more stays than these." if more else f" I looked at stays of the last {hospital_facts.DAYS} days.") + (f" {news.text}" if news.ok else "") + missed(failed), ok=True, audit_warning=started.audit_warning or news.audit_warning)
 
     def start_from_there(m, text):
         from AgentCore.event_log import Damaged
@@ -237,6 +239,7 @@ def make_skills(board=None, screen=None, clock: Callable[[], datetime] = datetim
         Skill("board_asked", [rf"^(?:we |i )?(?:have |has )?asked (?:the )?(?:insurer|insurance|t\.?p\.?a\.?) (?:for|about) {_BED}$", rf"^(?:the )?(?:insurer|insurance|t\.?p\.?a\.?) (?:is|was|has been) asked (?:for|about) {_BED}$"],
               lambda m, text: do("asked", lambda b: b.asked(bed(m))), changes_state=True),
         Skill("board_left", [rf"^{_BED} (?:has |is )?(?:left|gone(?: home)?|discharged)(?: now)?$"], left, changes_state=True),
+        Skill("board_still_here", [rf"^{_BED} (?:has not|hasn't|did not|didn't) (?:left|leave|gone(?: home)?)(?: yet)?$", rf"^{_BED} is (?:still here|not gone|back)(?: yet| again)?$"], lambda m, text: do("not_done", lambda b: b.not_done(bed(m), "left")), changes_state=True),
         Skill("board_clean", [rf"^bed (?:number )?(?P<bed>{_NUMBER}) (?:is|has been) (?:now )?(?:clean|cleaned)(?: now)?$"], fact("clean"), changes_state=True),
         Skill("board_held", [rf"^(?:what|who)(?:'s| is) (?:holding|blocking|delaying|keeping)(?: up| back)? (?:the discharge of )?{_BED}(?:'s discharge)?(?: up| back)?\??$",
                              rf"^what(?:'s| is) (?:still )?(?:left|missing|pending|open) (?:for|on|with) {_BED}\??$", rf"^what does {_BED} (?:still )?need\??$",

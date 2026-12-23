@@ -14,8 +14,9 @@ step it isn't says so too. That last one is a report, not proof: independent peo
 come with 2.4 (each role at its own PC).
 
 A "no" is stronger than a "yes": when the nurse says the medicines aren't there, the
-step is open again, whatever the pharmacy or the hospital's system says. And a system
-that shows nothing doesn't make a step undone: it is written down late, or never.
+step is open again, whatever the pharmacy or the hospital's system says. Only an entry
+that is clearly newer than the "no" counts against it. And a system that shows nothing
+doesn't make a step undone: it is written down late, or never.
 """
 from __future__ import annotations
 
@@ -35,6 +36,8 @@ NO_BOARD = "No discharge board is open. Say 'start the practice discharge board'
 _INVENTED = ((1, "self"), (2, "insurer"), (3, "scheme"), (4, "insurer"), (5, "self"), (6, "scheme"), (7, "self"), (8, "insurer"))
 PAYER = {"self": "pays themselves", "insurer": "insured", "scheme": "government scheme", "unknown": "payer not known"}
 MOST_STAYS = 12
+#: The hospital's clock and this PC's differ, so an entry must be this much later than a "no" (seconds).
+CLOCKS = 120
 
 
 def folder() -> Path:
@@ -104,16 +107,21 @@ class DischargeBoard:
                 continue
             if e["what"] == "read":  # everything the hospital's system said at one time
                 for f in e["facts"]:
-                    beds[f["bed"]]["facts"].setdefault(f["step"], dict(self._NOTHING))["seen"] = {k: f[k] for k in ("done", "at", "why")}
+                    beds[f["bed"]]["facts"].setdefault(f["step"], dict(self._NOTHING))["seen"] = {k: f.get(k) for k in ("done", "at", "why", "first")}
                 continue
             if e["what"] == "payer":
                 beds[e["bed"]]["payer"] = e["payer"]
                 continue
             fact = beds[e["bed"]]["facts"].setdefault(e["step"], dict(self._NOTHING))
             if e["what"] == "done":
-                fact.update(done=e["at"], by=None, no=None)
+                fact.update(done=e["at"], by=None, no=None, told_by=None)
             elif e["what"] == "confirmed":
-                fact["by"] = e["by"]
+                if fact["done"]:
+                    fact["by"] = e["by"]
+                else:  # only the hospital's system had it: this is the first person who says so
+                    fact.update(done=e["at"], told_by=e["by"])
+            elif e["what"] == "no":
+                fact["no"] = e["at"]
             elif e["what"] == "reopened":
                 fact.update(done=None, by=None, asked=None, again=e["at"], no=e["at"])
             elif e["what"] == "asked":
@@ -123,17 +131,22 @@ class DischargeBoard:
         return beds
 
     _GONE = "the entry was taken back"
-    _NOTHING = {"done": None, "by": None, "asked": None, "again": None, "no": None, "seen": None}
+    _NOTHING = {"done": None, "by": None, "asked": None, "again": None, "no": None, "seen": None, "told_by": None}
 
     def _work_out(self, bed: Dict[str, Any]) -> None:
         mine = [s for s in self.steps if not s["only"] or bed["payer"] in s["only"] or bed["payer"] == "unknown"]
         ids, steps = {s["id"] for s in mine}, []
+        gone: Optional[float] = None
         settled: Dict[str, Optional[float]] = {}  # when a step and everything before it was done; None: not yet
         for s in mine:
             fact = dict(bed["facts"].get(s["id"]) or self._NOTHING)
-            told, seen = fact["done"], fact["seen"]
-            in_system = bool(seen and seen["done"] and not (fact["no"] and seen["at"] <= fact["no"]))
+            seen = fact["seen"]
+            if "left" in s["after"] and fact["done"] and not (gone and fact["done"] >= gone):
+                fact.update(done=None, by=None)  # cleaned after an earlier leaving that was taken back
+            told = fact["done"]
+            in_system = bool(seen and seen["done"] and not (fact["no"] and not (seen["first"] and seen["first"] > fact["no"] + CLOCKS)))
             fact["done"] = (min(told, seen["at"]) if told else seen["at"]) if in_system else told
+            gone = fact["done"] if s["id"] == "left" else gone
             # Right back to the start: papers given early don't mean that the patient can leave.
             before = [settled[a] for a in s["after"] if a in ids]
             ready = all(before)
@@ -141,7 +154,7 @@ class DischargeBoard:
                 before = [t for t in before if t]
             settled[s["id"]] = max([fact["done"], *before]) if fact["done"] and all(before) else None
             state = (CONFIRMED if fact["by"] or told and in_system else SAID if told else SEEN) if fact["done"] else OPEN if ready else WAITS
-            steps.append({"id": s["id"], "name": s["name"], "who": s["who"], "state": state, "at": fact["done"], "by": fact["by"], "asked": fact["asked"], "told": told, "in_system": in_system,
+            steps.append({"id": s["id"], "name": s["name"], "who": s["who"], "state": state, "at": fact["done"], "by": fact["by"], "asked": fact["asked"], "told": told, "told_by": fact["told_by"], "in_system": in_system,
                           "there": seen["why"] if seen and not seen["done"] and seen["why"] != self._GONE else "",
                           # said here, and the system shows that something is missing; or the other way round
                           "differs": seen["why"] if seen and (told and not seen["done"] or seen["done"] and not in_system) else "",
@@ -206,6 +219,9 @@ class DischargeBoard:
         return self.log.change(lambda events: ({"list": "practice_discharge", "why": "start", "what": "opened", "patients": beds},
                                (f"The practice discharge board is open with {len(beds)} stay{'s' if len(beds) != 1 else ''} from the test hospital. Its system doesn't say who lies in which bed, so I numbered them.", True)))
 
+    def _from_there(self, bed: Dict[str, Any]) -> bool:
+        return bool(bed.get("stay"))
+
     def stays(self) -> Dict[int, str]:
         """Bed -> the ID of its stay in the hospital's system, where it came from there."""
         return {n: b["stay"] for n, b in self._beds(self.log.events()).items() if b.get("stay")}
@@ -222,11 +238,13 @@ class DischargeBoard:
                 told = {f.step: f for f in seen if f.step in self._by_id}
                 for step in self._by_id:
                     f, known = told.get(step), (before[bed]["facts"].get(step) or {}).get("seen")
-                    now = {"done": f.done, "at": round(f.at, 3) if f.at else None, "why": f.why} if f else None
-                    if now and f.done and not f.at:  # no time there: since it was first seen, or a "no" said here in between would be lost
+                    if f and f.done is None:
+                        continue  # no answer this time: what was known stays
+                    now = {"done": f.done, "at": round(f.at, 3) if f.at else None, "why": f.why, "first": round(f.first, 3) if f.first else None} if f else None
+                    if now and f.done and not f.at:  # no time there: since it was first seen
                         now["at"] = known["at"] if known and known["done"] else read_at
                     if now is None and known and known["done"]:
-                        now = {"done": False, "at": None, "why": self._GONE}  # an entry that was taken back
+                        now = {"done": False, "at": None, "why": self._GONE, "first": None}  # an entry that was taken back
                     if now and now != known:
                         new.append({"bed": bed, "step": step, **now})
             if not new:
@@ -243,7 +261,9 @@ class DischargeBoard:
             if s is None:
                 continue
             name = s["name"]
-            if s["differs"]:
+            if s["differs"] and not s["told"] and f["step"] in ("may_go", "left"):
+                differ.append(f"bed {f['bed']} " + ("isn't to go home, but there is a discharge entry" if f["step"] == "may_go" else "is still here, but its stay was closed"))
+            elif s["differs"]:
                 differ.append(f"{name} for bed {f['bed']}: called done here, but there {f['why']}" if s["told"] else f"{name} for bed {f['bed']}: open here, but there it is done")
             elif was["at"] and not s["at"]:
                 say.append(f"{name} for bed {f['bed']} {_is(name)} open again, the entry is gone")
@@ -301,14 +321,19 @@ class DischargeBoard:
 
         def decide(b):
             s = self._step(b, step)
+            if s and not s["at"] and self._from_there(b):
+                # There may be an older entry that wasn't read yet. It must not win later.
+                return {"what": "no", "step": step, "by": by or None}, f"Written down: bed {bed} isn't to go home." if step == "may_go" else f"Written down: bed {bed} is still here." if step == "left" else f"Written down: {name} for bed {bed}, not done."
             if s is None or not s["at"]:
                 return None, f"The doctor hasn't said that bed {bed} can go home, so there is nothing to stop." if step == "may_go" else f"{_big(name)} for bed {bed} {_is(name)} not marked as done. I changed nothing."
             event = {"what": "reopened", "step": step, "by": by or None}
             if s["in_system"]:
-                then = f"The discharge of bed {bed} is stopped here" if step == "may_go" else f"{_big(name)} for bed {bed} {_is(name)} open again here"
+                then = f"The discharge of bed {bed} is stopped here" if step == "may_go" else f"Written down: bed {bed} is still here" if step == "left" else f"{_big(name)} for bed {bed} {_is(name)} open again here"
                 return event, f"{then}. The hospital's system still has it as done since {self._clock_time(s['at'])}, so please have that checked."
             if step == "may_go":
                 return event, f"The discharge of bed {bed} is stopped. What was done stays written down."
+            if step == "left":
+                return event, f"Written down: bed {bed} is still here."
             if by and by != s["who"]:
                 return event, f"It was called done at {self._clock_time(s['at'])}, but the {by} says no. {_big(name)} for bed {bed} {_is(name)} open again."
             return event, f"{_big(name)} for bed {bed} {_is(name)} open again."
@@ -321,8 +346,8 @@ class DischargeBoard:
             s = self._step(b, step)
             if s is None or not s["at"]:
                 return None, f"{_big(name)} for bed {bed} {_is(name)} not marked as done yet, so there is nothing to confirm."
-            if s["by"]:
-                return None, f"It is already written down that the {s['by']} confirms that."
+            if s["by"] or s["told"] and s["told_by"] == by:  # one person's word never counts twice
+                return None, f"It is already written down that the {s['by'] or by} confirms that."
             return {"what": "confirmed", "step": step, "by": by}, f"{_big(name)} for bed {bed}: written down that the {by} confirms it."
         return self._change("confirm", bed, decide)
 
@@ -347,14 +372,16 @@ class DischargeBoard:
                 return None, ("There is nothing to undo.", False)
             if last["what"] == "payer":
                 return {"list": "practice_discharge", "why": "undo", "what": "undone", "undoes": last["seq"]}, (f"Undone. Bed {last['bed']}: {PAYER[last['was']]}.", True)
-            what = {"done": "not done any more", "confirmed": "no longer confirmed", "reopened": "done again", "asked": "not asked yet"}[last["what"]]
+            what = {"done": "not done any more", "confirmed": "no longer confirmed", "reopened": "done again", "no": "I no longer count that as a no", "asked": "not asked yet"}[last["what"]]
             return {"list": "practice_discharge", "why": "undo", "what": "undone", "undoes": last["seq"]}, (f"Undone. {_big(self._by_id[last['step']]['name'])} for bed {last['bed']}: {what}.", True)
         return self.log.change(at_once)
 
     # -- questions ----------------------------------------------------------
     def _clock_time(self, stamp: float) -> str:
         from AgentCore.hospital.opd_queue import clock_time
-        return clock_time(datetime.fromtimestamp(stamp).isoformat(timespec="minutes"))
+        then = datetime.fromtimestamp(stamp)
+        days = (self._clock().date() - then.date()).days
+        return clock_time(then.isoformat(timespec="minutes")) + ("" if days == 0 else " yesterday" if days == 1 else f" on {then.day} {then:%B}")
 
     def held(self, bed: int) -> str:
         beds = self._beds(self.log.events())

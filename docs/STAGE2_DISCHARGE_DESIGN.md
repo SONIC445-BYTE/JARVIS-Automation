@@ -48,8 +48,9 @@ A file, not code (principle 4). A first **draft** for a hospital to correct:
 **"Said to be done" and "confirmed" stay different.** That is the blueprint's pharmacy case: ten "dispensed" entries from one person prove nothing. A step is confirmed when a *second, independent* source agrees: the hospital's system, another role, or the family's answer. Without one it is not refused; it is shown as said by one person. A step that only the hospital's system shows is `seen` (2.2). **In part 2.1 there is one person at one PC, so "confirmed" is only that person's report** ("the family confirms it") and is shown as such. Independence comes with 2.2 (the system) and 2.4 (each person at an own PC).
 
 **Two sources that disagree (2.2):**
-- A "no" is stronger than a "yes". When the nurse says the medicines aren't there, the step is open again, whatever the system holds. JARVIS says that the entry should be checked.
-- Nothing in the system isn't a "no". Things are written down late. The step stays as said, and the difference is told and shown.
+- A "no" is stronger than a "yes". When the nurse says the medicines aren't there, the step is open again, whatever the system holds. JARVIS says that the entry should be checked. Only an entry clearly newer than the "no" counts against it: for medicines, everything must have been given out after it.
+- Nothing in the system isn't a "no". Things are written down late. The step stays as said, and the difference is told and shown. No answer at all changes nothing.
+- What is kept: the stay's ID in the board's own record and in the audit trail ("who read which record"), never on the screen and never spoken.
 
 ### 3. The record
 
@@ -104,7 +105,7 @@ Looked up in its demo data with `tools/hospital_survey.py`, not assumed:
 | Insurer | No: neither coverage nor claims |
 | Bed cleaned, which bed | No |
 
-So even with a connection, **people have to report six of the nine steps**. At another hospital, run the survey first.
+So even with a connection, **people have to report six of the nine steps**. At another hospital, run the survey on its **test** system first; it refuses any other.
 
 **How to try it on a PC with a test system:** set `JARVIS_FHIR_BASE_URL`, `JARVIS_FHIR_USER`, `JARVIS_FHIR_PASSWORD` and `JARVIS_FHIR_TEST_SYSTEM=1`, then say "start the discharge board from the test hospital" and later "check the discharge board".
 
