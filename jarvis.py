@@ -888,31 +888,53 @@ class PersistentWakeService:
 
         return f"Installed {pending.platform_display_name}."
 
-    def _words_matter(self, text: str) -> bool:
-        """"open settings" is understood whatever a word in it sounds like. Free
-        text ("type ...", "search ...") and anything not understood is worth a question."""
-        try:
-            got = self._router.classify(text)
-        except Exception:
-            return True
-        action = got.extracted_entities.get("resolved_intent")
-        return action is None or bool(action.message)
+    #: Skills whose words are the person's own; the rest are plain orders.
+    _FREE_TEXT_SKILLS = ("reminders", "weather", "app_type")
 
-    def _ask_which_word(self, text: str, unsure) -> Optional[str]:
-        """The sentence to act on, or None: nothing is done."""
-        self._set_state(JarvisState.SPEAK)
-        self._speak(unsure.question())
-        self._set_state(JarvisState.LISTEN)
-        reply = self._stt.listen_once(timeout=8.0) or ""
-        chosen = unsure.answer(reply)
-        if chosen:
-            return unsure.with_word(chosen)
-        if _is_negative(reply) or reply.strip().lower() in ("none", "none of them", "neither"):
-            if unsure.sure:
-                return text  # it was an ordinary word after all
-        _ledger(boundary_ledger.NOT_UNDERSTOOD, text, "speech", reason_code="unsure_of_a_name")
-        self._speak("Okay, I didn't do anything. Please say the whole sentence again, or type that word yourself.")
-        return None
+    def _takes_free_text(self, text: str) -> Optional[bool]:
+        """True: a name in it matters ("type ...", "remind me ..."). False: a plain
+        order, understood ("open the calculator"). None: not understood."""
+        got = self._router.classify(text)
+        if got.handler == "llm":
+            return True if open_chat.is_on() else None
+        if got.handler == "skill":
+            return got.extracted_entities.get("skill") in self._FREE_TEXT_SKILLS
+        action = got.extracted_entities.get("resolved_intent")
+        return bool(action is not None and action.message) or got.handler == "rhinal_capture"
+
+    def _words_matter(self, text: str, unsure) -> bool:
+        """Is this doubt worth a question? Never for a plain order. For a sentence
+        that isn't understood, only if it would be with the name put right."""
+        try:
+            now = self._takes_free_text(text)
+            return bool(now if now is not None else self._takes_free_text(unsure.with_word(unsure.options[0])))
+        except Exception:
+            return False
+
+    def _settle_names(self, text: str, unsure) -> Optional[str]:
+        """The sentence to act on, with every doubtful name chosen by the person.
+        None: nothing is done."""
+        refused, self._refused_names = getattr(self, "_refused_names", ()), ()
+        while unsure is not None:
+            unsure = unsure.without(refused)  # said "none" a moment ago: don't ask the same again
+            if unsure is None or not self._words_matter(text, unsure):
+                return text
+            self._set_state(JarvisState.SPEAK)
+            self._speak(unsure.question())
+            self._set_state(JarvisState.LISTEN)
+            reply = self._stt.listen_once(timeout=8.0) or ""
+            chosen = unsure.answer(reply)
+            if chosen:
+                text = unsure.with_word(chosen)
+            elif not (unsure.sure and unsure.refused(reply)):
+                if unsure.refused(reply):
+                    self._refused_names = tuple(unsure.options)
+                _ledger(boundary_ledger.NOT_UNDERSTOOD, text, "speech", reason_code="unsure_of_a_name")
+                self._speak("Okay, I didn't do anything. Please say the whole sentence again, or type that word yourself.")
+                return None
+            # else: an ordinary word the first ear was sure of; keep it.
+            unsure = unsure.then(text)
+        return text
 
     def _ask_to_play(self, routed, text: str) -> str:
         """No app was named, so the words would go to a website on a guess."""
@@ -1207,6 +1229,7 @@ class PersistentWakeService:
         print("[Convo] Entering conversation loop...")
         self._last_activity = time.time()
         
+        said_again, self._refused_names = False, ()
         while self._running and (turn_count < max_turns or (single_command and self._question_pending())):
             # Check silence timeout
             if time.time() - self._last_activity > silence_timeout:
@@ -1339,10 +1362,13 @@ class PersistentWakeService:
             from WakeService.second_ear import Doubt
             take = getattr(self._stt, "take_doubt", None)
             unsure = take() if callable(take) else None
-            if isinstance(unsure, Doubt) and self._words_matter(text):
-                text = self._ask_which_word(text, unsure)
+            if isinstance(unsure, Doubt):
+                text = self._settle_names(text, unsure)
                 self._last_activity = time.time()
                 if text is None:
+                    if single_command and not said_again:
+                        said_again = True  # "please say it again" must be possible
+                        turn_count -= 1
                     continue
 
             # Agent loop, stage 1 (owner decision, channel row 15): a request

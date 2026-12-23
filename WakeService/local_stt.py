@@ -131,6 +131,7 @@ class LocalSTT:
     def _download_model(self, name: str = "", url: str = "", size: str = "1.8 GB"):
         """Download a Vosk model if not present."""
         name, url = name or self.MODEL_NAME, url or self.MODEL_URL
+        import tempfile
         import urllib.request
         import zipfile
         
@@ -142,8 +143,12 @@ class LocalSTT:
             urllib.request.urlretrieve(url, zip_path)
             
             print("Extracting model...")
-            with zipfile.ZipFile(zip_path, 'r') as zip_ref:
-                zip_ref.extractall(self.MODEL_DIR)
+            # Unpacked beside its place and then moved: a half-unpacked model must
+            # never look like a finished one after a crash (review F5).
+            with tempfile.TemporaryDirectory(dir=self.MODEL_DIR) as part:
+                with zipfile.ZipFile(zip_path, 'r') as zip_ref:
+                    zip_ref.extractall(part)
+                os.replace(Path(part) / name, self.MODEL_DIR / name)
             
             zip_path.unlink()  # Remove zip
             print("Model ready!")

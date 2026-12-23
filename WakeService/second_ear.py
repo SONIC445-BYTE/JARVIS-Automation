@@ -11,13 +11,18 @@ doubt, and JARVIS asks.
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from difflib import SequenceMatcher
 from pathlib import Path
 from typing import Dict, List, Optional, Sequence
 
 MODEL_NAME = "vosk-model-en-us-0.22-lgraph"
 MODEL_URL = "https://alphacephei.com/vosk/models/vosk-model-en-us-0.22-lgraph.zip"
+
+#: Two spellings of one medicine: one choice, not two.
+SAME = {"frusemide": "furosemide", "lignocaine": "lidocaine", "adrenaline": "epinephrine", "noradrenaline": "norepinephrine",
+        "salbutamol": "albuterol", "paracetamol": "acetaminophen", "rifampin": "rifampicin", "acyclovir": "aciclovir", "amoxycillin": "amoxicillin",
+        "glyburide": "glibenclamide", "pethidine": "meperidine", "cephalexin": "cefalexin", "thiopentone": "thiopental"}
 
 #: So that ordinary speech has somewhere to go other than a medicine's name.
 EVERYDAY = """a about after again all am an and any are as at back be bed before book bring but by call can check close come could
@@ -49,14 +54,38 @@ class Doubt:
     after: List[str]
     options: List[str]
     sure: bool = False  # the first ear was certain of `said`
+    more: List[tuple] = field(default_factory=list)  # later names: (start and end counted from the end, options, sure)
+
+    def then(self, sentence: str) -> Optional["Doubt"]:
+        """The next unsure name, in the sentence as it now stands. Places are
+        counted from the end, because only words before them have changed."""
+        if not self.more:
+            return None
+        words, (start, end, options, sure) = sentence.split(), self.more[0]
+        a, b = len(words) - start, len(words) - end
+        return Doubt(words[:a], words[a:b], words[b:], options, sure, self.more[1:])
+
+    def without(self, names) -> Optional["Doubt"]:
+        """The same doubt without names the person has just turned down."""
+        left = [o for o in self.options if o not in names]
+        return Doubt(self.before, self.said, self.after, left, self.sure, self.more) if left else None
 
     def with_word(self, option: str) -> str:
         return " ".join([*self.before, option, *self.after])
 
     def question(self) -> str:
+        """With the whole sentence, so a word that got lost (a dose!) is noticed."""
         if len(self.options) == 1:
-            return f"Did you say {self.options[0]}? Say yes or no."
-        return "Which one did you say? " + " ".join(f"{n}, {o}." for n, o in zip(_NUMBERS, self.options)) + " Or say none."
+            return f"Did you say: {self.with_word(self.options[0])}? Say yes or no."
+        return (f"I'm not sure of one word: {self.with_word('blank')}. Which is it? "
+                + " ".join(f"{n}, {o}." for n, o in zip(_NUMBERS, self.options)) + " Or say none.")
+
+    @staticmethod
+    def refused(reply: str) -> bool:
+        """A bare "no" or "none". "Cancel", "stop" and "no I said ..." are not that:
+        after those nothing may run (review B1)."""
+        return " ".join("".join(c if c.isalnum() else " " for c in (reply or "").lower()).split()) in (
+            "no", "nope", "none", "none of them", "none of these", "neither", "no none")
 
     def answer(self, reply: str) -> Optional[str]:
         """The chosen name, or None for anything that isn't a clear choice."""
@@ -129,14 +158,15 @@ def look_alikes(name: str, said: str, listed: Dict[str, dict], most: int = 2) ->
             found.append((near + _alike(b, s) + min(about["known"], 40) / 400, other, s))
     out: List[str] = []
     for _, other, s in sorted(found, reverse=True):
-        if s not in {_sound(x) for x in (name, *out)}:  # aciclovir and acyclovir are one choice
+        if s not in {_sound(x) for x in (name, *out)} and SAME.get(other, other) not in {SAME.get(x, x) for x in (name, *out)}:
             out.append(other)
     return out[:most]
 
 
 def doubt(first: Sequence[Word], guesses: Sequence[Sequence[Word]], listed: Dict[str, dict],
           spoken: Optional[Dict[str, List[str]]] = None) -> Optional[Doubt]:
-    """The first listed name the second ear heard and the first ear didn't.
+    """The listed names the second ear heard and the first ear didn't: the first
+    one, with the next in `.more`.
 
     Tuned on the "tune" words of tools/speech_eval only: a short name, or a name
     that sounds nothing like words the first ear was sure of, is not worth a question.
@@ -145,11 +175,12 @@ def doubt(first: Sequence[Word], guesses: Sequence[Sequence[Word]], listed: Dict
         return None
     spoken = spoken if spoken is not None else ways_to_hear(listed)
     heard = " " + " ".join(w.text for w in first) + " "
+    found, taken = [], 0
     for name in _names(guesses[0], spoken):
         if f" {name.text} " in heard or len(name.text) < 6 or name.end - name.start < 0.4:
             continue
         inside = [i for i, w in enumerate(first) if name.start < (w.start + w.end) / 2 < name.end]
-        if not inside:
+        if not inside or inside[0] < taken:
             continue
         a, b = inside[0], inside[-1] + 1
         if a == 0 and first[0].text in _ORDERS:
@@ -164,13 +195,19 @@ def doubt(first: Sequence[Word], guesses: Sequence[Sequence[Word]], listed: Dict
         options = [name.text]
         for line in guesses:
             for other in _names(line, spoken):
-                if min(other.end, name.end) - max(other.start, name.start) > 0.5 * (name.end - name.start) and other.text not in options:
+                if min(other.end, name.end) - max(other.start, name.start) > 0.5 * (name.end - name.start):
                     options.append(other.text)
         if listed[name.text]["kind"] == "medicine":
-            options += [x for x in look_alikes(name.text, " ".join(said), listed) if x not in options]
-        return Doubt([w.text for w in first[:a]], said, [w.text for w in first[b:]], options[:3],
-                     sure=sure >= 0.99)
-    return None
+            options += look_alikes(name.text, " ".join(said), listed)
+        options = list({SAME.get(x, x): x for x in reversed(options)}.values())[::-1]  # one choice for each medicine
+        found.append((a, b, options[:3], sure >= 0.99))
+        taken = b
+    if not found:
+        return None
+    text = [w.text for w in first]
+    a, b, options, sure = found[0]
+    return Doubt(text[:a], text[a:b], text[b:], options, sure,
+                 more=[(len(text) - x, len(text) - y, o, sure_too) for x, y, o, sure_too in found[1:3]])
 
 
 class Timed:

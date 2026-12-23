@@ -32,8 +32,10 @@ _KINDS = {"medicine", "condition", "place", "test", "finding", "scheme"}
 _HEARD_AS = re.compile(r"[a-z][a-z' ]{2,59}")
 _PLAIN = re.compile(r"[A-Za-z][A-Za-z0-9'\- ]{1,79}")
 #: Never on the list and never asked, because JARVIS reads its guesses aloud: "did you say ...?"
-NEVER = re.compile(r"suicid|kill|murder|self-?(?:harm|inflict|mutil)|abus|rape|incest|violen|assault|pedophil|paedophil|perver|wuhan|chinese|"
-                   r"mongol|retard|idiot|imbecil|cretin|moron|cripple|insan|lunatic|madness|homosex|transsex|transvest|bastard|whore|slut", re.I)
+NEVER = re.compile(r"suicid|kill|murder|self-?(?:harm|inflict|mutil|injur|death)|abus|rape|incest|violen|assault|pedophil|paedophil|perver|wuhan|chinese|"
+                   r"mongol|retard|idiot|imbecil|cretin|moron|cripple|insan|lunatic|madness|homosex|transsex|transvest|bastard|whore|slut|numbskull|dimwit|"
+                   r"dullard|dimbulb|behead|decapitat|execution|nympho|frigid|impoten|hanging|strangl|torture|massacre|terroris|warfare|cannibal|necrophil|"
+                   r"zoophil|bestial|fetish|sadis|masochis|exhibitionis|voyeur|prostitut|hooker|fatness|drunken|senility|hostility|malinger", re.I)
 _MUST_HAVE = ("paracetamol", "ceftriaxone", "metformin", "tuberculosis", "jhargram")
 
 
@@ -46,10 +48,11 @@ def check(raw: bytes) -> Optional[dict]:
     try:
         data = json.loads(raw)
         words = data["words"]
-        good = (isinstance(data["made"], str) and re.fullmatch(r"\d{4}-\d\d-\d\d", data["made"]) and 1000 <= len(words) <= 50_000
-                and all(w["kind"] in _KINDS and _PLAIN.fullmatch(w["word"]) for w in words)
+        good = (isinstance(data["made"], str) and re.fullmatch(r"\d{4}-\d\d-\d\d(?:T\d\d:\d\d)?", data["made"]) and 1000 <= len(words) <= 50_000
+                and all(w["kind"] in _KINDS and _PLAIN.fullmatch(w["word"]) and type(w.get("known", 0)) is int
+                        and isinstance(w.get("state", ""), str) for w in words)
                 and all(len(w["as"]) <= 4 and all(_HEARD_AS.fullmatch(t) for t in w["as"]) for w in words if "as" in w))
-    except (ValueError, KeyError, TypeError):
+    except (ValueError, KeyError, TypeError, AttributeError):
         return None
     if not good:
         return None
@@ -90,14 +93,20 @@ def words() -> Dict[str, str]:
     out = {w["word"].lower(): w["kind"] for w in current()["words"]}
     out.update(_lines(BUILT_IN / "local_words.txt"))
     out.update(_lines(folder() / "my_words.txt"))
-    return out
+    return {w: kind for w, kind in out.items() if not NEVER.search(w)}
 
 
 #: A place in another state is listened for only if it is this well known (pages
 #: in this many languages). With all 8,000 places, one ordinary sentence in three
 #: "had" a town in it (hearing test 51228482635).
 WELL_KNOWN_PLACE = 35
-WELL_KNOWN_CONDITION = 15  # and rare syndromes only make more wrong guesses
+#: Conditions are listened for only if they look like medicine and are not rare.
+#: Everyday ones ("bleeding", "freezing") the first ear hears by itself, and in the
+#: second they only caused needless questions. Others: data/local_words.txt.
+WELL_KNOWN_CONDITION = 15
+_MEDICAL = re.compile(r"(?:itis|osis|oma|a?emia|pathy|algia|uria|iasis|plegia|pno?ea|trophy|plasia|ectasis|rrh(?:o?ea|age)|megaly|penia|lepsy|thorax|opia|"
+                      r"paresis|stenosis|toxicity|thrombosis|ptysis|lithiasis|malacia|cytosis|o?edema|thyroidism|effusion|embolism|infarction|"
+                      r"failure|syndrome|dystrophy|palsy)$")
 
 
 def listen_for(state: Optional[str] = None) -> Dict[str, dict]:
@@ -108,7 +117,7 @@ def listen_for(state: Optional[str] = None) -> Dict[str, dict]:
     out = {}
     for w in current()["words"]:
         known = w.get("known", 0)
-        if (w["kind"] == "medicine" or (w["kind"] == "condition" and known >= WELL_KNOWN_CONDITION)
+        if (w["kind"] == "medicine" or (w["kind"] == "condition" and known >= WELL_KNOWN_CONDITION and _MEDICAL.search(w["word"].lower()))
                 or (w["kind"] == "place" and (known >= WELL_KNOWN_PLACE or w.get("state", "").lower() == state))):
             out[w["word"].lower()] = {"kind": w["kind"], "known": w.get("known", 0), "as": w.get("as", [])}
     for source in (BUILT_IN / "local_words.txt", folder() / "my_words.txt"):

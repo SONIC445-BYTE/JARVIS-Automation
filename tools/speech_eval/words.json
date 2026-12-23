@@ -167,5 +167,28 @@
   "ask the nurse to change the sheet",
   "I need the file from last week",
   "stop listening for a while"
+ ],
+ "notes_note": "Whole notes with doses and two medicines, for scoring only.",
+ "notes": [
+  "type give ceftriaxone one gram twice a day in notepad",
+  "type give paracetamol six hundred fifty milligram today in notepad",
+  "type give furosemide forty milligram today in notepad",
+  "type give pantoprazole and ondansetron today in notepad",
+  "type give amoxicillin and metronidazole today in notepad",
+  "type give enoxaparin forty milligram today in notepad",
+  "type give cefixime two hundred milligram today in notepad",
+  "type give gliclazide and metformin today in notepad",
+  "type give azithromycin five hundred milligram today in notepad",
+  "type give prednisolone and omeprazole today in notepad"
+ ],
+ "answers": [
+  "one",
+  "two",
+  "three",
+  "none",
+  "yes",
+  "no",
+  "number two",
+  "the first one"
  ]
 }

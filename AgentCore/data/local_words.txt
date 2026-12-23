@@ -63,6 +63,58 @@ procalcitonin
 echocardiography
 ultrasonography
 electrocardiogram
+[condition]
+dengue
+malaria
+typhoid
+enteric fever
+chikungunya
+scrub typhus
+leptospirosis
+kala azar
+tuberculosis
+cholera
+cirrhosis
+jaundice
+eclampsia
+preeclampsia
+diabetes mellitus
+hypertension
+asthma
+epilepsy
+stroke
+snakebite
+organophosphate poisoning
+measles
+pertussis
+diphtheria
+tetanus
+rabies
+leprosy
+scabies
+eczema
+psoriasis
+vitiligo
+urticaria
+pemphigus
+sepsis
+gangrene
+peritonitis
+intussusception
+placenta previa
+postpartum haemorrhage
+abruptio placentae
+ectopic pregnancy
+kwashiorkor
+marasmus
+rickets
+cataract
+glaucoma
+pterygium
+angina
+arrhythmia
+goitre
+gout
 [finding]
 hepatomegaly
 splenomegaly

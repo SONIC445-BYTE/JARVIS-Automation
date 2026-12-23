@@ -16,7 +16,6 @@ Sources
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import re
 import sys
@@ -146,7 +145,7 @@ def clean(name: str) -> str:
     return name if PLAIN.fullmatch(name) else ""
 
 
-def build(rxnorm: list[str], indian: list[str], medicines: list[dict], who_names: dict[str, str], other_names: list[dict], conditions: list[dict], everyday_names: list[dict],
+def build(rxnorm: list[str], indian: list[str], medicines: list[dict], who_names: dict[str, str], other_names: list[dict], conditions: list[dict],
           places: list[dict], by_hand: dict[str, str]) -> list[dict]:
     words: dict[tuple[str, str], dict] = {}
 
@@ -158,7 +157,7 @@ def build(rxnorm: list[str], indian: list[str], medicines: list[dict], who_names
         w = words.setdefault((kind, name.lower()), {"word": name, "kind": kind, "known": 0})
         row = row or {}
         w["known"] = max(w["known"], int(row.get("known", 0)))
-        if clean(row.get("state", "").replace("&", "and")):
+        if re.fullmatch(r"[A-Za-z][A-Za-z ,&]{1,79}", row.get("state", "")):  # up to "Dadra and Nagar Haveli and Daman and Diu"
             w["state"] = row["state"]
         for lang, plain in OWN_SCRIPT.items():
             if plain.fullmatch(row.get(lang, "")):
@@ -180,10 +179,6 @@ def build(rxnorm: list[str], indian: list[str], medicines: list[dict], who_names
     # were "heard" in ordinary sentences (hearing test 51178201658).
     for r in conditions:
         add("condition", r["en"], r)
-    known = {r["item"]: r for r in conditions}
-    for r in everyday_names:  # dengue for dengue fever, cirrhosis for liver cirrhosis
-        if " " not in r["name"] and "-" not in r["name"].removeprefix("pre-") and len(r["name"]) >= 6:
-            add("condition", r["name"], {"known": known[r["item"]]["known"]})
     for word, kind in by_hand.items():
         add(kind, word, {"known": 40})
     for r in places:
@@ -221,8 +216,7 @@ def main() -> None:
     medicines = wikidata("medicines")
     others = list(batches(OTHER_NAMES, [r["item"] for r in medicines]))
     conditions = wikidata("conditions")
-    common = [r["item"] for r in conditions if int(r["known"]) >= 40]
-    words = build(rx, indian, medicines, who, others, conditions, list(batches(OTHER_NAMES, common)), wikidata("places"), vocabulary._lines(vocabulary.BUILT_IN / "local_words.txt"))
+    words = build(rx, indian, medicines, who, others, conditions, wikidata("places"), vocabulary._lines(vocabulary.BUILT_IN / "local_words.txt"))
     already = {w["word"].lower() for w in words}
     print("JAN AUSHADHI words left out: " + ", ".join(w for w in indian if w not in already)[:3000])
     for kind in MUST_HAVE:
@@ -239,14 +233,10 @@ def main() -> None:
             w["as"] = sounds[w["word"].lower()]
     old, new = ({(w["kind"], w["word"]) for w in x} for x in (before, words))
     print(f"CHANGED {len(new - old)} new, {len(old - new)} gone; e.g. new: {', '.join(w for _, w in sorted(new - old)[:15])}")
-    if words != before:
-        text = (json.dumps({"made": time.strftime("%Y-%m-%d", time.gmtime()), "sources": [
-            "RxNorm, courtesy of the U.S. National Library of Medicine, which is not responsible for this product and does not endorse it",
-            "Jan Aushadhi (PMBJP) medicine list, Press Information Bureau, Government of India", "Wikidata, CC0"], "words": words}, ensure_ascii=False, indent=0) + "\n").encode()
-        out = Path(args.out)
-        out.write_bytes(text)
-        out.with_name("latest.json").write_text(json.dumps({"made": json.loads(text)["made"], "file": out.name, "bytes": len(text),
-                                                            "sha256": hashlib.sha256(text).hexdigest()}) + "\n", encoding="utf-8")
+    Path(args.out).write_text(json.dumps({"made": time.strftime("%Y-%m-%dT%H:%M", time.gmtime()), "sources": [
+        "RxNorm, courtesy of the U.S. National Library of Medicine, which is not responsible for this product and does not endorse it",
+        "Jan Aushadhi (PMBJP) medicine list, Press Information Bureau, Government of India", "Wikidata, CC0"], "words": words},
+        ensure_ascii=False, indent=0) + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":

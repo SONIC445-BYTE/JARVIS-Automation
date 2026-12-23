@@ -47,7 +47,7 @@ def test_a_sure_but_wrong_medicine_still_offers_the_right_one():
     first, second = _pair("type give", "sift reaction", "cephalexin", "today in notepad")
     d = se.doubt(first, [second], LISTED)
     assert d.options[0] == "cephalexin" and "ceftriaxone" in d.options
-    assert "One, cephalexin." in d.question() and "none" in d.question()
+    assert "type give blank today in notepad" in d.question() and "One, cephalexin." in d.question() and "none" in d.question()
 
 
 def test_no_question_when_both_ears_agree_or_nothing_is_listed():
@@ -105,12 +105,12 @@ def test_times_start_again_for_every_sentence():
 
 
 # ---- in the conversation
-def _talk(heard, unsure, *replies, sure=False):
+def _talk(heard, unsure, *replies, single=False):
     import jarvis
     s = jarvis.PersistentWakeService.__new__(jarvis.PersistentWakeService)
     s.state, s._state_lock, s._running = jarvis.JarvisState.LISTEN, threading.Lock(), True
     s._last_activity = jarvis.time.time()
-    queue, doubts = [heard, *replies], [unsure]
+    queue, doubts = [heard, *replies], list(unsure) if isinstance(unsure, (list, tuple)) else [unsure]
 
     class STT:
         def listen_once(self, *a, **k):
@@ -128,7 +128,7 @@ def _talk(heard, unsure, *replies, sure=False):
     s._odav = mock.Mock()
     s._odav.execute.return_value = SimpleNamespace(success=True, message="Done.", blocked=False)
     with mock.patch.object(jarvis, "_ledger"), mock.patch("platform_adapters.availability.AvailabilityChecker.is_available", return_value=True):
-        s._conversation_loop(single_command=False)
+        s._conversation_loop(single_command=single)
     return [c.args[0] for c in s._odav.execute.call_args_list], [c.args[0] for c in s._speak.call_args_list]
 
 
@@ -142,10 +142,10 @@ HEARD = "type give sift reaction today in notepad"
 def test_the_chosen_name_is_what_gets_typed():
     done, spoken = _talk(HEARD, _unsure(), "two")
     assert done == ["type give ceftriaxone today in notepad"]
-    assert any("Which one did you say?" in t for t in spoken)
+    assert any("Which is it?" in t for t in spoken)
 
 
-@pytest.mark.parametrize("reply", ["", "what", "yes", "no", "none"])
+@pytest.mark.parametrize("reply", ["", "what", "yes", "no", "none", "cancel"])
 def test_without_a_clear_choice_nothing_is_typed(reply):
     done, spoken = _talk(HEARD, _unsure(), reply)
     assert done == [] and any("I didn't do anything" in t for t in spoken)
@@ -157,7 +157,64 @@ def test_no_keeps_an_ordinary_word_the_first_ear_was_sure_of():
     assert done == ["type meeting with the principal in notepad"]
 
 
-def test_a_plain_order_is_never_held_up():
-    unsure = Doubt(["close"], ["notepad"], [], ["nepal"])
-    done, spoken = _talk("close notepad", unsure)
-    assert done == ["close notepad"] and not any("Did you say" in t for t in spoken)
+PRINCIPAL = "type meeting with the principal in notepad"
+
+
+def _principal():
+    return Doubt(["type", "meeting", "with", "the"], ["principal"], ["in", "notepad"], ["perindopril"], True)
+
+
+@pytest.mark.parametrize("reply", ["cancel", "stop", "never mind", "don't type that", "no i said penicillin", "no wait", ""])
+def test_anything_but_a_bare_no_runs_nothing(reply):  # review B1
+    done, _ = _talk(PRINCIPAL, _principal(), reply)
+    assert PRINCIPAL not in done and not any("perindopril" in d for d in done)
+
+
+@pytest.mark.parametrize("order", ["close notepad", "what can i press in calculator", "set volume to fifty", "mute", "open calculator", "scroll down"])
+def test_a_plain_order_is_never_held_up(order):  # review B2
+    words = order.split()
+    unsure = Doubt(words[:1], words[1:2] or words[:1], words[2:], ["depressant"])
+    _, spoken = _talk(order, unsure)
+    assert not any("Did you say" in t or "Which is it" in t for t in spoken)
+
+
+def test_a_sentence_that_makes_no_sense_either_way_gets_no_question():
+    unsure = Doubt(["he", "walked", "to", "the"], ["bathroom"], ["without", "help"], ["bastar"])
+    _, spoken = _talk("he walked to the bathroom without help", unsure)
+    assert not any("Did you say" in t for t in spoken)
+
+
+def test_after_none_the_same_question_is_not_asked_again():  # review B2: it used to go round for ever
+    done, spoken = _talk(HEARD, [_unsure(), _unsure()], "none", HEARD)
+    assert sum("Which is it?" in t for t in spoken) == 1 and done == [HEARD]
+
+
+def test_two_hidden_names_are_two_questions():  # review F3
+    first = _pair("type give", "sift reaction", "x", "and")[0]
+    t = first[-1].end
+    second = _pair("type give", "x", "ceftriaxone", "and")[1]
+    first += [*_spread("fuels my duty", t, t + 1.2), *_line("today in notepad", 1.0, t + 1.2)]
+    second += [*_spread("furosemide", t, t + 1.2), *_line("today in notepad", 1.0, t + 1.2)]
+    d = se.doubt(first, [second], LISTED)
+    assert d.options[0] == "ceftriaxone" and len(d.more) == 1
+    n = d.then(d.with_word("ceftriaxone"))
+    assert n.with_word("furosemide") == "type give ceftriaxone and furosemide today in notepad"
+    replies = ["one" if len(d.options) > 1 else "yes", "one" if len(n.options) > 1 else "yes"]
+    done, _ = _talk(" ".join(w.text for w in first), d, *replies)
+    assert done == ["type give ceftriaxone and furosemide today in notepad"]
+    assert _talk(" ".join(w.text for w in first), se.doubt(first, [second], LISTED), replies[0], "cancel")[0] == []
+
+
+def test_the_question_repeats_the_sentence_so_a_lost_dose_is_noticed():
+    d = Doubt(["type", "give"], ["x"], ["today", "in", "notepad"], ["furosemide"])
+    assert "type give furosemide today in notepad" in d.question()
+
+
+def test_one_medicine_with_two_spellings_is_one_choice():
+    first, second = _pair("type give", "fuels my duty", "furosemide", "today in notepad")
+    assert "frusemide" not in se.doubt(first, [second], LISTED).options
+
+
+def test_in_one_command_mode_it_can_be_said_again():
+    done, _ = _talk(HEARD, _unsure(), "what", "open calculator", single=True)
+    assert done == ["open calculator"]

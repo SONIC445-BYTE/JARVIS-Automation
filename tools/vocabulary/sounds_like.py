@@ -2,7 +2,7 @@
 
   python tools/vocabulary/sounds_like.py --words medical_words.json --model vosk-model-en-us-0.22-lgraph
       --voice en_US-arctic-medium.onnx --shard 0/6 --out part.json
-  python tools/vocabulary/sounds_like.py --words medical_words.json --merge parts/
+  python tools/vocabulary/sounds_like.py --words medical_words.json --merge parts/ --out out/
 
 The model knows "bankura" but not "jhargram". So a computer voice says the name,
 the model writes down what it hears ("jar gram"), and that becomes a second
@@ -32,18 +32,28 @@ def middle(text: str) -> str:
     return got.group(1) if got else ""
 
 
-def merge(words: Path, parts: Path) -> None:
+def merge(words: Path, parts: Path, out: Path) -> None:
+    """Joins the parts to the list. Everything here came from jobs that ran other
+    people's code, so it is checked with JARVIS's own rules before it is written."""
     import hashlib
+    sys.path.insert(0, str(HERE.parent.parent))
+    from AgentCore import vocabulary
     data, sounds = json.loads(words.read_text(encoding="utf-8")), {}
-    for p in sorted(parts.rglob("*.json")):
+    for p in sorted(parts.rglob("part-*.json")):
         sounds.update(json.loads(p.read_text(encoding="utf-8")))
     for w in data["words"]:
         if w["word"].lower() in sounds:
             w["as"] = sounds[w["word"].lower()]
     raw = (json.dumps(data, ensure_ascii=False, indent=0) + "\n").encode()
-    words.write_bytes(raw)
-    words.with_name("latest.json").write_text(json.dumps({"made": data["made"], "file": words.name, "bytes": len(raw),
-                                                          "sha256": hashlib.sha256(raw).hexdigest()}) + "\n", encoding="utf-8")
+    if vocabulary.check(raw) is None or any(vocabulary.NEVER.search(w["word"]) for w in data["words"]):
+        sys.exit("NOT PUBLISHED: the list does not pass JARVIS's own checks")
+    old = out / "medical_words.json"
+    if old.exists() and json.loads(old.read_text(encoding="utf-8"))["words"] == data["words"]:
+        print("RESULT the same words as before")
+        return
+    old.write_bytes(raw)
+    (out / "latest.json").write_text(json.dumps({"made": data["made"], "file": old.name, "bytes": len(raw),
+                                                 "sha256": hashlib.sha256(raw).hexdigest()}) + "\n", encoding="utf-8")
     print(f"RESULT {len(sounds)} new, {sum(bool(w.get('as')) for w in data['words'])} names in all with a second way to be heard")
 
 
@@ -54,7 +64,7 @@ def main() -> None:
         ap.add_argument(name)
     args = ap.parse_args()
     if args.merge:
-        return merge(Path(args.words), Path(args.merge))
+        return merge(Path(args.words), Path(args.merge), Path(args.out))
     from piper import PiperVoice
     from run import say
     from second_ear import EVERYDAY

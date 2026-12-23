@@ -109,5 +109,23 @@ def test_only_two_fixed_files_are_asked_for_and_nothing_is_sent():
 def test_nothing_on_the_list_would_be_awful_to_hear_aloud():
     # JARVIS reads its guesses out: "did you say ...?", perhaps beside a patient.
     assert not [w for w in v.words() if v.NEVER.search(w)]
-    for bad in ("self-murder", "suicide", "wuhan pneumonia", "killing oneself"):
+    for bad in ("self-murder", "suicide", "wuhan pneumonia", "killing oneself", "numbskull", "dimwit", "beheading", "decapitation", "execution", "nymphomania"):
         assert v.NEVER.search(bad)
+
+
+def test_everyday_illness_words_are_not_listened_for():
+    heard = v.listen_for()
+    assert not {"freezing", "bleeding", "stress", "homelessness"} & set(heard)
+    assert {"dengue", "pneumothorax", "appendicitis", "cirrhosis", "typhoid"} <= set(heard)
+
+
+def test_a_list_with_text_for_a_number_is_refused():
+    assert v.check(_list("2099-01-01").replace(b'"known": 1}', b'"known": "x"}')) is None
+
+
+def test_two_lists_on_one_day_are_both_seen():
+    with _online(_list("2099-01-01T03:00"), "2099-01-01T03:00"):
+        v.refresh(now=0)
+    with _online(_list("2099-01-01T09:30", ["laterdrug"]), "2099-01-01T09:30"):
+        v.refresh(now=WEEK)
+    assert "laterdrug" in v.words()

@@ -115,7 +115,7 @@ def jarvis(args) -> None:
     work = spoken = 0.0
     for part in args.parts.split(","):
         for item in sets[part]:
-            sentence = item if part.startswith("ordinary") else f"type give {item} today in notepad"
+            sentence = f"type give {item} today in notepad" if part in ("tune", "test") else item
             for name, speaker in {**INDIAN, **OTHER}.items():
                 first.begin()
                 first.accept(b"\0" * 32000)  # a second of silence only the first ear hears
@@ -128,7 +128,7 @@ def jarvis(args) -> None:
                 d = second.doubt(first.words(answer), sound)
                 work, spoken = work + __import__("time").time() - t, spoken + len(sound) / 32000
                 print("TRACE|" + json.dumps({"part": part, "item": item, "voice": name, "heard": answer.get("text", ""), "doubt": d and {
-                    "said": d.said, "options": d.options, "sure": d.sure, "fixed": d.with_word(d.options[0])}}, ensure_ascii=False), flush=True)
+                    "before": d.before, "said": d.said, "after": d.after, "options": d.options, "sure": d.sure, "more": d.more}}, ensure_ascii=False), flush=True)
     print(f"RESULT the second ear took {work / spoken:.2f} s for each second of speech")
 
 
@@ -145,7 +145,7 @@ def main() -> None:
     ap.add_argument("--model", required=True)
     ap.add_argument("--engine", choices=("vosk_plain", "vosk_twice", "sherpa", "jarvis"), required=True)
     ap.add_argument("--second")
-    ap.add_argument("--parts", default="tune,test,ordinary,ordinary_test")
+    ap.add_argument("--parts", default="tune,test,ordinary,ordinary_test,notes,answers")
     ap.add_argument("--words", help="medical_words.json")
     ap.add_argument("--more-words", help="local_words.txt")
     ap.add_argument("--boost", type=float, default=0)

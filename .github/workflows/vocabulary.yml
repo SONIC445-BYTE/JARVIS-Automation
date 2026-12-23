@@ -1,17 +1,26 @@
 name: vocabulary
 
 # Once a week: rebuild the list of medicine and place names from its public
-# sources. If it changed and passes the checks in collect.py, the new list goes
-# to the branch "vocabulary", which JARVIS reads. Code never comes from there.
+# sources, and find a way to hear new names. Two rules (review F1, 23 Dec 2026):
+#  - Jobs that run other people's code can only read. The job that writes runs
+#    only our own code and takes nothing but checked data from them.
+#  - Only `main` writes to the branch "vocabulary", which JARVIS reads. Any other
+#    branch writes to "vocabulary-draft", which nobody reads.
+# Code never comes from either branch.
 
 on:
   schedule: [{cron: "23 2 * * 1"}]
   workflow_dispatch:
+    inputs:
+      accept: {description: "A person has looked: accept a big change", type: boolean, default: false}
   push:
     paths: ["tools/vocabulary/**", ".github/workflows/vocabulary.yml"]
 
-permissions: {contents: write}
-concurrency: {group: vocabulary}
+permissions: {contents: read}
+concurrency: {group: "vocabulary-${{ github.ref == 'refs/heads/main' && 'main' || 'draft' }}"}
+
+env:
+  TARGET: ${{ github.ref == 'refs/heads/main' && 'vocabulary' || 'vocabulary-draft' }}
 
 jobs:
   collect:
@@ -19,24 +28,23 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+        with: {persist-credentials: false}
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
       - name: Last list
         run: |
-          if git fetch -q --depth 1 origin vocabulary; then
-            git worktree add -q -B vocabulary out origin/vocabulary
-          else
-            git worktree add -q --orphan -b vocabulary out
-          fi
+          mkdir out
+          for b in $TARGET vocabulary; do
+            git fetch -q --depth 1 origin $b && git show FETCH_HEAD:medical_words.json > out/medical_words.json && break || rm -f out/medical_words.json
+          done
+          ls -l out
       - name: Collect and check
-        run: pip install -q pypdf && python tools/vocabulary/collect.py --previous out/medical_words.json --out out/medical_words.json ${{ github.event_name == 'push' && '--rules-changed' || '' }}
-      - name: Put the new list where JARVIS looks
         run: |
-          cd out
-          git add -A
-          git diff --cached --quiet && { echo "No change."; exit 0; }
-          git -c user.name="vocabulary bot" -c user.email="noreply@github.com" commit -qm "Word list $(date -u +%F)"
-          git push -q origin HEAD:vocabulary
+          echo "pypdf==7.4.2 --hash=sha256:50c057d2928b337757944aff50d9da4f72666381f9f94f3684f490f1380bd3f7" > pdf.txt
+          pip install -q --require-hashes --no-deps -r pdf.txt
+          python tools/vocabulary/collect.py --previous out/medical_words.json --out out/medical_words.json ${{ (github.ref != 'refs/heads/main' || inputs.accept) && '--rules-changed' || '' }}
+      - uses: actions/upload-artifact@v4
+        with: {name: list, path: out/medical_words.json}
 
   # New names the speech model can't pronounce: a computer voice says them, the
   # model writes what it hears. Nothing to do in most weeks.
@@ -48,36 +56,42 @@ jobs:
       matrix: {shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]}
     steps:
       - uses: actions/checkout@v4
+        with: {persist-credentials: false}
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
       - uses: actions/cache@v4
         with: {path: models, key: speech-lgraph-and-voice}
+      - uses: actions/download-artifact@v4
+        with: {name: list, path: out}
       - run: |
-          pip install -q vosk piper-tts numpy
+          pip install -q vosk==0.3.45 piper-tts==1.9.2 numpy==2.5.5
           mkdir -p models && cd models
           m=vosk-model-en-us-0.22-lgraph
           [ -d $m ] || { curl -fsSLO https://alphacephei.com/vosk/models/$m.zip && unzip -q $m.zip && rm $m.zip; }
           [ -f en_US-arctic-medium.onnx ] || for f in onnx onnx.json; do curl -fsSLO https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/arctic/medium/en_US-arctic-medium.$f; done
-          cd .. && git fetch -q --depth 1 origin vocabulary && git show origin/vocabulary:medical_words.json > words.json
       - run: >
-          python tools/vocabulary/sounds_like.py --words words.json --model models/vosk-model-en-us-0.22-lgraph
+          python tools/vocabulary/sounds_like.py --words out/medical_words.json --model models/vosk-model-en-us-0.22-lgraph
           --voice models/en_US-arctic-medium.onnx --shard ${{ matrix.shard }}/12 --out part-${{ matrix.shard }}.json
       - uses: actions/upload-artifact@v4
         with: {name: "part-${{ matrix.shard }}", path: "part-${{ matrix.shard }}.json"}
 
-  merge:
+  publish:
     needs: sounds
     runs-on: ubuntu-latest
+    permissions: {contents: write}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
       - uses: actions/download-artifact@v4
-        with: {path: parts}
-      - run: |
-          git fetch -q --depth 1 origin vocabulary && git worktree add -q -B vocabulary out origin/vocabulary
-          python tools/vocabulary/sounds_like.py --words out/medical_words.json --merge parts
-          cd out && git add -A
+        with: {name: list, path: new}
+      - uses: actions/download-artifact@v4
+        with: {pattern: "part-*", path: parts}
+      - name: Check the data and put it on its branch
+        run: |
+          if git fetch -q --depth 1 origin $TARGET; then git worktree add -q -B $TARGET out FETCH_HEAD; else git worktree add -q --orphan -b $TARGET out; fi
+          python tools/vocabulary/sounds_like.py --words new/medical_words.json --merge parts --out out
+          cd out && git add medical_words.json latest.json
           git diff --cached --quiet && { echo "No change."; exit 0; }
-          git -c user.name="vocabulary bot" -c user.email="noreply@github.com" commit -qm "Second ways to hear new names $(date -u +%F)"
-          git push -q origin HEAD:vocabulary
+          git -c user.name="vocabulary bot" -c user.email="noreply@github.com" commit -qm "Word list $(date -u +%FT%H:%M)"
+          git push -q origin HEAD:$TARGET

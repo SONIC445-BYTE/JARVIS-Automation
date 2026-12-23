@@ -20,7 +20,7 @@ jobs:
         include:
           - {name: two-ears-tune, engine: jarvis, parts: "tune", model: vosk-model-en-us-0.22, second: vosk-model-en-us-0.22-lgraph}
           - {name: two-ears-test, engine: jarvis, parts: "test", model: vosk-model-en-us-0.22, second: vosk-model-en-us-0.22-lgraph}
-          - {name: two-ears-ordinary, engine: jarvis, parts: "ordinary,ordinary_test", model: vosk-model-en-us-0.22, second: vosk-model-en-us-0.22-lgraph}
+          - {name: two-ears-ordinary, engine: jarvis, parts: "ordinary,ordinary_test,notes,answers", model: vosk-model-en-us-0.22, second: vosk-model-en-us-0.22-lgraph}
     name: ${{ matrix.name }}
     steps:
       - uses: actions/checkout@v4
