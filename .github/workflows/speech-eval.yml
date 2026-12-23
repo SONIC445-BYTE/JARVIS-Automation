@@ -11,32 +11,23 @@ on:
 permissions: {contents: read}
 
 jobs:
-  answers:
-    runs-on: ubuntu-latest
-    timeout-minutes: 40
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with: {python-version: "3.12"}
-      - run: |
-          pip install -q vosk piper-tts numpy
-          mkdir -p models && cd models
-          for m in vosk-model-en-us-0.22-lgraph vosk-model-small-en-us-0.15; do curl -fsSLO https://alphacephei.com/vosk/models/$m.zip && unzip -q $m.zip && rm $m.zip; done
-          for f in onnx onnx.json; do curl -fsSLO https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/arctic/medium/en_US-arctic-medium.$f; done
-      - run: python tools/speech_eval/answers.py models/en_US-arctic-medium.onnx models
-
   hear:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
-        # The ear before and Whisper, each with JARVIS's second ear behind it. Larger
-        # Whisper models: run 51278849293.
-        first: ["vosk", "whisper:small.en"]
-        parts: ["test", "ordinary,ordinary_test,notes,answers", "commands"]
+        # Ways to run Whisper small.en, each with JARVIS's second ear behind it.
+        # The ear before and other sizes: runs 51278849293 and 51285769236.
+        how: ["beam 5, 30 s", "beam 5, fit", "beam 1, fit", "beam 5, fit, prompt"]
+        parts: ["tune,commands", "test"]
+        include:
+          - {how: "beam 5, 30 s", options: "--beam 5 --window 30"}
+          - {how: "beam 5, fit", options: "--beam 5 --window fit"}
+          - {how: "beam 1, fit", options: "--beam 1 --window fit"}
+          - {how: "beam 5, fit, prompt", options: "--beam 5 --window fit", prompt: "Open Notepad. Type the patient is stable in Notepad. Open WhatsApp, Gmail, PubMed, Paint, Spotify, YouTube. Auto mode. Word list. Jhargram."}
     env: {MODEL: vosk-model-en-us-0.22, SECOND: vosk-model-en-us-0.22-lgraph}
-    name: ${{ matrix.first }} (${{ matrix.parts }})
+    name: ${{ matrix.how }} (${{ matrix.parts }})
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -53,12 +44,7 @@ jobs:
           esac
           done
           [ -f en_US-arctic-medium.onnx ] || for f in onnx onnx.json; do curl -fsSLO https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/arctic/medium/en_US-arctic-medium.$f; done
-      - env: {FIRST: "${{ matrix.first }}", PARTS: "${{ matrix.parts }}"}
+      - env: {PARTS: "${{ matrix.parts }}", PROMPT: "${{ matrix.prompt }}"}
         run: >
           python tools/speech_eval/run.py --voice models/en_US-arctic-medium.onnx --model models/$MODEL --second models/$SECOND
-          --engine jarvis --first "$FIRST" --parts "$PARTS"
-      - name: The exact files of the model, for whisper_ear.py
-        if: matrix.first == 'whisper:small.en' && matrix.parts == 'commands'
-        run: |
-          curl -fsSL https://huggingface.co/api/models/Systran/faster-whisper-small.en | python -c "import json,sys; print('REVISION', json.load(sys.stdin)['sha'])"
-          cd ~/.cache/huggingface/hub/models--Systran--faster-whisper-small.en/snapshots/*/ && pwd && sha256sum -- *
+          --engine jarvis --first whisper:small.en ${{ matrix.options }} --prompt "$PROMPT" --parts "$PARTS"

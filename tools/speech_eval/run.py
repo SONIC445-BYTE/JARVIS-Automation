@@ -124,7 +124,7 @@ class WhisperFirst:
 
     def __init__(self, args):
         from whisper_ear import WhisperEar
-        self.ear = WhisperEar(Path("."), threads=args.threads, source=args.first.split(":", 1)[1])
+        self.ear = WhisperEar(Path("."), threads=args.threads, source=args.first.split(":", 1)[1], prompt=args.prompt, beam=args.beam, window=args.window, margin=args.margin)
 
     def __call__(self, sound: bytes):
         return self.ear.hear(sound)
@@ -157,9 +157,13 @@ def jarvis(args) -> None:
                 t = time.time()
                 text, words = first(sound)
                 t, before = time.time(), t
-                d = second.doubt(words, sound)
+                second.begin()
+                second.accept(sound)
+                guesses = second.guesses()
+                d = second.compare(words, guesses)
                 firsts, seconds, spoken = firsts + [t - before], seconds + [time.time() - t], spoken + len(sound) / 32000
-                print("TRACE|" + json.dumps({"part": part, "item": item, "voice": name, "heard": text, "doubt": d and {
+                print("TRACE|" + json.dumps({"part": part, "item": item, "voice": name, "heard": text, "words": [[w.text, round(w.start, 2), round(w.end, 2), round(w.sure, 3)] for w in words],
+                                             "guesses": [[[[w.text, round(w.start, 2), round(w.end, 2)] for w in line] for line in lines] for lines in guesses], "doubt": d and {
                     "before": d.before, "said": d.said, "after": d.after, "options": d.options, "sure": d.sure, "more": d.more}}, ensure_ascii=False), flush=True)
     slow = lambda x: sorted(x)[int(len(x) * 0.9)]  # noqa: E731
     print(f"RESULT {len(firsts)} sentences of {spoken / len(firsts):.1f} s. First ear: {sum(firsts) / len(firsts):.2f} s each, slowest tenth over {slow(firsts):.2f} s. "
@@ -179,6 +183,10 @@ def main() -> None:
     ap.add_argument("--model")
     ap.add_argument("--first", default="vosk", help="vosk, or whisper:<size>, with --engine jarvis")
     ap.add_argument("--threads", type=int, default=4)
+    ap.add_argument("--prompt", default="")
+    ap.add_argument("--beam", type=int, default=5)
+    ap.add_argument("--window", default="30", help="30, or fit")
+    ap.add_argument("--margin", type=float, default=2.0)
     ap.add_argument("--engine", choices=("vosk_plain", "vosk_twice", "sherpa", "jarvis"), required=True)
     ap.add_argument("--second")
     ap.add_argument("--parts", default="tune,test,ordinary,ordinary_test,notes,answers")

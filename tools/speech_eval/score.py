@@ -55,7 +55,7 @@ def main(path: str) -> None:
         def speak(text):
             asked.append(text)
 
-        def listen(timeout=0):
+        def listen(timeout=0, answer=False):
             options = meet.now.options
             hit = [n for n, o in enumerate(options) if o in names]
             return "none" if not hit else "yes" if len(options) == 1 else ("one", "two", "three")[hit[0]]

@@ -287,15 +287,28 @@ class SecondEar:
             self._ears.append((Timed(ear), spoken))
         self.knows = len(names)
 
+    def begin(self) -> None:
+        for ear, _ in self._ears:
+            ear.begin()
+
+    def accept(self, sound: bytes) -> None:
+        """A piece of the sentence, while it is still being spoken."""
+        for ear, _ in self._ears:
+            ear.accept(sound)
+
+    def guesses(self) -> List[List[List[Word]]]:
+        """What each of the two listenings may have heard since begin(), best first."""
+        return [[ear.words(a) for a in json.loads(ear.ear.FinalResult()).get("alternatives", [])] for ear, _ in self._ears]
+
+    def compare(self, first: Sequence[Word], guesses: List[List[List[Word]]]) -> Optional[Doubt]:
+        found = [_hidden(first, lines, self.listed, spoken) for lines, (_, spoken) in zip(guesses, self._ears)]
+        return _question(first, _together(found[0], found[1] if len(found) > 1 else [], first, self.listed) if found else [])
+
     def doubt(self, first: Sequence[Word], sound: bytes) -> Optional[Doubt]:
         try:
-            found: List[List[Hidden]] = []
-            for ear, spoken in self._ears:
-                ear.begin()
-                ear.accept(sound)
-                answer = json.loads(ear.ear.FinalResult())
-                found.append(_hidden(first, [ear.words(a) for a in answer.get("alternatives", [])], self.listed, spoken))
-            return _question(first, _together(found[0], found[1] if len(found) > 1 else [], first, self.listed) if found else [])
+            self.begin()
+            self.accept(sound)
+            return self.compare(first, self.guesses())
         except Exception as e:
             print(f"[Second ear] not used this time: {type(e).__name__}")
             return None

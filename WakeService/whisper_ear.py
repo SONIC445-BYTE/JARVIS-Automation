@@ -31,8 +31,11 @@ except ImportError:  # tools/speech_eval loads this file by itself: the package 
 NAME = "whisper-small.en"
 #: One fixed version of https://huggingface.co/Systran/faster-whisper-small.en, checked by hash.
 ADDRESS = "https://huggingface.co/Systran/faster-whisper-small.en/resolve/{revision}/{file}"
-REVISION = "main"
-FILES = {"config.json": "", "tokenizer.json": "", "vocabulary.txt": "", "model.bin": ""}
+REVISION = "d1d751a5f8271d482d14ca55d9e2deeebbae577f"
+FILES = {"config.json": "666a9605530ac1f61fa8177f3702b4dacec9966749e42610839fcc32661d5fae",
+         "tokenizer.json": "929c5252409436dce1b38a75d1abbcb5e132d170d8e324e4e04ed915fa2d22df",
+         "vocabulary.txt": "ff77588746d3a2595d32ab5b69ffd7b95ce2441ac57533cb66fc3eb575a115cf",
+         "model.bin": "62b2a45b05ee59acb4a5341b33ee35e041395d378d418a18acfe4c9e768ee37a"}
 SIZE = "484 MB"
 
 
@@ -49,8 +52,6 @@ def as_spoken(text: str) -> str:
 def _good(path: Path, sha: str) -> bool:
     if not path.exists():
         return False
-    if not sha:
-        return True
     h = hashlib.sha256()
     with open(path, "rb") as f:
         for piece in iter(lambda: f.read(1 << 20), b""):
@@ -69,7 +70,7 @@ def fetch(models: Path) -> Path:
         pass
     home.mkdir(parents=True, exist_ok=True)
     for name, sha in FILES.items():
-        if _good(home / name, sha) and sha:
+        if _good(home / name, sha):
             continue
         print(f"[Ear] fetching {name}" + (f" ({SIZE}, this can take a while)" if name == "model.bin" else ""))
         part = home / (name + ".part")
@@ -83,15 +84,27 @@ def fetch(models: Path) -> Path:
 
 
 class WhisperEar:
-    def __init__(self, models: Path, threads: int = 0, source: str = ""):
+    """`prompt`: words it may expect. `window`: "fit" looks only at the sentence and
+    `margin` seconds after it, not at the 30 seconds Whisper usually fills up with silence."""
+
+    def __init__(self, models: Path, threads: int = 0, source: str = "", prompt: str = "", beam: int = 5, window: str = "30", margin: float = 2.0):
         from faster_whisper import WhisperModel
-        self._model = WhisperModel(source or str(fetch(models)), device="cpu", compute_type="int8", cpu_threads=threads or min(8, os.cpu_count() or 4))
+
+        class Fitted(WhisperModel):
+            frames = 3000
+
+            def encode(self, features):
+                return super().encode(features[..., :self.frames])
+        self._model = Fitted(source or str(fetch(models)), device="cpu", compute_type="int8", cpu_threads=threads or min(8, os.cpu_count() or 4))
+        self._prompt, self._beam, self._fit, self._margin = prompt or None, beam, window == "fit", margin
 
     def hear(self, sound: bytes) -> Tuple[str, List[Word]]:
         """(the sentence, its words with their times). 16 kHz, 16 bit, one channel."""
         import numpy as np
         audio = np.frombuffer(sound, dtype="int16").astype("float32") / 32768
-        parts, _ = self._model.transcribe(audio, language="en", beam_size=5, temperature=0.0, word_timestamps=True, condition_on_previous_text=False)
+        self._model.frames = min(3000, max(500, int(len(audio) / 160 + 100 * self._margin) // 2 * 2)) if self._fit else 3000
+        parts, _ = self._model.transcribe(audio, language="en", beam_size=self._beam, temperature=0.0, word_timestamps=True, condition_on_previous_text=False,
+                                          initial_prompt=self._prompt)
         words = [Word(piece, float(w.start), float(w.end), float(w.probability))
                  for p in parts for w in p.words or [] for piece in as_spoken(w.word).split()]
         return " ".join(w.text for w in words), words
