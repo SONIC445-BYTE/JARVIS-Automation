@@ -197,7 +197,7 @@ def _worth_asking(said: str, name: str, kind: str, sure: float, long: float, whi
 
 
 #: For Whisper: how alike the words and the name must sound, by how sure it was.
-SURE, VERY_SURE, LOW, MIDDLE, HIGH = 0.7, 0.9, 0.5, 0.7, 0.8
+SURE, VERY_SURE, LOW, MIDDLE, HIGH = 0.8, 0.9, 0.5, 0.75, 0.95
 
 
 def _hidden(first: Sequence[Word], guesses: Sequence[Sequence[Word]], listed: Dict[str, dict], spoken: Dict[str, List[str]], whisper: bool = False) -> List[Hidden]:

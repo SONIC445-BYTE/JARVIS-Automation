@@ -77,6 +77,28 @@ class _Alongside:
         return self._thread.is_alive()
 
 
+class _Ahead:
+    """Whisper already at work in the pause that may be the end of the sentence. If the
+    person goes on speaking, its work is thrown away."""
+
+    def __init__(self, ear, sound: bytes):
+        self._ear, self._got, self._problem = ear, None, None
+        self._thread = threading.Thread(target=self._run, args=(sound,), name="jarvis-main-ear-listens", daemon=True)
+        self._thread.start()
+
+    def _run(self, sound):
+        try:
+            self._got = self._ear.hear(sound)
+        except Exception as e:
+            self._problem = e
+
+    def result(self):
+        self._thread.join()
+        if self._problem is not None:
+            raise self._problem
+        return self._got
+
+
 class LocalSTT:
     """Hears one sentence at a time (see the top of this file)."""
 
@@ -103,6 +125,7 @@ class LocalSTT:
         self._whisper = None     # the main ear, once it has loaded
         self._answers = None     # the quick ear with only answers to choose from
         self._beside = None      # the second ear at work on this sentence
+        self._ahead = None       # Whisper at work on it, if it seems to be finished
         self._audio_queue = queue.Queue()
 
         self._initialize()
@@ -172,7 +195,7 @@ class LocalSTT:
         by_whisper = False
         if self._whisper is not None:
             try:
-                better, its_words = self._whisper.hear(sound)
+                better, its_words = self._ahead.result() if self._ahead is not None else self._whisper.hear(sound)
                 if better:
                     text, words, by_whisper = better, its_words, True
             except Exception as e:
@@ -228,6 +251,8 @@ class LocalSTT:
             import sounddevice as sd
             import numpy as np
 
+            from .answers import meaning
+
             # D41: start clean, and only accept words if real sound arrived.
             # Leftover audio/half-words from the last turn made JARVIS
             # "hear" the word "the" over and over on a silent mic.
@@ -240,7 +265,8 @@ class LocalSTT:
                 from .second_ear import Timed
                 self._first = Timed(self._recognizer)
             self._first.begin()
-            self._doubt, sound = None, bytearray()
+            self._doubt, self._ahead, sound = None, None, bytearray()
+            quiet, loudest = 0, 0.0  # pieces of 0.2 s since the last loud one
             still_busy = self._beside is not None and self._beside.busy
             self._beside = _Alongside(self._second) if self._second is not None and not answer and not still_busy else None
             peak = {"max": 0.0}
@@ -274,6 +300,11 @@ class LocalSTT:
                     try:
                         audio = self._audio_queue.get(timeout=0.1)
                         sound += audio
+                        level = float(np.sqrt(np.mean((np.frombuffer(audio, dtype=np.int16) / 32768.0) ** 2))) if audio else 0.0
+                        loudest = max(loudest, level)
+                        quiet = quiet + 1 if level < 0.2 * loudest else 0
+                        if not quiet:
+                            self._ahead = None
                         if self._beside is not None:
                             self._beside.hear(audio)
                         if self._first.accept(audio):
@@ -282,6 +313,7 @@ class LocalSTT:
                                 return text
                             # Nothing usable in it: the next sentence starts afresh.
                             sound.clear()
+                            self._ahead = None
                             self._first.begin()
                             if self._beside is not None:
                                 if self._beside.finished:
@@ -289,7 +321,12 @@ class LocalSTT:
                                     self._beside = None if self._beside.busy else _Alongside(self._second)
                                 else:
                                     self._beside.start_afresh()
-                        speaking = bool(json.loads(self._recognizer.PartialResult()).get("partial"))
+                        so_far = json.loads(self._recognizer.PartialResult()).get("partial") or ""
+                        speaking = bool(so_far)
+                        if answer and quiet >= 3 and meaning(so_far):
+                            break  # a whole answer and a pause: no need to wait longer
+                        if speaking and quiet == 2 and not answer and self._whisper is not None:
+                            self._ahead = _Ahead(self._whisper, bytes(sound))
                     except queue.Empty:
                         continue
                 

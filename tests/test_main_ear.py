@@ -126,10 +126,11 @@ def ears(monkeypatch):
 
         def __enter__(self):
             def speak():
-                for _ in range(400):
+                for n in range(400):
                     if not self.on:
                         return
-                    self.callback(np.full((8000, 1), Stream.loud, dtype=np.float32), 8000, None, None)
+                    loud = Stream.loud if isinstance(Stream.loud, float) else Stream.loud[min(n, len(Stream.loud) - 1)]
+                    self.callback(np.full((8000, 1), loud, dtype=np.float32), 8000, None, None)
                     threading.Event().wait(0.002)
             self.t = threading.Thread(target=speak, daemon=True)
             self.t.start()
@@ -237,6 +238,41 @@ def test_after_a_question(ears, quick, among, whisper, hears):
 
 def test_outside_a_question_an_answer_is_just_a_sentence(ears):
     assert ears(["yes"], whisper="yes", among="yes").listen_once(5) == "yes"
+
+
+LOUD, QUIET = 0.5, 0.01
+
+
+def test_whisper_starts_in_the_pause_and_is_not_asked_twice(ears):
+    s = ears([("open",), ("open notepad",), ("open notepad",), ("open notepad",), ("open notepad",), "open notepad"], whisper="open notepad", loud=[LOUD, LOUD, QUIET])
+    assert s.listen_once(5) == "open notepad" and s.heard == [4 * 16000]  # two loud and two quiet pieces
+
+
+def test_if_the_person_goes_on_whisper_hears_the_whole_sentence(ears):
+    s = ears([("give",), ("give",), ("give",), ("give two",), ("give two",), ("give two",), "give two"], whisper="give two tablets", loud=[LOUD, QUIET, QUIET, LOUD, QUIET])
+    assert s.listen_once(5) == "give two tablets" and s.heard == [3 * 16000, 6 * 16000]
+
+
+def test_in_a_noisy_room_it_waits_for_the_quick_ear(ears):
+    s = ears([("open",)] * 6 + ["open notepad"], whisper="open notepad", loud=[LOUD, 0.3])
+    assert s.listen_once(5) == "open notepad" and s.heard == [7 * 16000]
+
+
+def test_a_problem_in_the_pause_costs_only_whisper(ears):
+    s = ears([("open notepad",)] * 5 + ["open notepad"], whisper=RuntimeError("no memory"), loud=[LOUD, QUIET])
+    assert s.listen_once(5) == "open notepad"
+
+
+@pytest.mark.parametrize("said", ["yes", "number two", "no thanks"])
+def test_an_answer_is_taken_at_once(ears, said):
+    s = ears([(said,)] * 400, whisper="", among=said, loud=[LOUD, QUIET])
+    assert s.listen_once(5, answer=True) == said and len(s._recognizer.script) > 390  # after three quiet pieces
+
+
+def test_half_an_answer_is_not_taken_early(ears, monkeypatch):
+    monkeypatch.setattr(local_stt, "LONGEST", 0.3)
+    s = ears([("yes but",)] * 400, whisper="yes but later", among="", loud=[LOUD, QUIET])
+    assert s.listen_once(0.2, answer=True) == "yes but later" and len(s._recognizer.script) < 390
 
 
 def test_a_long_sentence_is_not_cut_when_the_waiting_time_is_over(ears):

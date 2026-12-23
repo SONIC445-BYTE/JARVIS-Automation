@@ -19,6 +19,7 @@ import hashlib
 import json
 import os
 import re
+import threading
 import urllib.request
 from pathlib import Path
 from typing import List, Tuple
@@ -97,7 +98,7 @@ class WhisperEar:
     """`prompt`: words it may expect. `window`: "fit" looks only at the sentence and
     `margin` seconds after it, not at the 30 seconds Whisper usually fills up with silence."""
 
-    def __init__(self, models: Path, threads: int = 0, source: str = "", prompt: str = "", beam: int = 5, window: str = "30", margin: float = 2.0):
+    def __init__(self, models: Path, threads: int = 0, source: str = "", prompt: str = "", beam: int = 5, window: str = "fit", margin: float = 2.0):
         from faster_whisper import WhisperModel
 
         class Fitted(WhisperModel):
@@ -107,9 +108,14 @@ class WhisperEar:
                 return super().encode(features[..., :self.frames])
         self._model = Fitted(source or str(fetch(models)), device="cpu", compute_type="int8", cpu_threads=threads or min(8, os.cpu_count() or 4))
         self._prompt, self._beam, self._fit, self._margin = prompt or None, beam, window == "fit", margin
+        self._one_at_a_time = threading.Lock()
 
     def hear(self, sound: bytes) -> Tuple[str, List[Word]]:
         """(the sentence, its words with their times). 16 kHz, 16 bit, one channel."""
+        with self._one_at_a_time:
+            return self._hear(sound)
+
+    def _hear(self, sound: bytes) -> Tuple[str, List[Word]]:
         import numpy as np
         audio = np.frombuffer(sound, dtype="int16").astype("float32") / 32768
         self._model.frames = min(3000, max(500, int(len(audio) / 160 + 100 * self._margin) // 2 * 2)) if self._fit else 3000
