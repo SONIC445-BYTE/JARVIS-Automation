@@ -27,7 +27,7 @@ import re
 import threading
 import urllib.request
 from pathlib import Path
-from typing import Callable, List, Optional, Tuple
+from typing import Callable, List, Optional, Sequence, Tuple
 
 try:
     from .second_ear import Word
@@ -45,7 +45,7 @@ FILES = {"config.json": "666a9605530ac1f61fa8177f3702b4dacec9966749e42610839fcc3
 SIZE = "484 MB"
 
 
-_SIGNS = {"%": "percent", "+": "plus", "&": "and", "\u00b0": "degrees", "\u20b9": "rupees", "=": "equals", "\u00d7": "times", "\u00f7": "divided by", ">": "greater than", "<": "less than"}
+_SIGNS = {"%": "percent", "+": "plus", "&": "and", "\u00b0": "degrees", "\u20b9": "rupees", "=": "equals", "\u00d7": "times", "\u00f7": "divided by", ">": "greater than", "<": "less than", "\u2265": "at least", "\u2264": "at most"}
 
 
 def as_spoken(text: str) -> str:
@@ -60,6 +60,8 @@ def as_spoken(text: str) -> str:
     text = re.sub(r"(?<=\d)(mg|mcg|ml|g|kg|iu|cm|mm|units?|tablets?|days?)\b", r" \1", text)  # 500mg
     text = re.sub(r"\b([a-z]{4,})(\d{2,})\b", r"\1 \2", text)                # urea96
     text = re.sub(r"\b(mg|mcg|g|ml|units?|mmol|iu)/(dl|l|ml|kg|min|hr|h|day|hour|minute)\b", r"\1 per \2", text)
+    text = re.sub(r"(?<= per kg)/(day|hour|hr|h|min|minute|dose)\b", r" per \1", text)  # mg/kg/day
+    text = re.sub(r"(?<![\w])(a|b|ab|o)\s?([+-])(?![\w-])", lambda m: m[1] + (" positive" if m[2] == "+" else " negative"), text)  # blood groups
     for sign, word in _SIGNS.items():
         text = text.replace(sign, f" {word} ")
     text = re.sub(r"(?<=\d)\s?([ap])\.?\s?m\b\.?", r" \1m", text)          # 5pm, 5 p.m.
@@ -80,11 +82,12 @@ def spoken_until(audio) -> float:
     return (loud[-1] + 1) * size / 16000 if loud else 0.0
 
 
+_SETS_A_TIME = {"set", "remind", "wake", "alarm", "reminder", "push", "move", "shift", "postpone", "reschedule", "book", "give", "open", "make"}
 _FIRST = {"type", "write", "note", "calculate", "open", "close", "set", "remind", "search", "play", "send"}
 _THIS_PATIENT = re.compile(r"note for (?:the|this|these|his) (?:station|patience|patients|passion|space in|patient)$")
 
 
-def once(words: List[Word]) -> List[Word]:
+def once(words: List[Word], quick: Sequence[str] = ()) -> List[Word]:
     """Given only the length of the sentence, Whisper sometimes writes it again and again:
     "close tab close tab". One copy, if the whole is nothing but copies."""
     texts = [w.text for w in words]
@@ -92,8 +95,8 @@ def once(words: List[Word]) -> List[Word]:
         # The last copy may be cut off, even inside a number: "... times 4 calculate 2".
         if all(texts[i] == texts[i % size] for i in range(len(texts) - 1)) and texts[(len(texts) - 1) % size].startswith(texts[-1]) and (size >= 4 or len(texts) % size == 0):
             return words[:size]
-    if len(texts) > 4 and texts[-1] == texts[0] and texts[0] in _FIRST:
-        return words[:-1]  # it had just begun again: "type fever in notepad type"
+    if len(texts) > 4 and texts[-1] == texts[0] and texts[0] in _FIRST and quick and quick[-1] != texts[-1]:
+        return words[:-1]  # it had just begun again: "type fever in notepad type"; but "note for ... discharge note" is one
     return words
 
 
@@ -109,27 +112,34 @@ def whole_words(pieces) -> List[Word]:
     return [Word(piece, w.start, w.end, w.sure) for w in out for piece in as_spoken(w.text).split()]
 
 
-def sentence(words: List[Word], sound: bytes, until: float = 0.0) -> Tuple[str, List[Word]]:
+def sentence(words: List[Word], sound: bytes, until: float = 0.0, quick: Sequence[str] = ()) -> Tuple[str, List[Word]]:
     """The sentence without what Whisper made up after its end: "one" became "1 thanks for
     watching". The end is the last word the quick ear heard (`until`) or the last loud
-    sound, whichever is later: a soft ending is still the sentence."""
+    sound, whichever is later: a soft ending is still the sentence. `quick`: that ear's words;
+    a slip that could also be right is put right only if it heard so too."""
     import numpy as np
     end = max(until + 0.5 if until else 0.0, spoken_until(np.frombuffer(sound, dtype="int16").astype("float32") / 32768) + 0.3)
-    words = tidy(once([w for w in words if w.start <= end]))
+    words = tidy(once([w for w in words if w.start <= end], quick), quick)
     return " ".join(w.text for w in words), words
 
 
 def with_am_or_pm(words: List[Word], quick: List[str]) -> List[Word]:
     """Whisper often loses the "a" of "six thirty am" and writes "630m"; the quick ear
-    doesn't. Only at the end of the sentence, and only if the quick ear ended with it."""
+    doesn't. Only for a time ("at", "for", ... before it) at the end of an order that sets
+    one, and only if the quick ear ended with it: "potassium 3.21" is no time."""
     half = "".join(quick[-2:]) if quick[-1:] == ["m"] else (quick or [""])[-1]
     if half not in ("am", "pm") or not words or words[-1].text in ("am", "pm"):
+        return words
+    if words[0].text not in _SETS_A_TIME:
         return words
     last, rest = words[-1], words[:-1]
     if last.text in ("m", "n", "him", "in", "um") and rest:
         last, rest = Word(rest[-1].text, rest[-1].start, last.end, rest[-1].sure), rest[:-1]
     time = re.fullmatch(r"(\d{1,2})(?:[:.]?([0-5]\d))?[mn]?", last.text)
     apart = bool(rest) and re.fullmatch(r"[0-5]\d", last.text) and re.fullmatch(r"\d|1[0-2]", rest[-1].text)  # "6 30"
+    before = rest[-2 if apart else -1].text if len(rest) > bool(apart) else ""
+    if before not in ("at", "for", "by", "till", "until", "to"):
+        return words
     if apart:
         return [*rest, last, Word(half, last.end, last.end, last.sure)]
     if not time or not 1 <= int(time[1]) <= 12:
@@ -138,17 +148,19 @@ def with_am_or_pm(words: List[Word], quick: List[str]) -> List[Word]:
     return [*rest, Word(time[1] + (f":{time[2]}" if time[2] else ""), last.start, middle, last.sure), Word(half, middle, last.end, last.sure)]
 
 
-def tidy(words: List[Word]) -> List[Word]:
+def tidy(words: List[Word], quick: Sequence[str] = ()) -> List[Word]:
     """Times and one app, as the orders expect them: "5 p m" is "5 pm", "at 6a" is "at 6 am",
     "open what's up" is "open whatsapp", "tape ... in notepad" is "type ... in notepad";
     and doctors make ward rounds, not word rounds."""
     if words and words[0].text in ("tape", "types", "typed") and re.search(r"\b(?:in|into) (?:the )?(?:notepad|editor)$", " ".join(w.text for w in words)):
         words = [Word("type", words[0].start, words[0].end, words[0].sure), *words[1:]]
-    for n in (5, 4):  # "note for the station temperature 38.5": one in ten notes for a patient began so
+    # "note for the station temperature 38.5": one in ten notes for a patient began so. But a
+    # note for the station must not land in a patient's record, so the other ear decides.
+    for n in (5, 4) if "for this patient" in " ".join(quick[:6]) else ():
         if _THIS_PATIENT.match(" ".join(w.text for w in words[:n])):
             words = [*words[:2], Word("this", words[2].start, words[2].end, words[2].sure), Word("patient", words[3].start, words[n - 1].end, words[3].sure), *words[n:]]
             break
-    if len(words) > 3 and words[0].text == "type" and (words[-2].text, words[-1].text) == ("and", "notepad"):
+    if len(words) > 3 and words[0].text == "type" and (words[-2].text, words[-1].text) == ("and", "notepad") and "in" in quick[-3:]:
         words = [*words[:-2], Word("in", words[-2].start, words[-2].end, words[-2].sure), words[-1]]
     out: List[Word] = []
     for w in words:

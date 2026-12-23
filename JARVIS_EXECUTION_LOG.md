@@ -94,11 +94,29 @@ The stricter spoken check then found two more (run `51308596994`): putting in th
 
 **A new test for what fell between the ears:** `tools/speech_eval/whole.py` plays sentences with doses at the speed of speech through the same listening JARVIS uses, in five ways (plain, a slam before or inside the sentence, softer after the middle, a short pause). First run (`51310122542`, 225 sentences): the five ways score alike, so noise and soft endings no longer cost words. But in **3 of 225 a number was wrong and nothing was asked** (3.1 written 3.21; 132 written 1.32; 1.25 written 1.255), and once JARVIS listened for 25 seconds.
 
-**So numbers now need two ears** (`WakeService/digits.py`). The quick ear hears "three point one"; if its digits differ from Whisper's, JARVIS says the sentence and asks, yes or no, and then offers the other number. Never swapped silently; not for plain orders ("set volume to 40"). Second run (`51315818152`, 421 sentences), replayed with the final rules: a wrong number with no question about it or the word beside it: none that could pass for a right one. Unreadable ones remain: "pulse ad4" for 84 is written without a question, and alarm times such as "630m", which now take "am" from the quick ear. A question that wasn't needed: 22.
+**So numbers now need two ears** (`WakeService/digits.py`, `jarvis._settle_numbers`). The quick ear hears "three point one"; if its numbers aren't exactly those of the final sentence, one more or one less included, JARVIS says the whole sentence and asks, yes or no. If one number differs, it then offers the sentence with the other one. Nothing is swapped silently. Plain orders ("set volume to 40") aren't questioned.
+
+Second run (`51315818152`), replayed with the final rules, 421 sentences:
+
+| | Doses, 225 | Numbers to tune on, 98 | Numbers only for scoring, 98 |
+|---|---|---|---|
+| Whole sentence exactly right as first heard | 141 | 60 | 70 |
+| Asked about the numbers | 23 | 10 | 16 |
+| ... and they had been right | 9 | 2 | 3 |
+
+So one sentence in three still has some word wrong. What was wrong in a number and not asked about: "pulse ad4" for 84 (unreadable); "create a 97.1" and "create a 9 1.4" for creatinine 7.1 and 1.4, where both ears heard the "nine" of creatinine and JARVIS asks about that word and reads the number out; two alarm times it couldn't understand ("6030 m").
+
+**Review of `30d8b797`: FAIL, three blockers in this new part, all real, all fixed with the reviewer's sentences as tests:** (1) "to five units" counted as 25, a number only the quick ear heard was never asked about, and a fourth doubt was dropped silently; now one question covers all numbers, and more than three unsure names are refused with a reason. (2) "leave the wound open" lost its last word to a rule against Whisper's repeats. (3) "Note for the station: refill the crash cart" was written into the current patient's record. Such slips are now put right only if the quick ear heard it so.
 
 **Spoken check on Windows, whole notes compared word by word** (`51315818186`): 12 of 12 on both machines; an order is known 1.8 s (Windows Server) or 3.1 s (Windows 11 on ARM) after the last word, an answer 0.8 or 1.0 s.
 
-**The numbers in the table above vary by chance:** the computer voice says a sentence a little differently each time. A second run gave 230 instead of 244 names of 300, and 160 instead of 158 whole notes.
+**These numbers vary by chance**, because the computer voice says a sentence a little differently each time. Three runs, counted by today's `score.py` (Indian voices, scoring part):
+
+| Run | Names right at once or after asking, of 300 | Whole notes exact, of 300 | Whole medicine orders exact, of 70 | Wrong name, nothing asked, of 300 |
+|---|---|---|---|---|
+| `51300432102` | 246 | 159 | 31 | 38 |
+| `51310122542` | 230 | 160 | 26 | 46 |
+| `51315818152` | 246 | 161 | 37 | 31 |
 
 *Limits:* a real voice, a real microphone and a noisy ward are untested. Notes come out in small letters without punctuation. "give" is sometimes heard as "gives" or "kiv".
 
