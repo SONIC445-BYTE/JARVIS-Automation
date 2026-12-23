@@ -289,7 +289,7 @@ class DischargeBoard:
                 return None, f"The patient in bed {bed} hasn't left yet, so I didn't write down that {name.removeprefix('cleaning ')} is clean." if step == "clean" else f"The patient in bed {bed} hasn't left yet. I changed nothing."
             first = [x["name"] for x in b["steps"] if x["id"] in self._by_id[step]["after"] and not x["at"]]
             said = {"left": f"Bed {bed} has left.", "clean": f"Bed {bed} is clean."}.get(step, f"Written down: {name} for bed {bed}, done.")
-            return {"what": "done", "step": step}, said + (f" Still open before it: {_and(first)}." if first else "")
+            return {"what": "done", "step": step}, said + (f" The hospital's system shows {s['there']}." if s["there"] else "") + (f" Still open before it: {_and(first)}." if first else "")
         return self._change("done", bed, decide)
 
     def open_before_leaving(self, bed: int) -> List[str]:

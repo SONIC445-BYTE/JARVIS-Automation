@@ -208,6 +208,20 @@ def test_part_of_the_medicines(board, hospital):
     assert board.state(2, "medicines") == "open" and "1 of 2 given out" in board("what is holding bed 2")
 
 
+def test_the_difference_is_told_at_once(board, hospital):
+    hospital.order("ravi", hospital.entries[3]["id"])
+    board("check the discharge board")
+    assert board("the medicines for bed 2 are given").startswith("Written down: the medicines for bed 2, done. The hospital's system shows 0 of 1 given out.")
+
+
+def test_the_page_shows_what_only_the_system_has(board, hospital):
+    from AgentCore.hospital import discharge_screen
+    from AgentCore.hospital.discharge_board import folder
+    page = discharge_screen.PAGE.read_text(encoding="utf-8")
+    assert ".bar .seen" in page and "unknown:" in page
+    assert '"state": "seen"' in (folder() / "list.js").read_text(encoding="utf-8").replace('":"', '": "')
+
+
 def test_a_no_is_stronger_than_the_system(board, hospital):
     """The blueprint's pharmacy case: "dispensed" in the system proves nothing at the bed."""
     hospital.give("ravi", hospital.order("ravi", hospital.entries[3]["id"]), at=None)

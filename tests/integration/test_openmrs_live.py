@@ -3,7 +3,9 @@ Live check of the read-only harness against a real OpenMRS (reference
 application, synthetic demo data only) started in Docker by
 .github/workflows/openmrs-harness.yml. Skipped unless JARVIS_FHIR_LIVE=1.
 """
+import base64
 import os
+import secrets
 import unittest
 from datetime import datetime, timedelta, timezone
 
@@ -95,7 +97,11 @@ class TestDischargeBoardLive(unittest.TestCase):
         first, second = self._admit(patients[-1], 300), self._admit(patients[-2], 200)
 
         clients = []
-        os.environ["JARVIS_DISCHARGE_DIR"], os.environ["JARVIS_FHIR_TEST_SYSTEM"] = tempfile.mkdtemp(), "1"
+        os.environ["JARVIS_FHIR_TEST_SYSTEM"] = "1"
+        for name in ("JARVIS_DISCHARGE_DIR", "JARVIS_EVENT_HEADS_DIR", "JARVIS_CLINICAL_AUDIT_LOG_DIR"):
+            os.environ[name] = tempfile.mkdtemp()
+        for name in ("JARVIS_EVENTS_KEY", "JARVIS_CLINICAL_AUDIT_KEY"):  # for this test only; a runner has no keyring
+            os.environ[name] = base64.b64encode(secrets.token_bytes(32)).decode()
         board = NormalizingRegistry(discharge_board.make_skills(client_factory=lambda: clients.append(fhir_reader.ReadOnlyFHIRClient()) or clients[-1]))
 
         def say(text):

@@ -45,7 +45,11 @@ A file, not code (principle 4). A first **draft** for a hospital to correct:
 
 `waits for another step` → `open` (whose, since when) → `said to be done` → `confirmed`.
 
-**"Said to be done" and "confirmed" stay different.** That is the blueprint's pharmacy case: ten "dispensed" entries from one person prove nothing. A step is confirmed when a *second, independent* source agrees: the hospital's system, another role, or the family's answer. Without one it is not refused; it is shown as said by one person. **In part 2.1 there is one person at one PC, so "confirmed" is only that person's report** ("the family confirms it") and is shown as such. Independence comes with 2.2 and 2.4.
+**"Said to be done" and "confirmed" stay different.** That is the blueprint's pharmacy case: ten "dispensed" entries from one person prove nothing. A step is confirmed when a *second, independent* source agrees: the hospital's system, another role, or the family's answer. Without one it is not refused; it is shown as said by one person. A step that only the hospital's system shows is `seen` (2.2). **In part 2.1 there is one person at one PC, so "confirmed" is only that person's report** ("the family confirms it") and is shown as such. Independence comes with 2.2 (the system) and 2.4 (each person at an own PC).
+
+**Two sources that disagree (2.2):**
+- A "no" is stronger than a "yes". When the nurse says the medicines aren't there, the step is open again, whatever the system holds. JARVIS says that the entry should be checked.
+- Nothing in the system isn't a "no". Things are written down late. The step stays as said, and the difference is told and shown.
 
 ### 3. The record
 
@@ -80,11 +84,29 @@ Each step has a time in the step file. The one open longest stands at the top; a
 | Part | What | Waits for |
 |---|---|---|
 | **2.1** | The board with invented patients, on one PC, by voice. **Built**: `AgentCore/hospital/discharge_board.py`, steps in `discharge_steps.yaml` | nothing |
-| **2.2** | Fill in facts by *reading* a test hospital system (OpenMRS demo data, the reader that exists) | 2.1 |
+| **2.2** | Fill in facts by *reading* a test hospital system. **Built** for OpenMRS: `AgentCore/hospital/hospital_facts.py`; which entry means what is in `openmrs_words.yaml` | 2.1 |
 | **2.3** | One real ward, **recording only** | Ayan's decision, a hospital's written permission, the liability answer (UNK-03′), patient-data rules (DPDP) |
 | **2.4** | Several PCs and roles: logins, a hospital PC as the server, copies in case it fails, work without network | 2.3, and its own security design and review |
 | **2.5** | Draft claim packet: is every paper there? A person approves and sends | 2.4, real checklists from an insurance desk |
 | **2.6** | Exchange over ABDM / the national claims exchange (NHCX) | 2.5, registration; its present state has to be looked up then, I couldn't confirm it |
+
+### What a system like OpenMRS can tell, and what not
+
+Looked up in its demo data with `tools/hospital_survey.py`, not assumed:
+
+| Step | In the system? |
+|---|---|
+| May go home | Yes: an entry of the kind "Discharge" |
+| Medicines for home | Yes, if the pharmacy records what it gives out. All orders of the discharge entry must be there |
+| Has left | Yes: the stay has an end time |
+| Summary, papers | No: documents aren't offered |
+| Bill, payment | Not readable so far: invoices answered with an error |
+| Insurer | No: neither coverage nor claims |
+| Bed cleaned, which bed | No |
+
+So even with a connection, **people have to report six of the nine steps**. At another hospital, run the survey first.
+
+**How to try it on a PC with a test system:** set `JARVIS_FHIR_BASE_URL`, `JARVIS_FHIR_USER`, `JARVIS_FHIR_PASSWORD` and `JARVIS_FHIR_TEST_SYSTEM=1`, then say "start the discharge board from the test hospital" and later "check the discharge board".
 
 ## How we will know it helps
 
@@ -96,7 +118,7 @@ Each step has a time in the step file. The one open longest stands at the top; a
 
 | Risk | Answer |
 |---|---|
-| A second record that disagrees with the hospital's | Only operational state is held; where the hospital's system has the fact, that one wins and the difference is shown |
+| A second record that disagrees with the hospital's | Only operational state is held. Both together are "confirmed"; a "no" said here keeps the step open; every difference is told and shown |
 | Heard wrong: "bed 14" for "bed 40" | The answer always repeats bed and step; changes can be undone; a bed that isn't on the list changes nothing |
 | Entries made only to look good | "said" and "confirmed" are shown differently; roles, not names, in the numbers |
 | The board is trusted when it is old | Each open step shows how long it has been open. Not yet built: when somebody last touched the row |

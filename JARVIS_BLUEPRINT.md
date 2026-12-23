@@ -1,6 +1,6 @@
 # JARVIS Blueprint — Canonical Reference
 
-**Version:** 3.43 · **Date:** 2026-12-23
+**Version:** 3.44 · **Date:** 2026-12-23
 
 > ## ⚠ READ FIRST — custody and companion file
 >
@@ -12,6 +12,8 @@
 **Verified against:** commit `e63d86dc` on `phase-2-adapter-wiring` (JARVIS-Automation). Test baseline re-established at `e813ecb8` on `fix/phase-1-baseline` (v3.20).
 
 > **Open items noted 22 Dec (Planner rows 26–28):** (1) the Boundary Ledger will be the evidence for widening autonomy, so it should become tamper-evident (hash-chained like the audit trail) — not built; (2) the Ledger's hash key is per PC, so counts from several PCs can't be merged — fine for now; (3) the clinical-fact answer check must be measured on real output of the local model before any claim about it; (4) the FHIR harness has only been tested against OpenMRS demo data in a container — a harness test, not validation against a real hospital; findings on that data (no ICD-10 codes, no discharge disposition) describe the demo data, not hospitals; test against Bahmni's own distribution when possible; any real hospital connection stays BLOCKED pending Ayan, and everything it returns is clinical-class data (local only, never cloud); (5) messages read from WhatsApp/Telegram/Gmail are clinical-class by default (local only, never sent to a cloud model) and reading them always asks.
+
+> **What changed in v3.44.** **Stage 2, part 2.2 is built: the discharge board can be filled from a hospital's TEST system and compared with it, read only** (`AgentCore/hospital/hospital_facts.py`). What the demo system really records was looked up first (`tools/hospital_survey.py`): it can speak for three of the nine steps, namely may go, medicines for home, has left. So the other six need people, in any hospital whose system is like it. Two rules came out of the v3.2 pharmacy case: a "no" at the bed is stronger than an entry in the system, and a missing entry never undoes what was said. A system not marked as a test system is refused; real patients are part 2.3 and still need the decisions named there.
 
 > **What changed in v3.43.** **Stage 2 has a design (DRAFT, not approved): `docs/STAGE2_DISCHARGE_DESIGN.md`**, and its part 2.1 is built: a practice discharge board with eight invented patients. "Bed 4 can go home", "the summary for bed 4 is ready", "what is holding bed 4", "what is waiting for the pharmacy", "who can leave now". The steps are a file that a hospital changes. A step one side calls done is "said"; it is "confirmed" only when somebody else says so (the v3.2 pharmacy amendment). JARVIS never says that a patient may go, never marks a step by itself and holds no clinical facts. The planner is split in two for this (what must be done; what waits for what); the third part, who or what is free, has no data yet and isn't built. A real ward, several PCs, claims and ABDM all still wait for the decisions in the design. Also: "save it" and "close it" mean the app JARVIS worked in up to three minutes ago (`AgentCore/followup.py`); closing asks first.
 

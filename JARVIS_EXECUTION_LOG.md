@@ -30,6 +30,17 @@ An item is only ✅ when confirmed from the **actual source of truth**, not from
 
 ## Closed items — with evidence
 
+### Stage 2, part 2.2: the discharge board and a hospital's test system *(23 Dec 2026, night; branch `hospital-facts`)*
+**Looked first, then built.** `tools/hospital_survey.py` reads a hospital system (GET only) and prints kinds and counts, no patient data. Against OpenMRS's demo data (run `51356883937`, 500 visit entries read): a visit's "status" was "unknown" for all 500 and its "class" out-patient for all 500, so neither can be used; "Admission" and "Discharge" entries exist (12 each); a closed stay has an end time; dispensings are offered but the demo holds none; claims, coverage and documents aren't offered; invoices answered with an error; no bed number was found in the places it lists.
+
+**So of nine steps the system can speak for three:** may go home (a discharge entry), medicines for home (all orders of the discharge entry dispensed), has left (stay closed). Which entry means what is in a file (`openmrs_words.yaml`, DRAFT).
+
+**Built:** `AgentCore/hospital/hospital_facts.py`; "start the discharge board from the test hospital", "check the discharge board", "bed 2 is insured". A step only the system shows is "seen"; said and seen together are "confirmed". A "no" said at the bed is stronger than the system. A system that shows nothing doesn't undo what was said; the difference is told and shown. Kept: the stay's ID, a step, a time and a count. Only a system marked as a test system (`JARVIS_FHIR_TEST_SYSTEM=1`) is read; real patients wait for part 2.3.
+
+### Merge: `4db02b8a` into main *(23 Dec 2026, 20:25)*
+Appointments on the practice list, the practice discharge board (Stage 2, part 2.1), "save it" and "close it" for the last app. Reviewer PASS at the exact commit, after FAILs on `71a3a6b5`, `db9af400`, `8e8f0a4b`, `e1e209c2` and `4392a943`. Windows tests `51358984881`: 2699 passed, 0 failed. Live check `51359024627`: all six jobs green. Spoken check `51356571047` ran on `4392a943`; `WakeService` is the same since. OpenMRS harness `51352548684` green on `e1e209c2`.
+**Known and left open:** "save it as fever note, open calculator" (with a comma) is refused, not done; a file name with an order word in it ("ward round and note") is refused; "bed 4 can go home and bed 5 can go home" isn't understood; a booking from yesterday counts as due on the next day; words like "negative" aren't compared between the two ears.
+
 ### Merge: `35abaf5d` into main *(23 Dec 2026, 18:58)*
 Whisper as the main ear. Reviewer PASS at the exact commit, after FAILs on `61bab84d` and `30d8b797`. Windows tests `51339574015`: 2455 passed, 0 failed. Spoken check `51339573877`: 12 of 12 on both machines. Live check `51339583401`: all six jobs green at the second try; at the first, the check's own clean-up had crashed on a file that Notepad still held.
 
