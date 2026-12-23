@@ -43,7 +43,7 @@ def test_yes_from_the_main_ear_alone_does_not_count():
 @pytest.mark.parametrize("wrote,means", [
     ("Open Notepad, please.", "open notepad please"), ("Set an alarm for 6:30 p.m.", "set an alarm for 6:30 pm"), ("BP is 120/80, SpO2 98%.", "bp is 120/80 spo2 98 percent"),
     ("Give 2.5 mg. Then review.", "give 2.5 mg then review"), ("5,000 units", "5000 units"), ("Rs 1,00,000", "rs 100000"), ("5-7 days", "5 to 7 days"), ("2.5\u20135 mg", "2.5 to 5 mg"), ("Power -2.5.", "power minus 2.5"),
-    ("Tablet 1-0-1 after food", "tablet 1 0 1 after food"), (".5 mg", "0.5 mg"), ("500mg", "500 mg"), ("60 mg/dL", "60 mg per dl"), ("BP > 140/90", "bp greater than 140/90"), ("at 5p.m.", "at 5 pm"), ("take - 2 tablets", "take 2 tablets"), ("He\u2019s stable; follow-up in 2 days!", "he's stable follow up in 2 days"), ("...", ""),
+    ("Tablet 1-0-1 after food", "tablet 1 0 1 after food"), (".5 mg", "0.5 mg"), ("500mg", "500 mg"), ("urea96, vitamin b12", "urea 96 vitamin b12"), ("60 mg/dL", "60 mg per dl"), ("BP > 140/90", "bp greater than 140/90"), ("at 5p.m.", "at 5 pm"), ("at 630 a.m.", "at 6:30 am"), ("at 6.30 pm", "at 6:30 pm"), ("at 12 pm", "at 12 pm"), ("give 630 mg", "give 630 mg"), ("take - 2 tablets", "take 2 tablets"), ("He\u2019s stable; follow-up in 2 days!", "he's stable follow up in 2 days"), ("...", ""),
 ])
 def test_it_is_written_as_the_orders_are(wrote, means):
     assert whisper_ear.as_spoken(wrote) == means
@@ -555,7 +555,7 @@ def test_the_quick_ear_is_not_asked_for_the_times_of_unfinished_words():
     ("refer to jarragram for x ray", 2, 4, ["jhargram", "jangipur"], "jarragram"), ("give mxs cylinder and metronidazole", 1, 4, ["amoxycillin", "ampicillin"], "mxs cylinder"),
     ("give in de mythason today", 1, 4, ["indomethacin"], "in de mythason"), ("give metal prednisolone and rest", 1, 3, ["methylprednisolone"], "metal prednisolone"), ("refer to bishnup for tests", 2, 4, ["bishnupur"], "bishnup for"),
     ("give sephirox on today", 1, 3, ["cefuroxime"], "sephirox on"), ("give ceftriax and today", 1, 3, ["ceftriaxone"], "ceftriax and"), ("give a zithromycin", 1, 3, ["azithromycin"], "a zithromycin"),
-    ("give album in today", 1, 3, ["albumin"], "album in"), ("give on them zetron", 1, 4, ["estrone", "ondansetron"], "on them zetron"), ("give for formin now", 1, 3, ["metformin"], "formin"), ("to", 0, 1, ["tobramycin"], "to"),
+    ("give album in today", 1, 3, ["albumin"], "album in"), ("urea 96 and create a 97.1 today", 3, 6, ["creatinine"], "create a"), ("and create a 9 1.4 today", 1, 4, ["creatinine"], "create a 9"), ("give on them zetron", 1, 4, ["estrone", "ondansetron"], "on them zetron"), ("give for formin now", 1, 3, ["metformin"], "formin"), ("to", 0, 1, ["tobramycin"], "to"),
 ])
 def test_a_little_word_beside_a_name_is_kept_unless_it_is_the_name(words, a, b, options, left):
     """"give for metformin now" is the price: a word too many is heard in the question and
@@ -574,16 +574,18 @@ def test_a_little_word_beside_a_name_is_kept_unless_it_is_the_name(words, a, b, 
     ("five to seven days", ["5", "7"]), ("the patient is stable", []), ("point to it", []), ("", []),
 ])
 def test_the_digits_of_a_sentence(text, digits):
-    from WakeService.numbers import runs
+    from WakeService.digits import runs
     assert [d for _, _, d in runs(text.split())] == digits
 
 
 @pytest.mark.parametrize("main,quick,asks", [
     ("potassium 3.21 today", "potassium three point one today", [(1, 2, ["3.21", "3.1"])]), ("sodium 1.32", "sodium one thirty two", [(1, 2, ["1.32", "132"])]), ("give 0.25 mg", "give zero point two five milligrams", []),
-    ("bp 120/80", "b p one twenty over eighteen", [(1, 2, ["120/80"])]), ("give 5 to 7 days", "give five two seven days", [(1, 2, ["5"]), (3, 4, ["7"])]), ("give 25 mg", "give the mg", [(1, 2, ["25"])]), ("no number", "number one", []),
+    ("bp 120/80", "b p one twenty over eighteen", [(1, 2, ["120/80"])]), ("give 5 to 7 days", "give five two seven days", []), ("give to tablets for 5 days", "give two tablets for five days", [(1, 2, ["2"])]), ("give 2 tablets", "give to tablets", []),
+    ("total count 11500", "total count eleven thousand five hundred", []), ("platelets 1 lakh 20000", "platelets one lakh twenty thousand", []), ("temperature 101.4", "temperature one hundred and one point for", []), ("sugar 312", "hugo three hundred and two", [(1, 2, ["312", "302"])]),
+    ("potassium 4.2 in notepad", "potassium four point to in notepad", []), ("go to the ward for rest", "go to the ward for rest", []), ("bp 130/90", "blood pressure one thirty over ninety", []), ("give 25 mg", "give the mg", [(1, 2, ["25"])]), ("no number", "number one", []),
 ])
 def test_where_the_ears_heard_different_numbers(main, quick, asks):
-    from WakeService.numbers import differences
+    from WakeService.digits import differences
     assert differences(main.split(), quick.split()) == asks
 
 
@@ -636,3 +638,19 @@ def test_it_stops_listening_when_nothing_new_is_said_for_five_seconds(ears):
     assert s.listen_once(5) == "open notepad" and len(s._recognizer.script) > 380
     s = ears([("open notepad",)] * 400, whisper="open notepad", loud=[LOUD, 0.3])  # and in a noisy room
     assert s.listen_once(5) == "open notepad" and len(s._recognizer.script) > 365
+
+
+def test_no_module_of_the_ears_hides_one_of_pythons_own():
+    """The hearing test puts this folder first; a numbers.py there broke numpy."""
+    import pathlib
+    names = {p.stem for p in pathlib.Path(local_stt.__file__).parent.glob("*.py")}
+    assert not names & set(sys.stdlib_module_names)
+
+
+@pytest.mark.parametrize("main,quick,means", [
+    ("set an alarm for 630m", "set an alarm for six thirty am", "set an alarm for 6:30 am"), ("set an alarm for 6 30 m", "set an alarm for six thirty am", "set an alarm for 6 30 am"), ("set an alarm for 6.30 n", "set an alarm for six thirty p m", "set an alarm for 6:30 pm"),
+    ("remind me to call the lab at 5", "remind me to call the lab at five pm", "remind me to call the lab at 5 pm"), ("remind me at 5 pm", "remind me at five pm", "remind me at 5 pm"), ("give 25 mg", "give twenty five m", "give 25 mg"),
+    ("set an alarm for 6030m", "set an alarm for six thirty am", "set an alarm for 6030m"), ("type 14", "type fourteen am", "type 14"), ("open notepad", "open notepad", "open notepad"), ("630m", "", "630m"),
+])
+def test_am_and_pm_come_from_the_ear_that_heard_them(main, quick, means):
+    assert " ".join(w.text for w in whisper_ear.with_am_or_pm(_words(main), quick.split())) == means

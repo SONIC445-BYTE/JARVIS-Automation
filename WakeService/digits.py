@@ -8,10 +8,13 @@ way of writing, so the two rarely make the same mistake. Where they differ, JARV
 from __future__ import annotations
 
 import re
-from typing import List, Sequence, Tuple
+from itertools import product
+from typing import List, Optional, Sequence, Tuple
 
 _ONES = {w: n for n, w in enumerate("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split())}
 _TENS = {w: 20 + 10 * n for n, w in enumerate("twenty thirty forty fifty sixty seventy eighty ninety".split())}
+#: What a number sounds like when an ear writes an ordinary word for it.
+_LIKE = {"to": "two", "too": "two", "for": "four", "fore": "four", "won": "one", "ate": "eight"}
 _MANY = {"hundred": 100, "thousand": 1000, "lakh": 100000}
 Run = Tuple[int, int, str]  # first and last word (as in a slice), and the digits
 
@@ -36,6 +39,8 @@ def runs(words: Sequence[str]) -> List[Run]:
             out.append((start, end, text.strip(".")))
         text = ""
     for i, w in enumerate(words):
+        if i and words[i - 1] == "point" and (text or small is not None):
+            w = _LIKE.get(w, w)  # "four point to"
         glued = re.fullmatch(r"(\d+)/(\d+)|[a-z]+(\d+)", w)  # 120/80, b12
         if glued:
             close(i)
@@ -45,7 +50,9 @@ def runs(words: Sequence[str]) -> List[Run]:
         if w in _ONES or w in _TENS or re.fullmatch(r"\d[\d:]*(?:\.\d+)?", w) or w == "oh" and inside:
             if not inside:
                 start = i
-            if w in _TENS:
+            if big and small is None and not text and (w in _ONES or w in _TENS or w.isdigit() and int(w) < 100000):
+                small = _ONES.get(w, _TENS.get(w)) if not w.isdigit() else int(w)  # "eleven thousand five", "1 lakh 20000"
+            elif w in _TENS:
                 if small is not None and not (small % 100 == 0 and small):
                     put()  # "one twenty" is 1 and 20 side by side: 120
                 small = (small or 0) + _TENS[w]
@@ -64,7 +71,7 @@ def runs(words: Sequence[str]) -> List[Run]:
                 small = (small or 1) * 100
             else:
                 big, small = big + (small or 1) * _MANY[w], None
-        elif w == "point" and i + 1 < len(words) and (words[i + 1] in _ONES or words[i + 1] in _TENS or words[i + 1] == "oh" or words[i + 1][:1].isdigit()):
+        elif w == "point" and i + 1 < len(words) and (inside and words[i + 1] in _LIKE or words[i + 1] in _ONES or words[i + 1] in _TENS or words[i + 1] == "oh" or words[i + 1][:1].isdigit()):
             if not inside:
                 start = i
                 text = "0"
@@ -84,17 +91,39 @@ def differences(first: Sequence[str], second: Sequence[str]) -> List[Tuple[int, 
     found: List[Tuple[int, int, List[str]]] = []
     for a, b, other in _apart(first, second):
         said = " ".join(first[a:b])
+        if said in _LIKE:
+            found.append((a, b, [other]))
+            continue
         if "/" in said:  # 120/80 is one word and two numbers
             other = ""
         found.append((a, b, [said] + ([other] if other else [])))
     return [f for i, f in enumerate(found) if f[:2] not in [g[:2] for g in found[:i]]]
 
 
+def _digits(found: List[Run]) -> List[str]:
+    return [re.sub(r"^0+(?=\d)", "", d) for _, _, d in found]
+
+
+def _as_number(words: Sequence[str], wanted: List[str]) -> Optional[List[int]]:
+    """Which of its "to" and "for" must be numbers so that it says `wanted`; None if
+    that doesn't help."""
+    may = [i for i, w in enumerate(words) if w in _LIKE][:4]
+    for choice in sorted(product((False, True), repeat=len(may)), key=sum):
+        picked = [i for i, yes in zip(may, choice) if yes]
+        if _digits(runs([_LIKE[w] if i in picked else w for i, w in enumerate(words)])) == wanted:
+            return picked
+    return None
+
+
 def _apart(first: Sequence[str], second: Sequence[str]) -> List[Tuple[int, int, str]]:
     a, b = runs(first), runs(second)
     plain = lambda t: re.sub(r"^0+(?=\d)", "", t)  # noqa: E731
-    if [plain(x[2]) for x in a] == [plain(x[2]) for x in b]:
+    if _as_number(second, _digits(a)) is not None:  # "give to tablets" is no other number than 2
         return []
+    lost = _as_number(first, _digits(b))
+    if lost:  # the first ear wrote "give to tablets", the second heard a number there
+        between = lambda i: any(e == i for _, e, _ in a) and any(s == i + 1 for s, _, _ in a)  # noqa: E731  ("5 to 7 days")
+        return [(i, i + 1, str(_ONES[_LIKE[first[i]]])) for i in lost if not between(i)]
     if len(a) == len(b):
         return [(x, y, "" if plain(d) == plain(e) else e) for (x, y, d), (_, _, e) in zip(a, b) if plain(d) != plain(e)]
     left = [plain(x[2]) for x in b]

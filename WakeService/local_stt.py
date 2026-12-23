@@ -219,7 +219,7 @@ class LocalSTT:
         by_whisper, quick_words = False, [w.text for w in words]
         if self._whisper is not None:
             try:
-                from .whisper_ear import sentence
+                from .whisper_ear import sentence, with_am_or_pm
                 until = words[-1].end if words else 0.0  # the quick ear's last word: loudness alone can't tell the end
                 ahead, self._ahead = self._ahead, None
                 if ahead is not None and until > ahead.length:
@@ -228,11 +228,12 @@ class LocalSTT:
                 better, its_words = sentence((ahead or _Ahead(self._whisper, sound)).result(), sound, until)
                 self._failures = 0
                 if better:
-                    text, words, by_whisper = better, its_words, True
+                    words = with_am_or_pm(its_words, quick_words)
+                    text, by_whisper = " ".join(w.text for w in words), True
             except Exception as e:
                 self._failures += 1
                 print(f"[Ear] Whisper failed this time ({type(e).__name__}); used the quick ear")
-        from .numbers import differences
+        from .digits import differences
         apart = differences([w.text for w in words], quick_words) if by_whisper else []
         self.last_heard = {"quick": quick_words, "main": [(w.text, round(w.sure, 2)) for w in words]}  # for the hearing tests
         checked = False

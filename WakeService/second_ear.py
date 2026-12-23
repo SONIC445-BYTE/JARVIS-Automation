@@ -81,7 +81,7 @@ class Doubt:
 
     @property
     def about_a_number(self) -> bool:
-        """The ears heard different numbers (numbers.py). Asked one at a time, with yes or
+        """The ears heard different numbers (digits.py). Asked one at a time, with yes or
         no: to "One, 2. Two, 3." the answer "two" would mean either."""
         return all(re.fullmatch(r"\d[\d.:/ ]*", o) for o in self.options)
 
@@ -250,6 +250,8 @@ def _edges(first: Sequence[Word], a: int, b: int, options: Sequence[str]) -> Tup
         sounds = [c for c in _sound(word).translate(alike) if c not in "aeiou"]
         there = _sound(name).translate(alike)
         return bool(sounds) and (sounds[-1] not in there[-2:] if last else sounds[0] not in there[:2])
+    if b - a > 1 and re.fullmatch(r"\d+[.:/]\d+|\d{2,}", first[b - 1].text):
+        b -= 1  # "create a 97.1" is creatinine and a number; "create a 9" is all creatinine
     if b - a > 1 and first[b - 1].text in _LITTLE:
         without, name = near(a, b - 1)
         if without >= near(a, b)[0] + 0.05 and stranger(first[b - 1].text, name, True):
@@ -459,7 +461,7 @@ class SecondEar:
 
     def compare(self, first: Sequence[Word], guesses: List[List[List[Word]]], whisper: bool = False, numbers: Sequence[tuple] = ()) -> Optional[Doubt]:
         """`whisper`: the first ear was Whisper, so its certainty is read differently.
-        `numbers`: where the ears heard different numbers (numbers.py)."""
+        `numbers`: where the ears heard different numbers (digits.py)."""
         found = [_hidden(first, lines, self.listed, spoken, whisper) for lines, (_, spoken) in zip(guesses, self._ears)]
         together = _together(found[0], found[1] if len(found) > 1 else [], first, self.listed) if found else []
         if whisper:

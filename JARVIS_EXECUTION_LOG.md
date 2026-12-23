@@ -68,7 +68,13 @@ Also: thrown-away work is not begun; a damaged or missing model file is found ag
 
 The stricter spoken check then found two more (run `51308596994`): putting in the right place name swallowed the "for" beside it (little words at the edge of a name are kept now), and asking Vosk for the times of unfinished words made it hold back the last one, so every answer took 1.8 s instead of 0.8 (not asked for any more).
 
-**A new test for what fell between the ears:** `tools/speech_eval/whole.py` plays 15 sentences with doses, in three voices and five ways (plain, a slam before or inside the sentence, softer after the middle, a short pause), at the speed of speech, through the same listening JARVIS uses.
+**A new test for what fell between the ears:** `tools/speech_eval/whole.py` plays sentences with doses at the speed of speech through the same listening JARVIS uses, in five ways (plain, a slam before or inside the sentence, softer after the middle, a short pause). First run (`51310122542`, 225 sentences): the five ways score alike, so noise and soft endings no longer cost words. But in **3 of 225 a number was wrong and nothing was asked** (3.1 written 3.21; 132 written 1.32; 1.25 written 1.255), and once JARVIS listened for 25 seconds.
+
+**So numbers now need two ears** (`WakeService/digits.py`). The quick ear hears "three point one"; if its digits differ from Whisper's, JARVIS says the sentence and asks, yes or no, and then offers the other number. Never swapped silently; not for plain orders ("set volume to 40"). Second run (`51315818152`, 421 sentences), replayed with the final rules: a wrong number with no question about it or the word beside it: none, apart from alarm times, which were unreadable rather than wrong ("630m") and now take "am" from the quick ear. A question that wasn't needed: 22.
+
+**Spoken check on Windows, whole notes compared word by word** (`51315818186`): 12 of 12 on both machines; an order is known 1.8 s (Windows Server) or 3.1 s (Windows 11 on ARM) after the last word, an answer 0.8 or 1.0 s.
+
+**The numbers in the table above vary by chance:** the computer voice says a sentence a little differently each time. A second run gave 230 instead of 244 names of 300, and 160 instead of 158 whole notes.
 
 *Limits:* a real voice, a real microphone and a noisy ward are untested. Notes come out in small letters without punctuation. "give" is sometimes heard as "gives" or "kiv".
 

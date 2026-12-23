@@ -58,11 +58,13 @@ def as_spoken(text: str) -> str:
     text = re.sub(r"(?<!\S)-(?=[\d])", " minus ", text)                     # -2.5
     text = re.sub(r"(?<![\w.-])(\d{1,3}(?:\.\d+)?)-(\d{1,3}(?:\.\d+)?)(?![\d-])", r"\1 to \2", text)  # 5-7 days, not 1-0-1
     text = re.sub(r"(?<=\d)(mg|mcg|ml|g|kg|iu|cm|mm|units?|tablets?|days?)\b", r" \1", text)  # 500mg
+    text = re.sub(r"\b([a-z]{4,})(\d{2,})\b", r"\1 \2", text)                # urea96
     text = re.sub(r"\b(mg|mcg|g|ml|units?|mmol|iu)/(dl|l|ml|kg|min|hr|h|day|hour|minute)\b", r"\1 per \2", text)
     for sign, word in _SIGNS.items():
         text = text.replace(sign, f" {word} ")
     text = re.sub(r"(?<=\d)\s?([ap])\.?\s?m\b\.?", r" \1m", text)          # 5pm, 5 p.m.
     text = re.sub(r"\b([ap])\.\s?m\b\.?", r"\1m", text)
+    text = re.sub(r"\b([1-9]|1[0-2])\.?([0-5]\d) ([ap]m)\b", r"\1:\2 \3", text)  # 630 am, 6.30 pm
     text = re.sub(r"[^\w'.:/ ]", " ", text)
     text = re.sub(r"(?<!\d)[.:/]|[.:/](?!\d)", " ", text)  # only inside numbers: 2.5, 6:30, 120/80
     return " ".join(text.split())
@@ -115,6 +117,25 @@ def sentence(words: List[Word], sound: bytes, until: float = 0.0) -> Tuple[str, 
     end = max(until + 0.5 if until else 0.0, spoken_until(np.frombuffer(sound, dtype="int16").astype("float32") / 32768) + 0.3)
     words = tidy(once([w for w in words if w.start <= end]))
     return " ".join(w.text for w in words), words
+
+
+def with_am_or_pm(words: List[Word], quick: List[str]) -> List[Word]:
+    """Whisper often loses the "a" of "six thirty am" and writes "630m"; the quick ear
+    doesn't. Only at the end of the sentence, and only if the quick ear ended with it."""
+    half = "".join(quick[-2:]) if quick[-1:] == ["m"] else (quick or [""])[-1]
+    if half not in ("am", "pm") or not words or words[-1].text in ("am", "pm"):
+        return words
+    last, rest = words[-1], words[:-1]
+    if last.text in ("m", "n", "him", "in", "um") and rest:
+        last, rest = Word(rest[-1].text, rest[-1].start, last.end, rest[-1].sure), rest[:-1]
+    time = re.fullmatch(r"(\d{1,2})(?:[:.]?([0-5]\d))?[mn]?", last.text)
+    apart = bool(rest) and re.fullmatch(r"[0-5]\d", last.text) and re.fullmatch(r"\d|1[0-2]", rest[-1].text)  # "6 30"
+    if apart:
+        return [*rest, last, Word(half, last.end, last.end, last.sure)]
+    if not time or not 1 <= int(time[1]) <= 12:
+        return words
+    middle = (last.start + last.end) / 2
+    return [*rest, Word(time[1] + (f":{time[2]}" if time[2] else ""), last.start, middle, last.sure), Word(half, middle, last.end, last.sure)]
 
 
 def tidy(words: List[Word]) -> List[Word]:
