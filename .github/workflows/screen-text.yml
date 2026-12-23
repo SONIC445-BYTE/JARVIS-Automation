@@ -1,0 +1,33 @@
+name: screen-text
+
+# Which reader finds words on the screen best, and how often would it point at
+# the wrong thing? Measures only; it does not pass or fail the build.
+
+on:
+  workflow_dispatch:
+  push:
+    paths: ["tools/screen_text/**", ".github/workflows/screen-text.yml"]
+
+permissions: {contents: read}
+
+jobs:
+  measure:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix: {os: [windows-latest, windows-11-arm]}
+    env: {PYTHONUTF8: "1"}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", architecture: x64}
+      - run: |
+          pip install -q pywinauto pygetwindow mss numpy opencv-python pytesseract rapidocr_onnxruntime==1.4.4 psutil
+          pip install -q winrt-runtime winrt-Windows.Media.Ocr winrt-Windows.Graphics.Imaging winrt-Windows.Globalization winrt-Windows.Security.Cryptography winrt-Windows.Storage.Streams winrt-Windows.Foundation winrt-Windows.Foundation.Collections
+          choco install tesseract -y --no-progress | Select-Object -Last 2
+      - shell: pwsh
+        run: |
+          Stop-Process -Name wwahost, SearchHost, StartMenuExperienceHost -Force -ErrorAction SilentlyContinue
+          python tools/screen_text/measure.py
