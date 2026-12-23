@@ -30,6 +30,28 @@ An item is only ✅ when confirmed from the **actual source of truth**, not from
 
 ## Closed items — with evidence
 
+### Apps that hide their buttons, the phone, and planned openings *(23 Dec 2026, midday)*
+**Finding a button by picture** (blueprint 3.2, tier 2; `platform_adapters/by_picture.py`, `picture_reader.py`). Used only when an app doesn't tell Windows what its buttons are called. Two readers look at a picture of the window: the one built into Windows, and PaddleOCR's models. The word must be in exactly one place, standing alone. JARVIS asks ("I can see the word 'Save', but the app doesn't tell me that it's a button"), and after the yes the window must still look the same. Then one click, and another look.
+
+*How well the readers find words* (`tools/screen_text/measure.py`): on 17 real Windows apps that do NOT hide their buttons, so that Windows gives the answer key. Run `51257158364`, Windows Server, 405 names, 172 of them readable by at least one reader:
+
+| Reader | Right place | Wrong place | Time per window (middle) |
+|---|---|---|---|
+| Windows' own | 136 | 4 | 0.1 s |
+| PaddleOCR models | 130 | 10 | 1.8 s |
+| Tesseract | 126 | 6 | 0.5 s |
+| The first two together (chosen) | 167 | 7 | about 2 s |
+
+Most of the wrong ones are headings with the same words as a button. That is why JARVIS says it only sees a word, and checks afterwards.
+
+*Real presses* (`tools/screen_text/press_check.py`), in a stand-in for an old hospital program that draws its own buttons and writes down which one was hit: PRESS_RESULT
+
+One of the readers crashed the whole program on Windows when another library was loaded first (run `51252063161`). The readers now run in a program of their own, so that can't stop JARVIS. The newer PaddleOCR package was not used: it brings a library that the Level6 sandbox's lock doesn't allow.
+
+**From a phone** (Stage 1c; `AgentCore/remote/`, `docs/REMOTE_ACCESS.md`). Through a Telegram bot, OFF. The phone is paired once with a code from the PC's screen, and each session needs a fresh code from an authenticator app. It may open an app and tell the weather; after a yes set a reminder, change the volume or close an app; nothing else. Answers are fixed sentences: nothing from the screen or about a patient leaves the PC. Never tried with the real Telegram: that needs the owner's bot and a PC. WhatsApp isn't built (it needs a paid business service and a public server).
+
+**Opening an app at a set time** (Phase 3c; `AgentCore/skills/schedule.py`): "open WhatsApp every day at 9 am", "what is scheduled", "cancel the schedule for WhatsApp". Only opening, by the owner's rule for things done alone. A missed time is not done late.
+
 ### Second review of this branch: FAIL on `6899ab8b`, fixed *(23 Dec 2026, midday)*
 Windows CI `51254286058`: 1653/0. The earlier blockers B1-B3 were confirmed fixed, and in 900 two-part requests no agent step that writes, closes or messages ran without its own yes. New blockers, all fixed with tests:
 
