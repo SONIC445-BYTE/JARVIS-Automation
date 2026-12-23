@@ -200,6 +200,18 @@ def _worth_asking(said: str, name: str, kind: str, sure: float, long: float, whi
 SURE, VERY_SURE, LOW, MIDDLE, HIGH = 0.8, 0.9, 0.5, 0.75, 0.95
 
 
+def _trim(first: Sequence[Word], a: int, b: int, name: Word, line: Sequence[Word]) -> Tuple[int, int]:
+    """Leaves out a word at the edge that the second ear heard too, just beside the name:
+    the "for" in "jarragram for" must not be lost when Jhargram is put in."""
+    after = next((w.text for w in line if w.start >= name.end - 0.01), "")
+    before = next((w.text for w in reversed(line) if w.end <= name.start + 0.01), "")
+    if b - a > 1 and first[b - 1].text == after:
+        b -= 1
+    if b - a > 1 and first[a].text == before:
+        a += 1
+    return a, b
+
+
 def _hidden(first: Sequence[Word], guesses: Sequence[Sequence[Word]], listed: Dict[str, dict], spoken: Dict[str, List[str]], whisper: bool = False) -> List[Hidden]:
     if not first or not guesses:
         return []
@@ -214,6 +226,8 @@ def _hidden(first: Sequence[Word], guesses: Sequence[Sequence[Word]], listed: Di
         a, b = inside[0], inside[-1] + 1
         if a == 0 and first[0].text in _ORDERS:
             continue  # "type please" is not diabetes
+        if whisper:
+            a, b = _trim(first, a, b, name, guesses[0])
         said = [w.text for w in first[a:b]]
         sure = min(w.sure for w in first[a:b])
         if not _worth_asking("".join(said), name.text, listed[name.text]["kind"], sure, name.end - name.start, whisper):

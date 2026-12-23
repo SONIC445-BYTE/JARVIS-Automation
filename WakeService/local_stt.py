@@ -24,6 +24,7 @@ from pathlib import Path
 FILLER_ONLY = {"the", "a", "an", "uh", "um", "huh", "hmm", "ah", "oh", "and", "i"}
 MIN_PEAK = 0.01  # float scale; ~1% of full scale
 LONGEST = 28.0   # seconds; Whisper hears 30 at a time
+PATIENCE = 10.0  # seconds; on a PC that needs longer, the quick ear's words are used
 
 
 def is_real_speech(text: str, peak: float) -> bool:
@@ -93,7 +94,9 @@ class _Ahead:
             self._problem = e
 
     def result(self):
-        self._thread.join()
+        self._thread.join(PATIENCE)
+        if self._thread.is_alive():
+            raise TimeoutError(f"more than {PATIENCE:.0f} seconds")
         if self._problem is not None:
             raise self._problem
         return self._got
@@ -195,7 +198,7 @@ class LocalSTT:
         by_whisper = False
         if self._whisper is not None:
             try:
-                better, its_words = self._ahead.result() if self._ahead is not None else self._whisper.hear(sound)
+                better, its_words = (self._ahead or _Ahead(self._whisper, sound)).result()
                 if better:
                     text, words, by_whisper = better, its_words, True
             except Exception as e:

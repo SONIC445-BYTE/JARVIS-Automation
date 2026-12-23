@@ -21,11 +21,11 @@ def main(voice_file: str, models: str) -> None:
     from vosk import KaldiRecognizer, Model
     voice = PiperVoice.load(voice_file)
     sets = json.loads((HERE / "words.json").read_text(encoding="utf-8"))
-    numbers = {"one": "1", "first": "1", "two": "2", "second": "2", "three": "3", "third": "3"}
+    numbers = {"first": "1", "two": "2", "second": "2", "three": "3", "third": "3", "one": "1"}  # "the second one" is 2
 
     def meaning(text: str) -> str:
         kind = ears.meaning(text)
-        return next(n for w, n in numbers.items() if w in text.removesuffix(" one").split() or text == w) if kind == "which" else kind or "other"
+        return next(n for w, n in numbers.items() if w in text.split()) if kind == "which" else kind or "other"
     want = {**{t: "yes" for t in sets["answers_yes"]}, **{t: "no" for t in sets["answers_no"]}, **{t: str(1 + n % 3) for n, t in enumerate(sets["answers_number"])}, **{t: "other" for t in sets["not_yes"]}}
     sounds = [(t, name, say(voice, t, who)) for t in want for name, who in {**INDIAN, **OTHER}.items()]
     for name in ("vosk-model-en-us-0.22-lgraph", "vosk-model-small-en-us-0.15"):

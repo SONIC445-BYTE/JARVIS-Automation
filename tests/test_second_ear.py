@@ -297,3 +297,13 @@ def test_likeness_corrects_a_wrong_guess_in_the_same_place():
     found = [(3, 5, ["rifabutin", "rutin", "rifapentine"], False)]
     assert se._add_by_likeness(found, [(4, 5, ["jhargram"], False)]) == [(3, 5, ["jhargram", "rifabutin", "rutin"], False)]
     assert se._add_by_likeness([], [(4, 5, ["jhargram"], False)]) == [(4, 5, ["jhargram"], False)]
+
+
+def test_a_word_beside_the_name_is_not_lost():
+    """Spoken check 51300432139: "refer to jarragram for x ray" became "refer to jhargram x ray"."""
+    first = [Word("refer", 0, .3, .95), Word("to", .3, .5, .95), Word("jarragram", .5, 1.0, .4), Word("for", 1.0, 1.2, .7), Word("x", 1.2, 1.4, .9)]
+    line = [Word("refer", 0, .3), Word("to", .3, .5), Word("jhargram", .5, 1.15), Word("for", 1.15, 1.25), Word("x", 1.25, 1.4)]
+    assert se._trim(first, 2, 4, line[2], line) == (2, 3)
+    assert se._trim(first, 1, 4, line[2], line) == (2, 3)
+    assert se._trim(first, 2, 4, line[2], line[:3]) == (2, 4)  # the second ear heard no "for": it may belong to the name
+    assert se._trim(first, 3, 4, line[2], line) == (3, 4)      # never nothing

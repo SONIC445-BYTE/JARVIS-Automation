@@ -262,6 +262,13 @@ def test_whisper_starts_in_the_pause_and_is_not_asked_twice(ears):
     assert s.listen_once(5) == "open notepad" and s.heard == [4 * 16000]  # two loud and two quiet pieces
 
 
+def test_a_very_slow_pc_gets_the_quick_ears_words(ears, monkeypatch):
+    monkeypatch.setattr(local_stt, "PATIENCE", 0.05)
+    s = ears(["open notepad"], whisper="open notepad please")
+    s._whisper = types.SimpleNamespace(hear=lambda sound: threading.Event().wait(1) or ("too late", []))
+    assert s.listen_once(5) == "open notepad"
+
+
 def test_if_the_person_goes_on_whisper_hears_the_whole_sentence(ears):
     s = ears([("give",), ("give",), ("give",), ("give two",), ("give two",), ("give two",), "give two"], whisper="give two tablets", loud=[LOUD, QUIET, QUIET, LOUD, QUIET])
     assert s.listen_once(5) == "give two tablets" and s.heard == [3 * 16000, 6 * 16000]
