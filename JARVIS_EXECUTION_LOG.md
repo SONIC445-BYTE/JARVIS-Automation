@@ -30,8 +30,11 @@ An item is only ✅ when confirmed from the **actual source of truth**, not from
 
 ## Closed items — with evidence
 
+### Review of `10767ca3` (branch `one-source`): FAIL, one narrow blocker, fixed *(23 Dec 2026, night)*
+A part of a medicine counted as all of it when the unit was missing or written another way (30 "tablet" ordered, 10 without a unit given out). A missing unit is the same unit now, "tablets" is "tablet", and either the code or the word is enough. Amounts that really can't be compared (tablets and strips) are "no answer" instead of "done". Also: "already done" for bed 4 no longer stops bed 5; "the doctor says" goes for the second bed too; two questions in one sentence are answered; the same two minutes after a "no" count everywhere.
+
 ### The five small points from the review of `6ca35f8b` *(23 Dec 2026, night; branch `one-source`)*
-**One source is one source:** the pharmacy's word and the pharmacy's own entry no longer confirm each other, nor the doctor's word and the discharge entry; the family's word on top does. An entry from before a "no" never counts again, also not after somebody says "given". After a "no", medicines given out again count although the old dispensing stays in the record. `..;` in a next-page address is refused. Tablets and strips aren't compared. The survey prints the name of a known code again.
+**One source is one source:** the pharmacy's word and the pharmacy's own entry no longer confirm each other, nor the doctor's word and the discharge entry; the family's word on top does. An entry from before a "no" never counts again, also not after somebody says "given". After a "no", medicines given out again count although the old dispensing stays in the record. `..;` in a next-page address is refused. The survey prints the name of a known code again.
 **Also:** "bed 4 and bed 5 can go home", "beds 4, 5 and 6 have paid", "the summary for bed 4 is ready and the medicines for bed 4 are given" are orders of their own, each asked about like any job with several steps.
 
 ### Merge: `6ca35f8b` into main *(23 Dec 2026, 21:09)*

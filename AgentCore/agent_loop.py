@@ -325,6 +325,9 @@ def split_steps(text: str) -> List[str]:
         elif kind in ("time", "question", ""):
             # "Bed 4 can go home and bed 5 can go home": two whole orders for the discharge board.
             step = piece if verb or _skill_for(current).startswith("board_") and _skill_for(piece).startswith("board_") else ""
+            says = re.match(r"^(?:the )?doctor says (?:that )?", said, re.I)
+            if step and says and _skill_for(piece) in ("board_may_go", "board_stop") and not re.match(r"^(?:the )?doctor\b", _clean(piece), re.I):
+                step = says[0] + piece  # what the doctor says goes for the second bed too
         else:
             # After a plain order, "and then ..." is a step whatever its first word is, and
             # so is "open notepad and take a note", whose opening is complete. If no tool
@@ -423,7 +426,7 @@ def is_multi_step(text: str) -> bool:
     ("what is X and what causes it", "tell me a joke and then another") go
     to normal routing as before (review A-1)."""
     clauses = split_steps(text or "")
-    return len(clauses) > 1 and not all(_QUESTION.match(_clean(c)) for c in clauses)
+    return len(clauses) > 1 and (not all(_QUESTION.match(_clean(c)) for c in clauses) or all(_skill_for(c).startswith("board_") for c in clauses))
 
 
 def _classify_action(adapter: str, action: str) -> str:

@@ -265,6 +265,7 @@ def test_the_screen_is_checked_not_assumed(ward, monkeypatch):
     ("bed 4 can go home and bed 5 can go home", ["bed 4 can go home", "bed 5 can go home"]), ("bed 4 and bed 5 can go home", ["bed 4 can go home", "bed 5 can go home"]),
     ("the doctor says beds 4, 5 and six can go home", ["the doctor says bed 4 can go home", "the doctor says bed 5 can go home", "the doctor says bed six can go home"]),
     ("beds 4 and 5 have paid", ["bed 4 has paid", "bed 5 has paid"]), ("beds 4 and 5 are clean", ["bed 4 is clean", "bed 5 is clean"]),
+    ("the doctor says bed 4 can go home and bed 5 can go home", ["the doctor says bed 4 can go home", "the doctor says bed 5 can go home"]), ("what is holding bed 4 and who can leave now", ["what is holding bed 4", "who can leave now"]),
     ("the summary for bed 4 is ready and the medicines for bed 4 are given", ["the summary for bed 4 is ready", "the medicines for bed 4 are given"]),
 ])
 def test_orders_for_several_beds(said, steps):
@@ -274,3 +275,10 @@ def test_orders_for_several_beds(said, steps):
 @pytest.mark.parametrize("said", ["bed and breakfast can be booked", "note for this patient bed 4 and bed 5 can go home", "type bed 4 and bed 5 can go home", "beds 4 and 5 are near the window", "remind me that bed 4 and bed 5 can go home"])
 def test_other_words_about_beds_are_not_cut(said):
     assert split_steps(said) == [said]
+
+
+def test_an_already_does_not_stop_the_other_beds():
+    from tests.test_agent_supervised import _talk
+    _, _, spoken = _talk("start the practice discharge board", "bed 4 can go home", "beds 4 and 5 can go home", "yes", "yes", "yes", "what is holding bed 4 and who can leave now", "yes")
+    assert "Step 1: The doctor's word for bed 4: already done" in " ".join(spoken) and "All 2 steps are done" in " ".join(spoken)
+    assert "Still waiting for something: beds 4 and 5." in " ".join(spoken)
