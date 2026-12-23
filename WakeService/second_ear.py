@@ -271,7 +271,7 @@ class SecondEar:
         model = model or Model(str(model_dir / MODEL_NAME))
         self.listed = listed
         # Two listenings. With both kinds of names in one, the ear offered the right
-        # one of 59 ordinary medicine names about half as often (runs 51250371518 and
+        # one of 59 ordinary medicine names 62 times instead of 100 (runs 51250371518 and
         # 51253071524): thousands of phrases of everyday words drowned them.
         self._ears = []
         names = set()

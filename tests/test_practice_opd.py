@@ -226,3 +226,18 @@ def test_said_in_different_ways(text, skill):
                                   "note this down in notepad", "patient is waiting outside", "remind me to call the next patient at 7 pm"])
 def test_other_sentences_do_not_touch_the_list(text):
     assert not str(IntentRouter().classify(text).extracted_entities.get("skill", "")).startswith("opd")
+
+
+def test_reading_while_another_copy_saves_is_no_false_alarm(q):  # review of 4d375628, F1
+    import subprocess
+    import sys
+    q.start(3)
+    q.next()
+    code = ("from pathlib import Path; from AgentCore.event_log import EventLog; from AgentCore.hospital.opd_queue import OpdQueue; import sys\n"
+            "q = OpdQueue(EventLog(Path(sys.argv[1])))\nfor n in range(60): q.note(f'n{n}', 1)")
+    other = subprocess.Popen([sys.executable, "-c", code, str(q.log.path)])
+    looks = 0
+    while other.poll() is None:
+        q.patients()  # raised Damaged now and then
+        looks += 1
+    assert other.returncode == 0 and looks > 5 and len(q.patients()[0]["notes"]) == 60

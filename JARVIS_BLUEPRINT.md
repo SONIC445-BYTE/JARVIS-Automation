@@ -15,7 +15,7 @@
 
 > **What changed in v3.39.** **Tier 2 of the resolver is built** (find a word by picture, two readers, ask, click, look again; tier 3 stays "do not act; ask"). **Stage 1c is built and OFF**: Telegram only, pairing plus a one-time code, a fixed short list of what a phone may do, fixed answers so that nothing from the PC's screen travels. **Phase 3c**: only opening an app can be planned for a set time. A reader or library that can crash its program runs in a program of its own.
 
-> **What changed in v3.38.** **Practice OPD list built** (Stage 0.5's "dummy OPD UI first") with invented patients only, and **every change is a signed event** (`AgentCore/event_log.py`): an event that can't be saved means the change didn't happen, and missing lines are noticed, the last ones too. Later lists and queues use the same record. The exit criteria S05-E1 to E3 are unchanged and unmet.
+> **What changed in v3.38.** **Practice OPD list built** (Stage 0.5's "dummy OPD UI first") with invented patients only, and **every change is a signed event** (`AgentCore/event_log.py`): an event that can't be saved means the change didn't happen, and missing lines are noticed, the last ones too (not if someone changes the record AND the count kept in another folder). Later lists and queues use the same record. The exit criteria S05-E1 to E3 are unchanged and unmet.
 
 > **What changed in v3.37.** **A dictated note is never read for orders**: every word between "type" and "in Notepad" is the note. **Agent stage 2 (supervised) is built and off**; turning it on is the owner's decision. Jobs that run outside code on GitHub can only read the repository.
 

@@ -56,13 +56,13 @@ One of the readers crashed the whole program on Windows when another library was
 Windows CI `51254286058`: 1653/0. The earlier blockers B1-B3 were confirmed fixed, and in 900 two-part requests no agent step that writes, closes or messages ran without its own yes. New blockers, all fixed with tests:
 
 - **B1** "Make a note about the patient that he left against advice in notepad" went into the practice OPD list instead of Notepad. A sentence that ends by naming Notepad is now always a Notepad note, and the practice list takes notes only for "this patient" or a token number.
-- **B2** "Open new tab in chrome" only opened Chrome. A two-word order after "open" wins now. 26,730 generated orders were compared with `main`: no other order changed for the worse.
-- **B3** Removing the LAST lines of the event record, deleting it, or putting back an older copy wasn't noticed. The number of lines and the last signature are now also kept in another folder (`~/.jarvis/event_heads`). A damaged record is kept under another name when a new list is started. Limit, stated in the code: someone who puts back old copies of both places isn't noticed.
+- **B2** "Open new tab in chrome" only opened Chrome. A two-word order after "open" wins now. The next review found more of these ("open up a new tab"), so orders are read exactly as on `main` again, and only dictated notes are recognised first.
+- **B3** Removing the LAST lines of the event record, deleting it, or putting back an older copy wasn't noticed. The number of lines and the last signature are now also kept in another folder (`~/.jarvis/event_heads`). A damaged record is kept under another name when a new list is started. Limit, stated in the code and the blueprint: someone who changes both places isn't noticed.
 - **F1** A problem with the screen file was reported as "couldn't save", so a repeated "next patient" could skip someone. The two are told apart now. **F6** If the disk fails in the middle, JARVIS says that it can't tell.
 - **F2** Notes said in other ways ("in notepad type ...", "type ... in notepad for me", "i want you to type ...") keep every word. If it isn't clear where the note ends ("type he wrote it in notepad yesterday"), nothing is typed. **N3** The agent's question says the words that will be written.
 - **F3-F5, N4** a refused name is forgotten after the next sentence; token 0 is nobody; "Delhi" and other usual state names work; "feather", "silver", "dressing" and similar are no longer listened for as medicines.
 
-**Hearing, with the list of all India.** The second ear also got phrases for names the speech model can't pronounce (8,909 names have such a phrase; about 2,400 are listened for). All in one listening, that made things worse: over the 59 ordinary tune words, the right name was offered 62 times instead of 117 (runs `51250371518`, `51253071524`), because thousands of phrases of everyday words drowned the names. For the one tune word that needed it (aceclofenac) it helped: 5 of 7 instead of 0. So the second ear now listens twice, once for each kind. 
+**Hearing, with the list of all India.** The second ear also got phrases for names the speech model can't pronounce (8,909 names have such a phrase; about 2,400 are listened for). All in one listening, that made things worse: over the 59 ordinary tune words, the right name came after a question 62 times instead of 100 (runs `51250371518`, `51253071524`), because thousands of phrases of everyday words drowned the names. For the one tune word that needed it (aceclofenac) it helped: 5 of 7 instead of 0. So the second ear now listens twice, once for each kind. 
 
 | Test words, 5 Indian-English computer voices, in silence, 300 sentences | Before the phrases (`51250371518`) | Two listenings (`51256327680`) |
 |---|---|---|
@@ -72,6 +72,8 @@ Windows CI `51254286058`: 1653/0. The earlier blockers B1-B3 were confirmed fixe
 | Whole note exactly right | 75 | 75 |
 
 Over all seven voices the names after a question went from 114 to 128 of 420. For the two test words with no pronunciation (gliclazide, glibenclamide) the right name was offered 9 times of 14, before 3. Needless questions: 4 of 140 and 0 of 140 ordinary sentences. Answers ("one", "yes", "none") understood: 49 of 56; the rest did nothing. **Dictating whole medicine orders is not good enough:** of 70 sentences like "give prednisolone and omeprazole today", 8 were written exactly right (14 in the run before; the computer voices differ a little each time). The second ear can't repair the ordinary words around a name ("give" became "gift"). A better main ear is needed before anyone dictates orders; a comparison with Whisper, also offline, waits for the owner's OK.
+
+The two runs gave the main ear different text in most sentences, because the computer voices vary; differences as small as 78 and 81 are chance.
 
 These figures use the new scorer, which plays the whole conversation. The "223 of 300" below counted a name as found even in a sentence JARVIS wouldn't have understood.
 

@@ -123,7 +123,8 @@ class CommandRouter:
                 adapter_key = key
                 matched_alias = alias
 
-        opening = _OPENING.sub("", lower.strip())
+        # "Type close the window in notepad" closed Notepad, because a verb anywhere
+        # counts below. So a note is recognised first (found 23 Dec 2026).
         note = self._dictated_note(text)
         if note is not None:
             return note
@@ -143,15 +144,8 @@ class CommandRouter:
         verb_scan_lower = _bound_verb_scan(prefix_lower)
 
         adapter_cls = self._adapter_classes[adapter_key]
-        # The word a sentence starts with decides. "Type close the window in
-        # notepad" closed Notepad, and "type patient will open the file" opened
-        # it, because any verb anywhere used to count (found 23 Dec 2026).
-        # A name of two words may follow "open": "open a new tab" (review of 6899ab8b).
-        first = [(len(verb), spec) for spec in adapter_cls.ACTIONS for verb in spec.verbs
-                 if re.match(rf"{re.escape(verb)}\b", opening)
-                 or " " in verb and re.match(rf"(?:open|launch|start|make|create)\s+(?:(?:a|an|the|another)\s+)?{re.escape(verb)}\b", opening)]
-        matched_action: Optional[ActionSpec] = max(first, key=lambda x: x[0])[1] if first else None
-        for spec in adapter_cls.ACTIONS if matched_action is None else ():
+        matched_action: Optional[ActionSpec] = None
+        for spec in adapter_cls.ACTIONS:
             for verb in spec.verbs:
                 scan_text = prefix_lower if " " in verb else verb_scan_lower
                 if _verb_matches(verb, scan_text):
@@ -205,37 +199,45 @@ class CommandRouter:
         Reading them for orders, apps or people lost text ("relatives will search
         for the old report" was typed as "the old report") or did something else
         (found 23 Dec 2026). None: it isn't that."""
-        for alias in sorted(self._platform_aliases, key=len, reverse=True):
-            key, app = self._platform_aliases[alias], rf"(?:in|into|on|to|using|with)\s+(?:the\s+|my\s+)?{re.escape(alias)}\b"
-            said = text.strip()
+        said = text.strip()
+        apps = [(self._platform_aliases[a], a, rf"(?:in|into|on|to|using|with)\s+(?:the\s+|my\s+)?{re.escape(a)}\b")
+                for a in sorted(self._platform_aliases, key=len, reverse=True)]
+        # The app at the end decides, before any app named elsewhere: "note to
+        # calculate the clearance in notepad" (review of 4d375628).
+        order = _DICTATED.fullmatch(said)
+        if order:
+            for key, alias, app in apps:
+                end = re.search(rf"\s+{app}{_AFTERWARDS}$", order.group("rest"), re.IGNORECASE)
+                if end:
+                    return self._note(order, key, alias, order.group("rest")[:end.start()], text)
+        for key, alias, app in apps:
             ahead = re.match(rf"{_POLITE}*{app}[\s,:]+(?=\S)", said, re.IGNORECASE)
-            order = _DICTATED.fullmatch(said[ahead.end():] if ahead else said)
-            if not order:
-                continue
-            verb, rest = (order.group("verb") or "note").lower(), order.group("rest")
-            end = None if ahead else re.search(rf"\s+{app}{_AFTERWARDS}$", rest, re.IGNORECASE)
-            middle = None if ahead or end else re.match(rf"{app}[\s,:]*", rest, re.IGNORECASE)
-            if not (ahead or end or middle):
-                if key == "text_editor" and re.search(rf"\s{app}\s", rest, re.IGNORECASE):
-                    # "type he wrote it in notepad yesterday": where does the note end?
-                    return Intent(adapter=key, action="send_message", target=alias, message="", source_text=text)
-                continue
-            note = (rest[:end.start()] if end else rest[middle.end():] if middle else rest).strip()
-            if re.fullmatch(_AFTERWARDS, " " + note):
-                note = ""  # "type in notepad please"
-            if order.group("verb") is None:
-                note = re.sub(r"^(?:saying|that says|that|which says)\s+", "", note, flags=re.IGNORECASE)
-            spec = next((x for x in self._adapter_classes[key].ACTIONS if verb in x.verbs and x.requires_message), None)
-            if spec is None or spec.requires_target:
-                return None  # a message to a person has a name in it: the general rules
-            return Intent(adapter=key, action=spec.name, target=alias, message=note, source_text=text)
+            inner = _DICTATED.fullmatch(said[ahead.end():]) if ahead else None
+            if inner:  # "in notepad type ..."
+                return self._note(inner, key, alias, inner.group("rest"), text)
+            middle = re.match(rf"{app}[\s,:]*", order.group("rest"), re.IGNORECASE) if order else None
+            if middle:  # "type in notepad ..."
+                return self._note(order, key, alias, order.group("rest")[middle.end():], text)
+            if order and key == "text_editor" and re.search(rf"\s{app}\s", order.group("rest"), re.IGNORECASE):
+                return Intent(adapter=key, action="send_message", target=alias, source_text=text, meta={"unclear":
+                              "I'm not sure where the note ends, so I didn't type anything. Say 'type', then the note, and 'in Notepad' last."})
         return None
+
+    def _note(self, order: "re.Match", key: str, alias: str, note: str, text: str) -> Optional[Intent]:
+        verb, note = (order.group("verb") or "note").lower(), note.strip()
+        if re.fullmatch(_AFTERWARDS, " " + note):
+            note = ""  # "type in notepad please"
+        if order.group("verb") is None:
+            note = re.sub(r"^(?:saying|that says|that|which says)\s+", "", note, flags=re.IGNORECASE)
+        spec = next((x for x in self._adapter_classes[key].ACTIONS if verb in x.verbs and x.requires_message), None)
+        if spec is None or spec.requires_target:
+            return None  # a message to a person has a name in it: the general rules
+        return Intent(adapter=key, action=spec.name, target=alias, message=note, source_text=text)
 
 
 #: What may stand before the first real word of an order.
 _POLITE = (r"(?:(?:please|kindly|jarvis|hey|ok|okay|now|then|just|(?:can|could|would|will) you|"
            r"i(?:'d| would)? (?:want|like|need) you to)\b[\s,]*)")
-_OPENING = re.compile(rf"^{_POLITE}+")
 _DICTATED = re.compile(rf"{_POLITE}*(?:(?:write|type) a (?:quick |new )?note(?=\s+(?:saying|that says|(?:in|into|on) (?:the |my )?(?:notepad|text editor|editor))\b)|"
                        r"(?P<verb>type|write|note)|(?:make|take|add|put) (?:down )?(?:a|the) (?:quick |new )?note)\s+"
                        r"(?:down\s+)?(?P<rest>\S.*)", re.IGNORECASE | re.DOTALL)

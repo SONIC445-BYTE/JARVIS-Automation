@@ -44,6 +44,9 @@ def test_ordinary_orders_are_unchanged(said, adapter, action):
     ("make a note in notepad fever since monday", "fever since monday"), ("type the note is late in notepad", "the note is late"),
     ("make a note about the patient that he left against advice in notepad", "about the patient that he left against advice"),
     ("type the word notepad in notepad", "the word notepad"),
+    ("note to calculate creatinine clearance tomorrow in notepad", "to calculate creatinine clearance tomorrow"),  # review of 4d375628, B2
+    ("note to whatsapp the family in notepad", "to whatsapp the family"), ("type on whatsapp he said yes in notepad", "on whatsapp he said yes"),
+    ("note to telegram dr roy in notepad", "to telegram dr roy"), ("type in google we found nothing in notepad", "in google we found nothing"),
     # Nothing is typed when it isn't clear what the note is: JARVIS says it didn't catch it.
     ("type he wrote it in notepad yesterday", ""), ("type in notepad", ""), ("write to notepad please", ""),
 ])
@@ -52,7 +55,16 @@ def test_other_ways_to_dictate(said, note):
     assert got is not None and (got.adapter, got.action, got.message) == ("text_editor", "send_message", note)
 
 
-@pytest.mark.parametrize("said", ["open new tab in chrome", "open a new tab in the browser", "start new tab in chrome", "launch another new tab in chrome", "open new tab"])
+@pytest.mark.parametrize("said", ["open new tab in chrome", "open a new tab in the browser", "start new tab in chrome", "launch another new tab in chrome", "open new tab",
+                                  "open up a new tab in chrome", "open me a new tab in chrome", "open a blank new tab in chrome", "open a brand new tab in chrome", "open one more new tab in chrome"])
 def test_open_a_new_tab_is_not_open_chrome(said):  # review B2
     got = IntentRouter().classify(said).extracted_entities["resolved_intent"]
     assert (got.adapter, got.action) == ("browser", "new_tab")
+
+
+@pytest.mark.parametrize("said", ["type he wrote it in notepad yesterday", "type hello in notepad and save it", "type hello in notepad and press enter"])
+def test_it_says_why_nothing_was_typed(said):  # review of 4d375628, F3
+    from AgentCore.odav_loop import ODAVLoop
+    with mock.patch("platform_adapters.text_editor_adapter.TextEditorAdapter.send_message", side_effect=AssertionError("must not type")):
+        got = ODAVLoop().execute(said)
+    assert not got.success and "where the note ends" in got.message
