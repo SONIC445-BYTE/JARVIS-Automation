@@ -1,9 +1,8 @@
 # AgentCore/platform_adapters/
 
-Holds `base_adapter.py` (the base class of the older "UI agent" adapter
-system in `AgentCore/ui_agent/`) and is the folder
-`AgentCore/learning_system/adapter_generator.py` writes newly generated
-adapters into.
+The folder `AgentCore/learning_system/adapter_generator.py` writes newly
+generated adapters into. (`base_adapter.py`, a base class nothing used, was
+removed on 23 Dec 2026.)
 
 Until the v3.22 cleanup it also held 160 per-platform folders (Netflix,
 Tinder, Robinhood, ...) produced by a generator script. They built fake URLs

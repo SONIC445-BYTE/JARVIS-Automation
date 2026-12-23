@@ -1,10 +1,10 @@
 # Code that is built but never started
 
-Made on 23 Dec 2026 by following every import from the programs that really start (`jarvis.py`, its launcher, the first-run setup, the Windows service, the phone setup, the picture reader). **100 files, about 14,237 lines, are never reached.** Nothing has been deleted: that is the owner's decision (defect D29).
+Made on 23 Dec 2026 by following every import from the programs that really start (`jarvis.py`, its launcher, the first-run setup, the Windows service, the phone setup, the picture reader). **100 files, about 14,237 lines, are never reached.** **The 44 files below were removed on 23 Dec 2026, on the owner's yes**, with two tests that only tested them (`test_followup_execution.py`, `test_followup_negative.py`). The full test runs passed without them. To bring one back: `git checkout 4f8c9a01 -- <file>`.
 
-## Recommended to remove
+## Removed
 
-44 files, about 8,918 lines. Nothing starts them and most have no tests. Nearly all are pieces of the first design ("brain", "planner", "executor"), whose jobs are done today by the router, the action engine, the skills and the agent loop. Keeping them costs reading time, and an old unsafe path could be connected again by mistake. Git keeps them, so any file can be brought back.
+44 files, about 8,918 lines. Nothing starts them and most have no tests. Nearly all are pieces of the first design ("brain", "planner", "executor"), whose jobs are done today by the router, the action engine, the skills and the agent loop. Keeping them costs reading time, and an old unsafe path could be connected again by mistake. 
 
 | Part (only the files named below) | Files | Lines | Has tests |
 |---|---|---|---|
@@ -96,7 +96,7 @@ Every file by name, so that nothing beside it is removed (`jarvis.py` uses other
 - `Real_Time/google_big.py`
 - `Real_Time/google_small.py`
 
-## Recommended to keep
+## Kept
 
 56 files, about 5,319 lines.
 
