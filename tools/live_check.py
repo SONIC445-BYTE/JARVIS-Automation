@@ -180,6 +180,11 @@ def conversations():
     import threading
     from unittest import mock
     os.environ.setdefault("JARVIS_PRACTICE_OPD_DIR", str(Path(os.environ.get("RUNNER_TEMP", ".")) / "practice_opd"))
+    for run in ("first", "second"):  # D3: 16 s when last measured, on another PC; the aim is under 3 s
+        t = time.time()
+        subprocess.run([sys.executable, "-c", "import jarvis; from AgentCore.intent_router import IntentRouter; from AgentCore.odav_loop import ODAVLoop; "
+                        "IntentRouter(); ODAVLoop()"], cwd=ROOT, capture_output=True)
+        row("time", f"start without speech models, {run} time", f"{time.time() - t:.1f} s")
     import jarvis
     from AgentCore import agent_loop
     from AgentCore.intent_router import IntentRouter
