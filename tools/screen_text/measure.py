@@ -28,7 +28,8 @@ def plain(s):
     return " ".join(re.sub(r"[^\w]+", " ", s.lower()).split())
 
 
-from platform_adapters.by_picture import _paddle_reader as rapid, _windows_reader as windows, look_for, places  # noqa: E402
+from platform_adapters.by_picture import look_for, places  # noqa: E402
+from platform_adapters.picture_reader import paddle, windows  # noqa: E402
 
 
 def tesseract():
@@ -51,12 +52,12 @@ def main():
     from live_check import APPS
     from platform_adapters import any_app as ui
     readers = {}
-    for make in (rapid, windows, tesseract):
+    for make in (paddle, windows, tesseract):
         try:
             readers[make.__name__] = make()
         except Exception as e:
             print(f"READER {make.__name__} not available: {type(e).__name__}: {e}")
-    order = [*readers, "both"] if {"_paddle_reader", "_windows_reader"} <= set(readers) else list(readers)
+    order = [*readers, "both"] if {"paddle", "windows"} <= set(readers) else list(readers)
     total = {r: {"RIGHT": 0, "WRONG": 0, "NONE": 0, "time": []} for r in order}
     seen_any = names_all = 0
     for name, start, _ in APPS:
@@ -109,7 +110,7 @@ def main():
             pieces_of[rname] = pieces
         for rname in order:
             for n, (l, tp, rr, b) in single.items():
-                found = places(n, pieces_of[rname]) if rname != "both" else look_for(n, [pieces_of["_windows_reader"], pieces_of["_paddle_reader"]])
+                found = places(n, pieces_of[rname]) if rname != "both" else look_for(n, [pieces_of["windows"], pieces_of["paddle"]])
                 ok = "NONE"
                 if len(found) == 1:
                     x, y = (found[0][0] + found[0][2]) / 2, (found[0][1] + found[0][3]) / 2

@@ -19,9 +19,14 @@ spoken name, never followed, logged or sent. Not for real patient records yet.
 """
 from __future__ import annotations
 
+import json
 import re
+import subprocess
+import sys
+import threading
 import time
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any, List, Optional, Tuple
 
 from platform_adapters import any_app as ui
@@ -31,57 +36,52 @@ Piece = Tuple[str, float, float, float, float]  # text, left, top, right, bottom
 _SECRETS = re.compile(r"\b(passwords?|passcode|otp|one time|cvv|cvc|card (?:number|no)|upi|captcha|not a robot|pay now|proceed to pay|net ?banking)\b", re.I)
 #: The same in text whose spaces the reader lost ("Enteryourpassword").
 _SECRETS_JOINED = re.compile(r"password|passcode|onetime|cardn(?:umber|o\b)|captcha|notarobot|paynow|proceedtopay|netbanking|^otp|otp$|^cvv|cvv$|^upi|upi$", re.I)
-_readers: Optional[list] = None
 
 
 def _asks_a_secret(pieces) -> bool:
     return bool(_SECRETS.search(ui._plain(" ".join(p[0] for p in pieces)))) or any(_SECRETS_JOINED.search(re.sub(r"\W+", "", p[0])) for p in pieces)
 
 
-def _windows_reader():
-    import asyncio
+class _Helper:
+    """The readers run in a program of their own (picture_reader.py): one of them
+    can crash the whole program it runs in, and that must never be JARVIS."""
 
-    import numpy as np
-    from winrt.windows.globalization import Language
-    from winrt.windows.graphics.imaging import BitmapPixelFormat, SoftwareBitmap
-    from winrt.windows.media.ocr import OcrEngine
-    from winrt.windows.security.cryptography import CryptographicBuffer
-    engine = OcrEngine.try_create_from_language(Language("en-US")) or OcrEngine.try_create_from_user_profile_languages()
-    if engine is None:
-        raise RuntimeError("no reading language installed")
+    def __init__(self):
+        self._p, self._lock = None, threading.Lock()
 
-    def read(img) -> List[Piece]:
-        h, w = img.shape[:2]
-        bgra = np.dstack([img[:, :, ::-1], np.full((h, w), 255, np.uint8)]).tobytes()
-        bmp = SoftwareBitmap.create_copy_from_buffer(CryptographicBuffer.create_from_byte_array(bgra), BitmapPixelFormat.BGRA8, w, h)
+    def _start(self):
+        self._p = subprocess.Popen([sys.executable, "-m", "platform_adapters.picture_reader"], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                   stderr=subprocess.DEVNULL, cwd=Path(__file__).resolve().parent.parent,
+                                   creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
 
-        async def go():
-            return await engine.recognize_async(bmp)
-        return [(x.text, x.bounding_rect.x, x.bounding_rect.y, x.bounding_rect.x + x.bounding_rect.width, x.bounding_rect.y + x.bounding_rect.height)
-                for line in asyncio.run(go()).lines for x in line.words]
-    return read
+    def read(self, img, wait: float = 40.0) -> List[List[Piece]]:
+        """What each reader saw; [] if none of them works."""
+        with self._lock:
+            for _ in range(2):  # it may have crashed since last time
+                if self._p is None or self._p.poll() is not None:
+                    self._start()
+                late = threading.Timer(wait, self._p.kill)
+                late.start()
+                try:
+                    self._p.stdin.write(b"%d %d\n" % img.shape[:2] + img.tobytes())
+                    self._p.stdin.flush()
+                    line = self._p.stdout.readline()
+                    if line:
+                        return [[tuple(x) for x in pieces] for pieces in json.loads(line)]
+                except (OSError, ValueError) as e:
+                    print(f"[Picture] the reader stopped: {type(e).__name__}")
+                finally:
+                    late.cancel()
+                self._p.kill()
+                self._p.wait()
+            return []
 
 
-def _paddle_reader():
-    from rapidocr_onnxruntime import RapidOCR  # PaddleOCR's models, inside the package: nothing is downloaded
-    engine = RapidOCR()
-
-    def read(img) -> List[Piece]:
-        out, _ = engine(img[:, :, ::-1])
-        return [(t, min(p[0] for p in box), min(p[1] for p in box), max(p[0] for p in box), max(p[1] for p in box)) for box, t, _ in out or []]
-    return read
+_helper = _Helper()
 
 
-def readers() -> list:
-    global _readers
-    if _readers is None:
-        _readers = []
-        for make in (_windows_reader, _paddle_reader):
-            try:
-                _readers.append(make())
-            except Exception as e:
-                print(f"[Picture] {make.__name__} is not available: {type(e).__name__}")
-    return _readers
+def read_all(img) -> List[List[Piece]]:
+    return _helper.read(img)
 
 
 def places(name: str, pieces: List[Piece]) -> List[Tuple[float, float, float, float]]:
@@ -210,14 +210,14 @@ def aim(app: str, name: str, desktop=None) -> Tuple[Optional[Spot], str]:
         return None, f"I can't find '{name}' there."
     if ui._for_a_person(name) or ui._HUMAN_WINDOW.search(ui._plain(title)):
         return None, ui._REFUSED
-    if not readers():
-        return None, f"I can't find '{name}' there."
     if not _in_front(window):
         return None, f"I couldn't bring {app} to the front, so I can't look for '{name}'."
     got = _grab(window)
     if got is None:
         return None, f"I can't see {app} on the screen."
-    text = [read(got[1]) for read in readers()]
+    text = read_all(got[1])
+    if not text:
+        return None, f"{app} doesn't tell me what its buttons are called, and I can't read pictures of the screen on this PC."
     if any(_asks_a_secret(pieces) for pieces in text):
         return None, ui._REFUSED
     found = look_for(name, text)
@@ -252,7 +252,7 @@ def press(spot: Spot, desktop=None, wait: float = 4.0) -> Outcome:
         return no(f"{app}'s screen keeps moving, so I can't be sure where '{name}' is. I didn't do it.", "restless")
     if (_moved(spot.seen, before[1]) & ~restless).sum() > _SOME:
         return no(changed, "target_changed")
-    found = look_for(name, [read(before[1]) for read in readers()])
+    found = look_for(name, read_all(before[1]))
     x, y = _middle(spot.place)
     if len(found) != 1 or abs(_middle(found[0])[0] - x) > 6 or abs(_middle(found[0])[1] - y) > 6:
         return no(changed, "target_changed")

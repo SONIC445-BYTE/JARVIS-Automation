@@ -1,5 +1,7 @@
 """Pressing by picture (tier 2). The readers are PaddleOCR's real models where
 they are installed; the window is a drawn picture, so every test runs anywhere."""
+import subprocess
+import sys
 from types import SimpleNamespace
 
 import pytest
@@ -83,10 +85,8 @@ def program(request, monkeypatch):
     p = Program()
     if request.param == "real":
         pytest.importorskip("rapidocr_onnxruntime")
-        monkeypatch.setattr(bp, "_windows_reader", lambda: (_ for _ in ()).throw(ImportError()))
-        monkeypatch.setattr(bp, "_readers", _real())
     else:
-        monkeypatch.setattr(bp, "_readers", [Reader(p)])
+        monkeypatch.setattr(bp, "read_all", lambda img: [Reader(p)(img)])
     p.window = SimpleNamespace(window_text=lambda: p.title, element_info=SimpleNamespace(handle=7, name=p.title, process_id=0), descendants=lambda: [], set_focus=lambda: None)
     p.desktop = SimpleNamespace(windows=lambda: [p.window])
     monkeypatch.setattr(ui, "_desktop", lambda d=None: p.desktop)
@@ -100,15 +100,6 @@ def program(request, monkeypatch):
     real = bp.press
     monkeypatch.setattr(bp, "press", lambda spot: real(spot, wait=0))
     return p
-
-
-_cache = []
-
-
-def _real():
-    if not _cache:
-        _cache.append(bp._paddle_reader())
-    return list(_cache)
 
 
 def ask(name):
@@ -166,9 +157,23 @@ def test_never_for_paying_never_in_a_browser_and_not_without_a_reader(program, m
     monkeypatch.setattr(ui, "process_name", lambda w: "chrome")
     assert ask("save").confirm is None
     monkeypatch.setattr(ui, "process_name", lambda w: "oldward")
-    monkeypatch.setattr(bp, "_readers", [])
+    monkeypatch.setattr(bp, "read_all", lambda img: [])
     got = ask("save")
-    assert got.confirm is None and "can't find" in got.text
+    assert got.confirm is None and "can't read pictures" in got.text
+
+
+def test_a_crash_of_the_reader_is_not_a_crash_of_jarvis(monkeypatch):
+    img = np.zeros((60, 80, 3), np.uint8)
+    for program, want in (("import os; os._exit(3)", []), ("import time; time.sleep(60)", []), ("print('nonsense')", []),
+                          ("import sys\nwhile sys.stdin.buffer.readline():\n sys.stdin.buffer.read(60*80*3); print('[[[\"Save\", 1, 2, 3, 4]]]', flush=True)", [[("Save", 1, 2, 3, 4)]])):
+        h = bp._Helper()
+        monkeypatch.setattr(h, "_start", lambda program=program, h=h: setattr(h, "_p", subprocess.Popen([sys.executable, "-c", program], stdin=subprocess.PIPE, stdout=subprocess.PIPE)))
+        assert h.read(img, wait=1.5) == want
+        if want:
+            h._p.kill()
+            h._p.wait()
+            assert h.read(img, wait=5) == want  # started again by itself
+        h._p.kill()
 
 
 def test_a_button_windows_knows_is_still_pressed_the_ordinary_way(program, monkeypatch):
