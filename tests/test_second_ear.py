@@ -244,3 +244,19 @@ def test_the_two_listenings_become_one_question(known, by_sound, want):
 def test_three_is_often_heard_as_free(reply, three, two):
     """As heard in the hearing test 51256327680."""
     assert Doubt([], ["x"], [], ["a", "b", "c"]).answer(reply) == three and Doubt([], ["x"], [], ["a", "b"]).answer(reply) == two
+
+
+def test_a_name_the_main_ear_wrote_itself_is_offered_first():
+    first, second = _pair("type give", "ceftriaxone", "cephalexin", "today in notepad", sure=0.6)
+    [(_, _, options, _)] = se._hidden(first, [second], LISTED, se.ways_to_hear(LISTED), whisper=True)
+    assert options[0] == "ceftriaxone" and "cephalexin" in options
+
+
+@pytest.mark.parametrize("said,name,sure,asks", [
+    ("raunchy", "ranchi", 0.75, True), ("metaprolol", "metoprolol", 0.7, True), ("gifts of three excellent", "ceftriaxone", 0.3, True),
+    ("the weather", "tiruvarur", 0.97, False), ("manager", "mandya", 0.96, False), ("is", "hooghly", 0.99, False), ("lab at", "adilabad", 0.98, False), ("stable", "scabies", 0.96, False),
+])
+def test_when_whisper_is_doubted(said, name, sure, asks):
+    """From the hearing test 51289433267: what it said of names it got wrong, and of ordinary words it got right."""
+    kind = LISTED[name]["kind"]
+    assert se._worth_asking("".join(said.split()), name, kind, sure, 0.6, True) is asks

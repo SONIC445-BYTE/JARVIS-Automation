@@ -225,6 +225,8 @@ def _hidden(first: Sequence[Word], guesses: Sequence[Sequence[Word]], listed: Di
                     options.append(other.text)
         if listed[name.text]["kind"] == "medicine":
             options += look_alikes(name.text, " ".join(said), listed)
+        if " ".join(said) in listed:  # the first ear wrote a name of the list itself: that is the likeliest
+            options.insert(0, " ".join(said))
         options = list({SAME.get(x, x): x for x in reversed(options)}.values())[::-1]  # one choice for each medicine
         found.append((a, b, options[:3], sure >= (VERY_SURE if whisper else 0.99)))
         taken = b
