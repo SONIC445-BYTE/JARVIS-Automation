@@ -139,7 +139,8 @@ def clean(name: str) -> str:
     return name if PLAIN.fullmatch(name) else ""
 
 
-def build(rxnorm: list[str], indian: list[str], medicines: list[dict], who_names: dict[str, str], other_names: list[dict], conditions: list[dict], places: list[dict]) -> list[dict]:
+def build(rxnorm: list[str], indian: list[str], medicines: list[dict], who_names: dict[str, str], other_names: list[dict], conditions: list[dict], everyday_names: list[dict],
+          places: list[dict]) -> list[dict]:
     words: dict[tuple[str, str], dict] = {}
 
     def add(kind: str, name: str, row: dict | None = None):
@@ -170,6 +171,10 @@ def build(rxnorm: list[str], indian: list[str], medicines: list[dict], who_names
     # were "heard" in ordinary sentences (hearing test 51178201658).
     for r in conditions:
         add("condition", r["en"], r)
+    known = {r["item"]: r for r in conditions}
+    for r in everyday_names:  # dengue for dengue fever, cirrhosis for liver cirrhosis
+        if clean(r["name"]).count(" ") <= 1 and len(r["name"]) >= 5:
+            add("condition", r["name"], {"known": known[r["item"]]["known"]})
     for r in places:
         add("place", re.sub(r"(?i) (?:district|division|subdivision)$", "", r["en"]), r)
     return [words[k] for k in sorted(words)]
@@ -204,7 +209,9 @@ def main() -> None:
     print(f"JAN AUSHADHI: {len(indian)} words", flush=True)
     medicines = wikidata("medicines")
     others = list(batches(OTHER_NAMES, [r["item"] for r in medicines]))
-    words = build(rx, indian, medicines, who, others, wikidata("conditions"), wikidata("places"))
+    conditions = wikidata("conditions")
+    common = [r["item"] for r in conditions if int(r["known"]) >= 40]
+    words = build(rx, indian, medicines, who, others, conditions, list(batches(OTHER_NAMES, common)), wikidata("places"))
     already = {w["word"].lower() for w in words}
     print("JAN AUSHADHI words left out: " + ", ".join(w for w in indian if w not in already)[:3000])
     for kind in MUST_HAVE:
