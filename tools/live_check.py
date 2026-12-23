@@ -173,8 +173,69 @@ def commands():
         time.sleep(1)
 
 
+def conversations():
+    """Part 3: whole conversations through JARVIS's real turn handler, with the
+    replies as text. Rows quote JARVIS; the last row of each says what a second,
+    separate look at the PC found."""
+    import threading
+    from unittest import mock
+    os.environ.setdefault("JARVIS_PRACTICE_OPD_DIR", str(Path(os.environ.get("RUNNER_TEMP", ".")) / "practice_opd"))
+    import jarvis
+    from AgentCore import agent_loop
+    from AgentCore.intent_router import IntentRouter
+    from AgentCore.odav_loop import ODAVLoop
+    from platform_adapters import any_app as ui
+    from platform_adapters.verify import window_text, window_titles
+
+    def talk(title, *said, mode="dry_run"):
+        s = jarvis.PersistentWakeService.__new__(jarvis.PersistentWakeService)
+        s.state, s._state_lock, s._running, s._last_activity = jarvis.JarvisState.LISTEN, threading.Lock(), True, time.time()
+        replies = list(said)
+
+        class Ear:
+            def listen_once(self, *a, **k):
+                if not replies:
+                    s._running = False
+                    return ""
+                row("said", title, "PERSON", replies[0])
+                return replies.pop(0)
+        s._stt, s._router, s._odav = Ear(), IntentRouter(), ODAVLoop()
+        s._speak = lambda text, *a, **k: row("said", title, "JARVIS", text)
+        s._return_to_sleep = s._set_state = lambda *a, **k: None
+        s._pending_install = s._pending_resume = s._pending_level6_apply = s._pending_skill = None
+        s._availability_rescanner = s._session_memory = s._learning = None
+        try:
+            with mock.patch.object(agent_loop, "mode", return_value=mode):
+                s._conversation_loop(single_command=False)
+        except Exception as e:
+            row("said", title, "CRASHED", f"{type(e).__name__}: {e}")
+
+    def opd_window():
+        return [t for t in window_titles() or [] if "Practice OPD" in t]
+
+    talk("practice OPD", "start the practice queue", "show the patient list", "next patient", "note for this patient fever for seven days",
+         "next patient", "this patient is not here", "undo the last patient change", "who is next")
+    time.sleep(2)
+    row("check", "practice OPD window", "SEEN" if opd_window() else "NOT SEEN", opd_window())
+    text = window_text("Practice OPD") or ""
+    row("check", "practice OPD page", "RIGHT" if "fever for seven days" in text and "Token" not in text and "invented" in text else "LOOK", text[:160])
+
+    subprocess.run(["taskkill", "/im", "notepad.exe", "/f"], capture_output=True)
+    note = "patient will open the file tomorrow"
+    talk("agent, all yes", f"open notepad and type {note} in notepad", "yes", "yes", mode="supervised")
+    time.sleep(1)
+    text = window_text("Notepad") or ""
+    row("check", "agent: the note in Notepad", "RIGHT" if note in text else "WRONG", text[:160])
+    talk("agent, no at the writing step", "open notepad and type this must not appear in notepad", "yes", "no", mode="supervised")
+    time.sleep(1)
+    row("check", "agent: a refused step", "RIGHT" if "must not appear" not in (window_text("Notepad") or "") else "WRONG")
+    talk("agent, no at the start", "open calculator and type hello in notepad", "no", mode="supervised")
+    time.sleep(1)
+    row("check", "agent: a refused plan", "RIGHT" if ui.find_window("Calculator")[0] is None else "WRONG")
+
+
 if __name__ == "__main__":
     if sys.argv[1] == "app":
         one_app(int(sys.argv[2]))
     else:
-        {"apps": any_app, "commands": commands}[sys.argv[1]]()
+        {"apps": any_app, "commands": commands, "conversations": conversations}[sys.argv[1]]()

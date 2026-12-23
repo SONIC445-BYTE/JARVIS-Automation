@@ -30,6 +30,19 @@ An item is only ✅ when confirmed from the **actual source of truth**, not from
 
 ## Closed items — with evidence
 
+### Practice OPD list, and every change as an event *(23 Dec 2026, morning)*
+**Stage 0.5, build part.** "Start the practice queue" opens a list of eight invented patients; then "next patient", "this patient is not here", "token 3 is back", "send this patient for tests", "done with this patient", "note for this patient, ...", "who is next", "undo the last patient change", "show the patient list". Files: `AgentCore/hospital/opd_queue.py`, `opd_screen.py`, `opd_page.html`, `AgentCore/skills/opd.py`, `tests/test_practice_opd.py`.
+
+- **Every change is an event** (`AgentCore/event_log.py`): who, when, what, why, source, consent, signed together with the line before it. The list is worked out from the events, so they can't disagree. If the event can't be saved, the change doesn't happen. Undo adds an event; nothing is deleted. If the file was changed outside JARVIS, JARVIS refuses to use it. *Why* is the command's name, never the words said.
+- **Only invented patients.** There is no way to give a name. Notes are free text, so the page and this log say: no real patient details.
+- **No yes needed**, because it is only inside JARVIS and can be undone (trust tier T0). The day such a list writes to hospital software, each of these is a clinical write that must be confirmed (T3), behind its own gate.
+- JARVIS says token numbers aloud, never names. "Send for tests" only marks the patient and says that nothing was ordered.
+- The page is a file on this PC, no server and no internet. The step number is in the window's title, so JARVIS can tell whether the screen shows the latest change.
+
+**Not claimed:** no physician has used it, so S05-E1, E2 and E3 stay open. The design written in August exists only in an old conversation; this was built from the blueprint's text, not from that design.
+
+`tools/live_check.py conversations` plays whole conversations through the real turn handler on Windows (this list, and the supervised agent with yes, no at a step, no at the start), and then looks at the PC separately.
+
 ### Review of the two ears; notes that lost words; the supervised agent *(23 Dec 2026, morning)*
 **Reviewer: FAIL on `e0522b98`** (Windows CI `51239444194` 1499/0 was green). The main claim held: no way was found for a name to enter a sentence without a clear choice. Three blockers, all real, all fixed on the next branch:
 - **B1** after JARVIS asked, "cancel", "stop" or "no i said penicillin" ran the original sentence. Now only a bare "no" or "none" keeps it, and only when the first ear was sure.
