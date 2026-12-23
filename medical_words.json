@@ -19067,6 +19067,56 @@
 "known": 9
 },
 {
+"word": "clubbing",
+"kind": "finding",
+"known": 40
+},
+{
+"word": "crepitation",
+"kind": "finding",
+"known": 40
+},
+{
+"word": "cyanosis",
+"kind": "finding",
+"known": 40
+},
+{
+"word": "hepatomegaly",
+"kind": "finding",
+"known": 40
+},
+{
+"word": "hepatosplenomegaly",
+"kind": "finding",
+"known": 40
+},
+{
+"word": "icterus",
+"kind": "finding",
+"known": 40
+},
+{
+"word": "lymphadenopathy",
+"kind": "finding",
+"known": 40
+},
+{
+"word": "pallor",
+"kind": "finding",
+"known": 40
+},
+{
+"word": "rhonchi",
+"kind": "finding",
+"known": 40
+},
+{
+"word": "splenomegaly",
+"kind": "finding",
+"known": 40
+},
+{
 "word": "abacavir",
 "kind": "medicine",
 "known": 44,
@@ -19293,7 +19343,7 @@
 {
 "word": "adrenaline",
 "kind": "medicine",
-"known": 0
+"known": 40
 },
 {
 "word": "adrenalone",
@@ -19937,6 +19987,16 @@
 "hi": "एन्थ्राक्स वैक्सीन"
 },
 {
+"word": "anti rabies vaccine",
+"kind": "medicine",
+"known": 40
+},
+{
+"word": "anti snake venom",
+"kind": "medicine",
+"known": 40
+},
+{
 "word": "anti-diabetic medication",
 "kind": "medicine",
 "known": 32
@@ -20203,6 +20263,11 @@
 "hi": "आर्सेनिक ट्राइऑक्साइड"
 },
 {
+"word": "arteether",
+"kind": "medicine",
+"known": 40
+},
+{
 "word": "artemether",
 "kind": "medicine",
 "known": 23
@@ -20255,6 +20320,11 @@
 "word": "asparaginase",
 "kind": "medicine",
 "known": 23
+},
+{
+"word": "aspart",
+"kind": "medicine",
+"known": 40
 },
 {
 "word": "aspartate",
@@ -20385,6 +20455,11 @@
 "word": "avibactam",
 "kind": "medicine",
 "known": 0
+},
+{
+"word": "axetil",
+"kind": "medicine",
+"known": 40
 },
 {
 "word": "axitinib",
@@ -20590,6 +20665,11 @@
 "word": "bemegride",
 "kind": "medicine",
 "known": 10
+},
+{
+"word": "bempedoic acid",
+"kind": "medicine",
+"known": 40
 },
 {
 "word": "benazepril",
@@ -22434,6 +22514,11 @@
 "known": 0
 },
 {
+"word": "clavulanic acid",
+"kind": "medicine",
+"known": 40
+},
+{
 "word": "cleaning product",
 "kind": "medicine",
 "known": 18
@@ -23489,6 +23574,11 @@
 "known": 26
 },
 {
+"word": "dextrose",
+"kind": "medicine",
+"known": 40
+},
+{
 "word": "dextrothyroxine",
 "kind": "medicine",
 "known": 11
@@ -23939,6 +24029,11 @@
 "known": 55,
 "hi": "मूत्रल",
 "bn": "মূত্রবর্ধক"
+},
+{
+"word": "divalproex",
+"kind": "medicine",
+"known": 40
 },
 {
 "word": "divinyl ether",
@@ -25089,6 +25184,11 @@
 "known": 10
 },
 {
+"word": "ferric carboxymaltose",
+"kind": "medicine",
+"known": 40
+},
+{
 "word": "ferric maltol",
 "kind": "medicine",
 "known": 3
@@ -25098,6 +25198,11 @@
 "kind": "medicine",
 "known": 41,
 "bn": "ফেরাস ক্লোরাইড"
+},
+{
+"word": "ferrous sulphate",
+"kind": "medicine",
+"known": 40
 },
 {
 "word": "fesoterodine",
@@ -25339,7 +25444,7 @@
 {
 "word": "flupentixol",
 "kind": "medicine",
-"known": 0
+"known": 40
 },
 {
 "word": "fluphenazine",
@@ -25519,7 +25624,7 @@
 {
 "word": "frusemide",
 "kind": "medicine",
-"known": 0
+"known": 40
 },
 {
 "word": "fulvestrant",
@@ -26288,7 +26393,7 @@
 {
 "word": "hydroxyprogesterone",
 "kind": "medicine",
-"known": 19
+"known": 40
 },
 {
 "word": "hydroxyurea",
@@ -26432,6 +26537,11 @@
 "known": 28
 },
 {
+"word": "iguratimod",
+"kind": "medicine",
+"known": 40
+},
+{
 "word": "ilaprazole",
 "kind": "medicine",
 "known": 0
@@ -26451,6 +26561,11 @@
 "kind": "medicine",
 "known": 35,
 "bn": "ইমাটিনিব"
+},
+{
+"word": "imeglimin",
+"kind": "medicine",
+"known": 40
 },
 {
 "word": "imetelstat",
@@ -26825,7 +26940,7 @@
 {
 "word": "iron sucrose",
 "kind": "medicine",
-"known": 0
+"known": 40
 },
 {
 "word": "iron supplement",
@@ -26934,6 +27049,11 @@
 "word": "isoxsuprine",
 "kind": "medicine",
 "known": 10
+},
+{
+"word": "ispaghula",
+"kind": "medicine",
+"known": 40
 },
 {
 "word": "isradipine",
@@ -27396,7 +27516,7 @@
 {
 "word": "lignocaine",
 "kind": "medicine",
-"known": 0
+"known": 40
 },
 {
 "word": "linaclotide",
@@ -27455,12 +27575,23 @@
 "known": 38
 },
 {
+"word": "lispro",
+"kind": "medicine",
+"known": 40
+},
+{
 "word": "lisuride",
 "kind": "medicine",
 "known": 14
 },
 {
 "word": "lithium",
+"kind": "medicine",
+"known": 35,
+"bn": "লিথিয়াম ক্যাটায়ন"
+},
+{
+"word": "lithium carbonate",
 "kind": "medicine",
 "known": 35,
 "bn": "লিথিয়াম ক্যাটায়ন"
@@ -27889,6 +28020,11 @@
 "word": "medifoxamine",
 "kind": "medicine",
 "known": 12
+},
+{
+"word": "medoxomil",
+"kind": "medicine",
+"known": 40
 },
 {
 "word": "medroxyprogesterone",
@@ -28679,6 +28815,11 @@
 "known": 6
 },
 {
+"word": "mofetil",
+"kind": "medicine",
+"known": 40
+},
+{
 "word": "mogamulizumab",
 "kind": "medicine",
 "known": 11
@@ -29332,6 +29473,11 @@
 "known": 12
 },
 {
+"word": "noradrenaline",
+"kind": "medicine",
+"known": 40
+},
+{
 "word": "nordazepam",
 "kind": "medicine",
 "known": 19
@@ -29363,6 +29509,11 @@
 "kind": "medicine",
 "known": 25,
 "hi": "नॉरफ़्लोक्सासिन"
+},
+{
+"word": "normal saline",
+"kind": "medicine",
+"known": 40
 },
 {
 "word": "nortriptyline",
@@ -29554,6 +29705,11 @@
 "word": "oprelvekin",
 "kind": "medicine",
 "known": 9
+},
+{
+"word": "oral rehydration salts",
+"kind": "medicine",
+"known": 40
 },
 {
 "word": "orciprenaline",
@@ -30623,6 +30779,11 @@
 "bn": "পোলিও টিকা"
 },
 {
+"word": "polmacoxib",
+"kind": "medicine",
+"known": 40
+},
+{
 "word": "polydimethylsiloxane",
 "kind": "medicine",
 "known": 21,
@@ -30642,6 +30803,11 @@
 "word": "polygala senega",
 "kind": "medicine",
 "known": 18
+},
+{
+"word": "polymyxin",
+"kind": "medicine",
+"known": 40
 },
 {
 "word": "polymyxins",
@@ -31110,6 +31276,11 @@
 "hi": "प्रोट्रिप्टिलीन"
 },
 {
+"word": "proxetil",
+"kind": "medicine",
+"known": 40
+},
+{
 "word": "proxibarbal",
 "kind": "medicine",
 "known": 11
@@ -31574,6 +31745,11 @@
 "known": 19
 },
 {
+"word": "ringer lactate",
+"kind": "medicine",
+"known": 40
+},
+{
 "word": "ringer's lactate solution",
 "kind": "medicine",
 "known": 16,
@@ -31864,6 +32040,11 @@
 "known": 18
 },
 {
+"word": "saroglitazar",
+"kind": "medicine",
+"known": 40
+},
+{
 "word": "satraplatin",
 "kind": "medicine",
 "known": 9
@@ -32030,6 +32211,11 @@
 "kind": "medicine",
 "known": 26,
 "bn": "সিলভার সালফাডায়াজিন"
+},
+{
+"word": "silymarin",
+"kind": "medicine",
+"known": 40
 },
 {
 "word": "simeprevir",
@@ -32771,7 +32957,7 @@
 {
 "word": "tazobactam",
 "kind": "medicine",
-"known": 21
+"known": 40
 },
 {
 "word": "tebipenem",
@@ -32979,6 +33165,11 @@
 "bn": "টেস্টস্টেরন আন্ডেক্যানয়েট"
 },
 {
+"word": "tetanus toxoid",
+"kind": "medicine",
+"known": 40
+},
+{
 "word": "tetanus vaccine",
 "kind": "medicine",
 "known": 34,
@@ -33116,6 +33307,11 @@
 "word": "thiomersal",
 "kind": "medicine",
 "known": 30
+},
+{
+"word": "thiopentone",
+"kind": "medicine",
+"known": 40
 },
 {
 "word": "thiopropazate",
@@ -33443,11 +33639,6 @@
 "known": 18
 },
 {
-"word": "tomoxetine",
-"kind": "medicine",
-"known": 35
-},
-{
 "word": "topiramate",
 "kind": "medicine",
 "known": 37,
@@ -33668,7 +33859,7 @@
 {
 "word": "trihexyphenidyl",
 "kind": "medicine",
-"known": 23
+"known": 40
 },
 {
 "word": "trihydrate",
@@ -34192,6 +34383,11 @@
 "known": 10
 },
 {
+"word": "voglibose",
+"kind": "medicine",
+"known": 40
+},
+{
 "word": "von willebrand factor",
 "kind": "medicine",
 "known": 25
@@ -34332,11 +34528,6 @@
 },
 {
 "word": "zofenopril",
-"kind": "medicine",
-"known": 17
-},
-{
-"word": "zofenoprilum",
 "kind": "medicine",
 "known": 17
 },
@@ -39580,9 +39771,9 @@
 "word": "Aurangabad",
 "kind": "place",
 "known": 86,
-"state": "Maharashtra",
-"hi": "संभाजीनगर जिला",
-"bn": "সম্ভাজিনগর জেলা"
+"state": "Bihar",
+"hi": "औरंगाबाद",
+"bn": "আওরাঙ্গাবাদ"
 },
 {
 "word": "Aurangabad Bangar",
@@ -42577,6 +42768,11 @@
 "bn": "বেলপাহাড়"
 },
 {
+"word": "belpahari",
+"kind": "place",
+"known": 40
+},
+{
 "word": "Belsand",
 "kind": "place",
 "known": 16,
@@ -44301,6 +44497,11 @@
 "state": "Odisha",
 "hi": "बिनिका",
 "bn": "বিনিকা"
+},
+{
+"word": "binpur",
+"kind": "place",
+"known": 40
 },
 {
 "word": "Bir Pind",
@@ -53937,6 +54138,11 @@
 "hi": "गोपवरम"
 },
 {
+"word": "gopiballavpur",
+"kind": "place",
+"known": 40
+},
+{
 "word": "Gopiganj",
 "kind": "place",
 "known": 14,
@@ -57170,6 +57376,11 @@
 "hi": "जम्बई"
 },
 {
+"word": "jamboni",
+"kind": "place",
+"known": 40
+},
+{
 "word": "Jambuda",
 "kind": "place",
 "known": 6,
@@ -57867,6 +58078,11 @@
 "state": "Odisha",
 "hi": "झारसुगुड़ा जिला",
 "bn": "ঝারসুগুড়া জেলা"
+},
+{
+"word": "jhilimili",
+"kind": "place",
+"known": 40
 },
 {
 "word": "Jhinjhak",
@@ -61978,7 +62194,7 @@
 "word": "Khanpur",
 "kind": "place",
 "known": 10,
-"state": "Punjab"
+"state": "Uttar Pradesh"
 },
 {
 "word": "Khanpur Rajputan",
@@ -65727,6 +65943,11 @@
 "state": "Bihar"
 },
 {
+"word": "lalgarh",
+"kind": "place",
+"known": 40
+},
+{
 "word": "Lalgopalganj",
 "kind": "place",
 "known": 20,
@@ -69117,7 +69338,7 @@
 "bn": "মেদিনীনগর"
 },
 {
-"word": "Medinipur",
+"word": "medinipur",
 "kind": "place",
 "known": 41,
 "state": "West Bengal",
@@ -72699,8 +72920,8 @@
 "kind": "place",
 "known": 40,
 "state": "Gujarat",
-"hi": "नवसारी जिला",
-"bn": "নওসারি জেলা"
+"hi": "नवसारी",
+"bn": "নাভসারী"
 },
 {
 "word": "Navunda",
@@ -72790,6 +73011,11 @@
 "state": "Odisha",
 "hi": "नयागढ़",
 "bn": "নয়াগড়"
+},
+{
+"word": "nayagram",
+"kind": "place",
+"known": 40
 },
 {
 "word": "Nayudupeta",
@@ -73516,7 +73742,7 @@
 "kind": "place",
 "known": 16,
 "state": "Manipur",
-"hi": "नोनी जिला",
+"hi": "नोने",
 "bn": "নোনি জেলা"
 },
 {
@@ -76898,7 +77124,7 @@
 "kind": "place",
 "known": 14,
 "state": "Manipur",
-"hi": "फेरज़ौल",
+"hi": "फेरज़ावल जिला",
 "bn": "ফেরজল জেলা"
 },
 {
@@ -81352,9 +81578,9 @@
 "hi": "शंखवाली"
 },
 {
-"word": "Sankrail",
+"word": "sankrail",
 "kind": "place",
-"known": 4,
+"known": 40,
 "state": "West Bengal"
 },
 {
@@ -83090,8 +83316,8 @@
 "kind": "place",
 "known": 32,
 "state": "Madhya Pradesh",
-"hi": "सीधी",
-"bn": "সিধি"
+"hi": "सीधी जिला",
+"bn": "সিদ্ধি জেলা"
 },
 {
 "word": "Sidhout",
@@ -83247,9 +83473,9 @@
 "hi": "सिलचर भाग-१०"
 },
 {
-"word": "Silda",
+"word": "silda",
 "kind": "place",
-"known": 5,
+"known": 40,
 "state": "West Bengal",
 "bn": "শিলদা"
 },
@@ -83682,7 +83908,7 @@
 "word": "Sirsi",
 "kind": "place",
 "known": 22,
-"state": "Karnataka",
+"state": "Uttar Pradesh",
 "hi": "सिर्सि",
 "bn": "শিরসি"
 },
@@ -91247,6 +91473,131 @@
 "kind": "place",
 "known": 7,
 "state": "Tamil Nadu"
+},
+{
+"word": "ayushman bharat",
+"kind": "scheme",
+"known": 40
+},
+{
+"word": "jan aushadhi",
+"kind": "scheme",
+"known": 40
+},
+{
+"word": "lakshmir bhandar",
+"kind": "scheme",
+"known": 40
+},
+{
+"word": "swasthya sathi",
+"kind": "scheme",
+"known": 40
+},
+{
+"word": "albumin",
+"kind": "test",
+"known": 40
+},
+{
+"word": "amylase",
+"kind": "test",
+"known": 40
+},
+{
+"word": "bilirubin",
+"kind": "test",
+"known": 40
+},
+{
+"word": "creatinine",
+"kind": "test",
+"known": 40
+},
+{
+"word": "echocardiography",
+"kind": "test",
+"known": 40
+},
+{
+"word": "electrocardiogram",
+"kind": "test",
+"known": 40
+},
+{
+"word": "electrolytes",
+"kind": "test",
+"known": 40
+},
+{
+"word": "fasting blood sugar",
+"kind": "test",
+"known": 40
+},
+{
+"word": "ferritin",
+"kind": "test",
+"known": 40
+},
+{
+"word": "haemoglobin",
+"kind": "test",
+"known": 40
+},
+{
+"word": "hematocrit",
+"kind": "test",
+"known": 40
+},
+{
+"word": "lipase",
+"kind": "test",
+"known": 40
+},
+{
+"word": "platelet count",
+"kind": "test",
+"known": 40
+},
+{
+"word": "procalcitonin",
+"kind": "test",
+"known": 40
+},
+{
+"word": "prothrombin time",
+"kind": "test",
+"known": 40
+},
+{
+"word": "random blood sugar",
+"kind": "test",
+"known": 40
+},
+{
+"word": "serum potassium",
+"kind": "test",
+"known": 40
+},
+{
+"word": "serum sodium",
+"kind": "test",
+"known": 40
+},
+{
+"word": "troponin",
+"kind": "test",
+"known": 40
+},
+{
+"word": "ultrasonography",
+"kind": "test",
+"known": 40
+},
+{
+"word": "urea",
+"kind": "test",
+"known": 40
 }
 ]
 }
