@@ -29,6 +29,13 @@ def row(*cells) -> None:
     print("ROW|" + "|".join(str(c).replace("\n", " ") for c in cells), flush=True)
 
 
+def plain(text: str) -> str:
+    """So that "1 gram", "one gram" and "1 g" are the same note."""
+    from AgentCore.skills.spoken import normalize
+    text = re.sub(r"[^\w./ ]", " ", normalize(text.lower()))
+    return " ".join(re.sub(r"\bgrams?\b", "g", re.sub(r"\bmilligrams?\b", "mg", text)).split())
+
+
 class Voice:
     """Text to sound with the voice of Windows, 16 kHz."""
 
@@ -162,11 +169,8 @@ def main() -> None:
 
     def note_is(wanted: str) -> bool:
         """Every word of it, in this order, and no other."""
-        from AgentCore.skills.spoken import normalize
         time.sleep(1)
-        plain = lambda t: re.sub(r"\bmilligrams?\b", "mg", " ".join(re.sub(r"[^\w./ ]", " ", normalize(t.lower())).split()))  # noqa: E731
-        text = (window_text("Notepad") or "").splitlines()
-        return any(plain(line) == plain(wanted) for line in text)
+        return any(plain(line) == plain(wanted) for line in (window_text("Notepad") or "").splitlines())
 
     right = []
 
@@ -179,10 +183,11 @@ def main() -> None:
     fresh_notepad()
     talk("open notepad and type the patient is stable today in notepad")
     check("a note, asking every time", note_is("the patient is stable today"), (window_text("Notepad") or "")[:120])
-    for wanted in ("give ceftriaxone one gram twice a day", "give azithromycin five hundred milligrams today", "refer to jhargram for x ray", "give paracetamol for fever", "give digoxin zero point two five milligrams once daily"):
+    for said, note in (("give ceftriaxone one gram twice a day", "give ceftriaxone 1 g twice a day"), ("give azithromycin five hundred milligrams today", "give azithromycin 500 mg today"),
+                       ("refer to jhargram for x ray", ""), ("give paracetamol for fever", ""), ("give digoxin zero point two five milligrams once daily", "give digoxin 0.25 mg once daily")):
         fresh_notepad()
-        talk(f"type {wanted} in notepad")
-        check(wanted, note_is(wanted.replace("zero point two five", "0.25")), (window_text("Notepad") or "")[:120])
+        talk(f"type {said} in notepad")
+        check(said, note_is(note or said), (window_text("Notepad") or "")[:120])
     talk("switch to auto mode")
     check("switch to auto mode", permissions.get("agent") == "auto")
     fresh_notepad()

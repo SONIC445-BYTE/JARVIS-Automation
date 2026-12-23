@@ -217,6 +217,21 @@ def _trim(first: Sequence[Word], a: int, b: int, name: Word, line: Sequence[Word
     return a, b
 
 
+#: Little words that belong to the sentence, not to a name beside them.
+_LITTLE = {"a", "an", "and", "at", "by", "for", "from", "in", "is", "it", "of", "on", "or", "the", "to", "was", "with"}
+
+
+def _edges(first: Sequence[Word], a: int, b: int, name: str) -> Tuple[int, int]:
+    """The same for a little word that doesn't make the words sound more like the name:
+    "refer to jarragram for x ray" once became "refer to jhargram x ray"."""
+    like = lambda x, y: _alike(_sound("".join(w.text for w in first[x:y])), _sound(name))  # noqa: E731
+    while b - a > 1 and first[b - 1].text in _LITTLE and like(a, b - 1) >= like(a, b):
+        b -= 1
+    while b - a > 1 and first[a].text in _LITTLE and like(a + 1, b) >= like(a, b):
+        a += 1
+    return a, b
+
+
 def _hidden(first: Sequence[Word], guesses: Sequence[Sequence[Word]], listed: Dict[str, dict], spoken: Dict[str, List[str]], whisper: bool = False) -> List[Hidden]:
     if not first or not guesses:
         return []
@@ -340,6 +355,7 @@ def _question(first: Sequence[Word], found: List[Hidden]) -> Optional[Doubt]:
     if not found:
         return None
     text = [w.text for w in first]
+    found = [(*_edges(first, a, b, options[0]), options, sure) for a, b, options, sure in found]
     a, b, options, sure = found[0]
     return Doubt(text[:a], text[a:b], text[b:], options, sure,
                  more=[(len(text) - x, len(text) - y, o, sure_too) for x, y, o, sure_too in found[1:3]])

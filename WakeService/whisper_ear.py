@@ -112,7 +112,8 @@ def sentence(words: List[Word], sound: bytes, until: float = 0.0) -> Tuple[str, 
 
 def tidy(words: List[Word]) -> List[Word]:
     """Times and one app, as the orders expect them: "5 p m" is "5 pm", "at 6a" is "at 6 am",
-    "open what's up" is "open whatsapp", "tape ... in notepad" is "type ... in notepad"."""
+    "open what's up" is "open whatsapp", "tape ... in notepad" is "type ... in notepad";
+    and doctors make ward rounds, not word rounds."""
     if words and words[0].text in ("tape", "types", "typed") and re.search(r"\b(?:in|into) (?:the )?(?:notepad|editor)$", " ".join(w.text for w in words)):
         words = [Word("type", words[0].start, words[0].end, words[0].sure), *words[1:]]
     out: List[Word] = []
@@ -124,6 +125,8 @@ def tidy(words: List[Word]) -> List[Word]:
             out += [Word(w.text[:-1], w.start, w.end, w.sure), Word("am", w.start, w.end, w.sure)]
         elif w.text == "up" and before == "what's" and len(out) > 1 and out[-2].text in ("open", "close", "launch", "start", "on", "in"):
             out[-1] = Word("whatsapp", out[-1].start, w.end, min(out[-1].sure, w.sure))
+        elif w.text in ("round", "rounds") and before == "word":
+            out[-1:] = [Word("ward", out[-1].start, out[-1].end, out[-1].sure), w]
         else:
             out.append(w)
     return out

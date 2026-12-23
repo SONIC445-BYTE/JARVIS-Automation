@@ -24,6 +24,7 @@ from pathlib import Path
 FILLER_ONLY = {"the", "a", "an", "uh", "um", "huh", "hmm", "ah", "oh", "and", "i"}
 MIN_PEAK = 0.01  # float scale; ~1% of full scale
 LONGEST = 28.0   # seconds; Whisper hears 30 at a time
+LAG = 0.45       # seconds; the quick ear writes a word up to this long after it was said
 PATIENCE = 10.0  # seconds; on a PC that needs longer, the quick ear's words are used
 
 
@@ -165,7 +166,6 @@ class LocalSTT:
             self._model = Model(str(self.MODEL_DIR / name))
             self._recognizer = KaldiRecognizer(self._model, 16000)
             self._recognizer.SetWords(True)
-            self._recognizer.SetPartialWords(True)
             self._first = second_ear.Timed(self._recognizer)
             self._answers = answers.listener(self._model)
             threading.Thread(target=self._load_second_ear, name="jarvis-second-ear", daemon=True).start()
@@ -367,11 +367,12 @@ class LocalSTT:
                                 self._beside.start_afresh()
                             elif self._second is not None and not answer:  # it was used up on what was no sentence
                                 self._beside = _Alongside(self._second, self._second_free)
-                        partial = json.loads(self._recognizer.PartialResult())
-                        so_far = partial.get("partial") or ""
+                        so_far = json.loads(self._recognizer.PartialResult()).get("partial") or ""
                         speaking, same, before = bool(so_far), same + 1 if so_far == before else 0, so_far
                         # Loudness can be fooled (a slammed door, a soft ending); words can't.
-                        if self._ahead is not None and self._last_word(partial) > self._ahead.length:
+                        # (Vosk can give their times here too, but then it holds back the last
+                        # word, and every answer took a second longer.)
+                        if self._ahead is not None and not same and len(sound) / 32000 - self._ahead.length > LAG:
                             self._forget_ahead()
                         if answer and quiet >= 3 and meaning(so_far):
                             break  # a whole answer and a pause: no need to wait longer
@@ -397,11 +398,6 @@ class LocalSTT:
         if self._ahead is not None:
             self._ahead.drop()
             self._ahead = None
-
-    def _last_word(self, partial: dict) -> float:
-        """Seconds into this sentence at which the quick ear's last word ended."""
-        words = self._first.words({"result": partial.get("partial_result") or []})
-        return words[-1].end if words else 0.0
 
     def start_continuous(self, on_speech: Callable[[str], None]):
         """

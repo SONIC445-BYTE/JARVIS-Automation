@@ -66,6 +66,8 @@ An item is only ✅ when confirmed from the **actual source of truth**, not from
 
 Also: thrown-away work is not begun; a damaged or missing model file is found again; the person is told once if only the small ear works; the spoken check on Windows compares every word (it had called a note right that had lost "for").
 
+The stricter spoken check then found two more (run `51308596994`): putting in the right place name swallowed the "for" beside it (little words at the edge of a name are kept now), and asking Vosk for the times of unfinished words made it hold back the last one, so every answer took 1.8 s instead of 0.8 (not asked for any more).
+
 **A new test for what fell between the ears:** `tools/speech_eval/whole.py` plays 15 sentences with doses, in three voices and five ways (plain, a slam before or inside the sentence, softer after the middle, a short pause), at the speed of speech, through the same listening JARVIS uses.
 
 *Limits:* a real voice, a real microphone and a noisy ward are untested. Notes come out in small letters without punctuation. "give" is sometimes heard as "gives" or "kiv".

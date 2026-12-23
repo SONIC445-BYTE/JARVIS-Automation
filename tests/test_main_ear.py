@@ -98,7 +98,7 @@ def _words(text):
     ("type fever in notepad and type fever in notepad", "type fever in notepad and type fever in notepad"), ("set an alarm for 6 a m", "set an alarm for 6 am"), ("remind me to eat at 5 p m", "remind me to eat at 5 pm"),
     ("set an alarm for 6:30 p m", "set an alarm for 6:30 pm"), ("set an alarm for 6a", "set an alarm for 6 am"), ("ckd stage 3a", "ckd stage 3a"), ("open bed 6a", "open bed 6a"), ("give a m tablet", "give a m tablet"), ("open what's up", "open whatsapp"),
     ("send hi to mom on what's up", "send hi to mom on whatsapp"), ("type he said what's up in notepad", "type he said what's up in notepad"), ("", ""),
-    ("tape give paracetamol in notepad", "type give paracetamol in notepad"), ("tape the wound", "tape the wound"),
+    ("tape give paracetamol in notepad", "type give paracetamol in notepad"), ("tape the wound", "tape the wound"), ("the word round starts at 9", "the ward round starts at 9"), ("open word", "open word"),
 ])
 def test_small_slips_of_whisper(wrote, means):
     assert " ".join(w.text for w in whisper_ear.tidy(whisper_ear.once(_words(wrote)))) == means
@@ -524,3 +524,38 @@ def test_a_sentence_said_while_the_second_ear_was_loading_is_checked_too(ears):
         return real(sound)
     s._first.accept = accept
     assert s.listen_once(5) == "give gifts" and s.take_doubt() == "doubt"
+
+
+def test_a_word_vosk_writes_late_does_not_throw_the_work_away(ears):
+    """Its last word appears up to a second after it was said, when Whisper is already at work."""
+    class Late(Quick):
+        def Result(self):
+            words = [{"word": w, "start": i * 0.5, "end": i * 0.5 + 0.4, "conf": 1.0} for i, w in enumerate(self.said.split())]
+            return json.dumps({"text": self.said, "result": words})
+    s = ears([], whisper="open notepad", loud=[LOUD, LOUD, QUIET])
+    s._recognizer = Late([("open",), ("open",), ("open",), ("open",), ("open notepad",), ("open notepad",), "open notepad"])
+    s._first = Timed(s._recognizer)
+    monkey, local_stt.LAG = local_stt.LAG, 0.6  # the pieces here are half a second long
+    try:
+        assert s.listen_once(5) == "open notepad" and s.heard == [4 * 16000]
+    finally:
+        local_stt.LAG = monkey
+
+
+def test_the_quick_ear_is_not_asked_for_the_times_of_unfinished_words():
+    """Then Vosk holds back the last word, and an answer took 1.8 s instead of 0.8 (run 51308596994)."""
+    import inspect
+    assert "SetPartialWords(" not in inspect.getsource(local_stt)
+
+
+@pytest.mark.parametrize("words,a,b,name,left", [
+    ("refer to jarragram for x ray", 2, 4, "jhargram", "jarragram"), ("refer to jarragram for x ray", 1, 4, "jhargram", "jarragram"), ("give in de mythason today", 1, 4, "indomethacin", "in de mythason"),
+    ("give metal prednisolone and rest", 1, 4, "methylprednisolone", "metal prednisolone"), ("give for formin now", 1, 3, "metformin", "formin"), ("to", 0, 1, "tobramycin", "to"),
+])
+def test_little_words_beside_a_name_are_kept(words, a, b, name, left):
+    """"give for metformin now" is the price: a word too many is heard in the question and
+    seen in the note, a lost one is not."""
+    from WakeService.second_ear import _edges
+    line = _words(words)
+    x, y = _edges(line, a, b, name)
+    assert " ".join(w.text for w in line[x:y]) == left
