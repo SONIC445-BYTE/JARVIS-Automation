@@ -43,7 +43,7 @@ def test_yes_from_the_main_ear_alone_does_not_count():
 @pytest.mark.parametrize("wrote,means", [
     ("Open Notepad, please.", "open notepad please"), ("Set an alarm for 6:30 p.m.", "set an alarm for 6:30 pm"), ("BP is 120/80, SpO2 98%.", "bp is 120/80 spo2 98 percent"),
     ("Give 2.5 mg. Then review.", "give 2.5 mg then review"), ("5,000 units", "5000 units"), ("Rs 1,00,000", "rs 100000"), ("5-7 days", "5 to 7 days"), ("2.5\u20135 mg", "2.5 to 5 mg"), ("Power -2.5.", "power minus 2.5"),
-    ("Tablet 1-0-1 after food", "tablet 1 0 1 after food"), (".5 mg", "0.5 mg"), ("500mg", "500 mg"), ("urea96, vitamin b12", "urea 96 vitamin b12"), ("Blood group O-", "blood group o negative"), ("AB+ blood", "ab positive blood"), ("SpO2 \u2265 94%", "spo2 at least 94 percent"), ("10 mg/kg/day", "10 mg per kg per day"), ("60 mg/dL", "60 mg per dl"), ("BP > 140/90", "bp greater than 140/90"), ("at 5p.m.", "at 5 pm"), ("at 630 a.m.", "at 6:30 am"), ("at 6.30 pm", "at 6:30 pm"), ("at 12 pm", "at 12 pm"), ("give 630 mg", "give 630 mg"), ("take - 2 tablets", "take 2 tablets"), ("He\u2019s stable; follow-up in 2 days!", "he's stable follow up in 2 days"), ("...", ""),
+    ("Tablet 1-0-1 after food", "tablet 1 0 1 after food"), (".5 mg", "0.5 mg"), ("500mg", "500 mg"), ("urea96, vitamin b12", "urea 96 vitamin b12"), ("Blood group O-", "blood group o negative"), ("AB+ blood", "ab positive blood"), ("blood is O+.", "blood is o positive"), ("Plan A- review", "plan a review"), ("group B + today", "group b positive today"), ("SpO2 \u2265 94%", "spo2 at least 94 percent"), ("10 mg/kg/day", "10 mg per kg per day"), ("60 mg/dL", "60 mg per dl"), ("BP > 140/90", "bp greater than 140/90"), ("at 5p.m.", "at 5 pm"), ("at 630 a.m.", "at 6:30 am"), ("at 6.30 pm", "at 6:30 pm"), ("at 12 pm", "at 12 pm"), ("give 630 mg", "give 630 mg"), ("take - 2 tablets", "take 2 tablets"), ("He\u2019s stable; follow-up in 2 days!", "he's stable follow up in 2 days"), ("...", ""),
 ])
 def test_it_is_written_as_the_orders_are(wrote, means):
     assert whisper_ear.as_spoken(wrote) == means
@@ -579,6 +579,8 @@ def test_the_digits_of_a_sentence(text, digits):
 @pytest.mark.parametrize("main,quick,same,other", [
     ("give 0.25 mg", "give zero point two five milligrams", True, ""), ("give 2 tablets", "give to tablets", True, ""), ("sodium 132", "sodium one thirty to", True, ""), ("temperature 101.4", "temperature one hundred and one point for", True, ""),
     ("total count 11500", "total count eleven thousand five hundred", True, ""), ("platelets 1 lakh 20000", "platelets one lakh twenty thousand", True, ""), ("platelets 150000", "platelets one point five lakh", True, ""),
+    ("give 22 mg", "give twenty to mg", True, ""), ("give 20 mg", "give twenty to mg", False, "give 22 mg"), ("give 2 mg", "give to milligrams", True, ""), ("give to mg", "give two milligrams", True, ""), ("give to mg", "give three milligrams", False, "give 3 mg"),
+    ("2nd day of fever", "second day of fever", True, ""), ("2nd day of fever", "third day of fever", False, "3 day of fever"), ("on the 21st", "on the twenty first", True, ""), ("first dose given", "first dose given", True, ""),
     ("bp 130/90", "blood pressure one thirty over ninety", True, ""), ("go to the ward for rest", "go to the ward for rest", True, ""), ("give 5 to 7 days", "give five to seven days", True, ""),
     ("potassium 3.21 today", "potassium three point one today", False, "potassium 3.1 today"), ("sodium 1.32", "sodium one thirty two", False, "sodium 132"), ("bp 120/80", "b p one twenty over eighteen", False, ""),
     # review of 30d8b797: "to" and "for" in front of a number are words
@@ -676,7 +678,14 @@ def test_a_slip_is_put_right_only_if_the_quick_ear_heard_so(main, quick, means):
     """Review of 30d8b797: a note for the station landed in a patient's record, and the
     last word of "leave the wound open" was lost."""
     loud = (np.ones(16000 * 20, dtype="int16") * 5000).tobytes()
-    assert whisper_ear.sentence(_words(main), loud, 0.0, quick.split())[0] == means
+    assert whisper_ear.sentence(_words(main), loud, float(len(quick.split())) and min(len(main.split()), len(means.split())) + 0.0, quick.split())[0] == means
+
+
+def test_a_last_word_the_quick_ear_misheard_is_not_dropped():
+    """Review of 35abaf5d, F1: it wrote "over" for "open", and "open" was lost."""
+    loud = (np.ones(16000 * 20, dtype="int16") * 5000).tobytes()
+    line = _words("open notepad and type leave the wound open")
+    assert whisper_ear.sentence(line, loud, line[-1].end, "open notepad and type leave the wound over".split())[0] == "open notepad and type leave the wound open"
 
 
 def test_it_stops_listening_when_nothing_new_is_said_for_five_seconds(ears):

@@ -16,6 +16,9 @@ _ONES = {w: n for n, w in enumerate("zero one two three four five six seven eigh
 _TENS = {w: 20 + 10 * n for n, w in enumerate("twenty thirty forty fifty sixty seventy eighty ninety".split())}
 #: What a number sounds like when an ear writes an ordinary word for it.
 _LIKE = {"to": "two", "too": "two", "for": "four", "fore": "four", "won": "one", "ate": "eight"}
+_NTH = {w: n for n, w in enumerate("first second third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth".split(), 1)}
+#: In front of these a "to" can only be 2: "twenty to mg" is 22.
+_UNITS = {"mg", "mcg", "g", "kg", "ml", "iu", "milligram", "milligrams", "microgram", "micrograms", "gram", "grams", "kilogram", "kilograms", "millilitre", "millilitres", "milliliter", "milliliters", "percent"}
 _MANY = {"hundred": 100, "thousand": 1000, "lakh": 100000}
 Run = Tuple[int, int, str]  # first and last word (as in a slice), and the digits
 
@@ -40,6 +43,15 @@ def runs(words: Sequence[str]) -> List[Run]:
             out.append((start, end, text.strip(".")))
         text = ""
     for i, w in enumerate(words):
+        nth = re.fullmatch(r"(\d+)(?:st|nd|rd|th)", w)
+        if nth or w in _NTH:  # "2nd day" and "third day"; "twenty first" is 21
+            tens = small if not nth and small in _TENS.values() and not text and not big else None
+            if tens is None:
+                close(i)
+                start = i
+            small, text = None, ""
+            out.append((start, i + 1, nth[1] if nth else str((tens or 0) + _NTH[w])))
+            continue
         if i and words[i - 1] == "point" and (text or small is not None):
             w = _LIKE.get(w, w)  # "four point to"
         glued = re.fullmatch(r"(\d+)/(\d+)|[a-z]+(\d+)", w)  # 120/80, b12
@@ -98,6 +110,11 @@ def _starts_number(word: str) -> bool:
     return word in _ONES or word in _TENS or word[:1].isdigit()
 
 
+def _sure(words: Sequence[str]) -> List[str]:
+    """With the "to" and "for" in front of a unit written as numbers: "twenty to mg"."""
+    return [_LIKE[w] if w in _LIKE and after in _UNITS else w for w, after in zip(words, [*words[1:], ""])]
+
+
 def _with_like(words: Sequence[str], wanted: List[str]) -> Optional[List[str]]:
     """The words with a "to" or "for" written as the number it sounds like, so that they
     say `wanted`: "give to tablets". Never in front of another number: "to five units" is
@@ -113,12 +130,13 @@ def _with_like(words: Sequence[str], wanted: List[str]) -> Optional[List[str]]:
 
 def agree(first: Sequence[str], second: Sequence[str]) -> bool:
     """Did both ears hear the same numbers, in the same order, and no other?"""
-    return _with_like(second, _digits(first)) is not None
+    return _with_like(_sure(second), _digits(_sure(first))) is not None
 
 
 def other_way(first: Sequence[str], second: Sequence[str]) -> str:
     """The first ear's sentence with the number as the second ear heard it, if only one
     differs and its place is clear; else ""."""
+    first, second = _sure(first), _sure(second)
     a, b = runs(first), runs(second)
     if len(a) == len(b):
         apart = [(x, y, e) for (x, y, d), (_, _, e) in zip(a, b) if _digits([d]) != _digits([e])]

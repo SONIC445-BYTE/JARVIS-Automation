@@ -103,7 +103,7 @@ def main(voice_file: str, models: str, part: str = "doses") -> None:
                 want, got = plain(item["means"]), plain(text)
                 numbers = lambda t: re.findall(r"\d[\d./:]*", t)  # noqa: E731
                 row = {"way": way, "exact": got == want, "numbers": numbers(got) == numbers(want), "end": got.split()[-2:] == want.split()[-2:], "asks": doubt is not None, "took": took,
-                       "asks_number": quick is not None and not agree(text.split(), quick) and text.startswith(("type", "note"))}  # JARVIS doesn't ask for plain orders
+                       "asks_number": quick is not None and not agree(text.split(), quick) and text.startswith(("type", "note", "calculate", "remind"))}  # not for plain orders
                 rows.append(row)
                 print("WHOLE|" + json.dumps({**row, "took": round(took, 2), "voice": name, "want": want, "got": got, "options": doubt and doubt.options, **ears.last_heard}), flush=True)
     for way in dict.fromkeys(r["way"] for r in rows):

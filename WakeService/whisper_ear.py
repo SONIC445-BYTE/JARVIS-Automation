@@ -61,7 +61,7 @@ def as_spoken(text: str) -> str:
     text = re.sub(r"\b([a-z]{4,})(\d{2,})\b", r"\1 \2", text)                # urea96
     text = re.sub(r"\b(mg|mcg|g|ml|units?|mmol|iu)/(dl|l|ml|kg|min|hr|h|day|hour|minute)\b", r"\1 per \2", text)
     text = re.sub(r"(?<= per kg)/(day|hour|hr|h|min|minute|dose)\b", r" per \1", text)  # mg/kg/day
-    text = re.sub(r"(?<![\w])(a|b|ab|o)\s?([+-])(?![\w-])", lambda m: m[1] + (" positive" if m[2] == "+" else " negative"), text)  # blood groups
+    text = re.sub(r"(?<![\w])(a|b|ab|o)([+-])(?![\w-])(?=[^\w]*$|\s+(?:blood|group|positive|negative))|(?<=group )(a|b|ab|o)\s?([+-])(?![\w-])", lambda m: (m[1] or m[3]) + (" positive" if (m[2] or m[4]) == "+" else " negative"), text)  # blood groups
     for sign, word in _SIGNS.items():
         text = text.replace(sign, f" {word} ")
     text = re.sub(r"(?<=\d)\s?([ap])\.?\s?m\b\.?", r" \1m", text)          # 5pm, 5 p.m.
@@ -87,7 +87,7 @@ _FIRST = {"type", "write", "note", "calculate", "open", "close", "set", "remind"
 _THIS_PATIENT = re.compile(r"note for (?:the|this|these|his) (?:station|patience|patients|passion|space in|patient)$")
 
 
-def once(words: List[Word], quick: Sequence[str] = ()) -> List[Word]:
+def once(words: List[Word], quick: Sequence[str] = (), until: float = 0.0) -> List[Word]:
     """Given only the length of the sentence, Whisper sometimes writes it again and again:
     "close tab close tab". One copy, if the whole is nothing but copies."""
     texts = [w.text for w in words]
@@ -95,8 +95,10 @@ def once(words: List[Word], quick: Sequence[str] = ()) -> List[Word]:
         # The last copy may be cut off, even inside a number: "... times 4 calculate 2".
         if all(texts[i] == texts[i % size] for i in range(len(texts) - 1)) and texts[(len(texts) - 1) % size].startswith(texts[-1]) and (size >= 4 or len(texts) % size == 0):
             return words[:size]
-    if len(texts) > 4 and texts[-1] == texts[0] and texts[0] in _FIRST and quick and quick[-1] != texts[-1]:
-        return words[:-1]  # it had just begun again: "type fever in notepad type"; but "note for ... discharge note" is one
+    if len(texts) > 4 and texts[-1] == texts[0] and texts[0] in _FIRST and quick and quick[-1] != texts[-1] and words[-1].start >= until > 0:
+        # It had just begun again: "type fever in notepad type". But "type leave the wound
+        # open" may end like it began: only a word after the quick ear's last one is made up.
+        return words[:-1]
     return words
 
 
@@ -119,7 +121,7 @@ def sentence(words: List[Word], sound: bytes, until: float = 0.0, quick: Sequenc
     a slip that could also be right is put right only if it heard so too."""
     import numpy as np
     end = max(until + 0.5 if until else 0.0, spoken_until(np.frombuffer(sound, dtype="int16").astype("float32") / 32768) + 0.3)
-    words = tidy(once([w for w in words if w.start <= end], quick), quick)
+    words = tidy(once([w for w in words if w.start <= end], quick, until), quick)
     return " ".join(w.text for w in words), words
 
 

@@ -30,6 +30,9 @@ An item is only ✅ when confirmed from the **actual source of truth**, not from
 
 ## Closed items — with evidence
 
+### Ears: follow-ups of the review of `35abaf5d` (PASS) *(23 Dec 2026, evening)*
+Branch `discharge-board`. A repeated first word at the end is dropped only if it comes after the quick ear's last word, so "leave the wound open" keeps its "open" even if that ear heard "over". "Twenty to mg" is 22, never 20. Ordinals are compared too ("2nd day" against "third day"). "Plan A- review" is no blood group. The live check waits until a closed Notepad lets go of its files; it had crashed on that once.
+
 ### "Save it", "close it": the app of a moment ago *(23 Dec 2026, afternoon)*
 Branch `discharge-board`. Each sentence used to stand alone. JARVIS now remembers for three minutes the last app it really worked in (`AgentCore/followup.py`): "open notepad" ... "type the patient is stable" ... "save it" ... "close it". The sentence becomes the same order with the name in it and goes the usual way with its usual checks. "Close it" asks first and says the name. Words without an app are only ever put into Notepad, never into a chat with a person; "type 2 diabetes" is not an order.
 
@@ -101,8 +104,8 @@ Second run (`51315818152`), replayed with the final rules, 421 sentences:
 | | Doses, 225 | Numbers to tune on, 98 | Numbers only for scoring, 98 |
 |---|---|---|---|
 | Whole sentence exactly right as first heard | 141 | 60 | 70 |
-| Asked about the numbers | 23 | 10 | 16 |
-| ... and they had been right | 9 | 2 | 3 |
+| Asked about the numbers (corrected after the review of `35abaf5d`: "calculate" and "remind" are asked about too) | 29 | 10 | 16 |
+| ... and they had been right | 15 | 2 | 3 |
 
 So one sentence in three still has some word wrong. What was wrong in a number and not asked about: "pulse ad4" for 84 (unreadable); "create a 97.1" and "create a 9 1.4" for creatinine 7.1 and 1.4, where both ears heard the "nine" of creatinine and JARVIS asks about that word and reads the number out; two alarm times it couldn't understand ("6030 m").
 
@@ -110,12 +113,12 @@ So one sentence in three still has some word wrong. What was wrong in a number a
 
 **Spoken check on Windows, whole notes compared word by word** (`51315818186`): 12 of 12 on both machines; an order is known 1.8 s (Windows Server) or 3.1 s (Windows 11 on ARM) after the last word, an answer 0.8 or 1.0 s.
 
-**These numbers vary by chance**, because the computer voice says a sentence a little differently each time. Three runs, counted by today's `score.py` (Indian voices, scoring part):
+**These numbers vary from run to run**, because the computer voice says a sentence a little differently each time. The middle row is also too low for another reason, found by the reviewer: in 17 sentences Whisper had begun the sentence again ("... in notepad type"); JARVIS drops that word with the help of the quick ear, which `score.py` doesn't have. Three runs, counted by today's `score.py` (Indian voices, scoring part):
 
 | Run | Names right at once or after asking, of 300 | Whole notes exact, of 300 | Whole medicine orders exact, of 70 | Wrong name, nothing asked, of 300 |
 |---|---|---|---|---|
 | `51300432102` | 246 | 159 | 31 | 38 |
-| `51310122542` | 230 | 160 | 26 | 46 |
+| `51310122542` | 230 (244 in JARVIS itself) | 160 (169) | 26 | 46 |
 | `51315818152` | 246 | 161 | 37 | 31 |
 
 *Limits:* a real voice, a real microphone and a noisy ward are untested. Notes come out in small letters without punctuation. "give" is sometimes heard as "gives" or "kiv".
