@@ -24,6 +24,7 @@ from pathlib import Path
 FILLER_ONLY = {"the", "a", "an", "uh", "um", "huh", "hmm", "ah", "oh", "and", "i"}
 MIN_PEAK = 0.01  # float scale; ~1% of full scale
 LONGEST = 28.0   # seconds; Whisper hears 30 at a time
+LAG = 0.45       # seconds; the quick ear writes a word up to this long after it was said
 PATIENCE = 10.0  # seconds; on a PC that needs longer, the quick ear's words are used
 
 
@@ -38,22 +39,26 @@ def is_real_speech(text: str, peak: float) -> bool:
 
 class _Alongside:
     """The second ear at work while the sentence is still being spoken, in a thread of
-    its own, so that nobody waits for it afterwards."""
+    its own, so that nobody waits for it afterwards. There is one second ear: if it is
+    still busy with the last sentence, this one's sound waits in line; it is never skipped."""
 
-    def __init__(self, ear):
-        self._ear, self._pieces, self._got, self.finished = ear, queue.Queue(), None, False
+    def __init__(self, ear, free: threading.Lock):
+        self._ear, self._free, self._pieces, self._got, self._wanted = ear, free, queue.Queue(), None, True
         self._thread = threading.Thread(target=self._run, name="jarvis-second-ear-listens", daemon=True)
         self._thread.start()
 
     def _run(self):
         try:
-            self._ear.begin()
-            while True:
-                piece = self._pieces.get()
-                if piece is None:
-                    break
-                self._ear.accept(piece) if piece else self._ear.begin()
-            self._got = self._ear.guesses()
+            with self._free:
+                if self._wanted:
+                    self._ear.begin()
+                while self._wanted:
+                    piece = self._pieces.get()
+                    if piece is None:
+                        break
+                    self._ear.accept(piece) if piece else self._ear.begin()
+                if self._wanted:
+                    self._got = self._ear.guesses()
         except Exception as e:
             print(f"[Second ear] not used this time: {type(e).__name__}")
 
@@ -65,17 +70,20 @@ class _Alongside:
 
     def finish(self) -> None:
         """No more sound; the last thinking can go on beside the main ear's."""
-        self.finished = True
+        self._pieces.put(None)
+
+    def drop(self) -> None:
+        """Nobody will ask for its guesses."""
+        self._wanted = False
         self._pieces.put(None)
 
     def guesses(self):
         """None if it failed or needs more than five seconds."""
         self._thread.join(5)
+        if self._thread.is_alive():
+            print("[Second ear] too slow this time")
+            self._wanted = False
         return self._got
-
-    @property
-    def busy(self) -> bool:
-        return self._thread.is_alive()
 
 
 class _Ahead:
@@ -83,19 +91,25 @@ class _Ahead:
     person goes on speaking, its work is thrown away."""
 
     def __init__(self, ear, sound: bytes):
-        self._ear, self._got, self._problem = ear, None, None
+        self._ear, self._got, self._problem, self._wanted = ear, None, None, True
+        self.length = len(sound) / 32000  # seconds
         self._thread = threading.Thread(target=self._run, args=(sound,), name="jarvis-main-ear-listens", daemon=True)
         self._thread.start()
 
     def _run(self, sound):
         try:
-            self._got = self._ear.hear(sound)
+            self._got = self._ear.listen(sound, wanted=lambda: self._wanted)
         except Exception as e:
             self._problem = e
+
+    def drop(self) -> None:
+        """If it hasn't begun, it never will, so the next one needn't wait for it."""
+        self._wanted = False
 
     def result(self):
         self._thread.join(PATIENCE)
         if self._thread.is_alive():
+            self.drop()
             raise TimeoutError(f"more than {PATIENCE:.0f} seconds")
         if self._problem is not None:
             raise self._problem
@@ -129,6 +143,9 @@ class LocalSTT:
         self._answers = None     # the quick ear with only answers to choose from
         self._beside = None      # the second ear at work on this sentence
         self._ahead = None       # Whisper at work on it, if it seems to be finished
+        self._second_free = threading.Lock()  # one second ear, one listener at a time
+        self._main_ear, self._failures, self._begun = "", 0, time.time()  # "", "ready", "missing"; failures in a row
+        self._told = False
         self._audio_queue = queue.Queue()
 
         self._initialize()
@@ -152,7 +169,9 @@ class LocalSTT:
             self._first = second_ear.Timed(self._recognizer)
             self._answers = answers.listener(self._model)
             threading.Thread(target=self._load_second_ear, name="jarvis-second-ear", daemon=True).start()
-            if not self._large:
+            if self._large:
+                self._main_ear = "ready"
+            else:
                 threading.Thread(target=self._load_whisper, name="jarvis-main-ear", daemon=True).start()
             print(f"[Ear] ready: {name}")
         except ImportError:
@@ -164,10 +183,11 @@ class LocalSTT:
         try:
             from .whisper_ear import WhisperEar
             ear = WhisperEar(self.MODEL_DIR)
-            ear.hear(b"\0" * 32000)  # the first time is slow; not while someone waits
-            self._whisper = ear
+            ear.listen(b"\0" * 32000)  # the first time is slow; not while someone waits
+            self._whisper, self._main_ear = ear, "ready"
             print("[Ear] main ear ready: Whisper small.en")
         except Exception as e:
+            self._main_ear = "missing"
             print(f"[Ear] Whisper isn't available ({type(e).__name__}: {e}); the quick ear goes on alone")
 
     def _load_second_ear(self):
@@ -188,8 +208,9 @@ class LocalSTT:
         """The words of one finished sentence. `quick` is what the quick ear wrote."""
         from .answers import no_yes_from
         self._doubt = None
-        if self._beside is not None:
-            self._beside.finish()
+        beside, self._beside = self._beside, None
+        if beside is not None:
+            beside.finish()
         text, words = quick.get("text") or "", self._first.words(quick) if self._first is not None else []
         if answer and self._answers is not None:
             short = self._answers(sound, text)
@@ -198,18 +219,42 @@ class LocalSTT:
         by_whisper = False
         if self._whisper is not None:
             try:
-                better, its_words = (self._ahead or _Ahead(self._whisper, sound)).result()
+                from .whisper_ear import sentence
+                until = words[-1].end if words else 0.0  # the quick ear's last word: loudness alone can't tell the end
+                ahead, self._ahead = self._ahead, None
+                if ahead is not None and until > ahead.length:
+                    ahead.drop()  # something was said after it began
+                    ahead = None
+                better, its_words = sentence((ahead or _Ahead(self._whisper, sound)).result(), sound, until)
+                self._failures = 0
                 if better:
                     text, words, by_whisper = better, its_words, True
             except Exception as e:
+                self._failures += 1
                 print(f"[Ear] Whisper failed this time ({type(e).__name__}); used the quick ear")
-        if self._beside is not None:
-            guesses = self._beside.guesses()
+        if beside is not None:
+            guesses = beside.guesses()
             if guesses is not None:
                 self._doubt = self._second.compare(words, guesses, by_whisper)
-        elif self._second is not None and answer:
-            self._doubt = self._second.doubt(words, sound, by_whisper)
-        return no_yes_from(text) if answer and self._answers is not None else text
+        elif self._second is not None:
+            if self._second_free.acquire(timeout=5):
+                try:
+                    self._doubt = self._second.doubt(words, sound, by_whisper)
+                finally:
+                    self._second_free.release()
+            else:
+                print("[Second ear] still busy; not used this time")
+        return no_yes_from(text) if answer else text
+
+    def trouble(self) -> str:
+        """What the person should know about the ears, once; "" if nothing."""
+        if self._told or not self._recognizer:
+            return ""
+        slow = self._main_ear == "" and time.time() - self._begun > 60
+        if not slow and self._main_ear != "missing" and self._failures < 3:
+            return ""
+        self._told = True
+        return ("My main ear is still loading" if slow else "My main ear isn't working") + ", so I hear less well, above all medicine names. Please check what I repeat."
 
     def take_doubt(self):
         """The doubt about the last sentence, once."""
@@ -270,8 +315,8 @@ class LocalSTT:
             self._first.begin()
             self._doubt, self._ahead, sound = None, None, bytearray()
             quiet, loudest = 0, 0.0  # pieces of 0.2 s since the last loud one
-            still_busy = self._beside is not None and self._beside.busy
-            self._beside = _Alongside(self._second) if self._second is not None and not answer and not still_busy else None
+            same, before = 0, ""     # pieces since the quick ear last wrote something new
+            self._beside = _Alongside(self._second, self._second_free) if self._second is not None and not answer else None
             peak = {"max": 0.0}
 
             def callback(indata, frames, time_info, status):
@@ -307,7 +352,7 @@ class LocalSTT:
                         loudest = max(loudest, level)
                         quiet = quiet + 1 if level < 0.2 * loudest else 0
                         if not quiet:
-                            self._ahead = None
+                            self._forget_ahead()
                         if self._beside is not None:
                             self._beside.hear(audio)
                         if self._first.accept(audio):
@@ -316,19 +361,23 @@ class LocalSTT:
                                 return text
                             # Nothing usable in it: the next sentence starts afresh.
                             sound.clear()
-                            self._ahead = None
+                            self._forget_ahead()
                             self._first.begin()
                             if self._beside is not None:
-                                if self._beside.finished:
-                                    self._beside.guesses()
-                                    self._beside = None if self._beside.busy else _Alongside(self._second)
-                                else:
-                                    self._beside.start_afresh()
+                                self._beside.start_afresh()
+                            elif self._second is not None and not answer:  # it was used up on what was no sentence
+                                self._beside = _Alongside(self._second, self._second_free)
                         so_far = json.loads(self._recognizer.PartialResult()).get("partial") or ""
-                        speaking = bool(so_far)
+                        speaking, same, before = bool(so_far), same + 1 if so_far == before else 0, so_far
+                        # Loudness can be fooled (a slammed door, a soft ending); words can't.
+                        # (Vosk can give their times here too, but then it holds back the last
+                        # word, and every answer took a second longer.)
+                        if self._ahead is not None and not same and len(sound) / 32000 - self._ahead.length > LAG:
+                            self._forget_ahead()
                         if answer and quiet >= 3 and meaning(so_far):
                             break  # a whole answer and a pause: no need to wait longer
-                        if speaking and quiet == 2 and not answer and self._whisper is not None:
+                        if (speaking and self._ahead is None and not answer and self._whisper is not None
+                                and (quiet == 2 or quiet > 2 and same >= 2)):
                             self._ahead = _Ahead(self._whisper, bytes(sound))
                     except queue.Empty:
                         continue
@@ -340,8 +389,15 @@ class LocalSTT:
             print(f"ERROR LocalSTT: {e}")
             return None
         finally:
-            if self._beside is not None and not self._beside.finished:
-                self._beside.finish()
+            self._forget_ahead()
+            if self._beside is not None:
+                self._beside.drop()
+                self._beside = None
+
+    def _forget_ahead(self) -> None:
+        if self._ahead is not None:
+            self._ahead.drop()
+            self._ahead = None
 
     def start_continuous(self, on_speech: Callable[[str], None]):
         """

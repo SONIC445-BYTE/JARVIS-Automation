@@ -16,6 +16,11 @@ from difflib import SequenceMatcher
 from pathlib import Path
 from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
+try:
+    from .answers import RIGHT_NAME
+except ImportError:  # tools/speech_eval loads this file by itself: the package wants Windows parts
+    from answers import RIGHT_NAME
+
 MODEL_NAME = "vosk-model-en-us-0.22-lgraph"
 MODEL_URL = "https://alphacephei.com/vosk/models/vosk-model-en-us-0.22-lgraph.zip"
 
@@ -91,7 +96,7 @@ class Doubt:
         """The chosen name, or None for anything that isn't a clear choice."""
         said = [w for w in "".join(c if c.isalnum() else " " for c in (reply or "").lower()).split()
                 if w not in ("the", "number", "please", "jarvis", "option", "it's", "its", "it", "is", "s")]
-        if len(self.options) == 1 and " ".join(said) in ("yes", "yeah", "yes yes", "yep", "correct", "right", "yes right", "yes correct"):
+        if len(self.options) == 1 and " ".join(said) in RIGHT_NAME:
             return self.options[0]
         if " ".join(said) in self.options:
             return " ".join(said)
@@ -208,6 +213,21 @@ def _trim(first: Sequence[Word], a: int, b: int, name: Word, line: Sequence[Word
     if b - a > 1 and first[b - 1].text == after:
         b -= 1
     if b - a > 1 and first[a].text == before:
+        a += 1
+    return a, b
+
+
+#: Little words that belong to the sentence, not to a name beside them.
+_LITTLE = {"a", "an", "and", "at", "by", "for", "from", "in", "is", "it", "of", "on", "or", "the", "to", "was", "with"}
+
+
+def _edges(first: Sequence[Word], a: int, b: int, name: str) -> Tuple[int, int]:
+    """The same for a little word that doesn't make the words sound more like the name:
+    "refer to jarragram for x ray" once became "refer to jhargram x ray"."""
+    like = lambda x, y: _alike(_sound("".join(w.text for w in first[x:y])), _sound(name))  # noqa: E731
+    while b - a > 1 and first[b - 1].text in _LITTLE and like(a, b - 1) >= like(a, b):
+        b -= 1
+    while b - a > 1 and first[a].text in _LITTLE and like(a + 1, b) >= like(a, b):
         a += 1
     return a, b
 
@@ -335,6 +355,7 @@ def _question(first: Sequence[Word], found: List[Hidden]) -> Optional[Doubt]:
     if not found:
         return None
     text = [w.text for w in first]
+    found = [(*_edges(first, a, b, options[0]), options, sure) for a, b, options, sure in found]
     a, b, options, sure = found[0]
     return Doubt(text[:a], text[a:b], text[b:], options, sure,
                  more=[(len(text) - x, len(text) - y, o, sure_too) for x, y, o, sure_too in found[1:3]])

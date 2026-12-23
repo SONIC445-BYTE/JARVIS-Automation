@@ -8,7 +8,10 @@ A wrong "yes" starts an action. Measured on 27 answers and 30 other things peopl
   answers and everyday words             55/56       67/70          1/343 ("guess")
 
 So the second is used, and a yes counts only if the same model, free to write any
-word, also wrote a yes.
+word, also wrote a yes. A yes that only the main ear heard never counts.
+
+What JARVIS takes for a yes is decided here (`is_yes`) and nowhere else, so that the
+ears and the brain can't disagree about it.
 """
 from __future__ import annotations
 
@@ -16,8 +19,14 @@ import json
 import re
 from typing import Callable, Optional
 
+_SIMPLE = ("yes", "yeah", "yep", "sure", "ok", "okay", "confirm")
+_DO_IT = ("go ahead", "do it", "install it", "apply it", "press it", "type it", "continue", "confirm")
+WHOLE_YES = frozenset(_SIMPLE + _DO_IT + tuple(f"{a} {b}" for a in _SIMPLE for b in _DO_IT) + ("yes yes",))
+#: And after "Did you say ceftriaxone?".
+RIGHT_NAME = frozenset(("yes", "yeah", "yes yes", "yep", "correct", "right", "yes right", "yes correct"))
+
 YES = ("yes", "yeah", "yep", "sure", "ok", "okay", "confirm", "correct", "right", "continue", "go ahead", "do it", "yes please", "yes do it", "yes go ahead", "ok do it", "okay do it",
-       "okay go ahead", "yes yes", "yes confirm", "yes correct", "yes right")
+       "okay go ahead", "yes yes", "yes confirm", "yes correct", "yes right", "install it", "apply it", "press it", "type it")
 NO = ("no", "nope", "none", "cancel", "stop", "wait", "never mind", "no thanks", "not now", "do not", "don't", "none of these", "none of them", "neither", "no no")
 WHICH = ("one", "two", "three", "first", "second", "third", "number one", "number two", "number three", "the first", "the second", "the third", "the first one", "the second one", "the third one")
 #: Everyday words, so that other speech has somewhere to go than a yes.
@@ -27,10 +36,25 @@ out outside patient please press rest said say says second see she show slow sno
 we well west what when where which who will with won yard yesterday yet you your""".split()
 
 
+def _words(text: Optional[str], but: tuple) -> str:
+    said = "".join(c if c.isalnum() or c in "' " else " " for c in (text or "").lower().replace("\u2019", "'")).split()
+    return " ".join(w for w in said if w not in but)
+
+
+def is_yes(text: Optional[str]) -> bool:
+    """Only a reply that is a yes and nothing else (review A1). "please don't",
+    "yes, no wait" and "do it later" used to count as yes."""
+    return _words(text, ("jarvis", "please", "thanks")) in WHOLE_YES
+
+
+def is_right_name(text: Optional[str]) -> bool:
+    return _words((text or "").replace("'", " "), ("the", "number", "please", "jarvis", "option", "it", "is", "s")) in RIGHT_NAME
+
+
 def meaning(text: str) -> str:
     """"yes", "no", "which", or "" for anything else, half sentences included."""
     text = " ".join(text.split())
-    return "yes" if text in YES else "no" if text in NO else "which" if text in WHICH else ""
+    return "yes" if text in YES or is_yes(text) or is_right_name(text) else "no" if text in NO else "which" if text in WHICH else ""
 
 
 def settle(among: str, free: str) -> str:
@@ -58,4 +82,4 @@ def listener(model) -> Callable[[bytes, str], str]:
 def no_yes_from(text: Optional[str]) -> str:
     """The main ear's words when the small ear heard no answer: a yes that only the
     main ear heard doesn't count."""
-    return "" if meaning(re.sub(r"[^\w' ]", " ", (text or "").lower())) == "yes" else text or ""
+    return "" if meaning(_words(text, ())) == "yes" else text or ""

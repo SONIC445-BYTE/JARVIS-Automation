@@ -27,7 +27,7 @@ import re
 import threading
 import urllib.request
 from pathlib import Path
-from typing import List, Tuple
+from typing import Callable, List, Optional, Tuple
 
 try:
     from .second_ear import Word
@@ -45,10 +45,23 @@ FILES = {"config.json": "666a9605530ac1f61fa8177f3702b4dacec9966749e42610839fcc3
 SIZE = "484 MB"
 
 
+_SIGNS = {"%": "percent", "+": "plus", "&": "and", "\u00b0": "degrees", "\u20b9": "rupees", "=": "equals", "\u00d7": "times", "\u00f7": "divided by", ">": "greater than", "<": "less than"}
+
+
 def as_spoken(text: str) -> str:
     """Whisper writes "Open Notepad, please." and "6:30 p.m."; JARVIS reads small
     letters without full stops, as its orders were written for: "open notepad please"."""
-    text = text.lower().replace("\u2019", "'").replace("%", " percent ")
+    text = text.lower().replace("\u2019", "'").replace("\u2013", "-").replace("\u2212", "-")
+    # A sign or a point that is lost changes a dose, so each becomes a word or stays.
+    text = re.sub(r"(?<=\d),(?=\d{3}(?!\d)|\d{2},\d)", "", text)          # 5,000 and 1,00,000
+    text = re.sub(r"(?<![\w.])\.(?=\d)", "0.", text)                        # .5 mg
+    text = re.sub(r"(?<!\S)-(?=[\d])", " minus ", text)                     # -2.5
+    text = re.sub(r"(?<![\w.-])(\d{1,3}(?:\.\d+)?)-(\d{1,3}(?:\.\d+)?)(?![\d-])", r"\1 to \2", text)  # 5-7 days, not 1-0-1
+    text = re.sub(r"(?<=\d)(mg|mcg|ml|g|kg|iu|cm|mm|units?|tablets?|days?)\b", r" \1", text)  # 500mg
+    text = re.sub(r"\b(mg|mcg|g|ml|units?|mmol|iu)/(dl|l|ml|kg|min|hr|h|day|hour|minute)\b", r"\1 per \2", text)
+    for sign, word in _SIGNS.items():
+        text = text.replace(sign, f" {word} ")
+    text = re.sub(r"(?<=\d)\s?([ap])\.?\s?m\b\.?", r" \1m", text)          # 5pm, 5 p.m.
     text = re.sub(r"\b([ap])\.\s?m\b\.?", r"\1m", text)
     text = re.sub(r"[^\w'.:/ ]", " ", text)
     text = re.sub(r"(?<!\d)[.:/]|[.:/](?!\d)", " ", text)  # only inside numbers: 2.5, 6:30, 120/80
@@ -56,8 +69,8 @@ def as_spoken(text: str) -> str:
 
 
 def spoken_until(audio) -> float:
-    """Seconds until the last loud fifth of a second. What Whisper writes after that it
-    invented: "one" became "1 thanks for watching". In a loud room this is the end."""
+    """Seconds until the last loud fifth of a second. In a loud room this is the end; after
+    a slammed door ordinary speech counts as quiet, so this is never used by itself."""
     import numpy as np
     size = 3200
     levels = [float(np.sqrt(np.mean(audio[i:i + size] ** 2))) for i in range(0, len(audio), size)]
@@ -75,9 +88,32 @@ def once(words: List[Word]) -> List[Word]:
     return words
 
 
+def whole_words(pieces) -> List[Word]:
+    """Whisper's library cuts "2.5" into " 2" and ".5", and "120/80" into three. A piece
+    that doesn't begin with a space belongs to the word before it."""
+    out: List[Word] = []
+    for p in pieces:
+        if out and not p.word[:1].isspace():
+            out[-1] = Word(out[-1].text + p.word, out[-1].start, float(p.end), min(out[-1].sure, float(p.probability)))
+        else:
+            out.append(Word(p.word, float(p.start), float(p.end), float(p.probability)))
+    return [Word(piece, w.start, w.end, w.sure) for w in out for piece in as_spoken(w.text).split()]
+
+
+def sentence(words: List[Word], sound: bytes, until: float = 0.0) -> Tuple[str, List[Word]]:
+    """The sentence without what Whisper made up after its end: "one" became "1 thanks for
+    watching". The end is the last word the quick ear heard (`until`) or the last loud
+    sound, whichever is later: a soft ending is still the sentence."""
+    import numpy as np
+    end = max(until + 0.5 if until else 0.0, spoken_until(np.frombuffer(sound, dtype="int16").astype("float32") / 32768) + 0.3)
+    words = tidy(once([w for w in words if w.start <= end]))
+    return " ".join(w.text for w in words), words
+
+
 def tidy(words: List[Word]) -> List[Word]:
-    """Times and one app, as the orders expect them: "5 p m" is "5 pm", "6a" is "6 am",
-    "open what's up" is "open whatsapp", "tape ... in notepad" is "type ... in notepad"."""
+    """Times and one app, as the orders expect them: "5 p m" is "5 pm", "at 6a" is "at 6 am",
+    "open what's up" is "open whatsapp", "tape ... in notepad" is "type ... in notepad";
+    and doctors make ward rounds, not word rounds."""
     if words and words[0].text in ("tape", "types", "typed") and re.search(r"\b(?:in|into) (?:the )?(?:notepad|editor)$", " ".join(w.text for w in words)):
         words = [Word("type", words[0].start, words[0].end, words[0].sure), *words[1:]]
     out: List[Word] = []
@@ -85,10 +121,12 @@ def tidy(words: List[Word]) -> List[Word]:
         before = out[-1].text if out else ""
         if w.text == "m" and before in ("a", "p") and len(out) > 1 and re.fullmatch(r"\d{1,2}(?::\d\d)?", out[-2].text):
             out[-1] = Word(before + "m", out[-1].start, w.end, min(out[-1].sure, w.sure))
-        elif re.fullmatch(r"\d{1,2}(?::\d\d)?a", w.text):
+        elif re.fullmatch(r"\d{1,2}(?::\d\d)?a", w.text) and before in ("at", "for", "by", "until", "till", "before", "after"):  # not "stage 3a", "bed 6a"
             out += [Word(w.text[:-1], w.start, w.end, w.sure), Word("am", w.start, w.end, w.sure)]
         elif w.text == "up" and before == "what's" and len(out) > 1 and out[-2].text in ("open", "close", "launch", "start", "on", "in"):
             out[-1] = Word("whatsapp", out[-1].start, w.end, min(out[-1].sure, w.sure))
+        elif w.text in ("round", "rounds") and before == "word":
+            out[-1:] = [Word("ward", out[-1].start, out[-1].end, out[-1].sure), w]
         else:
             out.append(w)
     return out
@@ -109,7 +147,7 @@ def fetch(models: Path) -> Path:
     home = models / NAME
     done = home / "complete.json"
     try:
-        if json.loads(done.read_text()) == {"revision": REVISION, "files": FILES}:
+        if json.loads(done.read_text()) == {"revision": REVISION, "files": FILES} and all((home / n).is_file() for n in FILES):
             return home
     except (OSError, ValueError):
         pass
@@ -140,23 +178,30 @@ class WhisperEar:
 
             def encode(self, features):
                 return super().encode(features[..., :self.frames])
-        self._model = Fitted(source or str(fetch(models)), device="cpu", compute_type="int8", cpu_threads=threads or min(8, os.cpu_count() or 4))
+        home = source or str(fetch(models))
+        try:
+            self._model = Fitted(home, device="cpu", compute_type="int8", cpu_threads=threads or min(8, os.cpu_count() or 4))
+        except Exception:
+            if not source:  # perhaps a damaged file: every hash is checked again at the next start
+                (Path(home) / "complete.json").unlink(missing_ok=True)
+            raise
         self._prompt, self._beam, self._fit, self._margin = prompt or None, beam, window == "fit", margin
         self._one_at_a_time = threading.Lock()
 
-    def hear(self, sound: bytes) -> Tuple[str, List[Word]]:
+    def hear(self, sound: bytes, until: float = 0.0) -> Tuple[str, List[Word]]:
         """(the sentence, its words with their times). 16 kHz, 16 bit, one channel."""
-        with self._one_at_a_time:
-            return self._hear(sound)
+        return sentence(self.listen(sound), sound, until)
 
-    def _hear(self, sound: bytes) -> Tuple[str, List[Word]]:
+    def listen(self, sound: bytes, wanted: Optional[Callable[[], bool]] = None) -> List[Word]:
+        """Every word Whisper writes, invented ones too (see `sentence`). `wanted`: asked
+        when it is this sound's turn; no work is done for a sentence that went on."""
+        with self._one_at_a_time:
+            return self._listen(sound) if wanted is None or wanted() else []
+
+    def _listen(self, sound: bytes) -> List[Word]:
         import numpy as np
         audio = np.frombuffer(sound, dtype="int16").astype("float32") / 32768
         self._model.frames = min(3000, max(500, int(len(audio) / 160 + 100 * self._margin) // 2 * 2)) if self._fit else 3000
         parts, _ = self._model.transcribe(audio, language="en", beam_size=self._beam, temperature=0.0, word_timestamps=True, condition_on_previous_text=False,
                                           initial_prompt=self._prompt, max_new_tokens=20 + len(audio) // 2000)  # 8 pieces of words a second is more than anyone says
-        words = [Word(piece, float(w.start), float(w.end), float(w.probability))
-                 for p in parts for w in p.words or [] for piece in as_spoken(w.word).split()]
-        end = spoken_until(audio)
-        words = tidy(once([w for w in words if w.start <= end + 0.3]))
-        return " ".join(w.text for w in words), words
+        return whole_words(w for p in parts for w in p.words or [])

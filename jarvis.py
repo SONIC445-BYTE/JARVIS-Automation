@@ -546,9 +546,6 @@ def _rhinal_write_response(audited, success_message: str, action: str = "", text
     return response
 
 
-_SIMPLE_YES = ("yes", "yeah", "yep", "sure", "ok", "okay", "confirm")
-_DO_IT = ("go ahead", "do it", "install it", "apply it", "press it", "type it", "continue", "confirm")
-_WHOLE_YES = frozenset(_SIMPLE_YES + _DO_IT + tuple(f"{a} {b}" for a in _SIMPLE_YES for b in _DO_IT) + ("yes yes",))
 _NEGATIVE_WORDS = ("no", "nope", "don't", "do not", "cancel", "nevermind", "never mind", "stop")
 
 # Onboarding re-trigger and on-demand availability re-scan phrases.
@@ -578,11 +575,9 @@ def _escape_held() -> bool:
 
 
 def _is_affirmative(text: str) -> bool:
-    """Only a reply that is a yes and nothing else (review A1). "please don't",
-    "yes, no wait" and "do it later" used to count as yes."""
-    words = re.sub(r"[^\w\s']", " ", (text or "").lower().replace("\u2019", "'")).split()
-    said = " ".join(w for w in words if w not in ("jarvis", "please", "thanks"))
-    return said in _WHOLE_YES
+    """Only a reply that is a yes and nothing else; the ears use the same rule."""
+    from WakeService.answers import is_yes
+    return is_yes(text)
 
 
 def _is_negative(text: str) -> bool:
@@ -1064,6 +1059,13 @@ class PersistentWakeService:
                 return f"I couldn't look at the note first ({type(e).__name__})."
         return agent_loop.run(plan, do, ask, say, going=lambda: self._running and not _escape_held(), auto=auto, reason_to_ask=reason_to_ask)
 
+    def _tell_ear_trouble(self) -> None:
+        """Once, after an answer: only the small ear is working, so more is misheard."""
+        look = getattr(self._stt, "trouble", None)
+        trouble = look() if callable(look) else ""
+        if isinstance(trouble, str) and trouble:
+            self._speak(trouble)
+
     def _offer_new_words(self) -> None:
         """The work is over (and there was some): if the medicine list is old, ask whether to connect to
         GitHub for the newest. Nothing connects without a yes (owner, 23 Dec 2026)."""
@@ -1467,7 +1469,7 @@ class PersistentWakeService:
         print("[Convo] Entering conversation loop...")
         self._last_activity = time.time()
         
-        said_again, self._refused_names = False, ()
+        said_again, self._refused_names, heard_any = False, (), False
         self._did_something = False  # talk in the room after a false wake-up is not work
         while self._running and (turn_count < max_turns or (single_command and self._question_pending())):
             # Check silence timeout
@@ -1475,15 +1477,18 @@ class PersistentWakeService:
                 print("[Convo] Silence timeout")
                 self._speak("Going to sleep.")
                 break
+            if heard_any and not self._question_pending():
+                self._tell_ear_trouble()
             
             # LISTEN
             self._set_state(JarvisState.LISTEN)
-            text = self._stt.listen_once(timeout=8.0, answer=self._question_pending())
+            # "continue" after a sign-in page runs an order again, so it is an answer too.
+            text = self._stt.listen_once(timeout=8.0, answer=self._question_pending() or getattr(self, "_pending_resume", None) is not None)
             
             if not text:
                 continue
             
-            text = text.strip()
+            text, heard_any = text.strip(), True
             print(f"[Convo] User: '{text}'")
 
             self._last_activity = time.time()
@@ -1961,6 +1966,8 @@ class PersistentWakeService:
             self._pending_level6_apply = None
             self._pending_skill = None
 
+        if heard_any:
+            self._tell_ear_trouble()
         self._offer_new_words()
 
         # Return to sleep

@@ -65,6 +65,7 @@ Branch `appointments`, from `45a0cf24` with `whisper-ear` merged in.
 | The same: whole note exact | 83 | 158 |
 | 240 orders: what JARVIS would do is what was meant | 170 | 205 |
 | 70 whole medicine orders, exact | 16 | 30 |
+| 300 names: still wrong, and no question asked | 122 | 40 |
 | Another listed medicine written, and no question asked | not counted | 1 of 2,100 ("metal prednisolone" for methylprednisolone) |
 | On real Windows: until it hears | 16 to 28 s | 1 s with the quick ear, 4 s with all |
 | Memory on Windows | about 4.9 GB | about 0.7 GB |
@@ -79,6 +80,19 @@ Branch `appointments`, from `45a0cf24` with `whisper-ear` merged in.
 - The model's files are fetched once and used only if their hashes are the known ones. If Whisper fails or needs more than ten seconds, the quick ear's words are used.
 
 **Spoken end to end, on real Windows** (`tools/voice_check.py`; the voice of Windows says each order into the ears, the screen is checked): 10 of 11 right on Windows Server and on Windows 11 (run `51300432139`). The wrong one: "ward round" became "word round".
+
+**Review of `61bab84d`: FAIL, four blockers, all real, none visible in the measurements above.** Each is fixed and has tests that fail on the old code:
+
+1. **Numbers were broken without a question.** The library returns "2.5" as " 2" and ".5"; each piece was tidied alone, so "digoxin 0.25" was written "0 25" and "calculate 2.5 times 4" gave 100. Pieces are put together first (`whole_words`). Also kept now: 5,000, 1,00,000, 5-7, minus, "greater than", mg/dl; "stage 3a" is no longer "stage 3 am".
+2. **Words were lost after a loud noise or with a soft ending**, because loudness alone decided where the sentence ended. The quick ear's last word now decides too, and work begun in a pause is thrown away if words came after it.
+3. **After a silent wait the next sentence had no medicine check**: the second ear was still finishing. It now waits in line and is never skipped; a lock keeps two listeners from using it at once.
+4. **"Okay thanks" or "sure go ahead" counted as a yes when only Whisper heard it.** What is a yes is now decided in one place (`answers.is_yes`), for the ears and for JARVIS. "Continue" after a sign-in page needs two listenings as well.
+
+Also: thrown-away work is not begun; a damaged or missing model file is found again; the person is told once if only the small ear works; the spoken check on Windows compares every word (it had called a note right that had lost "for").
+
+The stricter spoken check then found two more (run `51308596994`): putting in the right place name swallowed the "for" beside it (little words at the edge of a name are kept now), and asking Vosk for the times of unfinished words made it hold back the last one, so every answer took 1.8 s instead of 0.8 (not asked for any more).
+
+**A new test for what fell between the ears:** `tools/speech_eval/whole.py` plays 15 sentences with doses, in three voices and five ways (plain, a slam before or inside the sentence, softer after the middle, a short pause), at the speed of speech, through the same listening JARVIS uses.
 
 *Limits:* a real voice, a real microphone and a noisy ward are untested. Notes come out in small letters without punctuation. "give" is sometimes heard as "gives" or "kiv".
 

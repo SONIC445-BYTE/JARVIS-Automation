@@ -22,11 +22,18 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-NAMES = ("ceftriaxone", "azithromycin", "paracetamol", "metformin", "jhargram", "salbutamol")
+NAMES = ("ceftriaxone", "azithromycin", "paracetamol", "metformin", "jhargram", "salbutamol", "digoxin")
 
 
 def row(*cells) -> None:
     print("ROW|" + "|".join(str(c).replace("\n", " ") for c in cells), flush=True)
+
+
+def plain(text: str) -> str:
+    """So that "1 gram", "one gram" and "1 g" are the same note."""
+    from AgentCore.skills.spoken import normalize
+    text = re.sub(r"[^\w./ ]", " ", normalize(text.lower()))
+    return " ".join(re.sub(r"\bgrams?\b", "g", re.sub(r"\bmilligrams?\b", "mg", text)).split())
 
 
 class Voice:
@@ -160,10 +167,10 @@ def main() -> None:
         for old in Path(os.environ.get("LOCALAPPDATA", ".")).glob("Packages/Microsoft.WindowsNotepad_*/LocalState/TabState/*"):
             old.unlink(missing_ok=True)
 
-    def note_has(*words) -> bool:
+    def note_is(wanted: str) -> bool:
+        """Every word of it, in this order, and no other."""
         time.sleep(1)
-        text = (window_text("Notepad") or "").lower()
-        return all(w in text for w in words)
+        return any(plain(line) == plain(wanted) for line in (window_text("Notepad") or "").splitlines())
 
     right = []
 
@@ -175,17 +182,17 @@ def main() -> None:
     check("open calculator", ui.find_window("Calculator")[0] is not None)
     fresh_notepad()
     talk("open notepad and type the patient is stable today in notepad")
-    check("a note, asking every time", note_has("the patient is stable today"), (window_text("Notepad") or "")[:120])
-    for order, words in (("type give ceftriaxone one gram twice a day in notepad", ("ceftriaxone",)), ("type give azithromycin five hundred milligrams today in notepad", ("azithromycin",)),
-                         ("type refer to jhargram for x ray in notepad", ("jhargram",)), ("type give paracetamol for fever in notepad", ("paracetamol", "fever"))):
+    check("a note, asking every time", note_is("the patient is stable today"), (window_text("Notepad") or "")[:120])
+    for said, note in (("give ceftriaxone one gram twice a day", "give ceftriaxone 1 g twice a day"), ("give azithromycin five hundred milligrams today", "give azithromycin 500 mg today"),
+                       ("refer to jhargram for x ray", ""), ("give paracetamol for fever", ""), ("give digoxin zero point two five milligrams once daily", "give digoxin 0.25 mg once daily")):
         fresh_notepad()
-        talk(order)
-        check(order, note_has(*words), (window_text("Notepad") or "")[:120])
+        talk(f"type {said} in notepad")
+        check(said, note_is(note or said), (window_text("Notepad") or "")[:120])
     talk("switch to auto mode")
     check("switch to auto mode", permissions.get("agent") == "auto")
     fresh_notepad()
     talk("open paint and then open notepad and type the ward round starts at nine in notepad")
-    check("a job in auto", note_has("ward round starts") and ui.find_window("Paint")[0] is not None, (window_text("Notepad") or "")[:120])
+    check("a job in auto", note_is("the ward round starts at nine") and ui.find_window("Paint")[0] is not None, (window_text("Notepad") or "")[:120])
     talk("ask me every time")
     check("ask me every time", permissions.get("agent") == "ask")
     said = talk("what are my reminders")

@@ -307,5 +307,23 @@
   "open word and excel",
   "type fever and cough in notepad and save it",
   "press save in word"
+ ],
+ "doses_note": "For whole.py: numbers and points as they are said, and as they must arrive.",
+ "doses": [
+  {"said": "note for this patient give digoxin zero point two five milligrams once daily", "means": "note for this patient give digoxin 0.25 milligrams once daily"},
+  {"said": "type give enalapril two point five milligrams at night in notepad", "means": "type give enalapril 2.5 milligrams at night in notepad"},
+  {"said": "calculate two point five times four", "means": "calculate 2.5 times 4"},
+  {"said": "calculate ten divided by two point five", "means": "calculate 10 divided by 2.5"},
+  {"said": "note for this patient blood pressure one twenty over eighty", "means": "note for this patient blood pressure 120/80"},
+  {"said": "note for this patient potassium three point one and sodium one thirty two", "means": "note for this patient potassium 3.1 and sodium 132"},
+  {"said": "type haemoglobin eight point four in notepad", "means": "type haemoglobin 8.4 in notepad"},
+  {"said": "note for this patient review after five to seven days", "means": "note for this patient review after 5 to 7 days"},
+  {"said": "type creatinine one point eight today in notepad", "means": "type creatinine 1.8 today in notepad"},
+  {"said": "note for this patient temperature thirty eight point five", "means": "note for this patient temperature 38.5"},
+  {"said": "set an alarm for six thirty am", "means": "set an alarm for 6:30 am"},
+  {"said": "remind me to call the lab at five pm", "means": "remind me to call the lab at 5 pm"},
+  {"said": "note for this patient stop aspirin today and give seventy five milligrams from tomorrow after food", "means": "note for this patient stop aspirin today and give 75 milligrams from tomorrow after food"},
+  {"said": "type give heparin five thousand units twice a day in notepad", "means": "type give heparin 5000 units twice a day in notepad"},
+  {"said": "note for this patient warfarin one point two five milligrams at night", "means": "note for this patient warfarin 1.25 milligrams at night"}
  ]
 }
