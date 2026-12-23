@@ -62,7 +62,7 @@ The pinnacle of autonomous engineering:
      "Jarvis", then talk; it keeps listening until you say "goodbye".
    - **One command per wake word:** `jarvis --service`. Same assistant,
      back to sleep after each command.
-   All modes use local speech recognition (Vosk). Nothing you say is sent
+   All modes use local speech recognition (Whisper and Vosk). Nothing you say is sent
    to a website for recognition.
    - **Re-run the first-time setup walkthrough:** `jarvis --convo --setup`
 

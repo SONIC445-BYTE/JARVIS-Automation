@@ -96,9 +96,26 @@ def _words(text):
     ("type fever in notepad and type fever in notepad", "type fever in notepad and type fever in notepad"), ("set an alarm for 6 a m", "set an alarm for 6 am"), ("remind me to eat at 5 p m", "remind me to eat at 5 pm"),
     ("set an alarm for 6:30 p m", "set an alarm for 6:30 pm"), ("set an alarm for 6a", "set an alarm for 6 am"), ("give a m tablet", "give a m tablet"), ("open what's up", "open whatsapp"),
     ("send hi to mom on what's up", "send hi to mom on whatsapp"), ("type he said what's up in notepad", "type he said what's up in notepad"), ("", ""),
+    ("tape give paracetamol in notepad", "type give paracetamol in notepad"), ("tape the wound", "tape the wound"),
 ])
 def test_small_slips_of_whisper(wrote, means):
     assert " ".join(w.text for w in whisper_ear.tidy(whisper_ear.once(_words(wrote)))) == means
+
+
+def test_the_end_of_the_speech_is_where_it_gets_quiet():
+    loud, quiet = np.full(16000, 0.3, dtype="float32"), np.full(16000, 0.001, dtype="float32")
+    assert whisper_ear.spoken_until(np.concatenate([quiet, loud, quiet])) == pytest.approx(2.0)
+    assert whisper_ear.spoken_until(np.concatenate([loud, quiet, loud, quiet, quiet])) == pytest.approx(3.0)  # a pause is not the end
+    assert whisper_ear.spoken_until(np.concatenate([loud, 0.5 * loud])) == pytest.approx(2.0) and whisper_ear.spoken_until(np.zeros(0)) == 0.0
+
+
+def test_what_is_written_after_the_last_sound_is_dropped(monkeypatch):
+    ear = whisper_ear.WhisperEar.__new__(whisper_ear.WhisperEar)
+    ear._one_at_a_time, ear._prompt, ear._beam, ear._fit, ear._margin = threading.Lock(), None, 5, True, 2.0
+    said = [types.SimpleNamespace(word=w, start=a, end=b, probability=0.9) for w, a, b in ((" Next", 0.0, 0.5), (" patient.", 0.5, 1.0), (" Thanks", 1.6, 1.8), (" for", 1.8, 1.8), (" watching!", 1.8, 1.9))]
+    ear._model = types.SimpleNamespace(transcribe=lambda audio, **k: ([types.SimpleNamespace(words=said)], None))
+    sound = np.concatenate([np.full(16000, 9000), np.zeros(16000)]).astype("int16").tobytes()
+    assert ear.hear(sound)[0] == "next patient" and ear._model.frames == 500  # five seconds are the least it looks at
 
 
 # ------------------------------------------------------------ listening

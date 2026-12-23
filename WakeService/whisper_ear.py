@@ -1,13 +1,18 @@
 """The main ear for whole sentences: OpenAI's Whisper (MIT licence), run by
 faster-whisper on this PC's processor. No sound leaves the PC.
 
-Measured with 300 test sentences and five Indian-English computer voices
-(speech-eval run 51278849293), each with the second ear behind it:
+Measured with computer voices in silence (speech-eval runs 51278849293 and
+51300432102), each with the second ear behind it, counted the same way:
 
-                                  the ear before (Vosk 0.22)   Whisper small.en
-  name right, at once or asked              169                      257
-  whole note exact                           83                      162
-  memory                                 about 5 GB               about 1.5 GB
+                                              the ear before (Vosk 0.22)   Whisper small.en
+  300 sentences with a rare name (Indian English):
+    the name right, at once or after a question        169                     243
+    the whole note exact                                83                     158
+  240 orders, done as meant (runs 51285769236, 51294992302)
+                                                       170                     205
+  70 whole medicine orders, exact                       16                      30
+  on real Windows: ready to hear after            16 to 28 s          1 s (the quick ear), 4 s
+                   memory                       about 4.9 GB            about 0.7 GB
 
 It hears a finished sentence, not words as they come, so a small Vosk ear listens
 for the end of the sentence and for short answers (local_stt.py). On silence it
@@ -50,6 +55,16 @@ def as_spoken(text: str) -> str:
     return " ".join(text.split())
 
 
+def spoken_until(audio) -> float:
+    """Seconds until the last loud fifth of a second. What Whisper writes after that it
+    invented: "one" became "1 thanks for watching". In a loud room this is the end."""
+    import numpy as np
+    size = 3200
+    levels = [float(np.sqrt(np.mean(audio[i:i + size] ** 2))) for i in range(0, len(audio), size)]
+    loud = [i for i, x in enumerate(levels) if x >= 0.2 * max(levels)] if levels else []
+    return (loud[-1] + 1) * size / 16000 if loud else 0.0
+
+
 def once(words: List[Word]) -> List[Word]:
     """Given only the length of the sentence, Whisper sometimes writes it again and again:
     "close tab close tab". One copy, if the whole is nothing but copies."""
@@ -62,7 +77,9 @@ def once(words: List[Word]) -> List[Word]:
 
 def tidy(words: List[Word]) -> List[Word]:
     """Times and one app, as the orders expect them: "5 p m" is "5 pm", "6a" is "6 am",
-    "open what's up" is "open whatsapp"."""
+    "open what's up" is "open whatsapp", "tape ... in notepad" is "type ... in notepad"."""
+    if words and words[0].text in ("tape", "types", "typed") and re.search(r"\b(?:in|into) (?:the )?(?:notepad|editor)$", " ".join(w.text for w in words)):
+        words = [Word("type", words[0].start, words[0].end, words[0].sure), *words[1:]]
     out: List[Word] = []
     for w in words:
         before = out[-1].text if out else ""
@@ -140,5 +157,6 @@ class WhisperEar:
                                           initial_prompt=self._prompt, max_new_tokens=20 + len(audio) // 2000)  # 8 pieces of words a second is more than anyone says
         words = [Word(piece, float(w.start), float(w.end), float(w.probability))
                  for p in parts for w in p.words or [] for piece in as_spoken(w.word).split()]
-        words = tidy(once(words))
+        end = spoken_until(audio)
+        words = tidy(once([w for w in words if w.start <= end + 0.3]))
         return " ".join(w.text for w in words), words

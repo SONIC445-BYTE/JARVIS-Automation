@@ -30,6 +30,34 @@ An item is only ✅ when confirmed from the **actual source of truth**, not from
 
 ## Closed items — with evidence
 
+### Whisper as the main ear *(23 Dec 2026, afternoon)*
+**Merged to `main`: `45a0cf24`** (permissions by voice, word list by permission, 44 files removed; Windows CI `51288281312` 2208/0, live check `51288282200`, reviewer PASS), fast-forward.
+
+**Owner decision (12:53):** test Whisper. It was measured first, on GitHub, with the same sentences, computer voices and counting for both ears:
+
+| | The ear before (Vosk 0.22) | Whisper small.en |
+|---|---|---|
+| 300 sentences with a rare name (five Indian-English voices): name right, at once or after a question | 169 | 243 |
+| The same: whole note exact | 83 | 158 |
+| 240 orders: what JARVIS would do is what was meant | 170 | 205 |
+| 70 whole medicine orders, exact | 16 | 30 |
+| Another listed medicine written, and no question asked | not counted | 1 of 2,100 ("metal prednisolone" for methylprednisolone) |
+| On real Windows: until it hears | 16 to 28 s | 1 s with the quick ear, 4 s with all |
+| Memory on Windows | about 4.9 GB | about 0.7 GB |
+
+*Runs* `51278849293`, `51285769236`, `51289433267`, `51294992302`, `51300432102`. Whisper large-v3-turbo wrote more notes exactly (201 against 162 of 300, first run) but needs almost 5 seconds a sentence. The medium model was not finished. "Indian-English" means Piper's CMU ARCTIC voices, in silence. No person has spoken to it yet.
+
+**How it works** (`WakeService/local_stt.py`, `whisper_ear.py`, `answers.py`, `second_ear.py`):
+- The quick ear (128 MB) follows the speech. When the sentence seems to end, Whisper starts during the pause; if the person goes on, that work is thrown away. The second ear works alongside. It took 5.5 s from the last word to the text at first; now the middle is 1.6 s on Windows Server and 3.0 s on Windows 11 (an ARM machine running Intel programs). An answer takes about 1 s.
+- **A yes needs two listenings that agree.** An ear that may choose only among answers took "chest", "dress" or "guess" for "yes" in 35 of 343 cases; with everyday words to choose from, in 1 of 343 (run `51285541908`).
+- When to ask about a name is tuned for Whisper, on the "tune" words only: how unsure it was, and how alike the words sound. A word that doesn't exist ("jarragram") leads to the listed name that sounds most like it. After "none", JARVIS asks whether the sentence is right as it heard it; before, that was a dead end.
+- Whisper invents words on silence and repeats itself when shown a short piece. It is used only after the quick ear heard speech; copies are collapsed, and what it writes after the last sound is dropped.
+- The model's files are fetched once and used only if their hashes are the known ones. If Whisper fails or needs more than ten seconds, the quick ear's words are used.
+
+**Spoken end to end, on real Windows** (`tools/voice_check.py`; the voice of Windows says each order into the ears, the screen is checked): 10 of 11 right on Windows Server and on Windows 11 (run `51300432139`). The wrong one: "ward round" became "word round".
+
+*Limits:* a real voice, a real microphone and a noisy ward are untested. Notes come out in small letters without punctuation. "give" is sometimes heard as "gives" or "kiv".
+
 ### Permissions by voice, the word list by permission, 44 files removed *(23 Dec 2026, afternoon)*
 **Merged to `main`: `4f8c9a01`** (follow-ups of the review of `c7c774e9`; Windows CI `51270631168` 1981/0, reviewer PASS), fast-forward.
 
