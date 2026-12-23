@@ -34,7 +34,7 @@ class NotATestSystem(RuntimeError):
 @dataclass(frozen=True)
 class Seen:
     """`done`: False only where the system shows that something is still missing, None
-    where it gave no answer this time. `at`: when, if the system says when. `first`: the
+    where it gave no answer this time, or none that can be read. `at`: when, if the system says when. `first`: the
     earliest thing it rests on, which must be later than a "no" to count against it."""
     step: str
     done: Optional[bool]
@@ -97,26 +97,28 @@ def _amount(quantity: Any) -> Optional[float]:
     return float(value) if isinstance(value, (int, float)) else None
 
 
-def _unit(quantity: Any) -> str:
-    return str((quantity or {}).get("code") or (quantity or {}).get("unit") or "").strip().lower()
+def _same_unit(a: Any, b: Any) -> bool:
+    """A unit that isn't written is the same one: OpenMRS takes a dispensing without it.
+    "tablets" is "tablet", and either the code or the word is enough."""
+    names = [{str(q.get(k)).strip().lower().rstrip("s") for k in ("code", "unit") if q.get(k)} for q in (a or {}, b or {})]
+    return not names[0] or not names[1] or bool(names[0] & names[1])
 
 
 def _time(dispensing: Dict[str, Any]) -> Optional[float]:
     return when(dispensing.get("whenHandedOver")) or when(dispensing.get("whenPrepared"))
 
 
-def _given(order: Dict[str, Any], dispensed: List[Dict[str, Any]]) -> Optional[List[Optional[float]]]:
-    """The times it was given out, or None if it wasn't, or only a part of it."""
+def _given(order: Dict[str, Any], dispensed: List[Dict[str, Any]]) -> Tuple[Optional[bool], List[Optional[float]]]:
+    """Was all of it given out, and when? None: the amounts can't be compared (30 tablets
+    ordered, 1 strip given), so nobody can tell from here."""
     mine = [d for d in dispensed if d.get("status") == "completed" and any(_id(r) == order["id"] for r in d.get("authorizingPrescription", []) or [])]
     names = lambda d: {str(n).strip().lower() for n in [(d.get("type") or {}).get("text"), *(c.get(k) for c in (d.get("type") or {}).get("coding", []) or [] for k in ("display", "code"))] if n}  # noqa: E731
     wanted = (order.get("dispenseRequest") or {}).get("quantity")
     ordered, amounts = _amount(wanted), [_amount(d.get("quantity")) for d in mine]
-    # 10 tablets and 1 strip can't be compared, so then only "partial" counts as a part.
-    if mine and ordered and all(a is not None for a in amounts) and all(_unit(d.get("quantity")) == _unit(wanted) for d in mine):
-        whole = sum(amounts) >= ordered
-    else:
-        whole = any(not names(d) & _PART for d in mine)
-    return [_time(d) for d in mine] if whole else None
+    whole: Optional[bool] = any(not names(d) & _PART for d in mine)
+    if mine and ordered and all(a is not None for a in amounts):
+        whole = sum(amounts) >= ordered if all(_same_unit(d.get("quantity"), wanted) for d in mine) else None
+    return whole, [_time(d) for d in mine]
 
 
 @_understood
@@ -169,9 +171,12 @@ def facts(client, stay_id: str, now: datetime, words: Optional[Dict[str, List[st
             given = [_given(o, dispensed) for o in mine]
             if after:
                 again = [_given(o, [d for d in dispensed if (_time(d) or 0) > after]) for o in mine]
-                given = again if all(g is not None for g in again) else given
-            times = [t for g in given for t in g or []]
-            whole = all(g is not None for g in given)
-            known = whole and times and all(times)
-            out.append(Seen("medicines", whole, min(max(times), present) if known else None, f"{sum(g is not None for g in given)} of {len(mine)} given out", min(times) if known else None))
+                given = again if all(whole for whole, _ in again) else given
+            full = sum(whole is True for whole, _ in given)
+            if any(whole is None for whole, _ in given) and all(whole is not False for whole, _ in given):
+                out.append(Seen("medicines", None, why="the amounts can't be compared"))
+            else:
+                times = [t for _, ts in given for t in ts]
+                known = full == len(mine) and times and all(times)
+                out.append(Seen("medicines", full == len(mine), min(max(times), present) if known else None, f"{full} of {len(mine)} given out", min(times) if known else None))
     return out

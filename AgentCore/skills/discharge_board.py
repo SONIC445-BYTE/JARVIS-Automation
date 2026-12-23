@@ -68,7 +68,9 @@ def make_skills(board=None, screen=None, clock: Callable[[], datetime] = datetim
         except OSError as e:
             return SkillResult(f"I couldn't save that ({type(e).__name__}), so nothing has changed.", ok=False)
         warning = audit_skill("practice_discharge", action, "practice_discharge", action, ok=True) if changed else ""
-        return SkillResult(say + (on_the_screen(b) if changed else ""), ok=changed or action == "ask", audit_warning=warning)
+        # "Beds 4 and 5 can go home", and bed 4 was already said: that needn't stop bed 5.
+        already = not changed and re.search(r"\balready (?:done|written)\b", say) is not None
+        return SkillResult(say + (on_the_screen(b) if changed else ""), ok=changed or already or action == "ask", audit_warning=warning)
 
     ask = lambda run: lambda m, text: do("ask", lambda b: (run(b, m), False))
     bed = lambda m: int(normalize(m.group("bed").replace("-", " ")))
@@ -109,7 +111,7 @@ def make_skills(board=None, screen=None, clock: Callable[[], datetime] = datetim
         found, failed = {}, []
         for n, stay in stays.items():
             try:
-                found[n] = hospital_facts.facts(client, stay, clock(), after=((no or {}).get(n) or {}).get("medicines", 0))
+                found[n] = hospital_facts.facts(client, stay, clock(), after=said + discharge_board.CLOCKS if (said := ((no or {}).get(n) or {}).get("medicines")) else 0)
             except ReadFailed as e:
                 if not found and not failed and "could not reach" in str(e):
                     raise  # it is down: don't wait for each bed

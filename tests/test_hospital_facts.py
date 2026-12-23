@@ -524,10 +524,37 @@ def test_an_odd_answer_is_a_failed_reading(board, hospital, odd):
     assert not board.last.ok and "skill failed" not in said and "Error" not in said
 
 
-def test_tablets_and_strips_are_not_compared(board, hospital):
+@pytest.mark.parametrize("ordered,out", [
+    ({"value": 30, "unit": "tablet"}, {"value": 10}), ({"value": 30}, {"value": 10, "unit": "tablet"}), ({"value": 30, "unit": "tablet", "code": "TAB"}, {"value": 10, "unit": "tablet"}),
+    ({"value": 30, "unit": "tablet"}, {"value": 10, "unit": "Tablets"}), ({"value": 30, "unit": "tablet"}, {"value": 10, "unit": "tablet"}),
+])
+def test_a_part_is_a_part_however_the_unit_is_written(board, hospital, ordered, out):
+    order = hospital.order("ravi", hospital.entries[3]["id"])
+    hospital.orders[-1]["dispenseRequest"] = {"quantity": ordered}
+    hospital.give("ravi", order)
+    hospital.dispensed[-1]["quantity"] = out
+    board("check the discharge board")
+    assert board.state(2, "medicines") == "open"
+    hospital.give("ravi", order)
+    hospital.dispensed[-1]["quantity"] = {**out, "value": 20}
+    board("check the discharge board")
+    assert board.state(2, "medicines") == "seen"
+
+
+def test_tablets_and_strips_are_no_answer(board, hospital):
     order = hospital.order("ravi", hospital.entries[3]["id"])
     hospital.orders[-1]["dispenseRequest"] = {"quantity": {"value": 10, "unit": "tablet"}}
     hospital.give("ravi", order)
     hospital.dispensed[-1]["quantity"] = {"value": 1, "unit": "strip"}
-    board("check the discharge board")
+    assert board("check the discharge board") == "Nothing new in the hospital's system." and board.state(2, "medicines") == "open"
+    hospital.order("ravi", hospital.entries[3]["id"])  # and this one was clearly not given
+    assert "0 of 2 given out" in board("check the discharge board")
+
+
+def test_given_out_a_minute_after_a_no_does_not_block_the_next(board, hospital):
+    order = hospital.order("ravi", hospital.entries[3]["id"])
+    board("the nurse says the medicines for bed 2 are not given", after=10)
+    hospital.give("ravi", order, at="2026-12-23T12:11:00")
+    hospital.give("ravi", order, at="2026-12-23T12:28:00")
+    board("check the discharge board", after=30)
     assert board.state(2, "medicines") == "seen"
