@@ -137,7 +137,7 @@ class WhisperFirst:
             for piece in re.sub(r"[^\w'. ]", " ", w.word.lower()).split():
                 piece = re.sub(r"(?<!\d)\.|\.(?!\d)", "", piece)
                 if piece:
-                    words.append(Word(piece, w.start, w.end, w.probability))
+                    words.append(Word(piece, float(w.start), float(w.end), float(w.probability)))  # numpy numbers can't be written as JSON
         return " ".join(w.text for w in words), words
 
 
