@@ -25,6 +25,9 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
+from AgentCore.vocabulary import NEVER  # noqa: E402
+
 AGENT = "JARVIS-Automation vocabulary builder (https://github.com/SONIC445-BYTE/JARVIS-Automation)"
 RXNORM = "https://rxnav.nlm.nih.gov/REST/Prescribe/allconcepts.json?tty=IN"
 WIKIDATA = "https://query.wikidata.org/sparql"
@@ -51,9 +54,6 @@ KINDS = """SELECT DISTINCT ?item ?what WHERE { VALUES ?item { %s } ?item wdt:P31
 #: and pages in this many languages also count: that many people would see a prank.
 WELL_KNOWN = 10
 #: A word only the Jan Aushadhi list has must at least sound like a medicine.
-#: Never on the list, because JARVIS reads its guesses aloud: "did you say ...?"
-NEVER = re.compile(r"suicid|kill|murder|self-?(?:harm|inflict|mutil)|abus|rape|incest|violen|assault|pedophil|paedophil|perver|wuhan|chinese|"
-                   r"mongol|retard|idiot|imbecil|cretin|moron|cripple|insan|lunatic|madness|homosex|transsex|transvest|bastard|whore|slut", re.I)
 MEDICINE_ENDINGS = ("ine", "ol", "one", "ide", "ate", "cin", "llin", "pam", "lam", "pril", "tan", "zole", "xime", "xone", "vir", "nib", "mab",
                     "tin", "ium", "fen", "cam", "din", "zin", "pin", "lin", "sin", "ase", "ene", "ane", "oxin", "amil", "trel", "tril", "stat")
 #: On the lists, but too ordinary to ask about.

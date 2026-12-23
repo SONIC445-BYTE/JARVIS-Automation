@@ -18,7 +18,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: trace, engine: trace, model: vosk-model-en-us-0.22, second: vosk-model-en-us-0.22-lgraph}
+          - {name: two-ears, engine: jarvis, model: vosk-model-en-us-0.22, second: vosk-model-en-us-0.22-lgraph}
     name: ${{ matrix.name }}
     steps:
       - uses: actions/checkout@v4

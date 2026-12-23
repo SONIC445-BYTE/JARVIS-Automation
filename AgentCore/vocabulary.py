@@ -30,6 +30,9 @@ EVERY = 7 * 24 * 3600
 _MAX_BYTES = 5_000_000
 _KINDS = {"medicine", "condition", "place"}
 _PLAIN = re.compile(r"[A-Za-z][A-Za-z0-9'\- ]{1,79}")
+#: Never on the list and never asked, because JARVIS reads its guesses aloud: "did you say ...?"
+NEVER = re.compile(r"suicid|kill|murder|self-?(?:harm|inflict|mutil)|abus|rape|incest|violen|assault|pedophil|paedophil|perver|wuhan|chinese|"
+                   r"mongol|retard|idiot|imbecil|cretin|moron|cripple|insan|lunatic|madness|homosex|transsex|transvest|bastard|whore|slut", re.I)
 _MUST_HAVE = ("paracetamol", "ceftriaxone", "metformin", "tuberculosis", "jhargram")
 
 
@@ -109,7 +112,7 @@ def listen_for(state: Optional[str] = None) -> Dict[str, dict]:
     for source in (BUILT_IN / "local_words.txt", folder() / "my_words.txt"):
         for word, kind in _lines(source).items():
             out[word] = {"kind": kind, "known": max(WELL_KNOWN_PLACE, out.get(word, {}).get("known", 0))}
-    return out
+    return {w: about for w, about in out.items() if not NEVER.search(w)}
 
 
 def _fetch(name: str, limit: int) -> bytes:

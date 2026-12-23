@@ -99,33 +99,36 @@ def sherpa(args, listed):
     return hear
 
 
-def trace(args) -> None:
-    """Everything both ears heard, with times and certainty, one JSON line each,
-    so the rule for asking can be tuned without listening again."""
+def jarvis(args) -> None:
+    """JARVIS's own two ears and its own rule for asking, one JSON line a sentence."""
     from piper import PiperVoice
     from vosk import KaldiRecognizer, Model
-    from AgentCore.vocabulary import words
-    listed, model, helper = words(), Model(args.model), Model(args.second)
-    usable = sorted(w for w in listed if all(helper.vosk_model_find_word(p) >= 0 for p in w.split()))
-    print(f"RESULT second ear knows {len(usable)} of {len(listed)} listed words")
-    first, second = KaldiRecognizer(model, 16000), KaldiRecognizer(helper, 16000, json.dumps(usable + EVERYDAY + ["[unk]"]))
-    first.SetWords(True)
-    second.SetWords(True)
-    second.SetMaxAlternatives(10)
+    from WakeService.second_ear import SecondEar, Timed
+    ear = KaldiRecognizer(Model(args.model), 16000)
+    ear.SetWords(True)
+    first, start = Timed(ear), __import__("time").time()
+    second = SecondEar(Path(args.second).parent)
+    print(f"RESULT second ear listens for {len(second.listed)} names, knows {second.knows}, ready in {__import__('time').time() - start:.0f} s")
     voice = PiperVoice.load(args.voice)
     sets = json.loads((HERE / "words.json").read_text(encoding="utf-8"))
-    small = lambda ws: [[w["word"], round(w["start"], 2), round(w["end"], 2), round(w.get("conf", 0), 2)] for w in ws]  # noqa: E731
+    work = spoken = 0.0
     for part in ("tune", "test", "ordinary", "ordinary_test"):
         for item in sets[part]:
             sentence = item if part.startswith("ordinary") else f"type give {item} today in notepad"
             for name, speaker in {**INDIAN, **OTHER}.items():
+                first.begin()
+                first.accept(b"\0" * 32000)  # a second of silence only the first ear hears
+                ear.FinalResult()
                 sound = say(voice, sentence, speaker)
-                for ear in (first, second):
-                    ear.Reset()
-                    ear.AcceptWaveform(sound)
-                one, two = json.loads(first.FinalResult()), json.loads(second.FinalResult())
-                print("TRACE|" + json.dumps({"part": part, "item": item, "voice": name, "first": small(one.get("result", [])), "second": [
-                    small(a.get("result", [])) for a in two.get("alternatives", [])]}, ensure_ascii=False), flush=True)
+                first.begin()
+                first.accept(sound)
+                answer = json.loads(ear.FinalResult())
+                t = __import__("time").time()
+                d = second.doubt(first.words(answer), sound)
+                work, spoken = work + __import__("time").time() - t, spoken + len(sound) / 32000
+                print("TRACE|" + json.dumps({"part": part, "item": item, "voice": name, "heard": answer.get("text", ""), "doubt": d and {
+                    "said": d.said, "options": d.options, "sure": d.sure, "fixed": d.with_word(d.options[0])}}, ensure_ascii=False), flush=True)
+    print(f"RESULT the second ear took {work / spoken:.2f} s for each second of speech")
 
 
 def has(item: str, text: str) -> bool:
@@ -139,14 +142,14 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--voice", required=True)
     ap.add_argument("--model", required=True)
-    ap.add_argument("--engine", choices=("vosk_plain", "vosk_twice", "sherpa", "trace"), required=True)
+    ap.add_argument("--engine", choices=("vosk_plain", "vosk_twice", "sherpa", "jarvis"), required=True)
     ap.add_argument("--second")
     ap.add_argument("--words", help="medical_words.json")
     ap.add_argument("--more-words", help="local_words.txt")
     ap.add_argument("--boost", type=float, default=0)
     args = ap.parse_args()
-    if args.engine == "trace":
-        return trace(args)
+    if args.engine == "jarvis":
+        return jarvis(args)
     listed = {w["word"].lower(): w["kind"] for w in json.loads(Path(args.words).read_text(encoding="utf-8"))["words"]}
     for line in Path(args.more_words).read_text(encoding="utf-8").splitlines() if args.more_words else []:
         if line and line[0] not in "#[":
