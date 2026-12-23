@@ -222,8 +222,19 @@ def conversations():
          "next patient", "this patient is not here", "undo the last patient change", "who is next")
     time.sleep(2)
     row("check", "practice OPD window", "SEEN" if opd_window() else "NOT SEEN", opd_window())
-    text = window_text("Practice OPD") or ""
-    row("check", "practice OPD page", "RIGHT" if "fever for seven days" in text and "invented" in text else "NOT READ" if "Waiting" not in text else "WRONG", text[-170:])
+    # Edge doesn't tell Windows what is on the page, so read a picture of it.
+    try:
+        from platform_adapters import by_picture
+        from platform_adapters.verify import _uia_desktop
+        w = next(w for w in _uia_desktop().windows() if "Practice OPD" in (w.window_text() or ""))
+        by_picture._in_front(w)
+        time.sleep(1)
+        text = " ".join(p[0] for p in (by_picture.read_all(by_picture._grab(w)[1]) or [[]])[0])
+    except Exception as e:
+        text = f"{type(e).__name__}: {e}"
+    want = ("invented", "Waiting", "Bimal", "Done", "Asha", "fever for seven days")
+    row("check", "practice OPD page, read from a picture", "RIGHT" if all(x.lower() in text.lower() for x in want) else "LOOK",
+        "missing: " + ", ".join(x for x in want if x.lower() not in text.lower()) + " | " + text[:120])
 
     subprocess.run(["taskkill", "/im", "notepad.exe", "/f"], capture_output=True)
     note = "patient will open the file tomorrow"
