@@ -310,54 +310,347 @@
  ],
  "doses_note": "For whole.py: numbers and points as they are said, and as they must arrive.",
  "doses": [
-  {"said": "note for this patient give digoxin zero point two five milligrams once daily", "means": "note for this patient give digoxin 0.25 milligrams once daily"},
-  {"said": "type give enalapril two point five milligrams at night in notepad", "means": "type give enalapril 2.5 milligrams at night in notepad"},
-  {"said": "calculate two point five times four", "means": "calculate 2.5 times 4"},
-  {"said": "calculate ten divided by two point five", "means": "calculate 10 divided by 2.5"},
-  {"said": "note for this patient blood pressure one twenty over eighty", "means": "note for this patient blood pressure 120/80"},
-  {"said": "note for this patient potassium three point one and sodium one thirty two", "means": "note for this patient potassium 3.1 and sodium 132"},
-  {"said": "type haemoglobin eight point four in notepad", "means": "type haemoglobin 8.4 in notepad"},
-  {"said": "note for this patient review after five to seven days", "means": "note for this patient review after 5 to 7 days"},
-  {"said": "type creatinine one point eight today in notepad", "means": "type creatinine 1.8 today in notepad"},
-  {"said": "note for this patient temperature thirty eight point five", "means": "note for this patient temperature 38.5"},
-  {"said": "set an alarm for six thirty am", "means": "set an alarm for 6:30 am"},
-  {"said": "remind me to call the lab at five pm", "means": "remind me to call the lab at 5 pm"},
-  {"said": "note for this patient stop aspirin today and give seventy five milligrams from tomorrow after food", "means": "note for this patient stop aspirin today and give 75 milligrams from tomorrow after food"},
-  {"said": "type give heparin five thousand units twice a day in notepad", "means": "type give heparin 5000 units twice a day in notepad"},
-  {"said": "note for this patient warfarin one point two five milligrams at night", "means": "note for this patient warfarin 1.25 milligrams at night"}
+  {
+   "said": "note for this patient give digoxin zero point two five milligrams once daily",
+   "means": "note for this patient give digoxin 0.25 milligrams once daily"
+  },
+  {
+   "said": "type give enalapril two point five milligrams at night in notepad",
+   "means": "type give enalapril 2.5 milligrams at night in notepad"
+  },
+  {
+   "said": "calculate two point five times four",
+   "means": "calculate 2.5 times 4"
+  },
+  {
+   "said": "calculate ten divided by two point five",
+   "means": "calculate 10 divided by 2.5"
+  },
+  {
+   "said": "note for this patient blood pressure one twenty over eighty",
+   "means": "note for this patient blood pressure 120/80"
+  },
+  {
+   "said": "note for this patient potassium three point one and sodium one thirty two",
+   "means": "note for this patient potassium 3.1 and sodium 132"
+  },
+  {
+   "said": "type haemoglobin eight point four in notepad",
+   "means": "type haemoglobin 8.4 in notepad"
+  },
+  {
+   "said": "note for this patient review after five to seven days",
+   "means": "note for this patient review after 5 to 7 days"
+  },
+  {
+   "said": "type creatinine one point eight today in notepad",
+   "means": "type creatinine 1.8 today in notepad"
+  },
+  {
+   "said": "note for this patient temperature thirty eight point five",
+   "means": "note for this patient temperature 38.5"
+  },
+  {
+   "said": "set an alarm for six thirty am",
+   "means": "set an alarm for 6:30 am"
+  },
+  {
+   "said": "remind me to call the lab at five pm",
+   "means": "remind me to call the lab at 5 pm"
+  },
+  {
+   "said": "note for this patient stop aspirin today and give seventy five milligrams from tomorrow after food",
+   "means": "note for this patient stop aspirin today and give 75 milligrams from tomorrow after food"
+  },
+  {
+   "said": "type give heparin five thousand units twice a day in notepad",
+   "means": "type give heparin 5000 units twice a day in notepad"
+  },
+  {
+   "said": "note for this patient warfarin one point two five milligrams at night",
+   "means": "note for this patient warfarin 1.25 milligrams at night"
+  }
  ],
  "numbers_note": "For whole.py: when to ask about a number may be tuned on these.",
  "numbers": [
-  {"said": "note for this patient pulse eighty four and blood pressure one thirty over ninety", "means": "note for this patient pulse 84 and blood pressure 130/90"},
-  {"said": "type sodium one forty one and potassium four point two in notepad", "means": "type sodium 141 and potassium 4.2 in notepad"},
-  {"said": "note for this patient sugar two hundred and forty six", "means": "note for this patient sugar 246"},
-  {"said": "type give furosemide forty milligrams twice a day in notepad", "means": "type give furosemide 40 milligrams twice a day in notepad"},
-  {"said": "note for this patient weight sixty two point five kilograms", "means": "note for this patient weight 62.5 kilograms"},
-  {"said": "type urea thirty eight and creatinine one point four in notepad", "means": "type urea 38 and creatinine 1.4 in notepad"},
-  {"said": "note for this patient platelets one lakh twenty thousand", "means": "note for this patient platelets 120000"},
-  {"said": "type review after ten days in notepad", "means": "type review after 10 days in notepad"},
-  {"said": "note for this patient saturation ninety two on two litres", "means": "note for this patient saturation 92 on 2 litres"},
-  {"said": "type total count eleven thousand five hundred in notepad", "means": "type total count 11500 in notepad"},
-  {"said": "note for this patient bilirubin twelve point six", "means": "note for this patient bilirubin 12.6"},
-  {"said": "type give half a tablet for three days in notepad", "means": "type give half a tablet for 3 days in notepad"},
-  {"said": "note for this patient the wound is clean and dry", "means": "note for this patient the wound is clean and dry"},
-  {"said": "type call the lab about the report in notepad", "means": "type call the lab about the report in notepad"}
+  {
+   "said": "note for this patient pulse eighty four and blood pressure one thirty over ninety",
+   "means": "note for this patient pulse 84 and blood pressure 130/90"
+  },
+  {
+   "said": "type sodium one forty one and potassium four point two in notepad",
+   "means": "type sodium 141 and potassium 4.2 in notepad"
+  },
+  {
+   "said": "note for this patient sugar two hundred and forty six",
+   "means": "note for this patient sugar 246"
+  },
+  {
+   "said": "type give furosemide forty milligrams twice a day in notepad",
+   "means": "type give furosemide 40 milligrams twice a day in notepad"
+  },
+  {
+   "said": "note for this patient weight sixty two point five kilograms",
+   "means": "note for this patient weight 62.5 kilograms"
+  },
+  {
+   "said": "type urea thirty eight and creatinine one point four in notepad",
+   "means": "type urea 38 and creatinine 1.4 in notepad"
+  },
+  {
+   "said": "note for this patient platelets one lakh twenty thousand",
+   "means": "note for this patient platelets 120000"
+  },
+  {
+   "said": "type review after ten days in notepad",
+   "means": "type review after 10 days in notepad"
+  },
+  {
+   "said": "note for this patient saturation ninety two on two litres",
+   "means": "note for this patient saturation 92 on 2 litres"
+  },
+  {
+   "said": "type total count eleven thousand five hundred in notepad",
+   "means": "type total count 11500 in notepad"
+  },
+  {
+   "said": "note for this patient bilirubin twelve point six",
+   "means": "note for this patient bilirubin 12.6"
+  },
+  {
+   "said": "type give half a tablet for three days in notepad",
+   "means": "type give half a tablet for 3 days in notepad"
+  },
+  {
+   "said": "note for this patient the wound is clean and dry",
+   "means": "note for this patient the wound is clean and dry"
+  },
+  {
+   "said": "type call the lab about the report in notepad",
+   "means": "type call the lab about the report in notepad"
+  }
  ],
  "numbers_test_note": "Only for scoring.",
  "numbers_test": [
-  {"said": "note for this patient pulse one hundred and ten and blood pressure ninety over sixty", "means": "note for this patient pulse 110 and blood pressure 90/60"},
-  {"said": "type sodium one twenty eight and potassium five point nine in notepad", "means": "type sodium 128 and potassium 5.9 in notepad"},
-  {"said": "note for this patient sugar three hundred and twelve", "means": "note for this patient sugar 312"},
-  {"said": "type give prednisolone thirty milligrams in the morning in notepad", "means": "type give prednisolone 30 milligrams in the morning in notepad"},
-  {"said": "note for this patient weight nine point eight kilograms", "means": "note for this patient weight 9.8 kilograms"},
-  {"said": "type urea ninety six and creatinine seven point one in notepad", "means": "type urea 96 and creatinine 7.1 in notepad"},
-  {"said": "note for this patient platelets forty five thousand", "means": "note for this patient platelets 45000"},
-  {"said": "type review after six weeks in notepad", "means": "type review after 6 weeks in notepad"},
-  {"said": "note for this patient saturation eighty eight on room air", "means": "note for this patient saturation 88 on room air"},
-  {"said": "type total count four thousand two hundred in notepad", "means": "type total count 4200 in notepad"},
-  {"said": "note for this patient temperature one hundred and one point four", "means": "note for this patient temperature 101.4"},
-  {"said": "type give two tablets for five days in notepad", "means": "type give 2 tablets for 5 days in notepad"},
-  {"said": "note for this patient the family was told about the plan", "means": "note for this patient the family was told about the plan"},
-  {"said": "type the doctor is on leave today in notepad", "means": "type the doctor is on leave today in notepad"}
+  {
+   "said": "note for this patient pulse one hundred and ten and blood pressure ninety over sixty",
+   "means": "note for this patient pulse 110 and blood pressure 90/60"
+  },
+  {
+   "said": "type sodium one twenty eight and potassium five point nine in notepad",
+   "means": "type sodium 128 and potassium 5.9 in notepad"
+  },
+  {
+   "said": "note for this patient sugar three hundred and twelve",
+   "means": "note for this patient sugar 312"
+  },
+  {
+   "said": "type give prednisolone thirty milligrams in the morning in notepad",
+   "means": "type give prednisolone 30 milligrams in the morning in notepad"
+  },
+  {
+   "said": "note for this patient weight nine point eight kilograms",
+   "means": "note for this patient weight 9.8 kilograms"
+  },
+  {
+   "said": "type urea ninety six and creatinine seven point one in notepad",
+   "means": "type urea 96 and creatinine 7.1 in notepad"
+  },
+  {
+   "said": "note for this patient platelets forty five thousand",
+   "means": "note for this patient platelets 45000"
+  },
+  {
+   "said": "type review after six weeks in notepad",
+   "means": "type review after 6 weeks in notepad"
+  },
+  {
+   "said": "note for this patient saturation eighty eight on room air",
+   "means": "note for this patient saturation 88 on room air"
+  },
+  {
+   "said": "type total count four thousand two hundred in notepad",
+   "means": "type total count 4200 in notepad"
+  },
+  {
+   "said": "note for this patient temperature one hundred and one point four",
+   "means": "note for this patient temperature 101.4"
+  },
+  {
+   "said": "type give two tablets for five days in notepad",
+   "means": "type give 2 tablets for 5 days in notepad"
+  },
+  {
+   "said": "note for this patient the family was told about the plan",
+   "means": "note for this patient the family was told about the plan"
+  },
+  {
+   "said": "type the doctor is on leave today in notepad",
+   "means": "type the doctor is on leave today in notepad"
+  }
+ ],
+ "turns": [
+  {
+   "said": "type no known drug allergy",
+   "means": "type no known drug allergy"
+  },
+  {
+   "said": "type the patient is not allergic to penicillin",
+   "means": "type the patient is not allergic to penicillin"
+  },
+  {
+   "said": "note for this patient no chest pain since morning",
+   "means": "note for this patient no chest pain since morning"
+  },
+  {
+   "said": "type hepatitis b antigen is negative",
+   "means": "type hepatitis b antigen is negative"
+  },
+  {
+   "said": "type hiv test is positive",
+   "means": "type hiv test is positive"
+  },
+  {
+   "said": "type pain in the left knee for two days",
+   "means": "type pain in the left knee for two days"
+  },
+  {
+   "said": "type swelling of the right leg",
+   "means": "type swelling of the right leg"
+  },
+  {
+   "said": "note for this patient no fever and no cough",
+   "means": "note for this patient no fever and no cough"
+  },
+  {
+   "said": "type the patient has hypotension since morning",
+   "means": "type the patient has hypotension since morning"
+  },
+  {
+   "said": "type the patient has hypertension for five years",
+   "means": "type the patient has hypertension for five years"
+  },
+  {
+   "said": "type do not give aspirin",
+   "means": "type do not give aspirin"
+  },
+  {
+   "said": "type he never had surgery before",
+   "means": "type he never had surgery before"
+  },
+  {
+   "said": "type the wound is healing without infection",
+   "means": "type the wound is healing without infection"
+  },
+  {
+   "said": "type urine pregnancy test is negative",
+   "means": "type urine pregnancy test is negative"
+  },
+  {
+   "said": "type left lung is clear",
+   "means": "type left lung is clear"
+  },
+  {
+   "said": "type reduced air entry on the right side",
+   "means": "type reduced air entry on the right side"
+  },
+  {
+   "said": "note for this patient not passed urine since yesterday",
+   "means": "note for this patient not passed urine since yesterday"
+  },
+  {
+   "said": "type hypoglycemia corrected with dextrose",
+   "means": "type hypoglycemia corrected with dextrose"
+  },
+  {
+   "said": "type hyperglycemia with ketones",
+   "means": "type hyperglycemia with ketones"
+  },
+  {
+   "said": "type there is no rebound tenderness",
+   "means": "type there is no rebound tenderness"
+  }
+ ],
+ "turns_test": [
+  {
+   "said": "type no history of diabetes",
+   "means": "type no history of diabetes"
+  },
+  {
+   "said": "type she is not pregnant",
+   "means": "type she is not pregnant"
+  },
+  {
+   "said": "note for this patient no vomiting after surgery",
+   "means": "note for this patient no vomiting after surgery"
+  },
+  {
+   "said": "type covid test is negative",
+   "means": "type covid test is negative"
+  },
+  {
+   "said": "type malaria card test is positive",
+   "means": "type malaria card test is positive"
+  },
+  {
+   "said": "type weakness of the left arm since yesterday",
+   "means": "type weakness of the left arm since yesterday"
+  },
+  {
+   "said": "type cataract in the right eye",
+   "means": "type cataract in the right eye"
+  },
+  {
+   "said": "note for this patient no swelling and no redness",
+   "means": "note for this patient no swelling and no redness"
+  },
+  {
+   "said": "type hypotension corrected with fluids",
+   "means": "type hypotension corrected with fluids"
+  },
+  {
+   "said": "type known hypertension on treatment",
+   "means": "type known hypertension on treatment"
+  },
+  {
+   "said": "type do not start insulin today",
+   "means": "type do not start insulin today"
+  },
+  {
+   "said": "type he never smoked",
+   "means": "type he never smoked"
+  },
+  {
+   "said": "type discharged without catheter",
+   "means": "type discharged without catheter"
+  },
+  {
+   "said": "type sputum for tuberculosis is negative",
+   "means": "type sputum for tuberculosis is negative"
+  },
+  {
+   "said": "type left ear drum is perforated",
+   "means": "type left ear drum is perforated"
+  },
+  {
+   "said": "type hernia on the right side",
+   "means": "type hernia on the right side"
+  },
+  {
+   "said": "note for this patient not taking food since morning",
+   "means": "note for this patient not taking food since morning"
+  },
+  {
+   "said": "type hypothyroid since last year",
+   "means": "type hypothyroid since last year"
+  },
+  {
+   "said": "type hyperthyroid on carbimazole",
+   "means": "type hyperthyroid on carbimazole"
+  },
+  {
+   "said": "type there is no neck stiffness",
+   "means": "type there is no neck stiffness"
+  }
  ]
 }

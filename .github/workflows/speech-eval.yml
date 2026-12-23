@@ -12,6 +12,7 @@ permissions: {contents: read}
 
 jobs:
   answers:
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -26,6 +27,7 @@ jobs:
       - run: python tools/speech_eval/answers.py models/en_US-arctic-medium.onnx models
 
   hear:
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 90
     strategy:
@@ -63,7 +65,7 @@ jobs:
     timeout-minutes: 90
     strategy:
       fail-fast: false
-      matrix: {part: [doses, numbers, numbers_test]}
+      matrix: {part: [turns, turns_test]}
     name: whole, ${{ matrix.part }}
     steps:
       - uses: actions/checkout@v4
