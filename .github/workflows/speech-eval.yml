@@ -18,7 +18,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: two-ears, engine: jarvis, model: vosk-model-en-us-0.22, second: vosk-model-en-us-0.22-lgraph}
+          - {name: two-ears-tune, engine: jarvis, parts: "tune", model: vosk-model-en-us-0.22, second: vosk-model-en-us-0.22-lgraph}
+          - {name: two-ears-test, engine: jarvis, parts: "test", model: vosk-model-en-us-0.22, second: vosk-model-en-us-0.22-lgraph}
+          - {name: two-ears-ordinary, engine: jarvis, parts: "ordinary,ordinary_test", model: vosk-model-en-us-0.22, second: vosk-model-en-us-0.22-lgraph}
     name: ${{ matrix.name }}
     steps:
       - uses: actions/checkout@v4
@@ -39,4 +41,4 @@ jobs:
       - run: >
           python tools/speech_eval/run.py --voice models/en_US-arctic-medium.onnx --model models/${{ matrix.model }}
           --engine ${{ matrix.engine }} --words AgentCore/data/medical_words.json --more-words AgentCore/data/local_words.txt
-          --boost ${{ matrix.boost || '0' }} ${{ matrix.second && format('--second models/{0}', matrix.second) }}
+          --boost ${{ matrix.boost || '0' }} ${{ matrix.second && format('--second models/{0}', matrix.second) }} ${{ matrix.parts && format('--parts {0}', matrix.parts) }}

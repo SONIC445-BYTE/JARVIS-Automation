@@ -103,7 +103,8 @@ def jarvis(args) -> None:
     """JARVIS's own two ears and its own rule for asking, one JSON line a sentence."""
     from piper import PiperVoice
     from vosk import KaldiRecognizer, Model
-    from WakeService.second_ear import SecondEar, Timed
+    sys.path.insert(0, str(HERE.parent.parent / "WakeService"))
+    from second_ear import SecondEar, Timed  # the file itself: the package wants Windows parts
     ear = KaldiRecognizer(Model(args.model), 16000)
     ear.SetWords(True)
     first, start = Timed(ear), __import__("time").time()
@@ -112,7 +113,7 @@ def jarvis(args) -> None:
     voice = PiperVoice.load(args.voice)
     sets = json.loads((HERE / "words.json").read_text(encoding="utf-8"))
     work = spoken = 0.0
-    for part in ("tune", "test", "ordinary", "ordinary_test"):
+    for part in args.parts.split(","):
         for item in sets[part]:
             sentence = item if part.startswith("ordinary") else f"type give {item} today in notepad"
             for name, speaker in {**INDIAN, **OTHER}.items():
@@ -144,6 +145,7 @@ def main() -> None:
     ap.add_argument("--model", required=True)
     ap.add_argument("--engine", choices=("vosk_plain", "vosk_twice", "sherpa", "jarvis"), required=True)
     ap.add_argument("--second")
+    ap.add_argument("--parts", default="tune,test,ordinary,ordinary_test")
     ap.add_argument("--words", help="medical_words.json")
     ap.add_argument("--more-words", help="local_words.txt")
     ap.add_argument("--boost", type=float, default=0)
