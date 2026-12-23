@@ -52,7 +52,7 @@ def main(path: str) -> None:
         got = router.classify(text or "").extracted_entities.get("resolved_intent")
         return got.message if got is not None and got.adapter == "text_editor" and got.action == "send_message" else None
 
-    has = lambda name, text: re.search(rf"\\b{re.escape(name)}\\b", text or "") is not None  # noqa: E731
+    has = lambda name, text: re.search(rf"\b{re.escape(name)}\b", text or "") is not None  # noqa: E731
     with mock.patch("platform_adapters.availability.AvailabilityChecker.is_available", return_value=True):
         for part in ("tune", "test"):
             for who, those in (("indian", INDIAN), ("fresh", FRESH), ("all", INDIAN | FRESH)):
