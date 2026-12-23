@@ -23,25 +23,31 @@ def memory():
 PARTS = {
     "program without ears": "import jarvis\nfrom AgentCore.intent_router import IntentRouter\nfrom AgentCore.odav_loop import ODAVLoop\nIntentRouter(); ODAVLoop()\nrow('ready')",
     "wake word ear": "from WakeService.wake_detector import WakeDetector\nw = WakeDetector()\nrow('ready' if w._recognizer else 'NOT LOADED')",
-    "first ear": "os.environ['JARVIS_SECOND_EAR'] = '0'\nfrom WakeService.local_stt import LocalSTT\ns = LocalSTT()\nrow('ready' if s._recognizer else 'NOT LOADED')",
-    "both ears": "from WakeService.local_stt import LocalSTT\ns = LocalSTT()\nrow('first ready' if s._recognizer else 'NOT LOADED')\n"
-                 "while s._second is None and time.time() - t0 < 300: time.sleep(0.1)\nrow('second ready' if s._second else 'SECOND NOT LOADED')",
+    "the ears": "from WakeService.local_stt import LocalSTT\ns = LocalSTT()\nrow('quick ear ready' if s._recognizer else 'NOT LOADED')\nseen = set()\n"
+                "while len(seen) < 2 and time.time() - t0 < 300:\n"
+                "    for what, ear in (('second ear ready', s._second), ('main ear (Whisper) ready', s._whisper)):\n"
+                "        if ear is not None and what not in seen: seen.add(what); row(what)\n"
+                "    time.sleep(0.05)\nrow('ALL READY' if len(seen) == 2 else 'NOT ALL LOADED')",
+    "the ear before": "os.environ['JARVIS_EAR'] = 'vosk'\nfrom WakeService.local_stt import LocalSTT\ns = LocalSTT()\nrow('ready' if s._recognizer else 'NOT LOADED')",
 }
 
 
 def main() -> None:
     from WakeService.local_stt import LocalSTT
     from WakeService.wake_detector import WakeDetector
+    import os
+    import time
     print("fetching the models once")
     WakeDetector()
-    s = LocalSTT()
-    if s._second is None:
-        import time
-        for _ in range(600):
-            if s._second:
+    for ear in ("whisper", "vosk"):
+        os.environ["JARVIS_EAR"] = ear
+        s = LocalSTT()
+        for _ in range(900):
+            if s._second and (s._whisper or ear == "vosk"):
                 break
             time.sleep(1)
-    del s
+        del s
+    os.environ.pop("JARVIS_EAR")
     for again in ("first time", "second time"):
         for name, code in PARTS.items():
             out = subprocess.run([sys.executable, "-c", TIMER + code, f"{name}, {again}"], cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace")

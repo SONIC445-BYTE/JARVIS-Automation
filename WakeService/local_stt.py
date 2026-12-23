@@ -1,21 +1,29 @@
-"""
-Local Speech-to-Text - Vosk Offline Engine
-============================================
-Full speech recognition for active mode.
+"""JARVIS's ears. Everything is heard on this PC; no sound leaves it.
 
-Runs locally, no API calls.
+  the quick ear    a small Vosk model, ready about a second after the start. It
+                   listens as you speak, notices the end of the sentence, and hears
+                   the short answers (yes, no, a number)
+  the main ear     Whisper (whisper_ear.py), for the whole sentence. It loads in the
+                   background; until it is ready the quick ear does the work
+  the second ear   the quick model again, listening only for medicines and places
+                   (second_ear.py). It can raise a question, never change a word
+
+JARVIS_EAR=vosk brings back the large Vosk model used before (1.8 GB on the disk,
+about 5 GB of memory, 20 seconds and more to load).
 """
 
 import os
 import json
 import queue
 import threading
+import time
 from typing import Optional, Callable
 from pathlib import Path
 
 
 FILLER_ONLY = {"the", "a", "an", "uh", "um", "huh", "hmm", "ah", "oh", "and", "i"}
 MIN_PEAK = 0.01  # float scale; ~1% of full scale
+LONGEST = 28.0   # seconds; Whisper hears 30 at a time
 
 
 def is_real_speech(text: str, peak: float) -> bool:
@@ -28,36 +36,13 @@ def is_real_speech(text: str, peak: float) -> bool:
 
 
 class LocalSTT:
-    """
-    Local speech-to-text using Vosk.
-    
-    - Offline: No internet required
-    - Fast: <500ms latency
-    - Accurate: Works well for commands
-    """
-    
-    # Model will be downloaded to this directory
+    """Hears one sentence at a time (see the top of this file)."""
+
     MODEL_DIR = Path(__file__).parent / "models"
-    # Swapped from vosk-model-small-en-us-0.15 (40MB, WER 9.85 on
-    # librispeech test-clean) to vosk-model-en-us-0.22 (1.8GB, WER 5.69) --
-    # measured directly, not assumed: on a 6-phrase set including the exact
-    # commands reported failing live ("open notepad", "open spotify"), the
-    # small model mis-transcribed "open spotify" as "open spot if i" and
-    # "open whatsapp" as "open what's app" (neither would match any
-    # platform alias); the large model got both exactly right, 5/6 exact
-    # matches vs 3/6 for small (6/6 vs 4/6 case-insensitive -- the one
-    # remaining "mismatch" for both models was a capitalization difference,
-    # not a transcription error). Real cost: ~35s to load (vs ~1-2s for the
-    # small model) and ~2.7GB on disk (vs ~70MB) -- see the execution log's
-    # STT accuracy entry for the full measurement and the lighter-weight
-    # vosk-model-en-us-0.22-lgraph (128MB) alternative if that load time
-    # proves too costly. WakeService/wake_detector.py's grammar-restricted
-    # ["jarvis"]-only wake-word detector deliberately stays on the small
-    # model -- a different, continuously-running, latency-sensitive task
-    # not implicated in the reported command-misrecognition failures.
+    #: The model used before Whisper, still there for JARVIS_EAR=vosk.
     MODEL_NAME = "vosk-model-en-us-0.22"
     MODEL_URL = "https://alphacephei.com/vosk/models/vosk-model-en-us-0.22.zip"
-    
+
     def __init__(self, on_result: Optional[Callable[[str], None]] = None):
         """
         Initialize local STT.
@@ -73,37 +58,49 @@ class LocalSTT:
         self._first = None       # the recogniser with word times (second_ear.Timed)
         self._second = None      # listens again for medicines and places
         self._doubt = None
+        self._whisper = None     # the main ear, once it has loaded
+        self._answers = None     # the quick ear with only answers to choose from
         self._audio_queue = queue.Queue()
-        
+
         self._initialize()
     
     def _initialize(self):
-        """Initialize Vosk model."""
+        """The quick ear now, the others in the background."""
         try:
-            from vosk import Model, KaldiRecognizer
-            
-            model_path = self.MODEL_DIR / self.MODEL_NAME
-            
-            if not model_path.exists():
-                print(f"DEBUG LocalSTT: Model not found, downloading...")
-                self._download_model()
-            
-            if model_path.exists():
-                self._model = Model(str(model_path))
-                from .second_ear import Timed
-                self._recognizer = KaldiRecognizer(self._model, 16000)
-                self._recognizer.SetWords(True)
-                self._first = Timed(self._recognizer)
-                threading.Thread(target=self._load_second_ear, name="jarvis-second-ear", daemon=True).start()
-                print("DEBUG LocalSTT: Vosk model loaded successfully")
-            else:
+            from vosk import KaldiRecognizer, Model
+
+            from . import answers, second_ear
+            self._large = os.environ.get("JARVIS_EAR", "whisper").strip().lower() == "vosk"
+            name, url, size = (self.MODEL_NAME, self.MODEL_URL, "1.8 GB") if self._large else (second_ear.MODEL_NAME, second_ear.MODEL_URL, "128 MB")
+            if not (self.MODEL_DIR / name).exists():
+                self._download_model(name, url, size)
+            if not (self.MODEL_DIR / name).exists():
                 print("WARNING LocalSTT: Model not available")
-                
+                return
+            self._model = Model(str(self.MODEL_DIR / name))
+            self._recognizer = KaldiRecognizer(self._model, 16000)
+            self._recognizer.SetWords(True)
+            self._first = second_ear.Timed(self._recognizer)
+            self._answers = answers.listener(self._model)
+            threading.Thread(target=self._load_second_ear, name="jarvis-second-ear", daemon=True).start()
+            if not self._large:
+                threading.Thread(target=self._load_whisper, name="jarvis-main-ear", daemon=True).start()
+            print(f"[Ear] ready: {name}")
         except ImportError:
             print("WARNING LocalSTT: Vosk not installed")
         except Exception as e:
             print(f"ERROR LocalSTT: {e}")
-    
+
+    def _load_whisper(self):
+        try:
+            from .whisper_ear import WhisperEar
+            ear = WhisperEar(self.MODEL_DIR)
+            ear.hear(b"\0" * 32000)  # the first time is slow; not while someone waits
+            self._whisper = ear
+            print("[Ear] main ear ready: Whisper small.en")
+        except Exception as e:
+            print(f"[Ear] Whisper isn't available ({type(e).__name__}: {e}); the quick ear goes on alone")
+
     def _load_second_ear(self):
         """In the background: JARVIS answers with one ear until this is ready."""
         if os.environ.get("JARVIS_SECOND_EAR", "1").strip() == "0":
@@ -112,16 +109,31 @@ class LocalSTT:
             from . import second_ear
             if not (self.MODEL_DIR / second_ear.MODEL_NAME).exists():
                 self._download_model(second_ear.MODEL_NAME, second_ear.MODEL_URL, "128 MB")
-            ear = second_ear.SecondEar(self.MODEL_DIR)
+            ear = second_ear.SecondEar(self.MODEL_DIR, model=None if self._large else self._model)
             self._second = ear
             print(f"[Second ear] ready: {ear.knows} medicines, conditions and places")
         except Exception as e:
             print(f"[Second ear] not available ({type(e).__name__}); JARVIS listens once")
 
-    def _listen_again(self, answer: dict, sound: bytes) -> None:
-        """Did the sentence hide a medicine's name? Keeps the doubt for take_doubt()."""
-        if self._second is not None and self._first is not None:
-            self._doubt = self._second.doubt(self._first.words(answer), sound)
+    def _understand(self, quick: dict, sound: bytes, answer: bool) -> str:
+        """The words of one finished sentence. `quick` is what the quick ear wrote."""
+        from .answers import no_yes_from
+        self._doubt = None
+        text, words = quick.get("text") or "", self._first.words(quick) if self._first is not None else []
+        if answer and self._answers is not None:
+            short = self._answers(sound, text)
+            if short:
+                return short
+        if self._whisper is not None:
+            try:
+                better, its_words = self._whisper.hear(sound)
+                if better:
+                    text, words = better, its_words
+            except Exception as e:
+                print(f"[Ear] Whisper failed this time ({type(e).__name__}); used the quick ear")
+        if self._second is not None:
+            self._doubt = self._second.doubt(words, sound)
+        return no_yes_from(text) if answer and self._answers is not None else text
 
     def take_doubt(self):
         """The doubt about the last sentence, once."""
@@ -156,10 +168,9 @@ class LocalSTT:
         except Exception as e:
             print(f"ERROR downloading model: {e}")
     
-    def listen_once(self, timeout: float = 5.0) -> Optional[str]:
-        """
-        Listen for a single phrase using the local Vosk recognizer.
-        """
+    def listen_once(self, timeout: float = 5.0, answer: bool = False) -> Optional[str]:
+        """One sentence, or None. `answer`: JARVIS has just asked something, so a short
+        answer is likely (the small ear hears those best)."""
         if not self._recognizer:
             return None
         
@@ -189,8 +200,11 @@ class LocalSTT:
                 audio_bytes = (indata[:, 0] * 32768).astype(np.int16).tobytes()
                 self._audio_queue.put(audio_bytes)
 
-            def accept(text):
-                return text if is_real_speech(text, peak["max"]) else None
+            def accept(result):
+                """Only when the quick ear heard real speech: Whisper invents words on silence."""
+                if not is_real_speech(result.get("text") or "", peak["max"]):
+                    return None
+                return self._understand(result, bytes(sound), answer)
             
             with sd.InputStream(
                 samplerate=16000,
@@ -199,9 +213,9 @@ class LocalSTT:
                 dtype=np.float32,
                 callback=callback
             ):
-                start_time = __import__('time').time()
-                
-                while __import__('time').time() - start_time < timeout:
+                start_time, speaking = time.time(), False
+                # `timeout` is for silence; a sentence that has begun may be finished.
+                while time.time() - start_time < (max(timeout, LONGEST) if speaking else timeout):
                     if self._stop_event.is_set():
                         break
                         
@@ -209,19 +223,18 @@ class LocalSTT:
                         audio = self._audio_queue.get(timeout=0.1)
                         sound += audio
                         if self._first.accept(audio):
-                            result = json.loads(self._recognizer.Result())
-                            if result.get("text") and accept(result["text"]):
-                                self._listen_again(result, bytes(sound))
-                                return result["text"]
+                            text = accept(json.loads(self._recognizer.Result()))
+                            if text:
+                                return text
+                            # Nothing usable in it: the next sentence starts afresh.
+                            sound.clear()
+                            self._first.begin()
+                        speaking = bool(json.loads(self._recognizer.PartialResult()).get("partial"))
                     except queue.Empty:
                         continue
                 
                 # Get final result
-                result = json.loads(self._recognizer.FinalResult())
-                text = accept(result.get("text") or "")
-                if text:
-                    self._listen_again(result, bytes(sound))
-                return text
+                return accept(json.loads(self._recognizer.FinalResult()))
                 
         except Exception as e:
             print(f"ERROR LocalSTT: {e}")

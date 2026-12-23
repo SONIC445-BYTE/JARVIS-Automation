@@ -132,7 +132,7 @@ def _loop(words, w):
     from AgentCore.skills.base import SkillRegistry as R
     s = chat_service("")
     heard = list(words)
-    s._stt = SimpleNamespace(listen_once=lambda timeout=8.0: heard.pop(0) if heard else None)
+    s._stt = SimpleNamespace(listen_once=lambda timeout=8.0, answer=False: heard.pop(0) if heard else None)
     s.COMMAND_TIMEOUT = 0.3
     s._router.skills = R(skill.make_skills())
     s._router.classify.return_value = SimpleNamespace(

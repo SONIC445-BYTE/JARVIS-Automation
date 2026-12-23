@@ -83,12 +83,12 @@ class TestLocalSTTNoCloudPath(unittest.TestCase):
             "fake_vosk.KaldiRecognizer = _StubKaldiRecognizer\n"
             "sys.modules['vosk'] = fake_vosk\n"
             "from WakeService.local_stt import LocalSTT\n"
-            # D23: LocalSTT() downloads the ~1.8GB model synchronously when
+            # D23: LocalSTT() downloads its first model synchronously when
             # it isn't on disk. On the owner's machine it was already there,
             # so this test passed; on any fresh machine (Windows CI) the
             # download blew the 30s timeout. Stub the download too -- this
             # test checks the no-cloud error path, not model provisioning.
-            "LocalSTT._download_model = lambda self: None\n"
+            "LocalSTT._download_model = lambda self, *a: None\n"
             "stt = LocalSTT()\n"
             "class _FakeRecognizer:\n"
             "    pass\n"

@@ -1026,7 +1026,7 @@ class PersistentWakeService:
         def ask(question: str) -> bool:
             say(question)
             self._set_state(JarvisState.LISTEN)
-            reply = self._stt.listen_once(timeout=8.0) or ""
+            reply = self._stt.listen_once(timeout=8.0, answer=True) or ""
             self._last_activity = time.time()
             return _is_affirmative(reply)
 
@@ -1070,7 +1070,7 @@ class PersistentWakeService:
             self._set_state(JarvisState.SPEAK)
             self._speak(f"One more thing. {vocabulary.age()} {vocabulary.QUESTION}")
             self._set_state(JarvisState.LISTEN)
-            reply = self._stt.listen_once(timeout=8.0) or ""
+            reply = self._stt.listen_once(timeout=8.0, answer=True) or ""
             yes = _is_affirmative(reply)
             vocabulary.asked(refused=bool(reply.strip()) and not yes)  # any other answer: not for a week
             self._name_missing = False
@@ -1124,7 +1124,7 @@ class PersistentWakeService:
             self._set_state(JarvisState.SPEAK)
             self._speak(unsure.question())
             self._set_state(JarvisState.LISTEN)
-            reply = self._stt.listen_once(timeout=8.0) or ""
+            reply = self._stt.listen_once(timeout=8.0, answer=True) or ""
             chosen = unsure.answer(reply)
             if chosen:
                 text = unsure.with_word(chosen)
@@ -1443,7 +1443,7 @@ class PersistentWakeService:
             
             # LISTEN
             self._set_state(JarvisState.LISTEN)
-            text = self._stt.listen_once(timeout=8.0)
+            text = self._stt.listen_once(timeout=8.0, answer=self._question_pending())
             
             if not text:
                 continue
@@ -1469,7 +1469,7 @@ class PersistentWakeService:
             # JARVIS itself (never the PC), only after a spoken yes.
             if single_command and text.lower().strip(" .!") in ("shut down", "shutdown", "shut down jarvis", "shutdown jarvis"):
                 self._speak("Are you sure you want to shut down JARVIS? Say yes to confirm.")
-                confirm = self._stt.listen_once(timeout=5.0)
+                confirm = self._stt.listen_once(timeout=5.0, answer=True)
                 if confirm and _is_affirmative(confirm):
                     self._speak("Shutting down. Goodbye.")
                     self._running = False
