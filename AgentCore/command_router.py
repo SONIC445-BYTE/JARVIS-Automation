@@ -123,6 +123,11 @@ class CommandRouter:
                 adapter_key = key
                 matched_alias = alias
 
+        opening = _OPENING.sub("", lower.strip())
+        note = self._dictated_note(text)
+        if note is not None:
+            return note
+
         if adapter_key is None:
             return None
 
@@ -138,8 +143,13 @@ class CommandRouter:
         verb_scan_lower = _bound_verb_scan(prefix_lower)
 
         adapter_cls = self._adapter_classes[adapter_key]
-        matched_action: Optional[ActionSpec] = None
-        for spec in adapter_cls.ACTIONS:
+        # The word a sentence starts with decides. "Type close the window in
+        # notepad" closed Notepad, and "type patient will open the file" opened
+        # it, because any verb anywhere used to count (found 23 Dec 2026).
+        first = [(len(verb), spec) for spec in adapter_cls.ACTIONS for verb in spec.verbs
+                 if re.match(rf"{re.escape(verb)}\b", opening)]
+        matched_action: Optional[ActionSpec] = max(first, key=lambda x: x[0])[1] if first else None
+        for spec in adapter_cls.ACTIONS if matched_action is None else ():
             for verb in spec.verbs:
                 scan_text = prefix_lower if " " in verb else verb_scan_lower
                 if _verb_matches(verb, scan_text):
@@ -186,6 +196,35 @@ class CommandRouter:
             message_required_but_missing=message_required_but_missing,
             source_text=text,
         )
+
+    def _dictated_note(self, text: str) -> Optional[Intent]:
+        """"Type <anything> in Notepad": the words between are the note, all of
+        them, whatever they are. Reading them for orders, apps or people lost
+        text ("relatives will search for the old report" was typed as "the old
+        report") or did something else (found 23 Dec 2026). None: not that."""
+        said = _DICTATED.fullmatch(text.strip())
+        if not said:
+            return None
+        rest = said.group(2)
+        ends = [(m.start(), a) for a in self._platform_aliases
+                for m in [re.search(rf"\s+(?:in|into|on|to|using|with)\s+(?:the\s+|my\s+)?{re.escape(a)}(?:\s+please)?[.!?\s]*$", rest, re.IGNORECASE)] if m]
+        if not ends:
+            return None
+        at, alias = max(ends, key=lambda x: len(x[1]))
+        key = self._platform_aliases[alias]
+        spec = next((x for x in self._adapter_classes[key].ACTIONS if said.group(1).lower() in x.verbs and x.requires_message), None)
+        note = rest[:at].strip()
+        if spec is None or spec.requires_target or not note:
+            return None  # a message to a person has a name in it: the general rules
+        return Intent(adapter=key, action=spec.name, target=alias, message=note, source_text=text)
+
+
+#: What may stand before the first real word of an order.
+_OPENING = re.compile(r"^(?:(?:please|jarvis|hey|ok|okay|now|then|just|can you|could you|would you|will you|i want you to)\b[\s,]*)+")
+
+
+_DICTATED = re.compile(r"(?:(?:please|jarvis|hey|ok|okay|now|then|just|can you|could you|would you|will you)\b[\s,]*)*"
+                       r"(type|write|note|jot)\s+(?:down\s+)?(\S.*)", re.IGNORECASE | re.DOTALL)
 
 
 def _verb_matches(verb: str, lower_text: str) -> bool:

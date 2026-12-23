@@ -888,6 +888,40 @@ class PersistentWakeService:
 
         return f"Installed {pending.platform_display_name}."
 
+    def _run_plan(self, plan) -> str:
+        """Supervised agent: the owner is watching and answers before each step
+        that changes anything (AgentCore/agent_loop.py)."""
+        from AgentCore import agent_loop
+
+        def say(text: str) -> None:
+            self._set_state(JarvisState.SPEAK)
+            print(f"[Agent] {text}")
+            self._speak(text)
+
+        def ask(question: str) -> bool:
+            say(question)
+            self._set_state(JarvisState.LISTEN)
+            reply = self._stt.listen_once(timeout=8.0) or ""
+            self._last_activity = time.time()
+            return _is_affirmative(reply)
+
+        def do(step):
+            self._set_state(JarvisState.EXECUTION)
+            if step.intent is not None:
+                if not getattr(self, "_odav", None):
+                    return agent_loop.Done(False, False, "the action engine didn't load.")
+                r = self._odav.run_intent(step.intent)
+                return agent_loop.Done(r.success and not r.blocked, r.verified, r.message)
+            r = self._router.skills.run(step.text)
+            if getattr(r, "confirm", None) is not None:  # the skill's own question comes on top
+                if not ask(r.spoken()):
+                    return agent_loop.Done(False, False, "you didn't say yes.")
+                r = r.confirm()
+            if not r.ok and not r.recorded:
+                _ledger(boundary_ledger.FAILED, step.text, "skill", action=step.tool, reason_code="skill_failed")
+            return agent_loop.Done(r.ok, r.verified, r.spoken())
+        return agent_loop.run(plan, do, ask, say, going=lambda: self._running)
+
     #: Skills whose words are the person's own; the rest are plain orders.
     _FREE_TEXT_SKILLS = ("reminders", "weather", "app_type")
 
@@ -1377,7 +1411,11 @@ class PersistentWakeService:
             from AgentCore import agent_loop
             if agent_loop.is_multi_step(text):
                 self._set_state(JarvisState.THINK)
-                response, agent_plan = agent_loop.respond(text, self._router)
+                if agent_loop.mode() == "supervised":
+                    agent_plan = agent_loop.plan(text, self._router)
+                    response = self._run_plan(agent_plan)
+                else:
+                    response, agent_plan = agent_loop.respond(text, self._router)
                 if not agent_plan.ok:
                     _ledger(boundary_ledger.NOT_UNDERSTOOD, text, "agent_plan", reason_code="plan:invalid")
                 self._set_state(JarvisState.SPEAK)

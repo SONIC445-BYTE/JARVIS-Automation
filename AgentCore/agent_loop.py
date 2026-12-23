@@ -1,5 +1,5 @@
 """
-Agent loop, stage 1 of 3: PLAN ONLY (dry run).
+Agent loop, stages 1 and 2 of 3: plan only (dry run), and supervised.
 
 Owner decisions (shared channel rows 12 and 15, 22 Dec 2026):
   * the agent may only use REGISTERED tools: the platform adapters and the
@@ -12,7 +12,14 @@ Owner decisions (shared channel rows 12 and 15, 22 Dec 2026):
   * "done" is decided by each step's on-screen check (Phase 6), never by
     a model saying so.
 
-What this stage does: when a request has several steps ("open Notepad and
+Supervised (built 23 Dec 2026, off until the owner turns it on): JARVIS says the
+plan and starts only after a yes. Steps that open an app, navigate or only read
+then run one after another; every other step is asked about just before it. The
+action planned is the action run: a step's words are never read as a command a
+second time. It stops at the first step that failed, was refused, or could not
+be SEEN to work, and says which steps were not done.
+
+What the dry run does: when a request has several steps ("open Notepad and
 type X"), it breaks the request into steps, maps every step to a
 registered tool, says the plan, logs it, and runs NOTHING. Until now such a
 request quietly did only its first step.
@@ -27,10 +34,10 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import List, Optional
+from typing import Callable, List, Optional
 
 FLAG_FILE = Path(__file__).resolve().parent.parent / "feature_flags" / "agent_loop.yaml"
-BUILT_MODES = ("dry_run",)  # supervised and limited are later stages
+BUILT_MODES = ("dry_run", "supervised")  # limited is a later stage
 
 # Action classes. Only the first three may ever run unattended (row 15).
 OPEN, NAVIGATE, READ_ONLY = "open app", "navigate", "read only"
@@ -66,6 +73,7 @@ class Step:
     tool: str            # "adapter:<key>.<action>" or "skill:<name>"
     action_class: str
     runs_alone_later: bool  # would it run unattended in the limited stage?
+    intent: object = None   # the resolved action itself, for an adapter step
 
 
 @dataclass
@@ -235,7 +243,7 @@ def plan(goal: str, router) -> Plan:
         if resolved is not None:
             cls = _classify_action(resolved.adapter, resolved.action)
             result.steps.append(Step(clause, f"adapter:{resolved.adapter}.{resolved.action}", cls,
-                                     cls in UNATTENDED_CLASSES))
+                                     cls in UNATTENDED_CLASSES, resolved))
             last_adapter = resolved.adapter
         elif routed.handler == "skill":
             name = routed.extracted_entities.get("skill", "") or "skill"
@@ -273,3 +281,49 @@ def respond(goal: str, router) -> tuple:
         print(f"[Agent]   {i}. {s.tool}  ({s.action_class}; "
               f"{'would run alone later' if s.runs_alone_later else 'would ask first'})  <- {s.text!r}")
     return describe(p), p
+
+
+# ---------------------------------------------------------------- supervised
+
+@dataclass
+class Done:
+    ok: bool
+    seen: Optional[bool]   # True: seen on the screen; None: could not be confirmed
+    text: str
+
+
+def offer(p: Plan) -> str:
+    steps = "; ".join(f"{i}, {s.text}" for i, s in enumerate(p.steps, 1))
+    return f"Here's my plan, {len(p.steps)} steps: {steps}. Shall I start? Say yes or no."
+
+
+def run(p: Plan, do: Callable[[Step], Done], ask: Callable[[str], bool], say: Callable[[str], None],
+        going: Callable[[], bool] = lambda: True) -> str:
+    """Runs an accepted plan one step at a time. Returns the closing sentence."""
+    if not p.ok:
+        return describe(p)
+    if not ask(offer(p)):
+        return "Okay, I haven't done any of it."
+    total = len(p.steps)
+
+    def stopped(at: int, why: str) -> str:
+        """`at`: steps before this one are done; this one may be half done."""
+        left = "; ".join(s.text for s in p.steps[at:])
+        why = why if why.endswith((".", "!", "?", "so")) else why + "."
+        return f"{why} I stopped there." + (f" Not done: {left}." if left else "")
+    for i, step in enumerate(p.steps, 1):
+        if not going():
+            return stopped(i - 1, "I was told to stop.")
+        if step.action_class not in UNATTENDED_CLASSES and not ask(f"Step {i} of {total}: {step.text}. Go ahead? Say yes or no."):
+            return stopped(i - 1, f"Okay, not step {i}.")
+        try:
+            result = do(step)
+        except Exception as e:
+            result = Done(False, False, f"Something went wrong ({type(e).__name__}).")
+        if not result.ok:
+            return stopped(i, f"Step {i} didn't work: {result.text}")
+        if result.seen is not True:
+            return stopped(i, f"Step {i}: {result.text} I couldn't see for certain that it worked, so") if i < total else \
+                f"Step {i}: {result.text} That was the last step, but I couldn't see for certain that it worked."
+        say(f"Step {i}: {result.text}")
+    return f"All {total} steps are done, and each one was checked."

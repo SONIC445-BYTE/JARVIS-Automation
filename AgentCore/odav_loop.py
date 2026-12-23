@@ -36,6 +36,8 @@ class ODAVResult:
     # not a failure. jarvis.py's conversation loop checks this to decide
     # whether to report failure or start the pending-resume flow.
     blocked: bool = False
+    #: True: seen on the screen. None: done, but nothing could confirm it.
+    verified: Optional[bool] = None
 
 
 class ODAVLoop:
@@ -172,5 +174,6 @@ class ODAVLoop:
             message=message,
             phase_reached=ODAVPhase.VERIFY,
             steps_executed=1 if exec_result.ok else 0,
-            execution_time_ms=int((time.time() - start_time) * 1000)
+            execution_time_ms=int((time.time() - start_time) * 1000),
+            verified=(exec_result.metadata or {}).get("verified") if exec_result.ok else False,
         )
