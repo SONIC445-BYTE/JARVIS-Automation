@@ -192,6 +192,13 @@ def conversations():
     from platform_adapters import any_app as ui
     from platform_adapters.verify import window_text, window_titles
 
+    from platform_adapters import verify
+    from platform_adapters.gui_backend import GUIBackend
+    for _ in range(3):  # the Windows 11 machine starts with its Search window open
+        if verify.front_process() == "searchhost":
+            GUIBackend().press("escape")
+        time.sleep(1)
+
     def talk(title, *said, mode="dry_run"):
         s = jarvis.PersistentWakeService.__new__(jarvis.PersistentWakeService)
         s.state, s._state_lock, s._running, s._last_activity = jarvis.JarvisState.LISTEN, threading.Lock(), True, time.time()

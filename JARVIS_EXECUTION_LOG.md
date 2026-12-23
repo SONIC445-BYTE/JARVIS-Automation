@@ -105,7 +105,7 @@ These figures use the new scorer, which plays the whole conversation. The "223 o
 | Understood as a note containing that name | 49 | 77 | 126 |
 | Whole note exactly right | 34 | 45 | 79 |
 
-**Dictated notes lost words (on `main` today).** "Type relatives will search for the old report in notepad" typed only "the old report". "Type patient will open the file tomorrow in notepad" opened Notepad and typed nothing; "type close the window in notepad" closed it. The router looked for orders, apps and people inside the note. Now everything between "type" and "in Notepad" is the note, and otherwise the first word of a sentence decides the order. 52 cases in `tests/test_first_word_decides.py`.
+**Dictated notes lost words (on `main` today).** "Type relatives will search for the old report in notepad" typed only "the old report". "Type patient will open the file tomorrow in notepad" opened Notepad and typed nothing; "type close the window in notepad" closed it. The router looked for orders, apps and people inside the note. Now everything between "type" and "in Notepad" is the note. (Messages, posts and searches got the same protection on the next branch.) 52 cases in `tests/test_first_word_decides.py`.
 
 **Agent, stage 2: supervised** (`AgentCore/agent_loop.py`, `tests/test_agent_supervised.py`). JARVIS says the plan and starts after a yes; steps that open, navigate or read run; every other step is asked about just before it; it stops at the first step that failed or could not be seen to work, and says what was not done. **Built and OFF** (`feature_flags/agent_loop.yaml`): turning it on is the owner's decision (channel row 15). Not yet run on a real Windows screen.
 

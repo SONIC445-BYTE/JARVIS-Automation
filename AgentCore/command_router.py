@@ -144,8 +144,13 @@ class CommandRouter:
         verb_scan_lower = _bound_verb_scan(prefix_lower)
 
         adapter_cls = self._adapter_classes[adapter_key]
-        matched_action: Optional[ActionSpec] = None
-        for spec in adapter_cls.ACTIONS:
+        # An order that starts by sending, posting or searching is that, whatever its
+        # words say: "text mom close the door on whatsapp" closed WhatsApp.
+        opening = re.sub(r"^(?:(?:please|jarvis)\b[\s,]*)+", "", lower.strip())
+        carries = [(len(verb), spec) for spec in adapter_cls.ACTIONS if spec.requires_message for verb in spec.verbs
+                   if re.match(rf"{re.escape(verb)}\b", opening)]
+        matched_action: Optional[ActionSpec] = max(carries, key=lambda x: x[0])[1] if carries else None
+        for spec in adapter_cls.ACTIONS if matched_action is None else ():
             for verb in spec.verbs:
                 scan_text = prefix_lower if " " in verb else verb_scan_lower
                 if _verb_matches(verb, scan_text):

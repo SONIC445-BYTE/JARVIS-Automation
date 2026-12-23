@@ -68,3 +68,13 @@ def test_it_says_why_nothing_was_typed(said):  # review of 4d375628, F3
     with mock.patch("platform_adapters.text_editor_adapter.TextEditorAdapter.send_message", side_effect=AssertionError("must not type")):
         got = ODAVLoop().execute(said)
     assert not got.success and "where the note ends" in got.message
+
+
+@pytest.mark.parametrize("said,adapter,action", [  # review of a0b3f493, F1; main did open or close the app
+    ("text mom close the door on whatsapp", "whatsapp_desktop", "send_message"), ("send open the door to mom on whatsapp", "whatsapp_desktop", "send_message"),
+    ("tweet i will close the shop", "twitter", "send_message"), ("please message dad open the gate on telegram", "telegram_desktop", "send_message"),
+    ("search open heart surgery on google", "google", "send_message"), ("close whatsapp", "whatsapp_desktop", "close_app"), ("open whatsapp", "whatsapp_desktop", "open_app"),
+])
+def test_the_words_of_a_message_or_a_search_are_not_orders(said, adapter, action):
+    got = IntentRouter().classify(said).extracted_entities["resolved_intent"]
+    assert (got.adapter, got.action) == (adapter, action)
