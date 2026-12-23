@@ -100,12 +100,12 @@ class ReadOnlyFHIRClient:
             # Review: the sign-in would cross the network unencrypted.
             raise RefusedRequest("a hospital system off this PC must use https")
 
-    def _request(self, method: str, path: str, params: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    def _request(self, method: str, path: str, params: Optional[Dict[str, Any]] = None, what: str = "") -> Dict[str, Any]:
         if method != "GET":
             raise RefusedRequest(f"{method} refused: this client only reads")
         url = path if path.startswith(("http://", "https://")) else f"{self.base_url}/{path.lstrip('/')}"
         self._check_url(url)
-        self.requests_made.append(f"GET {path.split('?')[0].strip('/').split('/')[0]}")
+        self.requests_made.append(f"GET {what or path.split('?')[0].strip('/').split('/')[0]}")
         try:
             resp = self._session.request("GET", url, params=params, auth=self._auth, timeout=_TIMEOUT_S,
                                          allow_redirects=False, headers={"Accept": "application/fhir+json"})
@@ -125,6 +125,24 @@ class ReadOnlyFHIRClient:
         if bundle.get("resourceType") != "Bundle":
             raise ReadFailed("expected a FHIR Bundle")
         return [e["resource"] for e in bundle.get("entry", []) if "resource" in e][:limit]
+
+    def pages(self, resource: str, params: Dict[str, Any], most: int) -> List[Dict[str, Any]]:
+        """Up to `most` of them, page after page. The next page's address comes from the
+        server's answer, so it may only be a page of this same system."""
+        out: List[Dict[str, Any]] = []
+        bundle = self._request("GET", resource, params=dict(params, _count=50))
+        base = urlparse(self.base_url)
+        while True:
+            if bundle.get("resourceType") != "Bundle":
+                raise ReadFailed("expected a FHIR Bundle")
+            out += [e["resource"] for e in bundle.get("entry", []) or [] if "resource" in e]
+            further = next((link.get("url", "") for link in bundle.get("link", []) or [] if link.get("relation") == "next"), "")
+            if not further or len(out) >= most:
+                return out[:most]
+            page = urlparse(further)
+            if page.path.rstrip("/") != base.path and not page.path.startswith(base.path + "/") or ".." in page.path:
+                raise ReadFailed("the next page is not in the same hospital system")
+            bundle = self._request("GET", f"{base.scheme}://{base.netloc}{page.path}?{page.query}", what=resource)
 
     # -- reads ---------------------------------------------------------------
     def capability(self) -> Dict[str, Any]:

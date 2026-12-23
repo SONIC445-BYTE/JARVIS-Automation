@@ -11,6 +11,7 @@ on:
     paths:
       - "AgentCore/hospital/**"
       - "AgentCore/skills/discharge.py"
+      - "tools/hospital_survey.py"
       - "tests/integration/test_openmrs_live.py"
       - ".github/workflows/openmrs-harness.yml"
   workflow_dispatch:
@@ -66,6 +67,12 @@ jobs:
           curl -s -u admin:Admin123 "http://localhost:8080/openmrs/ws/fhir2/R4/Encounter?_count=1&_summary=count" | head -c 400; echo
       - name: Install the client's dependencies
         run: pip install requests pytest pyyaml
+      - name: What does it record about discharges? (kinds and counts only)
+        env:
+          JARVIS_FHIR_BASE_URL: http://localhost:8080/openmrs/ws/fhir2/R4
+          JARVIS_FHIR_USER: admin
+          JARVIS_FHIR_PASSWORD: Admin123
+        run: python -m tools.hospital_survey
       - name: Run the live harness tests
         env:
           JARVIS_FHIR_LIVE: "1"
