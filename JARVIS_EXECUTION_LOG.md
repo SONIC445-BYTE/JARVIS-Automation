@@ -33,6 +33,9 @@ An item is only ✅ when confirmed from the **actual source of truth**, not from
 ### Merge: `35abaf5d` into main *(23 Dec 2026, 18:58)*
 Whisper as the main ear. Reviewer PASS at the exact commit, after FAILs on `61bab84d` and `30d8b797`. Windows tests `51339574015`: 2455 passed, 0 failed. Spoken check `51339573877`: 12 of 12 on both machines. Live check `51339583401`: all six jobs green at the second try; at the first, the check's own clean-up had crashed on a file that Notepad still held.
 
+### Review of `e1e209c2` (branch `discharge-board`): FAIL, one blocker of the same kind, fixed *(23 Dec 2026, evening)*
+"Type hello and save as fever note and close it" (without "it") was typed whole, and Notepad was closed unsaved. "Save as" is understood again. To end the series there is a last check: if the words for a note still sound like a save or close order, nothing is typed. Also, on main until now: "type hello and open calculator" opened only the calculator, dropped the note and said "Done."; both are steps now, or the plan is refused with a reason. Of 4,732 made-up orders, 58 are cut differently from main, all of these two kinds.
+
 ### Review of `8e8f0a4b` (branch `discharge-board`): FAIL, one narrow blocker, fixed *(23 Dec 2026, evening)*
 "Save it as fever note and close it" named the file "fever note and close it", and JARVIS said that every step was done; my own test used that sentence and hadn't looked at the file name. The last order is now taken off first. "... and save it and then open calculator" and, also on main until now, "open notepad and type hello and save it" wrote "and save it" into the note; it is an order now. "Save as needed" stays a part of the note.
 

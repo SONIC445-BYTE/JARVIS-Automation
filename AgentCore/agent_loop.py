@@ -310,6 +310,9 @@ def split_steps(text: str) -> List[str]:
             opened = _OPENING.match(said)
             whole = bool(opened) and bool(_app_name(said[opened.end():])) and not _one_app(said[opened.end():], piece)
             step = _same_order(current, piece) or (piece if whole or explicit or verb or _starts_with(piece, _MORE_VERBS) else "")
+        opens = re.match(r"^(?:open|launch|start|close|quit|exit)\b", _clean(piece), re.I)
+        if not step and kind in ("note", "words") and opens and not rest and re.match(r"^(?:type|write)\b", said, re.I) and not re.search(_NOTEPAD, current, re.I) and _full_app_name(_clean(piece)[opens.end():]):
+            step = piece  # "type hello and open calculator" only opened the calculator, and said "Done."
         if step:
             out.append(current)
             current = step

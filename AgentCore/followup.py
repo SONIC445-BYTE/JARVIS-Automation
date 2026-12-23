@@ -21,11 +21,14 @@ _END = r"(?: (?:please|for me|now|thanks|thank you))*[.!]?"
 _ABOUT_IT = re.compile(rf"^(?:(?:can|could) you |please )?(?P<do>close|quit|exit|save) (?:it|this|that){_END}$", re.I)
 _IN_IT = re.compile(rf"^(?P<do>type|write|press|click|tap) (?P<what>\S.*?) (?:in|into|on) (?:it|there){_END}$", re.I)
 _TYPE = re.compile(rf"^(?:type|write) (?P<what>(?!down\b|(?:1|2|3|4|one|two|three|four|i{{1,3}}|iv)\b)\S.*?){_END}$", re.I)  # not "type 2 diabetes"
-_NOT_A_NAME = r"(?:much|many|little|needed|necessary|soon|possible|well|before|usual|required)\b"
+_NOT_A_NAME = r"(?:(?:much|many|little|soon|well)\b|(?:needed|necessary|possible|before|usual|required)\W*$)"
+_THE_NOTE = r"(?:it|this|that|the (?:note|file|document))"
 #: An order about the note itself at the very end: "... and save it as fever note". The
 #: words before it are as many as possible, so the last order is found first.
-_LAST_ORDER = re.compile(rf"^(?P<words>.*[^\s,](?<!\sand)(?<!\sthen))(?:\s*,?\s+and(?: then)?|\s*,?\s+then|\s*,(?: and)?)\s+(?P<do>save(?: (?:it|this|that|the (?:note|file|document))(?P<name> (?:as|to) (?!{_NOT_A_NAME})\S.*?)?)?"
-                         rf"|(?:close|quit|exit) (?:it|this|that|the (?:note|file|document))){_END}$", re.I)
+_LAST_ORDER = re.compile(rf"^(?P<words>.*[^\s,](?<!\sand)(?<!\sthen))(?:\s*,?\s+and(?: then)?\s|\s*,?\s+then\s|\s*,(?: and\s)?)\s*(?:(?:please|also|kindly) )*"
+                         rf"(?P<do>save(?: {_THE_NOTE})?(?P<name>(?:(?<=save) as|(?<!save) (?:as|to)) (?!{_NOT_A_NAME})\S.*?)?|(?:close|quit|exit) {_THE_NOTE}){_END}$", re.I)
+#: What still sounds like an order about the note, in the middle of its words.
+_STILL_AN_ORDER = re.compile(rf"\bsave (?:{_THE_NOTE}\b(?! as (?:needed|necessary|required|usual|before))|to (?:the |my )?\w+\W*$|as (?!{_NOT_A_NAME}))|\bclose (?:it|this|that)\s*(?:,|\band\b|\bthen\b)", re.I)
 
 
 def orders_at_the_end(said: str) -> Tuple[str, List[str]]:
@@ -89,7 +92,7 @@ def _note(said: str) -> str:
     if len(steps) < 2 or steps[0] != "open notepad" or not _TYPE.match(steps[1]) or _elsewhere(steps[1]):
         return ""
     first, more = orders_at_the_end(steps[1])  # "... and save it and then open calculator"
-    if re.search(r"\b(?:save|close) (?:it|this|that)\s*(?:,|\band\b|\bthen\b)", first, re.I):
-        return ""  # "hello and save it and open paint": words or orders? Then nothing is done, as before.
+    if _STILL_AN_ORDER.search(first):
+        return ""  # "hello and save it in documents": words, or an order? Then nothing is done.
     named = [re.sub(r"^(save|close|quit|exit) (?:it|this|that)\b", r"\1 notepad", o, flags=re.I) for o in [*more, *steps[2:], *last]]
     return " and then ".join([f"type {_TYPE.match(first)['what']} in notepad", *named])

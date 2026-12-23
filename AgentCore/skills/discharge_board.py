@@ -107,7 +107,7 @@ def make_skills(board=None, screen=None, clock: Callable[[], datetime] = datetim
         if which != "payment" or said not in ("paid", "settled"):
             if (not no or said in ("paid", "settled")) and said not in the["done"]:  # "not ready" is not given either
                 which_word = the["done"][0]
-                return SkillResult(f"'{said.capitalize()}' doesn't tell me that {the['name']} {discharge_board._is(the['name'])} {which_word}, so I changed nothing. Say it like '{the['name']} for bed {bed(m)} {discharge_board._is(the['name'])} {which_word}'.", ok=False)
+                return SkillResult(f"'{said.capitalize()}' doesn't tell me that {the['name']} {discharge_board._is(the['name'])} {which_word}, so I changed nothing. Say it like '{the['name']} for bed {bed(m)} {discharge_board._is(the['name'])} {'not ' if no else ''}{which_word}'.", ok=False)
         if no:
             return do("not_done", lambda b: b.not_done(bed(m), which, by=role))
         if role and role != its:
