@@ -1511,6 +1511,7 @@ class PersistentWakeService:
             if self._llm.is_available():
                 threading.Thread(target=self._llm.warm_up, daemon=True).start()
             self._tts = TTSEngine()
+            self._tts.get_ready()
             self._router = IntentRouter()
             self._cpu_guard = CPUGuard()
             self._conversation = ConversationManager()

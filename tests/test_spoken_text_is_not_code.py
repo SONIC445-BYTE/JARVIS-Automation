@@ -29,12 +29,96 @@ def _engine():
 @pytest.mark.parametrize("text", NASTY)
 def test_the_script_is_the_same_whatever_is_said(text):
     done = mock.Mock(**{"poll.return_value": 0})
-    with mock.patch.object(tts_engine.subprocess, "Popen", return_value=done) as popen:
+    with mock.patch.object(tts_engine.subprocess, "Popen", return_value=done) as popen, mock.patch.object(tts_engine.Speaker, "say", return_value=False):
         _engine().speak(text)
     command, env = popen.call_args.args[0], popen.call_args.kwargs["env"]
     assert command == ["powershell", "-NoProfile", "-NonInteractive", "-Command", tts_engine._SAY]
     assert env["JARVIS_SAY"] == text
     assert not popen.call_args.kwargs.get("shell")
+
+
+class _Voice:
+    """The speaker that stays, as a program would answer: one line for each text."""
+
+    def __init__(self, answers):
+        self.said, self.answers, self.ended = [], iter(["READY", *answers]), False
+        self.stdin = self
+        self.stdout = self._lines()
+
+    def write(self, line):
+        if self.ended:
+            raise BrokenPipeError()
+        self.said.append(line)
+
+    def flush(self):
+        pass
+
+    def _lines(self):
+        for a in self.answers:
+            if a == "GONE":
+                self.ended = True
+                return
+            yield a + "\n"
+        self.ended = True
+
+    def poll(self):
+        return 1 if self.ended else None
+
+    def terminate(self):
+        self.ended = True
+
+
+def _speaker(*voices):
+    """An engine whose programs are these, in this order; and the scripts it started."""
+    started, left = [], list(voices)
+
+    def start(command, **k):
+        started.append((command[-1], k["env"]))
+        return left.pop(0)
+    return started, mock.patch.object(tts_engine.subprocess, "Popen", side_effect=start)
+
+
+@pytest.mark.parametrize("text", NASTY)
+def test_the_speaker_that_stays_gets_the_text_as_data(text):
+    import base64
+    voice = _Voice(["DONE", "DONE"])
+    started, popen = _speaker(voice)
+    with popen:
+        e = _engine()
+        e.speak(text)
+        e.speak("Okay.")
+    assert [s for s, _ in started] == [tts_engine._STAY]  # one program for both
+    line = voice.said[0]
+    assert line.endswith("\n") and line.count("\n") == 1 and re.fullmatch(r"-?\d+\|\d+\|[A-Za-z0-9+/=]*\n", line)
+    assert base64.b64decode(line.split("|")[2]).decode() == text and "JARVIS_SAY" not in started[0][1]
+
+
+def test_when_the_speaker_fails_or_dies_the_text_is_still_said():
+    for first in ("FAILED", "GONE"):
+        once = mock.Mock(**{"poll.return_value": 0})
+        started, popen = _speaker(_Voice([first]), once, _Voice(["DONE"]))
+        with popen:
+            e = _engine()
+            e.speak("Bed 4 may go home.")
+            assert [s for s, _ in started] == [tts_engine._STAY, tts_engine._SAY] and started[1][1]["JARVIS_SAY"] == "Bed 4 may go home."
+
+
+def test_no_powershell_at_all_does_not_stop_jarvis():
+    with mock.patch.object(tts_engine.subprocess, "Popen", side_effect=FileNotFoundError("powershell")):
+        e = _engine()
+        e.get_ready()
+        assert e.speak("Okay.") is True and not e.is_speaking()
+
+
+def test_stopped_speech_is_not_said_again():
+    voice = _Voice([])
+    started, popen = _speaker(voice)
+    with popen:
+        e = _engine()
+        real = e._speaker.say
+        with mock.patch.object(e._speaker, "say", side_effect=lambda *a: (e.stop(), real(*a))[1]):
+            e.speak("a long answer")
+    assert [s for s, _ in started] == [tts_engine._STAY]
 
 
 def test_a_sound_file_name_is_not_code_either():
@@ -102,6 +186,29 @@ def test_real_powershell_does_not_run_spoken_text(make, tmp_path):
     marker = tmp_path / "ran.txt"
     _engine().speak("the page is open: " + make.format(marker))
     assert not marker.exists()
+
+
+@on_windows
+def test_the_real_speaker_that_stays(tmp_path):
+    """Real PowerShell, into a file, because a test machine has no sound device."""
+    import time
+    wav, marker = tmp_path / "v.wav", tmp_path / "ran.txt"
+    s = tts_engine.Speaker()
+    with mock.patch.dict(os.environ, {"JARVIS_WAV": str(wav)}):
+        s.get_ready()
+        assert s.say("Notepad is open.", 0, 100) and os.path.getsize(wav) > 10000
+        first = s._process
+        for text in (f'$(New-Item -Path "{marker}")', f'"; New-Item -Path "{marker}"; "', f"x|y|z\nNew-Item -Path '{marker}'", *NASTY):
+            assert s.say(text, 0, 100), text
+        assert not marker.exists() and s._process is first
+        began = time.perf_counter()
+        assert s.say("Okay.", 0, 100)
+        print(f"RESULT a short answer once it is ready: {time.perf_counter() - began:.2f} s")
+        s.stop()
+        first.wait(10)
+        assert s.say("Okay.", 0, 100) and s._process is not first
+    s._process.stdin.close()  # JARVIS is gone: the speaker goes too
+    assert s._process.wait(15) == 0
 
 
 @on_windows

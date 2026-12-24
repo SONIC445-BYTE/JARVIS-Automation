@@ -30,6 +30,19 @@ An item is only ✅ when confirmed from the **actual source of truth**, not from
 
 ## Closed items — with evidence
 
+### The voice: measured, and quicker to start *(24 Dec 2026, midday; branch `quick-voice`)*
+**Measured on real Windows** (`tools/voice_out/`, branch `voice-out`, run `51377908903`; 15 sentences; "until it speaks" is the time until the whole answer is ready):
+
+| Voice | Short answer | Middle | Understood by Whisper | Extra memory |
+|---|---|---|---|---|
+| Windows voice used now | 0.35 to 0.9 s | 0.2 to 0.4 s | 137 to 141 of 147 words | none |
+| Windows' newer voices | 0.3 to 0.5 s | 0.3 to 0.5 s | 139 | none |
+| Kokoro (Apache 2.0), small file | 0.5 to 0.75 s | 0.8 to 1.05 s | 135 to 136 | 350 to 380 MB |
+
+Kokoro said some medicine names less clearly ("pantopresil", "metfermin"). It needs espeak-ng for its sounds, which is GPL-3: to be decided before JARVIS is given to others. Not tried: Qwen3-TTS, whose published speed on one processor is about four times slower than speech; Supertonic, whose licence forbids "medical advice and medical results interpretation". **Which voice sounds best is the owner's choice by ear;** the samples are in the run.
+
+**Changed now, whatever the choice:** JARVIS started a new PowerShell for every answer. One speaker stays ready instead (`tts_engine.Speaker`). The text still goes in as data, never as a script; if the speaker breaks off, the old way says the text.
+
 ### Review of `d026a0bd` (`named-jobs`) and `06d0b93f` (`high-low`): FAIL, four blockers, all real, all fixed *(24 Dec 2026, midday)*
 1. **A job's name could hide an order.** With a job called "save it", saying "save it" opened the calculator and the note wasn't saved. Names that JARVIS already understands (also after an app was used, as an answer, as a goodbye) are refused now, and an order is never taken for a name that sounds like it.
 2. **A damaged store wasn't told**, a good file that couldn't be opened for a moment was put aside as damaged, and a file written by somebody else was read. Now: only broken files are put aside, JARVIS says so once, and only files written with this PC's key are read.
