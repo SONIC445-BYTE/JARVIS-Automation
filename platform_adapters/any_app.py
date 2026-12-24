@@ -80,7 +80,6 @@ class Outcome:
 
 def clean(name: str) -> str:
     name = re.sub("[\u200b-\u200d\ufeff]", "", name or "")
-    name = name.strip().split("\t")[0]  # a menu item is called "Refresh<tab>F5": the shortcut isn't its name
     name = re.sub(r"[\u2026.&:*]+", "", name.lower().replace("\u2019", "'"))
     name = re.sub(r"\s+", " ", name).strip()
     return re.sub(r"\s+(button|tab|menu|link|box|field|checkbox|option)$", "", name)
@@ -106,6 +105,17 @@ def _is_password(el) -> bool:
         return bool(el.element_info.element.CurrentIsPassword)
     except Exception:
         return True
+
+
+#: "<tab>F5", "<tab>Ctrl+Shift+P". Nothing that could be a side or an amount ("<tab>Left", "<tab>5").
+_SHORTCUT = re.compile(r"\t\s*(?:f\d{1,2}|del(?:ete)?|ins(?:ert)?|enter|esc(?:ape)?|backspace|"
+                       r"(?:(?:ctrl|control|alt|shift|win)\s*\+\s*)+(?:f\d{1,2}|[a-z]+(?: (?:up|down))?|\S))\s*$", re.I)
+
+
+def label(el) -> str:
+    """What the control is called. Windows calls a menu item "Refresh<tab>F5"; the shortcut
+    isn't its name. Everywhere else a tab can stand before a dose or an age, and stays."""
+    return _SHORTCUT.sub("", _name(el)) if _type(el) == "MenuItem" else _name(el)
 
 
 def _handle(w):
@@ -233,7 +243,7 @@ def list_names(window, limit: int = 12) -> List[str]:
     seen, out = set(), []
     types = tuple(t for t in SPEAKABLE if t != "TabItem" or process_name(window) not in _BROWSERS)
     for el in controls(window, types):
-        n, c = _name(el).strip().split("\t")[0], clean(_name(el))
+        n, c = label(el).strip(), clean(label(el))
         if c and c not in seen and c not in _WINDOW_BUTTONS and len(n) <= 40 and _visible(el):
             seen.add(c)
             out.append(n)
@@ -255,7 +265,7 @@ def find_control(window, name: str, types):
     boxes = controls(window, ("Edit",))
     if any(_is_password(e) and _visible(e) for e in boxes if types is not TYPEABLE or clean(_name(e)) == want):
         return None, _REFUSED
-    hits = [e for e in controls(window, types) if clean(_name(e)) == want and _visible(e)]
+    hits = [e for e in controls(window, types) if clean(label(e)) == want and _visible(e)]
     if not hits:
         return None, f"I can't find '{name}' there."
     if len(hits) > 1:
@@ -291,7 +301,7 @@ class Target:
             return "I can't read the screen on this PC."
         if self.handle is None or open_now.get(self.handle) != self.title:
             return _CHANGED.format(self.app)
-        if clean(_name(self.control)) != clean(self.name) or not _visible(self.control):
+        if clean(label(self.control)) != clean(self.name) or not _visible(self.control):
             return f"'{self.name}' changed since I asked, so I didn't do it. Ask me again."
         return ""
 

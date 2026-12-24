@@ -324,7 +324,7 @@ def test_the_hospitals_entry_stands_where_it_happened_and_is_named(ward):
     ward.board().heard_from_the_system({4: [Seen("medicines", True, at + 300, first=at + 300)]})
     ward.now += timedelta(minutes=5)
     ward.board().heard_from_the_system({4: []})
-    assert "at 10:05 AM the medicines are entered as done in the hospital's system; at 10:10 AM the summary was called done; at 10:15 AM the entry for the medicines was gone from the hospital's system." in ward("what has happened with bed 4")
+    assert "at 10:05 AM the medicines were entered as done in the hospital's system; at 10:10 AM the summary was called done; at 10:15 AM the entry for the medicines was gone from the hospital's system." in ward("what has happened with bed 4")
 
 
 @pytest.mark.parametrize("text", ["what is the history of bed 4", "tell me the history of the patient in bed 4", "bed 4's history", "what happened to the patient", "what happened yesterday"])
@@ -354,3 +354,14 @@ def test_the_hospitals_entry_is_told_once_and_as_it_stands(ward):
     said = ward("what happened with bed 4")
     assert said.count("the medicines are entered as done in") == 1 and "at 9:55 AM the medicines" in said
     assert "at 10:45 AM the summary is entered as done for that time, which is still to come, in the hospital's system" in said, said
+
+
+def test_an_entry_that_is_no_longer_done_is_told_with_its_reason(ward):
+    from AgentCore.hospital.hospital_facts import Seen
+    ward("bed 4 can go home", after=60)
+    now = ward.now.timestamp()
+    ward.board().heard_from_the_system({4: [Seen("summary", True, now - 600, first=now - 600)]})
+    ward.now += timedelta(minutes=5)
+    ward.board().heard_from_the_system({4: [Seen("summary", False, why="it is only a draft")]})
+    said = ward("what happened with bed 4")
+    assert "at 9:50 AM the summary was entered as done in the hospital's system; " in said and "; at 10:05 AM the hospital's system no longer had the summary as done, it is only a draft." in said, said

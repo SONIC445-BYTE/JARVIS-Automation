@@ -721,3 +721,28 @@ def test_a_menu_item_is_found_without_its_shortcut():
     w = Win("Ward App", [El("MenuItem", "&Refresh\tF5", on=lambda: pressed.append(1)), El("MenuItem", "Pay now\tCtrl+P")])
     assert press("ward app", "refresh", desk(w)).ok and pressed == [1]
     assert not press("ward app", "pay now", desk(w)).ok
+
+
+def _hidden(el):
+    el.is_visible = lambda: False
+    return el
+
+
+@pytest.mark.parametrize("said,controls", [
+    ("morphine", [El("ListItem", "Morphine\t10 mg"), _hidden(El("ListItem", "Morphine\t2 mg"))]),  # the dose must not vanish
+    ("asha das", [El("ListItem", "Asha Das\t45 F\tBed 4"), _hidden(El("ListItem", "Asha Das\t60 M\tBed 9"))]),
+    ("stop", [El("Button", "Stop\tall infusions")]), ("knee", [El("MenuItem", "Knee\tLeft")]), ("level", [El("MenuItem", "Level\t5")]), ("give", [El("MenuItem", "Give\t10 mg")]),
+])
+def test_only_a_shortcut_of_a_menu_item_is_left_out(said, controls):
+    assert ui.aim("ward app", said, ui.PRESSABLE, desk(Win("Ward App", controls))) == (None, f"I can't find '{said}' there.")
+
+
+def test_a_row_is_found_by_its_whole_words():
+    t, _ = ui.aim("ward app", "morphine 10 mg", ui.PRESSABLE, desk(Win("Ward App", [El("ListItem", "Morphine\t10 mg"), El("ListItem", "Morphine\t2 mg")])))
+    assert t is not None and t.control.window_text() == "Morphine\t10 mg"
+
+
+@pytest.mark.parametrize("name,cut", [("Refresh\tF5", "Refresh"), ("Save As...\tCtrl+Shift+S", "Save As..."), ("Delete\tDel", "Delete"), ("Next\tAlt+Right", "Next"), ("Zoom in\tCtrl++", "Zoom in"),
+                                      ("Top\tCtrl+Page Up", "Top"), ("Copy", "Copy")])
+def test_shortcuts(name, cut):
+    assert ui.label(El("MenuItem", name)) == cut and ui.label(El("Button", name)) == name

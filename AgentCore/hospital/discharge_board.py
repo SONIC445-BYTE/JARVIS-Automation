@@ -443,15 +443,17 @@ class DischargeBoard:
             if e["what"] == "read":
                 for f in e["facts"]:
                     name = self._by_id[f["step"]]["name"] if f["step"] in self._by_id else ""
-                    if f["bed"] == bed and name and f["done"]:
+                    if f["bed"] == bed and name and not f["done"] and f["step"] in there:  # it was done there, and isn't any more
+                        at, words = there.pop(f["step"])
+                        told[told.index((at, words))] = (at, words.replace("there is a", "there was a").replace(" is entered", " was entered").replace(" are entered", " were entered"))
+                        told.append((e["at"], f"the entry for {name} was gone from the hospital's system" if f["why"] == self._GONE else
+                                     f"the hospital's system no longer had {name} as done" + (f", {f['why']}" if f["why"] else "")))
+                    elif f["bed"] == bed and name and f["done"]:
                         if f["step"] in there:
                             told.remove(there[f["step"]])  # the same entry with another time: only as it is now
                         later = " for that time, which is still to come," if f["at"] > present + CLOCKS else ""
                         there[f["step"]] = (f["at"], {"may_go": f"there is a discharge entry{later}", "left": f"the end of the stay is entered{later}"}.get(f["step"], f"{name} {_is(name)} entered as done{later}") + " in the hospital's system")
                         told.append(there[f["step"]])
-                    elif f["bed"] == bed and name and f["why"] == self._GONE:
-                        there.pop(f["step"], None)
-                        told.append((e["at"], f"the entry for {name} was gone from the hospital's system"))
             elif e["bed"] == bed:
                 told.append((e["at"], self._said(e, mine["payer"])))
         now = self.held(bed)
