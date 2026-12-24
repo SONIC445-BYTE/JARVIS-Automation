@@ -27,7 +27,7 @@ _TYPES = {50000: "Button", 50011: "MenuItem", 50019: "TabItem", 50031: "SplitBut
 
 
 def _mouse():
-    """(is the left button down now, where is the pointer) on Windows."""
+    """(was the left button down since the last look, where is the pointer) on Windows."""
     import ctypes
     from ctypes import wintypes
     user = ctypes.windll.user32
@@ -37,7 +37,9 @@ def _mouse():
     def look():
         p = wintypes.POINT()
         user.GetCursorPos(ctypes.byref(p))
-        return bool(user.GetAsyncKeyState(key) & 0x8000), (p.x, p.y)
+        # Bit 15: down now. Bit 0: pressed since the last look. A tap on a touchpad can be
+        # shorter than the time between two looks (missed in live run 51527712726).
+        return bool(user.GetAsyncKeyState(key) & 0x8001), (p.x, p.y)
     return look
 
 
