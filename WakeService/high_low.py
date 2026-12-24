@@ -10,11 +10,13 @@ in 3 of 224 and never turned into the opposite, so those aren't asked about.
 from __future__ import annotations
 
 import re
-from typing import List, NamedTuple, Optional
+from typing import List, NamedTuple
 
 #: What stands behind hypo/hyper -> what is low or high, for the ear.
 _WHAT = {"tension": "blood pressure", "tensive": "blood pressure", "glycemia": "sugar", "glycaemia": "sugar", "glycemic": "sugar", "glycaemic": "sugar",
-         "thyroid": "thyroid", "thyroidism": "thyroid", "parathyroidism": "parathyroid", "kalemia": "potassium", "kalaemia": "potassium", "natremia": "sodium", "natraemia": "sodium",
+         "thyroid": "thyroid", "thyroidism": "thyroid", "parathyroidism": "parathyroid", "parathyroid": "parathyroid", "pnea": "breathing", "pnoea": "breathing", "perfusion": "blood flow",
+         "oxic": "oxygen", "albuminemia": "albumin", "albuminaemia": "albumin", "proteinemia": "protein", "proteinaemia": "protein", "insulinemia": "insulin", "insulinaemia": "insulin",
+         "gonadism": "hormones", "cortisolism": "cortisol", "aldosteronism": "aldosterone", "coagulable": "clotting", "vitaminosis": "vitamin", "reflexic": "reflexes", "kalemia": "potassium", "kalaemia": "potassium", "natremia": "sodium", "natraemia": "sodium",
          "calcemia": "calcium", "calcaemia": "calcium", "magnesemia": "magnesium", "magnesaemia": "magnesium", "phosphatemia": "phosphate", "phosphataemia": "phosphate",
          "chloremia": "chloride", "chloraemia": "chloride", "uricemia": "uric acid", "uricaemia": "uric acid", "lipidemia": "fat in the blood", "lipidaemia": "fat in the blood",
          "thermia": "temperature", "volemia": "fluid", "volaemia": "fluid", "volemic": "fluid", "volaemic": "fluid", "tonia": "muscle tone", "tonic": "tone or salt", "tonicity": "tone",
@@ -24,7 +26,10 @@ _SAID = {"plasia": ("too little grown", "too much grown"), "plastic": ("too litt
          "echoic": ("darker on the scan", "brighter on the scan"), "dense": ("darker on the scan", "brighter on the scan"), "density": ("darker on the scan", "brighter on the scan"),
          "intense": ("darker on the scan", "brighter on the scan"), "intensity": ("darker on the scan", "brighter on the scan"), "pigmentation": ("paler skin", "darker skin"),
          "pigmented": ("paler", "darker"), "chromic": ("paler", "darker"), "metropia": ("short sight", "long sight"), "mobility": ("moves too little", "moves too much"),
+         "active": ("too little active", "too active"), "activity": ("too little active", "too active"), "kinesia": ("moves too little", "moves too much"), "kinetic": ("moves too little", "moves too much"),
          "esthesia": ("feels too little", "feels too much"), "aesthesia": ("feels too little", "feels too much"), "algesia": ("feels less pain", "feels more pain")}
+for _stem in [s for s in _WHAT if s.endswith(("emia", "aemia"))]:
+    _WHAT[_stem[:-1] + "c"] = _WHAT[_stem]  # hypokalemia, hypokalemic
 _WORD = re.compile(r"\b(hypo|hyper)[\s-]?(" + "|".join(sorted([*_WHAT, *_SAID], key=len, reverse=True)) + r")(s?)\b", re.I)
 
 
@@ -55,6 +60,10 @@ def with_word(text: str, found: Found, word: str) -> str:
     return text[:found.start] + word + text[found.end:]
 
 
-def next_to_ask(text: str, settled) -> Optional[Found]:
-    """The first such word that nobody has confirmed yet."""
-    return next((f for f in find(text) if f.word not in settled), None)
+def question(found: List[Found], n: int, other: bool = False) -> str:
+    """Each place by itself: "hypertension in the mother and hypertension in the baby"."""
+    f = found[n].other if other else found[n]
+    stem = lambda x: re.sub(r"^(?:hypo|hyper)", "", x.word).rstrip("s")  # noqa: E731
+    nth = sum(stem(x) == stem(found[n]) for x in found[:n])
+    start = "Then is it" if other else "Let me check one word:" if not nth else f"And the {('second', 'third', 'fourth', 'fifth')[min(nth, 4) - 1]} one:"
+    return f"{start} {f.word}, {f.meaning}? Say yes or no."

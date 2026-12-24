@@ -30,14 +30,23 @@ from typing import List, Optional, Tuple
 OFTEN = 3        # so many times the same steps, and JARVIS says that they could be a job
 REMEMBERED = 600.0  # seconds: "call that morning round" after a job of several steps
 MOST = 40
-#: "If I say no, what happens?" teaches nothing: an order has to follow.
+#: "When I say no, what happens?" teaches nothing: an order has to follow.
 _AN_ORDER = r"(?=.*\b(?:open|launch|start|close|type|write|search|play|set|show|turn|mute|remind|read|check|go to|send|message|calculate|press|next patient|increase|decrease)\b)"
-_ABOUT = re.compile(rf"^(?:please )?(?:when(?:ever)?|if) i (?:say|tell you) {_AN_ORDER}(?P<rest>\S.*)$", re.I)
+_ABOUT = re.compile(rf"^(?:please )?when(?:ever)? i say {_AN_ORDER}(?P<rest>\S.*)$", re.I)
 _CALLED = re.compile(r"^(?:please )?(?:make|create|add|learn) (?:a |an )?(?:new )?(?:job|routine|shortcut|skill) (?:called |named )(?P<rest>\S.*)$", re.I)
 _BETWEEN = re.compile(r"^[\s,.:;]*(?:(?:then|please|to|that|do|jarvis|you (?:should|must|have to)|i want you to|i mean)\b[\s,:]*)*", re.I)
 
 
 _seen: List = [None, []]
+_damaged: List[str] = []
+
+
+def trouble() -> str:
+    """To be said once: the file was half written, and what it held is gone from here."""
+    if not _damaged:
+        return ""
+    name = _damaged.pop()
+    return f"The file with your jobs and what I remember about you was damaged. I put it aside as {name} and start with an empty one."
 
 
 def folder() -> Path:
@@ -78,9 +87,12 @@ class Jobs:
             return self._given
         from AgentCore.memory_store import MemoryStore
         try:
-            return MemoryStore(store_dir=folder())
+            store = MemoryStore(store_dir=folder(), only_encrypted=True)
         except Exception as e:  # no key, a wrong key, a changed file: say so, never start empty
             raise CantKeep(type(e).__name__) from e
+        if store.put_aside:
+            _damaged[:] = [store.put_aside.name]
+        return store
 
     def all(self) -> List[Job]:
         if self._given is None:
@@ -184,13 +196,26 @@ def as_order(steps: List[str]) -> str:
     return " and then ".join(steps)
 
 
+def _means_already(name: str, router) -> bool:
+    """Does JARVIS do something when it hears this: an order, "save it", an answer, a goodbye?"""
+    from AgentCore import agent_loop, followup, session_words
+    from WakeService.answers import meaning
+    if name in {re.sub(r"[^a-z0-9 ]", " ", w) for w in (*session_words.GOODBYE, *session_words.NEVER_MIND, *session_words.SHUT_DOWN)} or meaning(name):
+        return True
+    if re.match(r"^(?:save|close|quit|exit|delete|undo|stop|cancel|send|note|type)\b|^open (?:it|this|that)\b", name):
+        return True  # half an order: "save it as fever" must never open something else
+    if followup.order(name, followup.App("notepad", time.monotonic())) or agent_loop.is_multi_step(name):
+        return True
+    got = router.classify(name)
+    resolved = got.extracted_entities.get("resolved_intent") if got.extracted_entities else None
+    return got.handler not in ("llm", "action_platform_unknown") and not (got.handler == "action" and resolved is None)
+
+
 def problem_with_name(name: str, router) -> str:
     words = key(name).split()
     if not 2 <= len(words) <= 5:
         return "A job needs a name of two to five words, like 'morning round'."
-    got = router.classify(key(name))
-    resolved = got.extracted_entities.get("resolved_intent") if got.extracted_entities else None
-    if got.handler not in ("llm", "action_platform_unknown") and not (got.handler == "action" and resolved is None):
+    if _means_already(key(name), router):
         return f"'{key(name)}' already means something to me, so I can't use it as a name."
     return ""
 
@@ -235,6 +260,16 @@ def finished(steps: List[str], router, jobs: Optional[Jobs] = None) -> str:
     except CantKeep:
         return ""
     return f" You've had me do these {len(steps)} steps {OFTEN} times. To make them one job, say 'call that' and a name, like 'call that morning round'." if often else ""
+
+
+_CALL_THAT = re.compile(r"^(?:please )?call (?:it|that|this) (?P<name>[\w' ]{3,60})$", re.I)
+
+
+def call_that(text: str) -> str:
+    """"Call that morning round": only right after a job of several steps. At any other
+    time these are everyday words ("call that nurse")."""
+    m = _CALL_THAT.match((text or "").strip(" .!"))
+    return f"save that as a job called {m['name']}" if m and last_steps() else text
 
 
 def last_steps() -> List[str]:

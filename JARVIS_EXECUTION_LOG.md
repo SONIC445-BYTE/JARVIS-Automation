@@ -30,6 +30,17 @@ An item is only ✅ when confirmed from the **actual source of truth**, not from
 
 ## Closed items — with evidence
 
+### Review of `d026a0bd` (`named-jobs`) and `06d0b93f` (`high-low`): FAIL, four blockers, all real, all fixed *(24 Dec 2026, midday)*
+1. **A job's name could hide an order.** With a job called "save it", saying "save it" opened the calculator and the note wasn't saved. Names that JARVIS already understands (also after an app was used, as an answer, as a goodbye) are refused now, and an order is never taken for a name that sounds like it.
+2. **A damaged store wasn't told**, a good file that couldn't be opened for a moment was put aside as damaged, and a file written by somebody else was read. Now: only broken files are put aside, JARVIS says so once, and only files written with this PC's key are read.
+3. **`once` could drop words that were said** ("... two days before surgery"). It cuts only where the quick ear's last word is the copy's last word.
+4. **A hypo/hyper word could be written unasked:** after a sentence that was given up, through a job, or the second time in one sentence. Each place is asked about, and so is a job when it is taught.
+
+Also: more word forms (hyperkalemic, hypoactive, hypoparathyroid); "call that nurse" is no order; job names don't go into the audit trail.
+
+### Merge: `0e0ec836` into main *(24 Dec 2026, 11:32)*
+Discharge board: one source is one source; orders for several beds. Reviewer PASS at the exact commit, after a FAIL on `10767ca3`. Windows tests `51376921284`: 2783 passed, 0 failed. OpenMRS `51376921223` and live check `51376920699` green.
+
 ### Visible memory: what JARVIS remembers about you *(24 Dec 2026, midday; branch `about-you`)*
 "Call me Doctor Ayan", "my city is Jhargram" (for the weather), "when I say browser, I mean Chrome". "What do you remember about me" says all of it with the day it was said, the jobs with a name, and that repeated jobs are counted. "Forget my city" removes one, "forget everything about me" removes all after a yes. "Good morning" is answered, with the name.
 

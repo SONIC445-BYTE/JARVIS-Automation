@@ -42,7 +42,7 @@ def test_the_name_ends_where_the_orders_begin(said, name, steps):
 @pytest.mark.parametrize("said,why", [
     ("when i say morning round dance and open the shop", "can't plan the step"),
     ("when i say open notepad open calculator", "already means something"), ("when i say next patient open notepad", "already means something"),
-    ("when i say morning open notepad", "two to five words"), ("when i say go ahead open notepad", ""),
+    ("when i say morning open notepad", "two to five words"), *[(f"when i say {n} open calculator", "already means something") for n in ("save it", "close it", "good night", "go to sleep", "bye bye", "shut down", "go ahead", "never mind", "save it as x")],
     ("when i say ward round note for this patient fever and then open notepad", "about a patient"), ("when i say send them home bed 4 can go home", "about a patient"),
     ("when i say be quick switch to auto mode and then open notepad", "only when you say that by itself"),
     ("when i say morning round open notepad and then do a somersault", "can't plan the step"),
@@ -98,7 +98,8 @@ def test_calling_what_was_just_done():
     _, _, spoken = _talk("open notepad and then open calculator", "yes", "call that morning round", "yes")
     assert spoken[-1] == "Okay. Say 'morning round' and I'll do it." and jobs.Jobs().find("Morning round, please").steps == ["open notepad", "open calculator"]
     jobs._last[:] = [0.0, []]
-    assert "I don't have a job of several steps" in _talk("call that evening round")[2][0]
+    assert "I don't have a job of several steps" in _talk("save that as a job called evening round")[2][0]
+    assert jobs.call_that("call that nurse") == "call that nurse"
 
 
 def test_said_once_when_the_same_steps_come_back():
@@ -155,6 +156,46 @@ def test_a_full_disk_is_told(monkeypatch):
     assert "can't get at my jobs" in _talk(TEACH, "yes")[2][-1]
 
 
+def test_an_order_is_never_taken_for_a_name_that_sounds_like_it(known):
+    known.keep(jobs.Job("close it up", ["open calculator"]))
+    n, c, spoken = _talk("open notepad", "close it", "yes")
+    assert [x[0] for x in n.calls] == ["open_app", "close_app"] and c.calls == [] and not any("Do you mean" in s for s in spoken)
+
+
+def test_a_half_written_file_is_told_once(known):
+    (jobs.folder() / "memory_store.json").write_text("{half")
+    _, _, spoken = _talk("what jobs do you know", "what jobs do you know")
+    assert "was damaged. I put it aside as memory_store.json.damaged-" in spoken[0] and [("damaged" in s) for s in spoken].count(True) == 1
+    assert [p.read_text() for p in jobs.folder().glob("*.damaged-*")] == ["{half"]
+
+
+def test_a_file_that_cannot_be_opened_just_now_is_a_good_file(known, monkeypatch):
+    import builtins
+    real, f = builtins.open, jobs.folder() / "memory_store.json"
+    jobs._seen[:] = [None, []]
+    before = f.read_bytes()
+    monkeypatch.setattr(builtins, "open", lambda p, *a, **k: (_ for _ in ()).throw(PermissionError(13, "in use")) if str(p) == str(f) else real(p, *a, **k))
+    assert "can't get at my jobs" in _talk("what jobs do you know")[2][0]
+    monkeypatch.undo()
+    assert f.read_bytes() == before and not list(f.parent.glob("*.damaged-*"))
+
+
+@pytest.mark.parametrize("planted", [{"version": 1, "records": {}}, {"encrypted": True, "content": "AAAA"}])
+def test_a_file_from_somebody_else_is_never_read(known, planted):
+    f = jobs.folder() / "memory_store.json"
+    f.write_text(json.dumps(planted))
+    n, _, spoken = _talk("what jobs do you know", "morning round")
+    assert "can't get at my jobs" in spoken[0] and n.calls == [] and json.loads(f.read_text()) == planted
+
+
+def test_the_name_is_not_in_the_audit_trail(monkeypatch):
+    from AgentCore.skills import jobs as skill
+    seen = []
+    monkeypatch.setattr(skill, "audit_skill", lambda *a: seen.append(a) or "")
+    _talk("open notepad and then open calculator", "yes", "call that asha das", "yes", "forget the job asha das", "yes")
+    assert len(seen) == 2 and "asha" not in str(seen).lower()
+
+
 def test_a_broken_file_is_put_aside(tmp_path):
     (tmp_path / "memory_store.json").write_text("{half")
     MemoryStore(store_dir=tmp_path, encryption_key=b"k" * 32).set("a", 1)
@@ -166,6 +207,6 @@ def test_a_phone_can_neither_teach_nor_run():
     assert not {"job_teach", "job_call", "job_forget", "job_list", "job_tell"} & (gate._AT_ONCE | set(gate._AFTER_A_YES))
 
 
-@pytest.mark.parametrize("said", ["when i say hello she smiles", "call it a day", "call this patient", "call that number", "what does metformin do", "delete the file", "forget it", "call the next patient", "call mom", "if i say no what happens"])
+@pytest.mark.parametrize("said", ["when i say hello she smiles", "if i tell you my symptoms can you check them", "call that nurse", "call that stable angina", "call it a day", "call this patient", "call that number", "what does metformin do", "delete the file", "forget it", "call the next patient", "call mom", "if i say no what happens"])
 def test_other_sentences(said):
     assert not agent_loop._skill_for(said).startswith("job")

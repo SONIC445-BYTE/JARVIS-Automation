@@ -50,7 +50,7 @@ def make_skills(jobs: Optional[J.Jobs] = None, router_factory=None) -> List[Skil
                 ok = found is not None and found.steps == steps
             except J.CantKeep:
                 ok = False
-            warn = audit_skill("jobs", "keep", name, "keep a job", ok, "" if ok else "not_kept")
+            warn = audit_skill("jobs", "keep", "a job", "keep a job", ok, "" if ok else "not_kept")
             return SkillResult(f"Okay. Say '{name}' and I'll do it." if ok else _CANT, ok=ok, audit_warning=warn)
         if len(kept.all()) >= J.MOST and not old:
             return SkillResult(f"I already know {J.MOST} jobs. Say 'forget the job' and a name first.", ok=False)
@@ -93,14 +93,15 @@ def make_skills(jobs: Optional[J.Jobs] = None, router_factory=None) -> List[Skil
                 ok = kept.forget(job) and kept.find(job.name) is None
             except J.CantKeep:
                 ok = False
-            warn = audit_skill("jobs", "forget", job.name, "forget a job", ok, "" if ok else "not_forgotten")
+            warn = audit_skill("jobs", "forget", "a job", "forget a job", ok, "" if ok else "not_forgotten")
             return SkillResult(f"Okay, I've forgotten '{job.name}'." if ok else _CANT, ok=ok, audit_warning=warn)
         return SkillResult(f"Forget the job '{job.name}' ({_steps(job.steps)})? Say yes or no.", confirm=gone)
 
     name = r"(?:called |named )?(?P<name>[\w' ]{3,60}?)"
     return [
         Skill("job_teach", [J._ABOUT.pattern, J._CALLED.pattern], careful(teach), changes_state=True),
-        Skill("job_call", [rf"^(?:please )?(?:call (?:it|that|this)(?! (?:a|an|the|patient|person|man|woman|lady|child|number|token|one|back|off|in|out)\b)|(?:save|keep|remember) (?:it|that|this) as (?:a |the )?{_JOB}) {name}$"], careful(call_it), changes_state=True),
+        # "Call that morning round" becomes this right after a job (jobs.call_that).
+        Skill("job_call", [rf"^(?:please )?(?:save|keep|remember) (?:it|that|this) as (?:a |the )?{_JOB} {name}$"], careful(call_it), changes_state=True),
         Skill("job_list", [rf"^(?:what|which) {_JOB}s (?:do|can) you (?:know|do|have)\??$", rf"^(?:show|list|tell me)(?: me)? (?:my|all my|your|the|all the) {_JOB}s$"], careful(show)),
         Skill("job_tell", [rf"^what(?:'s| is) in (?:the|my) {_JOB} {name}\??$", rf"^what does (?:the|my) {_JOB} {name} do\??$"], careful(tell)),
         Skill("job_forget", [rf"^(?:please )?(?:forget|delete|remove) (?:the|my) {_JOB} {name}$"], careful(forget), changes_state=True),

@@ -1068,12 +1068,16 @@ class PersistentWakeService:
 
     def _job_called(self, text: str) -> Optional[str]:
         """The orders of a job, if `text` is its name; else the text. None: asked, and the answer wasn't yes."""
-        from AgentCore import jobs
+        from AgentCore import followup, jobs
         try:
             known = jobs.Jobs()
+            text = jobs.call_that(text)
             job = known.find(text)
             if job is None:
-                near = known.like(text)
+                near = None if followup.order(text, getattr(self, "_last_app", None)) else known.like(text)
+                damaged = jobs.trouble()
+                if damaged:
+                    self._speak(damaged)
                 if near is None or self._router.classify(text).handler not in ("llm", "action_platform_unknown"):
                     return text
                 self._set_state(JarvisState.SPEAK)
@@ -1123,7 +1127,8 @@ class PersistentWakeService:
             print(f"[Words] couldn't ask: {type(e).__name__}: {e}")
 
     #: Skills whose words are the person's own; the rest are plain orders.
-    _FREE_TEXT_SKILLS = ("reminders", "weather", "app_type", "opd_note")
+    #: "job_teach": its words are written down each time the job is called, unasked by then.
+    _FREE_TEXT_SKILLS = ("reminders", "weather", "app_type", "opd_note", "job_teach")
 
     def _takes_free_text(self, text: str) -> Optional[bool]:
         """True: a name in it matters ("type ...", "remind me ..."). False: a plain
@@ -1225,37 +1230,34 @@ class PersistentWakeService:
 
     def _settle_high_or_low(self, text: str) -> Optional[str]:
         """"Hypotension" and "hypertension" sound nearly the same to every ear, so the
-        person says which (WakeService/high_low.py). None: nothing is done."""
+        person says which, for each place (WakeService/high_low.py). None: nothing is done."""
         from WakeService import high_low
-        settled, self._chosen_words = set(getattr(self, "_chosen_words", ())), ()
-        if high_low.next_to_ask(text, settled) is None:
-            return text
+        from WakeService.second_ear import Doubt
+        chosen = list(getattr(self, "_chosen_words", ()))
+        found = high_low.find(text)
         try:
-            if not self._takes_free_text(text) and not self._changes_a_patient(text):
+            if not found or not self._takes_free_text(text) and not self._changes_a_patient(text):
                 return text  # nothing is written down
         except Exception:
             return text
-        while (found := high_low.next_to_ask(text, settled)) is not None:
-            for word in (found, found.other):
+        for n in range(len(found)):
+            if found[n].word in chosen:  # just picked by the person in the question about names
+                chosen.remove(found[n].word)
+                continue
+            for other in (False, True):
                 self._set_state(JarvisState.SPEAK)
-                self._speak(f"{'Then is it' if word is not found else 'Let me check one word:'} {word.word}, {word.meaning}? Say yes or no.")
+                self._speak(high_low.question(found, n, other))
                 self._set_state(JarvisState.LISTEN)
                 reply = self._stt.listen_once(timeout=8.0, answer=True) or ""
                 self._last_activity = time.time()
                 if _is_affirmative(reply):
-                    text = high_low.with_word(text, found, word.word)
-                    settled.add(word.word)
+                    text = high_low.with_word(text, found[n], (found[n].other if other else found[n]).word)
+                    found = high_low.find(text)
                     break
-                from WakeService.second_ear import Doubt
-                if not Doubt.refused(reply):
-                    word = None
-                    break
-            else:
-                word = None
-            if word is None:
-                _ledger(boundary_ledger.NOT_UNDERSTOOD, text, "speech", reason_code="unsure_high_or_low")
-                self._speak("Okay, I didn't do anything. Please say the whole sentence again, or type that word yourself.")
-                return None
+                if other or not Doubt.refused(reply):
+                    _ledger(boundary_ledger.NOT_UNDERSTOOD, text, "speech", reason_code="unsure_high_or_low")
+                    self._speak("Okay, I didn't do anything. Please say the whole sentence again, or type that word yourself.")
+                    return None
         return text
 
     def _ask_to_play(self, routed, text: str) -> str:
@@ -1566,11 +1568,11 @@ class PersistentWakeService:
         turn_count = 0
         max_turns = 1 if single_command else 20
         silence_timeout = self.COMMAND_TIMEOUT if single_command else self.SILENCE_TIMEOUT
-        goodbye_phrases = ["goodbye", "good bye", "bye", "bye bye", "go to sleep", "sleep", "stop listening",
-                           "that's all", "good night", "see you", "see you later"]
+        from AgentCore import session_words
+        goodbye_phrases = session_words.GOODBYE
         # Review M2: these end the session only as the whole reply ("cancel"),
         # never inside a command ("cancel my reminders").
-        whole_reply_only = ["never mind", "nevermind", "cancel", "forget it"] if single_command else []
+        whole_reply_only = list(session_words.NEVER_MIND) if single_command else []
         
         print("[Convo] Entering conversation loop...")
         self._last_activity = time.time()
@@ -1613,7 +1615,7 @@ class PersistentWakeService:
 
             # --service mode kept its "shut down" voice command: stops
             # JARVIS itself (never the PC), only after a spoken yes.
-            if single_command and text.lower().strip(" .!") in ("shut down", "shutdown", "shut down jarvis", "shutdown jarvis"):
+            if single_command and text.lower().strip(" .!") in session_words.SHUT_DOWN:
                 self._speak("Are you sure you want to shut down JARVIS? Say yes to confirm.")
                 confirm = self._stt.listen_once(timeout=5.0, answer=True)
                 if confirm and _is_affirmative(confirm):
@@ -1712,6 +1714,7 @@ class PersistentWakeService:
             from WakeService.second_ear import Doubt
             take = getattr(self._stt, "take_doubt", None)
             unsure = take() if callable(take) else None
+            self._chosen_words = ()  # what was picked counts for that sentence only
             take = getattr(self._stt, "take_numbers", None)
             quick = take() if callable(take) else None  # now: the questions below are heard by the same ears
             if not isinstance(unsure, Doubt):

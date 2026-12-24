@@ -78,7 +78,10 @@ class MemoryStore:
     
     VERSION = 2  # D2: real key resolution + AES-GCM, replacing XOR under a hardcoded key
 
-    def __init__(self, store_dir: Optional[Path] = None, encryption_key: Optional[bytes] = None):
+    def __init__(self, store_dir: Optional[Path] = None, encryption_key: Optional[bytes] = None, only_encrypted: bool = False):
+        """`only_encrypted`: refuse anything that wasn't written with this PC's key. The older
+        plain and XOR files can be written by anybody, so orders are never read from them."""
+        self._only_encrypted, self.put_aside = only_encrypted, None
         if store_dir is None:
             store_dir = Path(__file__).parent.parent / "data" / "memory"
 
@@ -121,15 +124,19 @@ class MemoryStore:
 
         try:
             with open(self._store_file, 'r') as f:
-                data = json.load(f)
-        except Exception as e:
-            # A malformed/unreadable file is treated softly (log, start
-            # with an empty store) -- this is the pre-existing behavior
-            # for genuinely corrupt JSON, not something D2 changes.
-            print(f"[MemoryStore] Load error: {e}")
-            # Kept aside: the next save would write an empty store over it.
-            os.replace(self._store_file, self._store_file.with_name(f"{self._store_file.name}.damaged-{int(time.time())}"))
+                data = json.load(f)  # a file that can't be opened just now is a good file: OSError goes up
+            if not isinstance(data, dict):
+                raise ValueError("not a store")
+        except ValueError as e:
+            # Genuinely corrupt JSON: start empty, as before, but the file is kept aside
+            # (the next save used to write an empty store over it), and `put_aside` says so.
+            print(f"[MemoryStore] Load error: {type(e).__name__}")
+            self.put_aside = self._store_file.with_name(f"{self._store_file.name}.damaged-{int(time.time())}")
+            os.replace(self._store_file, self.put_aside)
             return
+
+        if self._only_encrypted and data.get("format") != FORMAT_AES_GCM:
+            raise ValueError("this file wasn't written with this PC's key")
 
         if data.get("format") == FORMAT_AES_GCM:
             # Deliberately NOT inside a broad try/except: a decryption
