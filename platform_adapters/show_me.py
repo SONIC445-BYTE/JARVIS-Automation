@@ -27,7 +27,7 @@ _TYPES = {50000: "Button", 50011: "MenuItem", 50019: "TabItem", 50031: "SplitBut
 
 
 def _mouse():
-    """(was the left button down since the last look, where is the pointer) on Windows."""
+    """(is the left button down now, where is the pointer) on Windows."""
     import ctypes
     from ctypes import wintypes
     user = ctypes.windll.user32
@@ -37,9 +37,7 @@ def _mouse():
     def look():
         p = wintypes.POINT()
         user.GetCursorPos(ctypes.byref(p))
-        # Bit 15: down now. Bit 0: pressed since the last look. A tap on a touchpad can be
-        # shorter than the time between two looks (missed in live run 51527712726).
-        return bool(user.GetAsyncKeyState(key) & 0x8001), (p.x, p.y)
+        return bool(user.GetAsyncKeyState(key) & 0x8000), (p.x, p.y)
     return look
 
 
@@ -79,7 +77,7 @@ def watch(window, app: str, look: Optional[Callable] = None, under: Callable = _
         if down and not was_down:
             return _judge(under(point), mine, window, app)
         was_down = down
-        time.sleep(0.01)
+        time.sleep(0.002)  # a click made by a program, or a tap, can last only 5 ms (probe run 51528972492)
     return "", f"I didn't see a click in {app}."
 
 

@@ -135,7 +135,12 @@ def show_me():
     from AgentCore import about_you
     from AgentCore.skills import build_default_registry
     from platform_adapters import any_app as ui
+    from platform_adapters.gui_backend import GUIBackend
     app, button = "Registry Editor", "View"
+    for _ in range(3):  # the Windows 11 machine starts with its Search window open
+        if _front() == "searchhost":
+            GUIBackend().press("escape")
+        time.sleep(1)
     subprocess.Popen(["regedit.exe"])
     window = None
     for _ in range(20):
