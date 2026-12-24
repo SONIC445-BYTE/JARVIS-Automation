@@ -70,7 +70,7 @@ The blueprint says to split the planner when Stage 2 starts:
 
 ### 5. Asking and saying
 
-"Bed 4 can go home." "What is holding bed 4?" "The summary for bed 4 is ready." "What is waiting for the pharmacy?" "Who can leave now?" "What has waited longest?" "Undo the last discharge change."
+"Bed 4 can go home." "What is holding bed 4?" "The summary for bed 4 is ready." "What is waiting for the pharmacy?" "Who can leave now?" "What has waited longest?" "What happened with bed 4?" "Undo the last discharge change."
 
 ### 6. The screens
 
