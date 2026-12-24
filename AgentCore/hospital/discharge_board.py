@@ -445,7 +445,10 @@ class DischargeBoard:
                     name = self._by_id[f["step"]]["name"] if f["step"] in self._by_id else ""
                     if f["bed"] == bed and name and not f["done"] and f["step"] in there:  # it was done there, and isn't any more
                         at, words = there.pop(f["step"])
-                        told[told.index((at, words))] = (at, words.replace("there is a", "there was a").replace(" is entered", " was entered").replace(" are entered", " were entered"))
+                        told.remove((at, words))
+                        was = (at, words.replace("there is a", "there was a").replace(" is entered", " was entered").replace(" are entered", " were entered"))
+                        if at <= e["at"] and was not in told:  # never a time that didn't come, and nothing twice
+                            told.append(was)
                         told.append((e["at"], f"the entry for {name} was gone from the hospital's system" if f["why"] == self._GONE else
                                      f"the hospital's system no longer had {name} as done" + (f", {f['why']}" if f["why"] else "")))
                     elif f["bed"] == bed and name and f["done"]:

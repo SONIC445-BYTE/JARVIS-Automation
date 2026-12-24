@@ -365,3 +365,17 @@ def test_an_entry_that_is_no_longer_done_is_told_with_its_reason(ward):
     ward.board().heard_from_the_system({4: [Seen("summary", False, why="it is only a draft")]})
     said = ward("what happened with bed 4")
     assert "at 9:50 AM the summary was entered as done in the hospital's system; " in said and "; at 10:05 AM the hospital's system no longer had the summary as done, it is only a draft." in said, said
+
+
+def test_an_entry_that_comes_and_goes(ward):
+    from AgentCore.hospital.hospital_facts import Seen
+    ward("bed 4 can go home", after=60)
+    now, there = ward.now.timestamp(), ward.board().heard_from_the_system
+    for _ in range(2):
+        there({4: [Seen("medicines", True, now - 600, first=now - 600)]})
+        ward.now += timedelta(minutes=5)
+        ward.board().heard_from_the_system({4: []})
+    ward.board().heard_from_the_system({4: [Seen("summary", True, now + 7200, first=now + 7200)]})
+    ward.board().heard_from_the_system({4: [Seen("summary", False, why="it is only a draft")]})
+    said = ward("what happened with bed 4")
+    assert said.count("the medicines were entered as done") == 1 and said.count("the entry for the medicines was gone") == 2 and "still to come" not in said, said

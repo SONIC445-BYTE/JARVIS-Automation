@@ -30,6 +30,11 @@ An item is only ✅ when confirmed from the **actual source of truth**, not from
 
 ## Closed items — with evidence
 
+### Merge: `008911a3` into main *(24 Dec 2026, 13:08)*
+"Show me once", several questions at once, and the timeline of one stay on the practice board. The reviewer passed exactly this commit, after two FAILs with one real blocker each (a click that still reached an open menu; a dose that vanished behind a tab). windows-tests `51535220766` (3030 passed, 0 failed), live-check `51535220870` (all 18 rows of the new mouse test OK on both Windows versions), openmrs-harness `51535220822` green.
+
+**After it (branch `after-timeline`):** the live check itself had a gap: it took the new offer "you can show me" for an answer and never tried the Calculator's "7". And two rare cases of the timeline: an entry that comes and goes was told twice, and one for a time still to come was told after it had been withdrawn.
+
 ### The timeline of one stay, on the practice board (Stage 2) *(24 Dec 2026, midday; branch `stay-timeline`)*
 "What happened with bed 4?" tells everything that was written down for that discharge, in the order of time and with who said it, and ends with what the bed waits for now: "At 9 AM the doctor said that the patient can go home; at 9:20 AM the medicines were called done; at 9:30 AM the family said that the medicines are not done; …". What the hospital's test system says stands where it happened and is named as such, because it is another source. What was undone is left out, and a long story says that it is only the last eight entries.
 

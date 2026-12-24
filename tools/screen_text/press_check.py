@@ -51,7 +51,7 @@ def check(title, name, want_pressed, want, between=()):
     for line in between:
         tell(line)
     t = time.time()
-    out = asked.confirm() if asked.confirm else None
+    out = asked.confirm() if asked.confirm and not asked.not_done else None
     took = time.time() - t
     time.sleep(.5)
     pressed = log.read_text(encoding="utf-8").split("\n")[:-1][len(before):]

@@ -109,7 +109,7 @@ def one_app(n):
         reg, asked, out = build_default_registry(), None, None
         for b in buttons:
             asked = reg.run(f"press {b} in {name}")
-            if asked.confirm is not None:
+            if asked.confirm is not None and not asked.not_done:  # an offer to be shown the button isn't an answer
                 out = asked.confirm()
                 break
         if out is None:
