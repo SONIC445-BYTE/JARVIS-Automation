@@ -136,14 +136,14 @@ def show_me():
         if _front() == "searchhost":
             GUIBackend().press("escape")
         time.sleep(1)
-    for app, start, button in (("Registry Editor", ["regedit.exe"], "View"), ("Calculator", ["calc.exe"], "Seven")):
+    for app, start, buttons in (("Registry Editor", ["regedit.exe"], ["View"]), ("Calculator", ["calc.exe"], ["Seven", "7"])):
         try:
-            _show_me(app, start, button)
+            _show_me(app, start, buttons)
         except Exception as e:
             row("show me", app, "CRASHED", f"{type(e).__name__}: {e}")
 
 
-def _show_me(app, start, button):
+def _show_me(app, start, buttons):
     import threading
     from pywinauto import mouse
     from AgentCore import about_you
@@ -168,7 +168,10 @@ def _show_me(app, start, button):
         reg = build_default_registry()
         asked = reg.run(f"press the picture list in {app}")
         say("asks", "You can show me" in asked.text, asked.text)
-        target, problem = ui.aim(app, button, ui.PRESSABLE)
+        for button in buttons:
+            target, problem = ui.aim(app, button, ui.PRESSABLE)
+            if target is not None:
+                break
         if asked.confirm is None or target is None:
             return say("button", False, problem)
         spot, before = target.control.rectangle().mid_point(), ui.snapshot(window)
