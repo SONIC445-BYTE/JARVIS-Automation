@@ -124,6 +124,11 @@ def one_app(n):
         time.sleep(1)
 
 
+def _front():
+    from platform_adapters import verify
+    return verify.front_process()
+
+
 def show_me():
     """Shown once, with a real mouse click, then found by name (platform_adapters/show_me.py)."""
     import threading
@@ -152,12 +157,20 @@ def show_me():
         if target is None:
             return row("show me", "click", "FAILED", problem)
 
-        def click():
-            time.sleep(2)
-            target.control.click_input()
+        spot = target.control.rectangle().mid_point()
+        wrong = []
+
+        def click():  # only coordinates: this thread can't use UI Automation
+            try:
+                from pywinauto import mouse
+                time.sleep(2)
+                mouse.click(coords=(spot.x, spot.y))
+            except Exception as e:
+                wrong.append(f"{type(e).__name__}: {e}")
         threading.Thread(target=click, daemon=True).start()
         seen = asked.confirm()
-        row("show me", "click", "OK" if seen.confirm is not None and f"'{button}'" in seen.text else "FAILED", seen.text)
+        row("show me", "click", "OK" if seen.confirm is not None and f"'{button}'" in seen.text else "FAILED",
+            f"{seen.text} [at {spot.x},{spot.y}; {wrong or 'clicked'}; in front: {_front()}]")
         if seen.confirm is None:
             return
         kept = seen.confirm()

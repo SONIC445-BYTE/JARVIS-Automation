@@ -6,7 +6,7 @@ name: live-check
 on:
   workflow_dispatch:
   push:
-    paths: ["platform_adapters/any_app.py", "tools/live_check.py", ".github/workflows/live-check.yml"]
+    paths: ["platform_adapters/any_app.py", "platform_adapters/show_me.py", "tools/live_check.py", ".github/workflows/live-check.yml"]
 
 permissions: {contents: read}
 
