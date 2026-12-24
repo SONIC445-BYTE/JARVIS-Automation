@@ -30,6 +30,15 @@ An item is only ✅ when confirmed from the **actual source of truth**, not from
 
 ## Closed items — with evidence
 
+### Several questions at once (Phase 3b, first form) *(24 Dec 2026, midday; branch `questions-together`)*
+**What it does** (`AgentCore/agent_loop.py`): "what's the weather in Kolkata and what are my appointments" was never taken apart before; now it is two questions, looked up at the same time and answered in their order. A question without an answer (no internet) stops no other question. If something is to be *changed* after it, JARVIS stops and says what wasn't done.
+
+**Why only questions.** The plan asks for "independent, already-resolved intents" side by side, with one failure masking no other. Orders that use the screen are not independent: a PC has one mouse, one keyboard and one front window. So everything else stays one after the other, also the two practice lists, which open a window. Every question still takes the unchanged way: the same router, the same skill, the same question before the plan starts.
+
+**Only whole questions are taken apart:** both halves must be questions that a built-in skill answers. "What is dengue and what causes it", "the weather in Andaman and Nicobar" and words to be written down stay whole. Compared with main: 4,732 sentences are cut exactly as before, 26,730 single orders go where they went.
+
+**Not done:** the gain in time is small, because only the weather is slow (up to 8 seconds without an answer). What helps is that the other answers still come.
+
 ### "Show me once": one click teaches a button *(24 Dec 2026, midday; branch `show-me-once`)*
 **What it does** (`platform_adapters/show_me.py`): "press reports in ward app", and there is no button called that. JARVIS says so and offers: "You can show me: say yes, and then click on it once in ward app." After the yes it waits up to 15 seconds for one click, says what was clicked ("That is 'Rpt'. Shall I press it when you say 'reports' in ward app?") and remembers it after a second yes. From then on "press reports in ward app" asks about 'Rpt' and presses it.
 
