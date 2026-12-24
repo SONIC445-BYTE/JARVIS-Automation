@@ -44,6 +44,7 @@ from __future__ import annotations
 
 import re
 import time
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, List, Optional
@@ -204,6 +205,11 @@ def _skill_for(clause: str) -> str:
     return found[0].name if found else ""
 
 
+def _asks(clause: str) -> bool:
+    """A whole question that a built-in skill answers without changing anything."""
+    return _QUESTION.match(_clean(clause)) is not None and _skill_for(clause) in _READ_ONLY_SKILLS
+
+
 def _opens_or_closes(clause: str) -> bool:
     """"open WhatsApp", "close it", with nothing left over."""
     said = _clean(clause)
@@ -327,7 +333,8 @@ def split_steps(text: str) -> List[str]:
             step = piece if re.search(r" in (?:the )?\w+(?: \w+){0,2}\W*$", said, re.I) and (explicit or verb or _starts_with(piece, _MORE_VERBS)) else ""
         elif kind in ("time", "question", ""):
             # "Bed 4 can go home and bed 5 can go home": two whole orders for the discharge board.
-            step = piece if verb or _skill_for(current).startswith("board_") and _skill_for(piece).startswith("board_") else ""
+            # "What's the weather and what are my appointments": two whole questions.
+            step = piece if verb or _skill_for(current).startswith("board_") and _skill_for(piece).startswith("board_") or _asks(current) and _asks(piece) else ""
             says = re.match(r"^(?:the )?doctor says (?:that )?", said, re.I)
             if step and says and _skill_for(piece) in ("board_may_go", "board_stop") and not re.match(r"^(?:the )?doctor\b", _clean(piece), re.I):
                 step = says[0] + piece  # what the doctor says goes for the second bed too
@@ -429,7 +436,7 @@ def is_multi_step(text: str) -> bool:
     ("what is X and what causes it", "tell me a joke and then another") go
     to normal routing as before (review A-1)."""
     clauses = split_steps(text or "")
-    return len(clauses) > 1 and (not all(_QUESTION.match(_clean(c)) for c in clauses) or all(_skill_for(c).startswith("board_") for c in clauses))
+    return len(clauses) > 1 and (not all(_QUESTION.match(_clean(c)) for c in clauses) or all(_skill_for(c).startswith("board_") or _asks(c) for c in clauses))
 
 
 def _classify_action(adapter: str, action: str) -> str:
@@ -592,10 +599,31 @@ def announce(p: Plan) -> str:
     return f"I'm starting, {len(p.steps)} steps: {steps}.{later}"
 
 
+def _questions(steps: List[Step], at: int) -> List[Step]:
+    """The questions that follow each other from `at` on: skills that only look, and don't
+    use the screen (the two lists open a window). Anything else shares one mouse, one
+    keyboard and one front window."""
+    n = at
+    while n < len(steps) and steps[n].tool.startswith("skill:") and steps[n].tool[6:] in _READ_ONLY_SKILLS - {"opd_show", "board_show"}:
+        n += 1
+    return steps[at:n]
+
+
+def _try(do: Callable[[Step], Done], step: Step) -> Done:
+    try:
+        return do(step)
+    except Exception as e:
+        return Done(False, False, f"Something went wrong ({type(e).__name__}).")
+
+
 def run(p: Plan, do: Callable[[Step], Done], ask: Callable[[str], bool], say: Callable[[str], None],
         going: Callable[[], bool] = lambda: True, auto: bool = False, reason_to_ask: Callable[[Step], str] = lambda step: "") -> str:
     """Runs a plan one step at a time. Returns the closing sentence. `reason_to_ask`
-    looks at the screen just before a step that auto would run without a question."""
+    looks at the screen just before a step that auto would run without a question.
+
+    Several questions in a row are looked up at the same time and answered in their order
+    (Phase 3b, first form). One without an answer doesn't stop the other questions, but
+    nothing that changes something is done after it."""
     if not p.ok:
         return describe(p)
     if auto:
@@ -609,21 +637,41 @@ def run(p: Plan, do: Callable[[Step], Done], ask: Callable[[str], bool], say: Ca
         left = "; ".join(s.text for s in p.steps[at:])
         why = why if why.endswith((".", "!", "?", "so")) else why + "."
         return f"{why} I stopped there." + (f" Not done: {left}." if left else "")
+    unanswered: List[str] = []
+    together = 0  # steps up to here were questions answered together
     for i, step in enumerate(p.steps, 1):
+        if i <= together:
+            continue
+        if unanswered:
+            return stopped(i - 1, f"I couldn't answer: {'; '.join(unanswered)}.")
+        group = _questions(p.steps, i - 1)
+        if len(group) > 1 and going():
+            helpers = ThreadPoolExecutor(len(group), "question")
+            try:
+                for n, (asked, answer) in enumerate(zip(group, [helpers.submit(_try, do, s) for s in group]), i):
+                    got = answer.result()
+                    if not going():
+                        return stopped(n - 1, "I was told to stop.")
+                    if not got.ok or got.seen is not True:
+                        unanswered.append(asked.text)
+                    say(f"Step {n}: {got.text}" if got.ok else f"Step {n} didn't work: {got.text}")
+            finally:
+                helpers.shutdown(wait=False, cancel_futures=True)
+            together = i - 1 + len(group)
+            continue
         if not going():
             return stopped(i - 1, "I was told to stop.")
         free = step.free_in_auto if auto else step.action_class in UNATTENDED_CLASSES
         why = reason_to_ask(step) if auto and free else ""
         if (why or not free) and not ask(f"Step {i} of {total}: {_will_do(step)}. {why + ' ' if why else ''}Go ahead? Say yes or no."):
             return stopped(i - 1, f"Okay, not step {i}.")
-        try:
-            result = do(step)
-        except Exception as e:
-            result = Done(False, False, f"Something went wrong ({type(e).__name__}).")
+        result = _try(do, step)
         if not result.ok:
             return stopped(i, f"Step {i} didn't work: {result.text}")
         if result.seen is not True:
             return stopped(i, f"Step {i}: {result.text} I couldn't see for certain that it worked, so") if i < total else \
                 f"Step {i}: {result.text} That was the last step, but I couldn't see for certain that it worked."
         say(f"Step {i}: {result.text}")
+    if unanswered:
+        return f"I couldn't answer: {'; '.join(unanswered)}." + (" The rest is done." if len(unanswered) < total else "")
     return f"All {total} steps are done, and each one was checked."
