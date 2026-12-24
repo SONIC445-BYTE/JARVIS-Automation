@@ -61,12 +61,14 @@ An item is only ✅ when confirmed from the **actual source of truth**, not from
 
 **Also, from the review of `634d78b6`:** an answer that is stopped before its first word is not said at all; "call me Doctor Ayan please" no longer keeps the "please".
 
-**Checked:** 43 tests, 8 of them with a made-up Windows for the hook; a real mouse on real Windows is a new part of the live check (`tools/live_check.py show_me`). **Not checked:** programs that draw their own screen give no names, so this can't help there.
+**Checked:** 44 tests, 8 of them with a made-up Windows for the hook; a real mouse on real Windows is a new part of the live check (`tools/live_check.py show_me`). **Not checked:** programs that draw their own screen give no names, so this can't help there.
 
 ### Review of `6e41eb21` (branch `stay-timeline`): FAIL, one blocker, real, fixed *(24 Dec 2026, midday)*
 **"It presses nothing" was not true** for the second half of a double click, for an item in an open menu and for a button in a dialog: those are windows of their own, and the click reached them. The live check had only tried a single click in the main window. Now every left click is taken from the first press until the double-click time after the last letting go, wherever it lands; menus and dialogs count as part of the program. Press and letting go always stay together, also when the button is held long or pressed in the last moment. All three cases are now in the live check.
 
 Also fixed: tabs are no longer remembered (they can hold a patient's or a file's name), and the question says that both names are kept, so nothing about a patient should be in them; "ok" and "now" can't be learned as a button's name (they all had the same empty key); Escape is noticed while an answer is still on its way; the timeline says "it was written down that the patient left" instead of "the patient left", tells a corrected entry of the hospital once, and says when an entry's time is still to come.
+
+**Found by the new live check:** Windows calls a menu item "Refresh", tab, "F5". The shortcut counted as part of the name, so "press refresh in registry editor" found nothing with the menu open. The shortcut no longer counts (`any_app.clean`).
 
 ### Merge: `634d78b6` into main *(24 Dec 2026, 12:02)*
 Jobs with a name, the question about hypo and hyper, visible memory and the quicker voice. The reviewer passed exactly this commit; windows-tests `51525268343` (2929 passed, 0 failed), voice-check `51525268433`, live-check `51525267323` green. Compared with the live check of the main before it: Amazon search now works, Event Viewer answers in time, and Chrome on Windows 11 changed its title between the question and the yes, so JARVIS refused to press, as it should.

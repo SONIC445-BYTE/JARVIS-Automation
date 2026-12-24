@@ -145,6 +145,7 @@ def show_me():
 
 def _show_me(app, start, buttons):
     import threading
+    from platform_adapters.gui_backend import GUIBackend
     from pywinauto import mouse
     from AgentCore import about_you
     from AgentCore.skills import build_default_registry
@@ -168,7 +169,7 @@ def _show_me(app, start, buttons):
         """Asks for a button that isn't there, shows `name` with the mouse. Nothing may be pressed."""
         t, why = ui.aim(app, name, ui.PRESSABLE)
         if t is None:
-            return say(what, False, why)
+            return say(what, False, f"{why} {ui.list_names(window, limit=60)!r}")
         asked, before = reg.run(f"press the {what} thing in {app}"), ui.snapshot(window)
         if asked.confirm is None:
             return say(what, False, asked.text)
@@ -213,12 +214,13 @@ def _show_me(app, start, buttons):
                 ui.press(t)
             time.sleep(1)
             shown("open menu", "Refresh")
-            window.type_keys("{ESC}{ESC}")
+            GUIBackend().press("escape")
+            GUIBackend().press("escape")
             time.sleep(1)
             window.type_keys("^f")
             time.sleep(1.5)
             shown("dialog", "Cancel")
-            window.type_keys("{ESC}")
+            GUIBackend().press("escape")  # the dialog has the keyboard; its window has not
             time.sleep(1)
         elsewhere = reg.run(f"press the other list in {app}")
         if elsewhere.confirm is None:

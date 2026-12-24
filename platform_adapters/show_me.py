@@ -151,7 +151,7 @@ def _judge(hit, window, app: str) -> Tuple[str, str]:
         return "", "That is a row, a link or a tab, and it can hold a patient's name, so I don't remember it."
     if kind not in KEEPABLE:
         return "", "That isn't a button for me, so I can't remember it."
-    name = name.strip()
+    name = name.strip().split("\t")[0]  # without the shortcut
     if not ui.clean(name) or len(name) > 40:
         return "", f"{app} doesn't tell me a name for that button, so I can't find it again."
     if ui._for_a_person(name) or ui._HUMAN_WINDOW.search(ui._plain(ui._name(window))):

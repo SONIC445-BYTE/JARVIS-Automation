@@ -714,3 +714,10 @@ def test_dialog_found_names_the_kind_never_the_text():
 def test_save_that_cannot_be_seen_is_not_called_saved():
     t, ok = _save([False, True, True], titles=["Untitled - Notepad"])
     assert ok is False and t.last_verified is False
+
+
+def test_a_menu_item_is_found_without_its_shortcut():
+    pressed = []
+    w = Win("Ward App", [El("MenuItem", "&Refresh\tF5", on=lambda: pressed.append(1)), El("MenuItem", "Pay now\tCtrl+P")])
+    assert press("ward app", "refresh", desk(w)).ok and pressed == [1]
+    assert not press("ward app", "pay now", desk(w)).ok

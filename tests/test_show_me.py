@@ -136,7 +136,7 @@ def _click(inside=True): return lambda mine, seconds, framed: (inside, (5, 5))
 
 
 @pytest.mark.parametrize("hit,name,wrong", [
-    (("Button", "Rpt"), "Rpt", ""), (("MenuItem", " Reports "), "Reports", ""),
+    (("Button", "Rpt"), "Rpt", ""), (("MenuItem", " Reports "), "Reports", ""), (("MenuItem", "Reports\tCtrl+R"), "Reports", ""),
     (("ListItem", "Ramesh Kumar bed 7"), "", "can hold a patient's name"), (("TreeItem", "Asha"), "", "can hold a patient's name"),
     (("Hyperlink", "Asha Das"), "", "can hold a patient's name"), (("TabItem", "Asha Das 45 F"), "", "can hold a patient's name"), (("Edit", "Name"), "", "isn't a button"), (("", ""), "", "isn't a button"), (None, "", "couldn't see"),
     (("Button", ""), "", "doesn't tell me a name"), (("Button", "x" * 41), "", "doesn't tell me a name"), (("Button", "Pay now"), "", "for you to do"),

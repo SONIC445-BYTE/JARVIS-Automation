@@ -80,6 +80,7 @@ class Outcome:
 
 def clean(name: str) -> str:
     name = re.sub("[\u200b-\u200d\ufeff]", "", name or "")
+    name = name.strip().split("\t")[0]  # a menu item is called "Refresh<tab>F5": the shortcut isn't its name
     name = re.sub(r"[\u2026.&:*]+", "", name.lower().replace("\u2019", "'"))
     name = re.sub(r"\s+", " ", name).strip()
     return re.sub(r"\s+(button|tab|menu|link|box|field|checkbox|option)$", "", name)
@@ -232,7 +233,7 @@ def list_names(window, limit: int = 12) -> List[str]:
     seen, out = set(), []
     types = tuple(t for t in SPEAKABLE if t != "TabItem" or process_name(window) not in _BROWSERS)
     for el in controls(window, types):
-        n, c = _name(el).strip(), clean(_name(el))
+        n, c = _name(el).strip().split("\t")[0], clean(_name(el))
         if c and c not in seen and c not in _WINDOW_BUTTONS and len(n) <= 40 and _visible(el):
             seen.add(c)
             out.append(n)
