@@ -282,3 +282,51 @@ def test_an_already_does_not_stop_the_other_beds():
     _, _, spoken = _talk("start the practice discharge board", "bed 4 can go home", "beds 4 and 5 can go home", "yes", "yes", "yes", "what is holding bed 4 and who can leave now", "yes")
     assert "Step 1: The doctor's word for bed 4: already done" in " ".join(spoken) and "All 2 steps are done" in " ".join(spoken)
     assert "Still waiting for something: beds 4 and 5." in " ".join(spoken)
+
+
+# -- the timeline of one stay ------------------------------------------------------
+
+def test_what_happened_with_a_bed_in_order_and_what_it_waits_for_now(ward):
+    ward("the doctor says bed 4 can go home")
+    ward("the medicines for bed 4 are given", after=20)
+    ward("the family says the medicines for bed 4 are not given", after=10)
+    ward("the summary for bed 4 is ready", "the medicines for bed 4 are given", after=15)
+    ward("the family confirms the medicines for bed 4", after=1)
+    assert ward("what happened with bed 4").startswith(
+        "The discharge of bed 4: at 9 AM the doctor said that the patient can go home; at 9:20 AM the medicines were called done; at 9:30 AM the family said that the medicines are not done; "
+        "at 9:45 AM the summary was called done; the medicines were called done; at 9:46 AM the family confirmed the medicines. Now: Bed 4 is waiting for the final bill (billing, for 1 minute)."), ward.last.text
+
+
+def test_what_was_undone_and_other_beds_are_not_in_it(ward):
+    ward("bed 4 can go home", "bed 7 can go home", "the summary for bed 4 is ready", "undo the last discharge change")
+    said = ward("show me the timeline of bed 4")
+    assert said.startswith("The discharge of bed 4: at 9 AM the patient was called ready to go home, no doctor named. Now: ") and "summary was" not in said
+
+
+def test_nothing_yet_no_such_bed_no_board(ward):
+    assert ward("what happened with bed 4") == "Nothing is written down for the discharge of bed 4 yet. The doctor hasn't said that bed 4 can go home."
+    assert ward("bed 99's timeline") == "There is no bed 99 on the board."
+
+
+def test_a_long_story_says_that_it_is_not_the_whole(ward):
+    ward("bed 4 can go home")
+    for _ in range(5):
+        ward("the summary for bed 4 is ready", "the doctor says the summary for bed 4 is not ready", after=1)
+    said = ward("tell me the discharge history of bed 4")
+    assert said.startswith("The discharge of bed 4, the last 8 of 11 entries: ") and said.count("the summary was called done") == 4 and said.count("the summary is not done") == 4
+
+
+def test_the_hospitals_entry_stands_where_it_happened_and_is_named(ward):
+    from AgentCore.hospital.hospital_facts import Seen
+    ward("bed 4 can go home", after=60)
+    at = ward.now.timestamp()
+    ward("the summary for bed 4 is ready", after=10)
+    ward.board().heard_from_the_system({4: [Seen("medicines", True, at + 300, first=at + 300)]})
+    ward.now += timedelta(minutes=5)
+    ward.board().heard_from_the_system({4: []})
+    assert "at 10:05 AM the medicines are entered as done in the hospital's system; at 10:10 AM the summary was called done; at 10:15 AM the entry for the medicines was gone from the hospital's system." in ward("what has happened with bed 4")
+
+
+@pytest.mark.parametrize("text", ["what is the history of bed 4", "tell me the history of the patient in bed 4", "bed 4's history", "what happened to the patient", "what happened yesterday"])
+def test_the_medical_history_is_not_the_discharge(text):
+    assert (IntentRouter().route(text).extracted_entities or {}).get("skill") != "board_story"

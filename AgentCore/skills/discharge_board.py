@@ -247,6 +247,11 @@ def make_skills(board=None, screen=None, clock: Callable[[], datetime] = datetim
                              rf"^what(?:'s| is) (?:still )?(?:left|missing|pending|open) (?:for|on|with) {_BED}\??$", rf"^what does {_BED} (?:still )?need\??$",
                              rf"^why is {_BED} (?:still (?:here|waiting)|waiting|not gone(?: home)?)(?: yet)?\??$", rf"^why has(?:n't| not) {_BED} (?:left|gone(?: home)?)(?: yet)?\??$"],
               ask(lambda b, m: b.held(bed(m)))),
+        # Not "the history of bed 4": to a doctor that is the medical history.
+        Skill("board_story", [rf"^what(?:'s| has| is)? happened (?:so far )?with {_BED}(?: so far| today)?\??$",
+                              rf"^what(?:'s| has| is)? happened (?:so far )?with the discharge (?:of|for) {_BED}(?: so far| today)?\??$",
+                              rf"^(?:tell me |show me |show |give me |what is |what's )?(?:the )?(?:discharge (?:history|timeline|time line)|timeline|time line) (?:of|for) {_BED}\??$",
+                              rf"^(?:tell me |show me |show |give me )?{_BED}'s (?:discharge (?:history|timeline|time line)|timeline|time line)$"], ask(lambda b, m: b.story(bed(m)))),
         Skill("board_role", [rf"^what(?:'s| is) (?:still )?(?:waiting|pending|open|left) (?:for|with|on) {_WHO}\??$"], ask(lambda b, m: b.waiting_for(_role(m.group("who"))))),
         Skill("board_can_leave", [r"^who (?:can|could|may) (?:leave|go home)(?: now| today)?\??$", r"^who(?:'s| is) (?:ready to (?:leave|go home)|going home)(?: now| today)?\??$"], ask(lambda b, m: b.who_can_leave())),
         Skill("board_longest", [r"^(?:what|which (?:discharge|step|bed)) (?:has been|has|is) wait(?:ed|ing) (?:the )?longest\??$"], ask(lambda b, m: b.longest())),

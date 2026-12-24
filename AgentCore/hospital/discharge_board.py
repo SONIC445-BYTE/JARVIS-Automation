@@ -411,6 +411,53 @@ class DischargeBoard:
                 + (f" Called done, but not in the hospital's system: {_and(differs)}." if differs else "")
                 + (f" I don't know who pays. Say 'bed {bed} is insured' or 'bed {bed} pays cash'." if b["payer"] == "unknown" and any(s["who"] == "insurance desk" for s in now) else ""))
 
+    def _said(self, e: Dict[str, Any], payer: str) -> str:
+        """One event in words: what was told here, by whom if known."""
+        if e["what"] == "payer":
+            return f"written down that the patient {PAYER[e['payer']]}"
+        name, by = self._by_id[e["step"]]["name"], e.get("by")
+        was = "were" if _is(name) == "are" else "was"
+        if e["what"] == "done":
+            return {"may_go": "the doctor said that the patient can go home" if e.get("doctor_named") else "the patient was called ready to go home, no doctor named",
+                    "left": "the patient left", "clean": "the bed was called clean"}.get(e["step"], f"{name} {was} called done")
+        if e["what"] == "asked":
+            return "the insurer was asked"
+        if e["what"] == "confirmed":
+            return f"the {by} confirmed {name}"
+        what = {"may_go": "the patient isn't to go home", "left": "the patient is still here"}.get(e["step"], f"{name} {_is(name)} not done")
+        return f"the {by} said that {what}" if by else f"somebody said that {what}"
+
+    def story(self, bed: int, most: int = 8) -> str:
+        """What happened with a bed, in the order of time. What the hospital's system says
+        stands where it happened, and is named as such: it is another source."""
+        standing = self._standing(self.log.events())
+        if not standing:
+            return NO_BOARD
+        mine = next((p for p in standing[0]["patients"] if p["bed"] == bed), None)
+        if mine is None:
+            return f"There is no bed {bed} on the board."
+        told: List[Tuple[float, str]] = []
+        for e in standing[1:]:
+            if e["what"] == "read":
+                for f in e["facts"]:
+                    name = self._by_id[f["step"]]["name"] if f["step"] in self._by_id else ""
+                    if f["bed"] == bed and name and f["done"]:
+                        told.append((f["at"], {"may_go": "there is a discharge entry", "left": "the stay was closed"}.get(f["step"], f"{name} {_is(name)} entered as done") + " in the hospital's system"))
+                    elif f["bed"] == bed and name and f["why"] == self._GONE:
+                        told.append((e["at"], f"the entry for {name} was gone from the hospital's system"))
+            elif e["bed"] == bed:
+                told.append((e["at"], self._said(e, mine["payer"])))
+        now = self.held(bed)
+        if not told:
+            return f"Nothing is written down for the discharge of bed {bed} yet. {now}"
+        told.sort(key=lambda x: x[0])
+        lines, last = [], ""
+        for at, words in told[-most:]:
+            clock = self._clock_time(at)
+            lines.append(words if clock == last else f"at {clock} {words}")
+            last = clock
+        return f"The discharge of bed {bed}{f', the last {most} of {len(told)} entries' if len(told) > most else ''}: {'; '.join(lines)}. Now: {now[0].lower() + now[1:] if now.startswith(('Nothing', 'The ')) else now}"
+
     def _all_open(self) -> List[Tuple[Dict[str, Any], Dict[str, Any]]]:
         """(bed, step), the one open longest first."""
         beds = self._beds(self.log.events())
