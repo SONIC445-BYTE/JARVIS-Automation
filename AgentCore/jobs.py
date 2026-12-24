@@ -262,7 +262,7 @@ def finished(steps: List[str], router, jobs: Optional[Jobs] = None) -> str:
     return f" You've had me do these {len(steps)} steps {OFTEN} times. To make them one job, say 'call that' and a name, like 'call that morning round'." if often else ""
 
 
-_CALL_THAT = re.compile(r"^(?:please )?call (?:it|that|this) (?P<name>[\w' ]{3,60})$", re.I)
+_CALL_THAT = re.compile(r"^(?:please )?call (?:it|that|this) (?!(?:a|an|the|patient|person|man|woman|lady|child|number|token|one|back|off|in|out|again)\b)(?P<name>[\w' ]{3,60})$", re.I)
 
 
 def call_that(text: str) -> str:

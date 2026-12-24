@@ -30,6 +30,12 @@ An item is only ✅ when confirmed from the **actual source of truth**, not from
 
 ## Closed items — with evidence
 
+### Review of `30a5774d` (branch `about-you`): FAIL, two blockers, both real, both fixed *(24 Dec 2026, midday)*
+1. **A patient's words could get into the memory.** "We are in the ICU with Asha Das" was kept as the city, and the next question about the weather would have sent it to the weather service. Now a name or a city is asked about before it is kept, only "my city is" and "I live in" are understood, and words like "the", "with", "bed" or "fever" end it.
+2. **An own word could hide an order:** with "it" for the calculator, "close it" closed the calculator instead of asking about Notepad. Words that already do something ("tab", "practice queue") and words like "it", "file" or "list" are refused.
+
+Also: all jobs are named, however many; "forget everything" also removes damaged files that were put aside; a city that was said wins over the PC's setting; three copies of a sentence keep an ending that the quick ear heard a word of.
+
 ### The voice: measured, and quicker to start *(24 Dec 2026, midday; branch `quick-voice`)*
 **Measured on real Windows** (`tools/voice_out/`, branch `voice-out`, run `51377908903`; 15 sentences; "until it speaks" is the time until the whole answer is ready):
 

@@ -3,8 +3,8 @@
 
 A closed list on purpose, so that nothing about a patient can slip in:
 
-  name   what to call you            "call me Doctor Ayan"
-  city   for the weather             "my city is Jhargram"
+  name   what to call you            "call me Doctor Ayan"   (asked before it is kept)
+  city   for the weather             "my city is Jhargram"   (asked before it is kept)
   word   your own word for an app    "when I say browser, I mean Chrome"
 
 and the jobs with a name (AgentCore/jobs.py). Each is kept only after it was said, as
@@ -20,6 +20,8 @@ from typing import Dict, List, Optional
 
 from AgentCore import jobs as J
 
+#: Never a word of the person's own: "close it" is about the app that was just used.
+ALWAYS_MINE = re.compile(r"\b(?:it|this|that|them|these|those|file|window|tab|page|app|note|job|bed|patient|list|board|queue|reminders?)\b", re.I)
 _ORDER = r"(?:please )?(?:open|launch|start|close|quit|exit|switch to|go to|bring up|minimi[sz]e|maximi[sz]e)"
 
 
@@ -42,8 +44,16 @@ class AboutYou:
         return self._jobs.remove(f"you:{what}") and not self.get(what)
 
     def forget_everything(self) -> bool:
-        """These, the jobs, and the counts of repeated jobs."""
-        return self._jobs.clear()
+        """These, the jobs, the counts of repeated jobs, the steps of the last minutes, and
+        damaged files that were put aside: they may hold the same."""
+        gone = self._jobs.clear()
+        J._last[:] = [0.0, []]
+        for f in J.folder().glob("memory_store.json.damaged-*"):
+            try:
+                f.unlink()
+            except OSError:
+                gone = False
+        return gone
 
     def words(self) -> Dict[str, str]:
         return {k.split(":", 2)[2]: v["is"] for k, v in self.all().items() if k.startswith("you:word:")}
@@ -79,6 +89,16 @@ def in_your_words(text: str, words: Optional[Dict[str, str]] = None) -> str:
     return text if said == [s.strip() for s in steps] else " and then ".join(said)
 
 
+def already_an_order(word: str, router) -> bool:
+    """Does "close <word>" do something of its own, like "close tab"? "Close pad" is only the
+    general order to close something called pad, just as for a word that means nothing."""
+    def what(order: str):
+        got = router.classify(order)
+        does = (got.extracted_entities or {}).get("resolved_intent")
+        return got.handler, (got.extracted_entities or {}).get("skill"), getattr(does, "adapter", None), str(getattr(does, "command", getattr(does, "action", None)))
+    return any(what(f"{do} {the}{word}") != what(f"{do} {the}zorblax") for do in ("open", "start", "close", "go to", "show") for the in ("", "the "))
+
+
 def since(stamp: float) -> str:
     d = datetime.fromtimestamp(stamp)
     return f"since {d.day} {d:%B}"
@@ -95,7 +115,7 @@ def everything(you: AboutYou, jobs: "J.Jobs") -> List[str]:
         out.append(f"when you say '{word}' you mean {app}")
     names = [f"'{j.name}'" for j in jobs.all()]
     if names:
-        out.append(f"{len(names)} job{'s' if len(names) > 1 else ''}: {', '.join(names[:6])}{' and more' if len(names) > 6 else ''}")
+        out.append(f"{len(names)} job{'s' if len(names) > 1 else ''}: {', '.join(names)}")
     n = len(jobs.kept("often"))
     if n:
         out.append(f"how often you had the same steps done, for {n} job{'s' if n > 1 else ''}, as a number without the words")

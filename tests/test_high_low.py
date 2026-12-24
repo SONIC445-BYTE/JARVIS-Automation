@@ -90,6 +90,8 @@ def test_three_copies_are_one_even_if_the_quick_ear_heard_another_last_word():
     said = "type do not start insulin today"
     assert " ".join(w.text for w in we.once(_w(f"{said} {said} {said} thank you for watching"), "type do not start insulin to date".split())) == said
     assert " ".join(w.text for w in we.once(_w(f"{said} {said} {said} before lunch"), "type do not start insulin today before lunch".split())) == said + " before lunch"
+    thinner = "type stop the blood thinner"
+    assert " ".join(w.text for w in we.once(_w(f"{thinner} {thinner} {thinner} before surgery"), f"{thinner} before surge".split())) == thinner + " before surgery"
 
 
 def test_two_places_are_two_questions():

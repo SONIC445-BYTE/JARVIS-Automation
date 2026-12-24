@@ -73,8 +73,7 @@ def make_skills(jobs: Optional[J.Jobs] = None, router_factory=None) -> List[Skil
         if not every:
             return SkillResult("I don't know any jobs yet. Teach me one like this: when I say morning round, open Chrome and then show the practice list.")
         names = [f"'{j.name}'" for j in every]
-        more = f", and {len(names) - 8} more" if len(names) > 8 else ""
-        return SkillResult(f"I know {len(names)} job{'s' if len(names) > 1 else ''}: {', '.join(names[:8])}{more}. Say 'what is in the job' and a name to hear its steps.")
+        return SkillResult(f"I know {len(names)} job{'s' if len(names) > 1 else ''}: {', '.join(names)}. Say 'what is in the job' and a name to hear its steps.")
 
     def named(m) -> Optional[J.Job]:
         return kept.find(m.group("name")) or kept.like(m.group("name"))

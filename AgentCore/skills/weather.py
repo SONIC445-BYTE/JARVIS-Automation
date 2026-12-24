@@ -69,7 +69,7 @@ def make_skills(http: Callable[[str, Dict], Dict] = _http_get_json,
                 home: Optional[Callable[[], str]] = None) -> List[Skill]:
     def kept() -> str:
         from AgentCore.about_you import city
-        return os.environ.get("JARVIS_HOME_CITY", "").strip() or city()
+        return city() or os.environ.get("JARVIS_HOME_CITY", "").strip()  # what was said wins
     home = home or kept
 
     def handle(m, text):

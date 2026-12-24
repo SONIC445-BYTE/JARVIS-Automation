@@ -17,8 +17,11 @@ from .base import Skill, SkillResult, audit_skill
 
 _CANT = "I can't get at what I remember on this PC, so nothing has changed."
 _NAME = r"(?P<name>(?:(?:doctor|dr\.?|professor|sister|mr\.?|mrs\.?|ms\.?) )?[a-z][a-z'-]+(?: [a-z][a-z'-]+){0,2})"
-#: "Call me back", "call me when he is here": no names.
-_NO_NAME = r"(?!(?:back|later|when|if|at|on|in|after|before|tomorrow|today|tonight|again|now|a|an|the|for|from|please|as|and|or|not|tired|sick|ill|sorry|here|ready|busy)\b)"
+#: "Call me back", "call me when he is here", "call me Ram has fever": no names. What is
+#: left is still asked about before it is kept.
+_NO_NAME = r"(?!(?:back|later|when|if|at|on|in|after|before|tomorrow|today|tonight|again|now|a|an|the|for|from|please|as|and|or|not|tired|sick|ill|sorry|here|ready|busy|because|once|soon|until|unless|while|whenever|that|this|it|to|up|over|out|off|him|her|them|maybe|who|what|which|your|my|his|by|with)\b)" \
+           r"(?!.*\b(?:is|are|was|has|have|had|will|can|fell|came|needs?|wants?|arrives?|bed|ward|patient|fever|pain)\b)"
+_NO_CITY = r"(?!.*\b(?:the|a|an|with|next|near|beside|behind|bed|ward|room|icu|opd|hospital|patient|trouble|meeting|under|on|at|not|very|so|too|full|empty|big|small|far|here)\b)"
 
 
 #: Words for a kind of app, not for one app: here the person may say which.
@@ -30,7 +33,13 @@ def _big(name: str) -> str:
 
 
 def make_skills(clock: Callable[[], datetime] = datetime.now) -> List[Skill]:
-    you, jobs = A.AboutYou(), J.Jobs()
+    you, jobs, made = A.AboutYou(), J.Jobs(), []
+
+    def router():
+        if not made:
+            from AgentCore.intent_router import IntentRouter
+            made.append(IntentRouter())
+        return made[0]
 
     def careful(handler):
         def run(m, text) -> SkillResult:
@@ -45,13 +54,20 @@ def make_skills(clock: Callable[[], datetime] = datetime.now) -> List[Skill]:
         warn = audit_skill("about_you", "keep", what.split(":")[0], "remember", ok, "" if ok else "not_kept")
         return SkillResult(say if ok else _CANT, ok=ok, audit_warning=warn)
 
+    def careful_keep(what: str, value: str, say: str) -> SkillResult:
+        try:
+            return keep(what, value, say)
+        except J.CantKeep:
+            return SkillResult(_CANT, ok=False)
+
     def call_me(m, text):
-        name = _big(m.group("name"))
-        return keep("name", name, f"Okay, {name}.")
+        name, old = _big(m.group("name")), you.get("name")
+        return SkillResult(f"Shall I call you {name}{f' instead of {old}' if old and old != name else ''}? Say yes or no.", confirm=lambda: careful_keep("name", name, f"Okay, {name}."))
 
     def my_city(m, text):
-        city = _big(m.group("city").strip(" ."))
-        return keep("city", city, f"Okay. When you ask for the weather without a place, I'll look for {city}.")
+        city, old = _big(m.group("city").strip(" .")), you.get("city")
+        return SkillResult(f"Shall I remember {city} as your city{f' instead of {old}' if old and old != city else ''}? When you ask for the weather, only this name goes to the weather service. Say yes or no.",
+                           confirm=lambda: careful_keep("city", city, f"Okay. When you ask for the weather without a place, I'll look for {city}."))
 
     def my_word(m, text):
         from AgentCore import agent_loop
@@ -60,6 +76,9 @@ def make_skills(clock: Callable[[], datetime] = datetime.now) -> List[Skill]:
             return SkillResult("That word is too long. One to three words, please.", ok=False)
         if word not in _KINDS and (word in agent_loop._aliases() or agent_loop._full_app_name(" " + word)):
             return SkillResult(f"'{word}' is already the name of an app, so I left it as it is.", ok=False)
+        # "Close it", "close tab", "start the practice queue" must go on meaning what they do.
+        if A.ALWAYS_MINE.search(word) or word not in _KINDS and A.already_an_order(word, router()):
+            return SkillResult(f"With '{word}' I already do something else, so I left it as it is.", ok=False)
         if app.lower() not in agent_loop._aliases() and not agent_loop._full_app_name(" " + app):
             return SkillResult(f"I don't know an app called {app} on this PC, so I haven't kept that.", ok=False)
         return keep(f"word:{word}", _big(app), f"Okay. When you say 'open {word}', I'll open {_big(app)}.")
@@ -104,8 +123,8 @@ def make_skills(clock: Callable[[], datetime] = datetime.now) -> List[Skill]:
         return SkillResult(f"I call you {name}." if name else "I don't know. Say 'call me' and your name.")
 
     return [
-        Skill("about_name", [rf"^(?:please )?(?:call me|my name is) {_NO_NAME}{_NAME}$"], careful(call_me), changes_state=True),
-        Skill("about_city", [r"^(?:my (?:home )?(?:city|town|place) is|i live in|we are in) (?P<city>[a-z][a-z .'-]{1,40})$"], careful(my_city), changes_state=True),
+        Skill("about_name", [rf"^(?:please )?(?:call me|my name is) {_NO_NAME}{_NAME}(?: please)?$"], careful(call_me), changes_state=True),
+        Skill("about_city", [rf"^(?:my (?:home )?(?:city|town) is|i live in) {_NO_CITY}(?P<city>[a-z][a-z'-]+(?: [a-z][a-z'-]+){{0,2}})$"], careful(my_city), changes_state=True),
         Skill("about_word", [r"^(?:when(?:ever)? i say|by|with) (?P<word>[a-z][\w ]{1,30}?),? i mean (?P<app>[\w][\w .+-]{1,40})$"], careful(my_word), changes_state=True),
         Skill("about_show", [r"^what do you (?:remember|know|have) (?:about|on|of) me\??$", r"^(?:show|tell)(?: me)? what you (?:remember|know) about me$"], careful(show)),
         Skill("about_forget", [r"^(?:please )?forget my (?P<what>name|city|place)$", r"^(?:please )?forget (?:my|the) (?P<what>word) (?P<word>[\w ]{2,30})$"], careful(forget_one), changes_state=True),

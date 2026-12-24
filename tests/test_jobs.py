@@ -100,6 +100,9 @@ def test_calling_what_was_just_done():
     jobs._last[:] = [0.0, []]
     assert "I don't have a job of several steps" in _talk("save that as a job called evening round")[2][0]
     assert jobs.call_that("call that nurse") == "call that nurse"
+    jobs.finished(["open notepad", "open calculator"], ROUTER)
+    for said in ("call that a fracture", "call it a day", "call that patient again"):
+        assert jobs.call_that(said) == said
 
 
 def test_said_once_when_the_same_steps_come_back():
