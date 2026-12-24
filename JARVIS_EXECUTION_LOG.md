@@ -31,15 +31,19 @@ An item is only ✅ when confirmed from the **actual source of truth**, not from
 ## Closed items — with evidence
 
 ### "Show me once": one click teaches a button *(24 Dec 2026, midday; branch `show-me-once`)*
-**What it does** (`platform_adapters/show_me.py`): "press reports in ward app", and there is no button called that. JARVIS says so and offers: "You can show me: say yes, and then click on it once in ward app." After the yes it waits up to 15 seconds for one click, says what was clicked ("That is 'Rpt'. Shall I press it when you say 'reports' in ward app?") and remembers it after a second yes. From then on "press reports in ward app" asks about 'Rpt' and presses it.
+**What it does** (`platform_adapters/show_me.py`): "press reports in ward app", and there is no button called that. JARVIS says so and offers: "You can show me: say yes, and then click on it once in ward app." After the yes it waits up to 15 seconds for one click, keeps that click from the app, says what was clicked ("That is 'Rpt'. Shall I press it when you say 'reports' in ward app?") and remembers it after a second yes. From then on "press reports in ward app" asks about 'Rpt' and presses it.
 
 **What is kept is a name, not a place**, so a moved window or a new layout is no problem, and every rule of `any_app.py` stays as it is: it still asks before pressing, with the button's real name. It belongs to one program, is encrypted on this PC, shows up in "what do you remember about me", and goes with "forget the button reports".
+
+**The click presses nothing.** JARVIS takes it, so being shown "Delete" deletes nothing. A click outside the app goes where it was meant to go, and ends the watching.
 
 **What it never does:** watch without a yes; keep a picture, a place or a window title; remember a row of a list, a link or a browser tab, because these can be a patient's name; offer this where a screen was refused (passwords, cards), couldn't be read, or in a browser, where one program is many pages.
 
 **Found while building it:**
 1. In a chain of orders the offer would have counted as a step that was done, although nothing had been pressed. The offer is now marked as "not done" (`SkillResult.not_done`), and a chain stops there and says why.
 2. The offer first also came on screens that ask for a password or a card. The tests of the picture reader caught it.
+
+3. A real click on GitHub's Windows was not noticed at all, twice. Looking at the mouse button every 10 or even 2 ms misses a click made by a program: a probe with three ways side by side (branch `click-probe`, run `51528972492`) showed that only a mouse hook sees it. The hook is there only while JARVIS waits for this one click.
 
 **Also, from the review of `634d78b6`:** an answer that is stopped before its first word is not said at all; "call me Doctor Ayan please" no longer keeps the "please".
 

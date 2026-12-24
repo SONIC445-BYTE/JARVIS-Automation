@@ -47,7 +47,7 @@ def make_skills(ui=None, picture=None, shown=None) -> List[Skill]:
         couldn't be read, and never in a browser, where one program is many pages."""
         from AgentCore import about_you
         window, _ = ui.find_window(app)
-        program = ui.process_name(window) if window is not None else ""
+        program = shown.program(window, app) if window is not None else ""
         if problem != f"I can't find '{spoken}' there." or not program or program in ui._BROWSERS or ui._for_a_person(spoken):
             return SkillResult(problem, ok=False)
 
@@ -59,9 +59,9 @@ def make_skills(ui=None, picture=None, shown=None) -> List[Skill]:
             def keep() -> SkillResult:
                 ok = about_you.keep_button(program, spoken, name)
                 warning = audit_skill("any_app", "learn_a_button", f"app:{program}", "remember which button is meant, after a spoken yes", ok=ok, error="" if ok else "not_kept")
-                return SkillResult(f"Okay. In {app}, '{spoken}' is '{name}' from now on." if ok else "I couldn't keep that on this PC.", ok=ok, audit_warning=warning)
+                return SkillResult(f"Okay. In {app}, '{spoken}' is '{name}' from now on. Say it again, and I'll press it." if ok else "I couldn't keep that on this PC.", ok=ok, audit_warning=warning)
             return SkillResult(f"That is '{name}'. Shall I press it when you say '{spoken}' in {app}? Say yes or no.", confirm=keep)
-        return SkillResult(f"{problem} You can show me: say yes, and then click on it once in {app}. I'll watch for that one click.",
+        return SkillResult(f"{problem} You can show me: say yes, and then click on it once in {app}. That one click only shows it to me, it presses nothing.",
                            ok=False, not_done=problem, confirm=watch)
 
     def options(m, text):
@@ -82,7 +82,7 @@ def make_skills(ui=None, picture=None, shown=None) -> List[Skill]:
         if target is None and problem == f"I can't find '{said['name']}' there.":
             from AgentCore import about_you
             window, _ = ui.find_window(said["app"])
-            meant = about_you.button(ui.process_name(window), said["name"]) if window is not None else ""
+            meant = about_you.button(shown.program(window, said["app"]), said["name"]) if window is not None else ""
             if meant:  # shown once before
                 target, again = ui.aim(said["app"], meant, ui.PRESSABLE)
                 if target is None and "can't find" not in again:
