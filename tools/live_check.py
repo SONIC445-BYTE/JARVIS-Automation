@@ -131,17 +131,26 @@ def _front():
 
 def show_me():
     """Shown once, with a real mouse click, then found by name (platform_adapters/show_me.py)."""
-    import threading
-    from AgentCore import about_you
-    from AgentCore.skills import build_default_registry
-    from platform_adapters import any_app as ui
     from platform_adapters.gui_backend import GUIBackend
-    app, button = "Registry Editor", "View"
     for _ in range(3):  # the Windows 11 machine starts with its Search window open
         if _front() == "searchhost":
             GUIBackend().press("escape")
         time.sleep(1)
-    subprocess.Popen(["regedit.exe"])
+    for app, start, button in (("Registry Editor", ["regedit.exe"], "View"), ("Calculator", ["calc.exe"], "Seven")):
+        try:
+            _show_me(app, start, button)
+        except Exception as e:
+            row("show me", app, "CRASHED", f"{type(e).__name__}: {e}")
+
+
+def _show_me(app, start, button):
+    import threading
+    from pywinauto import mouse
+    from AgentCore import about_you
+    from AgentCore.skills import build_default_registry
+    from platform_adapters import any_app as ui
+    say = lambda what, ok, detail: row("show me", f"{app}: {what}", "OK" if ok else "FAILED", detail)  # noqa: E731
+    subprocess.Popen(start)
     window = None
     for _ in range(20):
         time.sleep(1)
@@ -151,44 +160,40 @@ def show_me():
     if window is None:
         return row("show me", app, "NO WINDOW", problem)
     time.sleep(2)
+
+    def click_soon(x, y):  # only coordinates: this thread can't use UI Automation
+        threading.Thread(target=lambda: (time.sleep(2), mouse.click(coords=(x, y))), daemon=True).start()
     try:
         window.set_focus()
         reg = build_default_registry()
         asked = reg.run(f"press the picture list in {app}")
-        if asked.confirm is None:
-            return row("show me", "asks", "FAILED", asked.text)
-        row("show me", "asks", "OK" if "You can show me" in asked.text else "FAILED", asked.text)
+        say("asks", "You can show me" in asked.text, asked.text)
         target, problem = ui.aim(app, button, ui.PRESSABLE)
-        if target is None:
-            return row("show me", "click", "FAILED", problem)
-
-        spot = target.control.rectangle().mid_point()
-        wrong = []
-
-        def click():  # only coordinates: this thread can't use UI Automation
-            try:
-                from pywinauto import mouse
-                time.sleep(2)
-                mouse.click(coords=(spot.x, spot.y))
-            except Exception as e:
-                wrong.append(f"{type(e).__name__}: {e}")
-        threading.Thread(target=click, daemon=True).start()
+        if asked.confirm is None or target is None:
+            return say("button", False, problem)
+        spot, before = target.control.rectangle().mid_point(), ui.snapshot(window)
+        click_soon(spot.x, spot.y)
         seen = asked.confirm()
-        row("show me", "click", "OK" if seen.confirm is not None and f"'{button}'" in seen.text else "FAILED",
-            f"{seen.text} [at {spot.x},{spot.y}; {wrong or 'clicked'}; in front: {_front()}]")
-        if seen.confirm is None:
-            return
-        kept = seen.confirm()
-        row("show me", "keep", "OK" if kept.ok else "FAILED", kept.text)
-        window.type_keys("{ESC}{ESC}")  # the menu the click opened
+        say("click", seen.confirm is not None and f"'{button}'" in seen.text, f"{seen.text} [at {spot.x},{spot.y}; in front: {_front()}]")
         time.sleep(1)
-        again = reg.run(f"press the picture list in {app}")
-        row("show me", "found by name", "OK" if again.text.startswith(f"Press '{button}'") else "FAILED", again.text)
-    except Exception as e:
-        row("show me", app, "CRASHED", f"{type(e).__name__}: {e}")
+        say("the click pressed nothing", ui.snapshot(window) == before, "the window shows the same as before")
+        if seen.confirm is not None:
+            kept = seen.confirm()
+            say("keep", kept.ok, kept.text)
+            again = reg.run(f"press the picture list in {app}")
+            say("found by name", again.text.startswith(f"Press '{button}'"), again.text)
+            if again.confirm is not None:
+                pressed = again.confirm()
+                say("pressed by name", pressed.ok and pressed.verified, pressed.text)
+        elsewhere = reg.run(f"press the other list in {app}")
+        if elsewhere.confirm is None:
+            return say("click elsewhere", False, elsewhere.text)
+        click_soon(2, 2)
+        out = elsewhere.confirm()
+        say("click elsewhere", out.confirm is None and "wasn't in" in out.text, out.text)
     finally:
+        about_you.AboutYou().forget_everything()
         try:
-            about_you.AboutYou().forget_everything()
             window.close()
         except Exception:
             pass

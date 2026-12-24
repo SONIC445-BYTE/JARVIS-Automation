@@ -17,6 +17,8 @@ class Eyes:
 class Shown:
     def __init__(self, *answers): self.answers, self.asked = list(answers), 0
 
+    program = staticmethod(show_me.program)
+
     def watch(self, window, app):
         self.asked += 1
         return self.answers.pop(0)
@@ -39,10 +41,10 @@ def _reg(shown):
 def test_shown_once_and_found_by_name_from_then_on(ward):
     reg = _reg(Shown(("Rpt", "")))
     r = reg.run("press reports in ward app")
-    assert not ward.pressed and r.text == "I can't find 'reports' there. You can show me: say yes, and then click on it once in ward app. I'll watch for that one click."
+    assert not ward.pressed and r.text == "I can't find 'reports' there. You can show me: say yes, and then click on it once in ward app. That one click only shows it to me, it presses nothing."
     r = r.confirm()
     assert r.text == "That is 'Rpt'. Shall I press it when you say 'reports' in ward app? Say yes or no." and about_you.AboutYou().all() == {}
-    assert r.confirm().text == "Okay. In ward app, 'reports' is 'Rpt' from now on."
+    assert r.confirm().text == "Okay. In ward app, 'reports' is 'Rpt' from now on. Say it again, and I'll press it."
     r = reg.run("press the reports in ward app")
     assert r.text == "Press 'Rpt' in ward app? Say yes or no." and not ward.pressed  # it still asks, with the real name
     assert r.confirm().ok and ward.pressed == ["rpt"]
@@ -130,34 +132,36 @@ def test_two_questions_after_each_other_in_the_talk(ward, monkeypatch):
 
 # -- the click itself ------------------------------------------------------------
 
-def _look(*states):
-    left = list(states)
-    return lambda: (left.pop(0) if len(left) > 1 else left[0], (5, 5))
+def _click(inside=True): return lambda mine, seconds: (inside, (5, 5))
 
 
 @pytest.mark.parametrize("hit,name,wrong", [
-    (("Button", "Rpt", 0), "Rpt", ""), (("MenuItem", " Reports ", 0), "Reports", ""),
-    (("Button", "Rpt", 7), "", "That click wasn't in"), (("ListItem", "Ramesh Kumar bed 7", 0), "", "can hold a patient's name"), (("TreeItem", "Asha", 0), "", "can hold a patient's name"),
-    (("Hyperlink", "Asha Das", 0), "", "can hold a patient's name"), (("Edit", "Name", 0), "", "isn't a button"), (("", "", 0), "", "isn't a button"), (None, "", "couldn't see"),
-    (("Button", "", 0), "", "doesn't tell me a name"), (("Button", "x" * 41, 0), "", "doesn't tell me a name"), (("Button", "Pay now", 0), "", "for you to do"),
+    (("Button", "Rpt"), "Rpt", ""), (("MenuItem", " Reports "), "Reports", ""),
+    (("ListItem", "Ramesh Kumar bed 7"), "", "can hold a patient's name"), (("TreeItem", "Asha"), "", "can hold a patient's name"),
+    (("Hyperlink", "Asha Das"), "", "can hold a patient's name"), (("Edit", "Name"), "", "isn't a button"), (("", ""), "", "isn't a button"), (None, "", "couldn't see"),
+    (("Button", ""), "", "doesn't tell me a name"), (("Button", "x" * 41), "", "doesn't tell me a name"), (("Button", "Pay now"), "", "for you to do"),
 ])
 def test_what_is_taken_from_a_click(hit, name, wrong):
-    got = show_me.watch(Win("Ward App", []), "ward app", _look(False, True), lambda p: hit, seconds=1)
+    got = show_me.watch(Win("Ward App", []), "ward app", _click(), lambda p: hit, seconds=1)
     assert got[0] == name and wrong in got[1] and (name or got[1])
 
 
 def test_a_browsers_tab_can_hold_a_name():
-    assert show_me.watch(Win("x - Google Chrome", [], proc="chrome"), "chrome", _look(False, True), lambda p: ("TabItem", "Asha Das - report", 0), seconds=1)[0] == ""
+    assert show_me.watch(Win("x - Google Chrome", [], proc="chrome"), "chrome", _click(), lambda p: ("TabItem", "Asha Das - report"), seconds=1)[0] == ""
 
 
-def test_a_button_held_from_before_is_not_the_click():
-    seen = []
-    show_me.watch(Win("Ward App", []), "ward app", _look(True, True, False, True), lambda p: seen.append(p) or ("Button", "Rpt", 0), seconds=1)
-    assert len(seen) == 1
-    assert show_me.watch(Win("Ward App", []), "ward app", _look(True), lambda p: ("Button", "Rpt", 0), seconds=0.1) == ("", "I didn't see a click in ward app.")
+def test_a_click_elsewhere_or_none_at_all():
+    never = lambda p: pytest.fail("nothing to look at")  # noqa: E731
+    assert show_me.watch(Win("Ward App", []), "ward app", _click(False), never) == ("", "That click wasn't in ward app.")
+    assert show_me.watch(Win("Ward App", []), "ward app", lambda mine, seconds: None, never) == ("", "I didn't see a click in ward app.")
 
 
 def test_no_windows_no_watching():
     import sys
     if sys.platform != "win32":
         assert "can't watch" in show_me.watch(Win("Ward App", []), "ward app")[1]
+
+
+def test_calculator_and_settings_share_one_program_but_not_their_buttons():
+    frame = Win("Calculator", [], proc="applicationframehost")
+    assert show_me.program(frame, "the Calculator") != show_me.program(frame, "Settings") and show_me.program(Win("x", [], proc="winword"), "word") == "winword"
