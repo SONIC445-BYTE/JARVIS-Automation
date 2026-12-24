@@ -44,7 +44,7 @@ from __future__ import annotations
 
 import re
 import time
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, wait
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, List, Optional
@@ -649,9 +649,11 @@ def run(p: Plan, do: Callable[[Step], Done], ask: Callable[[str], bool], say: Ca
             helpers = ThreadPoolExecutor(len(group), "question")
             try:
                 for n, (asked, answer) in enumerate(zip(group, [helpers.submit(_try, do, s) for s in group]), i):
-                    got = answer.result()
+                    while going() and not answer.done():
+                        wait([answer], timeout=0.1)
                     if not going():
                         return stopped(n - 1, "I was told to stop.")
+                    got = answer.result()
                     if not got.ok or got.seen is not True:
                         unanswered.append(asked.text)
                     say(f"Step {n}: {got.text}" if got.ok else f"Step {n} didn't work: {got.text}")

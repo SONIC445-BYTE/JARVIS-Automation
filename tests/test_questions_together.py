@@ -95,3 +95,14 @@ def test_only_whole_questions_are_taken_apart(said, steps):
 
 def test_the_two_lists_open_a_window_so_they_wait_their_turn():
     assert A._questions(_plan("skill:opd_show", "skill:weather").steps, 0) == [] and A._questions(_plan("skill:board_show").steps, 0) == []
+
+
+def test_escape_is_noticed_while_an_answer_is_still_on_its_way():
+    began, stop = time.monotonic(), threading.Event()
+    threading.Timer(0.2, stop.set).start()
+
+    def do(step):
+        time.sleep(3)
+        return A.Done(True, True, step.text)
+    said, end = _run(_plan("skill:weather", "skill:opd_who"), do, going=lambda: not stop.is_set())
+    assert end.startswith("I was told to stop.") and said == [] and time.monotonic() - began < 1.5

@@ -49,9 +49,9 @@ An item is only ✅ when confirmed from the **actual source of truth**, not from
 
 **What is kept is a name, not a place**, so a moved window or a new layout is no problem, and every rule of `any_app.py` stays as it is: it still asks before pressing, with the button's real name. It belongs to one program, is encrypted on this PC, shows up in "what do you remember about me", and goes with "forget the button reports".
 
-**The click presses nothing.** JARVIS takes it, so being shown "Delete" deletes nothing. A click outside the app goes where it was meant to go, and ends the watching.
+**The click presses nothing.** JARVIS takes it, wherever it lands, so being shown "Delete" deletes nothing. It keeps taking clicks until the time for a double click is over.
 
-**What it never does:** watch without a yes; keep a picture, a place or a window title; remember a row of a list, a link or a browser tab, because these can be a patient's name; offer this where a screen was refused (passwords, cards), couldn't be read, or in a browser, where one program is many pages.
+**What it never does:** watch without a yes; keep a picture, a place or a window title; remember a row of a list, a link or a tab, because these can be a patient's name; offer this where a screen was refused (passwords, cards), couldn't be read, or in a browser, where one program is many pages.
 
 **Found while building it:**
 1. In a chain of orders the offer would have counted as a step that was done, although nothing had been pressed. The offer is now marked as "not done" (`SkillResult.not_done`), and a chain stops there and says why.
@@ -61,7 +61,12 @@ An item is only ✅ when confirmed from the **actual source of truth**, not from
 
 **Also, from the review of `634d78b6`:** an answer that is stopped before its first word is not said at all; "call me Doctor Ayan please" no longer keeps the "please".
 
-**Checked:** 31 tests with a made-up screen; a real mouse click on real Windows is a new part of the live check (`tools/live_check.py show_me`). **Not checked:** programs that draw their own screen give no names, so this can't help there.
+**Checked:** 43 tests, 8 of them with a made-up Windows for the hook; a real mouse on real Windows is a new part of the live check (`tools/live_check.py show_me`). **Not checked:** programs that draw their own screen give no names, so this can't help there.
+
+### Review of `6e41eb21` (branch `stay-timeline`): FAIL, one blocker, real, fixed *(24 Dec 2026, midday)*
+**"It presses nothing" was not true** for the second half of a double click, for an item in an open menu and for a button in a dialog: those are windows of their own, and the click reached them. The live check had only tried a single click in the main window. Now every left click is taken from the first press until the double-click time after the last letting go, wherever it lands; menus and dialogs count as part of the program. Press and letting go always stay together, also when the button is held long or pressed in the last moment. All three cases are now in the live check.
+
+Also fixed: tabs are no longer remembered (they can hold a patient's or a file's name), and the question says that both names are kept, so nothing about a patient should be in them; "ok" and "now" can't be learned as a button's name (they all had the same empty key); Escape is noticed while an answer is still on its way; the timeline says "it was written down that the patient left" instead of "the patient left", tells a corrected entry of the hospital once, and says when an entry's time is still to come.
 
 ### Merge: `634d78b6` into main *(24 Dec 2026, 12:02)*
 Jobs with a name, the question about hypo and hyper, visible memory and the quicker voice. The reviewer passed exactly this commit; windows-tests `51525268343` (2929 passed, 0 failed), voice-check `51525268433`, live-check `51525267323` green. Compared with the live check of the main before it: Amazon search now works, Event Viewer answers in time, and Chrome on Windows 11 changed its title between the question and the yes, so JARVIS refused to press, as it should.

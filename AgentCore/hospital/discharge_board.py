@@ -414,14 +414,14 @@ class DischargeBoard:
     def _said(self, e: Dict[str, Any], payer: str) -> str:
         """One event in words: what was told here, by whom if known."""
         if e["what"] == "payer":
-            return f"written down that the patient {PAYER[e['payer']]}"
+            return "written down that " + {"self": "the patient pays without an insurer", "insurer": "the patient is insured", "scheme": "a government scheme pays"}.get(e["payer"], "nobody knows who pays")
         name, by = self._by_id[e["step"]]["name"], e.get("by")
         was = "were" if _is(name) == "are" else "was"
         if e["what"] == "done":
             return {"may_go": "the doctor said that the patient can go home" if e.get("doctor_named") else "the patient was called ready to go home, no doctor named",
-                    "left": "the patient left", "clean": "the bed was called clean"}.get(e["step"], f"{name} {was} called done")
+                    "left": "it was written down that the patient left", "clean": "the bed was called clean"}.get(e["step"], f"{name} {was} called done")
         if e["what"] == "asked":
-            return "the insurer was asked"
+            return "it was written down that the insurer was asked"
         if e["what"] == "confirmed":
             return f"the {by} confirmed {name}"
         what = {"may_go": "the patient isn't to go home", "left": "the patient is still here"}.get(e["step"], f"{name} {_is(name)} not done")
@@ -437,13 +437,20 @@ class DischargeBoard:
         if mine is None:
             return f"There is no bed {bed} on the board."
         told: List[Tuple[float, str]] = []
+        there: Dict[str, Tuple[float, str]] = {}  # the hospital's entry for each step, as it stands
+        present = self._clock().timestamp()
         for e in standing[1:]:
             if e["what"] == "read":
                 for f in e["facts"]:
                     name = self._by_id[f["step"]]["name"] if f["step"] in self._by_id else ""
                     if f["bed"] == bed and name and f["done"]:
-                        told.append((f["at"], {"may_go": "there is a discharge entry", "left": "the stay was closed"}.get(f["step"], f"{name} {_is(name)} entered as done") + " in the hospital's system"))
+                        if f["step"] in there:
+                            told.remove(there[f["step"]])  # the same entry with another time: only as it is now
+                        later = " for that time, which is still to come," if f["at"] > present + CLOCKS else ""
+                        there[f["step"]] = (f["at"], {"may_go": f"there is a discharge entry{later}", "left": f"the end of the stay is entered{later}"}.get(f["step"], f"{name} {_is(name)} entered as done{later}") + " in the hospital's system")
+                        told.append(there[f["step"]])
                     elif f["bed"] == bed and name and f["why"] == self._GONE:
+                        there.pop(f["step"], None)
                         told.append((e["at"], f"the entry for {name} was gone from the hospital's system"))
             elif e["bed"] == bed:
                 told.append((e["at"], self._said(e, mine["payer"])))

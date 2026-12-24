@@ -66,6 +66,8 @@ def _button_key(program: str, spoken: str) -> str:
 
 def keep_button(program: str, spoken: str, name: str) -> bool:
     """In this program, what the person calls `spoken` is the button `name` (platform_adapters/show_me.py)."""
+    if not program or not J.key(spoken):  # "ok" and "now" have no key: they would all be one button
+        return False
     try:
         return AboutYou().keep(_button_key(program, spoken), name)
     except J.CantKeep:
@@ -74,7 +76,7 @@ def keep_button(program: str, spoken: str, name: str) -> bool:
 
 def button(program: str, spoken: str) -> str:
     try:
-        return AboutYou().get(_button_key(program, spoken)) if program else ""
+        return AboutYou().get(_button_key(program, spoken)) if program and J.key(spoken) else ""
     except J.CantKeep:
         return ""
 

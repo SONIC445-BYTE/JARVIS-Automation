@@ -45,10 +45,10 @@ def make_skills(ui=None, picture=None, shown=None) -> List[Skill]:
         """The button isn't there under that name. The person may click on it, once. Only when
         both looks simply found nothing: never where a screen was refused (passwords, cards), or
         couldn't be read, and never in a browser, where one program is many pages."""
-        from AgentCore import about_you
+        from AgentCore import about_you, jobs
         window, _ = ui.find_window(app)
         program = shown.program(window, app) if window is not None else ""
-        if problem != f"I can't find '{spoken}' there." or not program or program in ui._BROWSERS or ui._for_a_person(spoken):
+        if problem != f"I can't find '{spoken}' there." or not program or program in ui._BROWSERS or ui._for_a_person(spoken) or not jobs.key(spoken):
             return SkillResult(problem, ok=False)
 
         def watch() -> SkillResult:
@@ -60,7 +60,8 @@ def make_skills(ui=None, picture=None, shown=None) -> List[Skill]:
                 ok = about_you.keep_button(program, spoken, name)
                 warning = audit_skill("any_app", "learn_a_button", f"app:{program}", "remember which button is meant, after a spoken yes", ok=ok, error="" if ok else "not_kept")
                 return SkillResult(f"Okay. In {app}, '{spoken}' is '{name}' from now on. Say it again, and I'll press it." if ok else "I couldn't keep that on this PC.", ok=ok, audit_warning=warning)
-            return SkillResult(f"That is '{name}'. Shall I press it when you say '{spoken}' in {app}? Say yes or no.", confirm=keep)
+            return SkillResult(f"That is '{name}'. Shall I press it when you say '{spoken}' in {app}? I'll keep both names on this PC, so there should be nothing about a patient in them. Say yes or no.",
+                               confirm=keep)
         return SkillResult(f"{problem} You can show me: say yes, and then click on it once in {app}. That one click only shows it to me, it presses nothing.",
                            ok=False, not_done=problem, confirm=watch)
 

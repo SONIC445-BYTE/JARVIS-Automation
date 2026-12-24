@@ -335,3 +335,22 @@ def test_the_medical_history_is_not_the_discharge(text):
 @pytest.mark.parametrize("text", ["what happened with bed four", "what has happened with bed 4 so far?", "show me the timeline of bed 4", "what's the discharge history of the patient in bed 4", "bed 4's timeline"])
 def test_the_timeline_is_asked_for_in_many_ways(text):
     assert IntentRouter().classify(text).extracted_entities["skill"] == "board_story"
+
+
+def test_what_was_only_told_never_sounds_like_a_fact(ward):
+    ward("the doctor says bed 4 can go home", "bed 4 is a private patient", "bed 4 has left")
+    ward.reg.run("bed 4 has left").confirm()
+    said = ward("what happened with bed 4")
+    assert "written down that the patient pays without an insurer" in said and "it was written down that the patient left" in said, said
+
+
+def test_the_hospitals_entry_is_told_once_and_as_it_stands(ward):
+    from AgentCore.hospital.hospital_facts import Seen
+    ward("bed 4 can go home", after=60)
+    now = ward.now.timestamp()
+    ward.board().heard_from_the_system({4: [Seen("medicines", True, now - 600, first=now - 600)]})
+    ward.board().heard_from_the_system({4: [Seen("medicines", True, now - 300, first=now - 300)]})  # corrected there
+    ward.board().heard_from_the_system({4: [Seen("medicines", True, now - 300, first=now - 300), Seen("summary", True, now + 2700, first=now + 2700)]})
+    said = ward("what happened with bed 4")
+    assert said.count("the medicines are entered as done in") == 1 and "at 9:55 AM the medicines" in said
+    assert "at 10:45 AM the summary is entered as done for that time, which is still to come, in the hospital's system" in said, said

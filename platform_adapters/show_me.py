@@ -8,11 +8,11 @@ What is remembered is a NAME, not a place: in this program, "reports" is the but
 pressed by its own action. So the rules of any_app.py stay as they are, and a window
 that looks different tomorrow is no problem.
 
-JARVIS watches only after a yes, for one click, for at most SECONDS. A click inside that
-app is taken by JARVIS and never reaches the app, so showing it "Delete" deletes nothing;
-a click anywhere else goes where it was meant to go and ends the watching. It keeps no
-picture, no place and no window title. Rows of lists and trees are never remembered,
-because a row can be a patient's name.
+JARVIS watches only after a yes, for one click, for at most SECONDS. That click never
+reaches any program, wherever it lands, and neither does the second half of a double
+click: showing "Delete" deletes nothing. It keeps no picture, no place and no window
+title. Rows of lists and trees, links and tabs are never remembered, because they can be
+a patient's name.
 
 Why a hook and not a look at the button every few milliseconds: Windows tells only whether
 the button is down *now*, and a click made by a program is shorter than any pause between
@@ -25,9 +25,10 @@ from typing import Callable, Optional, Tuple
 
 from platform_adapters import any_app as ui
 
-SECONDS = 15.0
-#: Fixed parts of a program. Never ListItem, TreeItem or Hyperlink.
-KEEPABLE = ("Button", "MenuItem", "TabItem", "SplitButton", "CheckBox", "RadioButton")
+SECONDS, HELD = 15.0, 10.0
+#: Fixed parts of a program.
+KEEPABLE = ("Button", "MenuItem", "SplitButton", "CheckBox", "RadioButton")
+_CAN_BE_A_PATIENT = ("ListItem", "TreeItem", "Hyperlink", "TabItem")
 _TYPES = {50000: "Button", 50011: "MenuItem", 50019: "TabItem", 50031: "SplitButton", 50002: "CheckBox", 50013: "RadioButton",
           50007: "ListItem", 50024: "TreeItem", 50005: "Hyperlink", 50032: "Window", 50004: "Edit"}
 
@@ -39,8 +40,10 @@ def program(window, app: str) -> str:
     return ui.clean(app) if name == "applicationframehost" else name
 
 
-def _one_click(mine: int, seconds: float) -> Optional[Tuple[bool, Tuple[int, int]]]:
-    """(was it in the window `mine`, where), or None if nobody clicked. Windows only."""
+def _one_click(mine: int, seconds: float, framed: bool = False) -> Optional[Tuple[bool, Tuple[int, int]]]:
+    """(was it in the program whose window is `mine`, where), or None if nobody clicked.
+    Every left click is taken from the first press until the time for a double click has
+    passed after the last letting go. Windows only."""
     import ctypes
     from ctypes import wintypes
     user = ctypes.WinDLL("user32", use_last_error=True)
@@ -53,22 +56,36 @@ def _one_click(mine: int, seconds: float) -> Optional[Tuple[bool, Tuple[int, int
     user.UnhookWindowsHookEx.argtypes = [ctypes.c_void_p]
     user.WindowFromPoint.argtypes, user.WindowFromPoint.restype = [wintypes.POINT], wintypes.HWND
     user.GetAncestor.argtypes, user.GetAncestor.restype = [wintypes.HWND, wintypes.UINT], wintypes.HWND
+    user.GetWindowThreadProcessId.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.DWORD)]
+    each = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+    user.EnumChildWindows.argtypes = [wintypes.HWND, each, wintypes.LPARAM]
+
+    def owner(hwnd) -> int:
+        pid = wintypes.DWORD()
+        user.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
+        return pid.value
+    # An open menu and some dialogs are windows of their own, so the program counts too. The
+    # frame around Calculator and Settings is one program for both: there it's what is inside.
+    inside = {owner(mine)} if not framed else set()
+    if framed:
+        user.EnumChildWindows(mine, each(lambda child, _: inside.add(owner(child)) or True), 0)
+        inside.discard(owner(mine))
     # With the buttons swapped, the person's "left" can arrive as the right one.
     downs, ups = ({0x201, 0x204}, {0x202, 0x205}) if user.GetSystemMetrics(23) else ({0x201}, {0x202})
+    double = user.GetDoubleClickTime() / 1000
     got: list = []
-    released: list = []
+    last = {"at": 0.0, "down": False, "first": 0.0}
 
     @kind
     def on_mouse(code, what, where):
-        if code == 0 and not got and what in downs:
-            pt = ctypes.cast(where, ctypes.POINTER(Mouse))[0].pt
-            got.append((user.GetAncestor(user.WindowFromPoint(pt), 2) == mine, (pt.x, pt.y)))  # 2: its outermost window
-            if got[0][0]:
-                return 1  # taken: the app never sees it
-        elif code == 0 and got and not released and what in ups:
-            released.append(True)
-            if got[0][0]:
-                return 1
+        if code == 0 and (what in downs or what in ups and got):
+            if not got:
+                pt = ctypes.cast(where, ctypes.POINTER(Mouse))[0].pt
+                hwnd = user.WindowFromPoint(pt)
+                got.append((user.GetAncestor(hwnd, 2) == mine or user.GetAncestor(hwnd, 3) == mine or owner(hwnd) in inside, (pt.x, pt.y)))
+                last["first"] = time.monotonic()
+            last.update(at=time.monotonic(), down=what in downs)
+            return 1  # taken: no program ever sees it
         return user.CallNextHookEx(None, code, what, where)
 
     hook = user.SetWindowsHookExW(14, on_mouse, None, 0)
@@ -76,12 +93,14 @@ def _one_click(mine: int, seconds: float) -> Optional[Tuple[bool, Tuple[int, int
         raise OSError(ctypes.get_last_error(), "no mouse hook")
     try:
         msg, end = wintypes.MSG(), time.monotonic() + seconds
-        while time.monotonic() < end and not released:
-            if got:  # only the letting go is still to come
-                end = min(end, time.monotonic() + 2)
+        while time.monotonic() < end:
+            # Windows calls on_mouse only from inside here, so `end` is worked out after it:
+            # a press in the last moment still has its letting go taken.
             while user.PeekMessageW(ctypes.byref(msg), None, 0, 0, 1):
                 user.TranslateMessage(ctypes.byref(msg))
                 user.DispatchMessageW(ctypes.byref(msg))
+            if got:  # a held button has HELD seconds; after it a double click may still come
+                end = min(last["at"] + (HELD if last["down"] else double), last["first"] + HELD + 2)
             time.sleep(0.002)
     finally:
         user.UnhookWindowsHookEx(hook)
@@ -103,7 +122,7 @@ def _under(point) -> Optional[Tuple[str, str]]:
             kind = _TYPES.get(el.CurrentControlType, "")
             here = (kind, el.CurrentName or "")
             first = first or here
-            if kind in KEEPABLE or kind in ("ListItem", "TreeItem", "Hyperlink", "Edit"):
+            if kind in KEEPABLE or kind in _CAN_BE_A_PATIENT + ("Edit",):
                 return here
             el = uia.iuia.ControlViewWalker.GetParentElement(el)
         return first
@@ -114,7 +133,7 @@ def _under(point) -> Optional[Tuple[str, str]]:
 def watch(window, app: str, one_click: Callable = _one_click, under: Callable = _under, seconds: float = SECONDS) -> Tuple[str, str]:
     """(name of the button that was clicked, problem). Waits for one click."""
     try:
-        click = one_click(ui._handle(window), seconds)
+        click = one_click(ui._handle(window), seconds, ui.process_name(window) == "applicationframehost")
     except Exception as e:
         print(f"[ShowMe] {type(e).__name__}: {e}")
         return "", "I can't watch for a click on this PC."
@@ -128,9 +147,9 @@ def _judge(hit, window, app: str) -> Tuple[str, str]:
     if hit is None:
         return "", "I couldn't see what is there."
     kind, name = hit
-    if kind in ("ListItem", "TreeItem", "Hyperlink"):
-        return "", "That is a row or a link, and it can hold a patient's name, so I don't remember it."
-    if kind not in KEEPABLE or kind == "TabItem" and ui.process_name(window) in ui._BROWSERS:
+    if kind in _CAN_BE_A_PATIENT:
+        return "", "That is a row, a link or a tab, and it can hold a patient's name, so I don't remember it."
+    if kind not in KEEPABLE:
         return "", "That isn't a button for me, so I can't remember it."
     name = name.strip()
     if not ui.clean(name) or len(name) > 40:

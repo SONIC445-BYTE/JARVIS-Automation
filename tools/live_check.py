@@ -161,8 +161,24 @@ def _show_me(app, start, buttons):
         return row("show me", app, "NO WINDOW", problem)
     time.sleep(2)
 
-    def click_soon(x, y):  # only coordinates: this thread can't use UI Automation
-        threading.Thread(target=lambda: (time.sleep(2), mouse.click(coords=(x, y))), daemon=True).start()
+    def click_soon(x, y, how=mouse.click):  # only coordinates: this thread can't use UI Automation
+        threading.Thread(target=lambda: (time.sleep(2), how(coords=(x, y))), daemon=True).start()
+
+    def shown(what, name, how=mouse.click):
+        """Asks for a button that isn't there, shows `name` with the mouse. Nothing may be pressed."""
+        t, why = ui.aim(app, name, ui.PRESSABLE)
+        if t is None:
+            return say(what, False, why)
+        asked, before = reg.run(f"press the {what} thing in {app}"), ui.snapshot(window)
+        if asked.confirm is None:
+            return say(what, False, asked.text)
+        at = t.control.rectangle().mid_point()
+        click_soon(at.x, at.y, how)
+        out = asked.confirm()
+        time.sleep(1.5)
+        same = ui.snapshot(window) == before
+        say(what, out.confirm is not None and f"'{t.name}'".lower() in out.text.lower() and same,
+            f"{out.text} [at {at.x},{at.y}; {'nothing was pressed' if same else 'THE WINDOW CHANGED'}]")
     try:
         window.set_focus()
         reg = build_default_registry()
@@ -188,6 +204,22 @@ def _show_me(app, start, buttons):
             if again.confirm is not None:
                 pressed = again.confirm()
                 say("pressed by name", pressed.ok and pressed.verified, pressed.text)
+            window.type_keys("{ESC}{ESC}")
+            time.sleep(1)
+        shown("double click", button, mouse.double_click)
+        if app == "Registry Editor":
+            t, why = ui.aim(app, "View", ui.PRESSABLE)
+            if t is not None:
+                ui.press(t)
+            time.sleep(1)
+            shown("open menu", "Refresh")
+            window.type_keys("{ESC}{ESC}")
+            time.sleep(1)
+            window.type_keys("^f")
+            time.sleep(1.5)
+            shown("dialog", "Cancel")
+            window.type_keys("{ESC}")
+            time.sleep(1)
         elsewhere = reg.run(f"press the other list in {app}")
         if elsewhere.confirm is None:
             return say("click elsewhere", False, elsewhere.text)
