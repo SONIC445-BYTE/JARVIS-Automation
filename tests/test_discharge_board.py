@@ -329,4 +329,9 @@ def test_the_hospitals_entry_stands_where_it_happened_and_is_named(ward):
 
 @pytest.mark.parametrize("text", ["what is the history of bed 4", "tell me the history of the patient in bed 4", "bed 4's history", "what happened to the patient", "what happened yesterday"])
 def test_the_medical_history_is_not_the_discharge(text):
-    assert (IntentRouter().route(text).extracted_entities or {}).get("skill") != "board_story"
+    assert (IntentRouter().classify(text).extracted_entities or {}).get("skill") != "board_story"
+
+
+@pytest.mark.parametrize("text", ["what happened with bed four", "what has happened with bed 4 so far?", "show me the timeline of bed 4", "what's the discharge history of the patient in bed 4", "bed 4's timeline"])
+def test_the_timeline_is_asked_for_in_many_ways(text):
+    assert IntentRouter().classify(text).extracted_entities["skill"] == "board_story"
