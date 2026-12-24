@@ -61,7 +61,7 @@ def make_skills(clock: Callable[[], datetime] = datetime.now) -> List[Skill]:
             return SkillResult(_CANT, ok=False)
 
     def call_me(m, text):
-        name, old = _big(m.group("name")), you.get("name")
+        name, old = _big(re.sub(r"(?: (?:please|thanks|thank you))+$", "", m.group("name"), flags=re.I)), you.get("name")
         return SkillResult(f"Shall I call you {name}{f' instead of {old}' if old and old != name else ''}? Say yes or no.", confirm=lambda: careful_keep("name", name, f"Okay, {name}."))
 
     def my_city(m, text):
@@ -92,10 +92,13 @@ def make_skills(clock: Callable[[], datetime] = datetime.now) -> List[Skill]:
     def forget_one(m, text):
         what = m.group("what").lower()
         key = {"name": "name", "city": "city", "place": "city"}.get(what) or f"word:{J.key(m.groupdict().get('word') or '')}"
-        if f"you:{key}" not in you.all():
+        keys = [key]
+        if what == "button":  # the same word may be known in several programs
+            keys = [k[4:] for k in you.all() if k.startswith("you:button:") and k.split(":", 3)[3] == J.key(m.group("word"))]
+        if not keys or f"you:{keys[0]}" not in you.all():
             return SkillResult("I don't remember that, so there is nothing to forget.", ok=False)
-        ok = you.forget(key)
-        warn = audit_skill("about_you", "forget", key.split(":")[0], "forget", ok, "" if ok else "not_forgotten")
+        ok = all([you.forget(k) for k in keys])
+        warn = audit_skill("about_you", "forget", keys[0].split(":")[0], "forget", ok, "" if ok else "not_forgotten")
         return SkillResult("Okay, I've forgotten it." if ok else _CANT, ok=ok, audit_warning=warn)
 
     def forget_all(m, text):
@@ -127,7 +130,7 @@ def make_skills(clock: Callable[[], datetime] = datetime.now) -> List[Skill]:
         Skill("about_city", [rf"^(?:my (?:home )?(?:city|town) is|i live in) {_NO_CITY}(?P<city>[a-z][a-z'-]+(?: [a-z][a-z'-]+){{0,2}})$"], careful(my_city), changes_state=True),
         Skill("about_word", [r"^(?:when(?:ever)? i say|by|with) (?P<word>[a-z][\w ]{1,30}?),? i mean (?P<app>[\w][\w .+-]{1,40})$"], careful(my_word), changes_state=True),
         Skill("about_show", [r"^what do you (?:remember|know|have) (?:about|on|of) me\??$", r"^(?:show|tell)(?: me)? what you (?:remember|know) about me$"], careful(show)),
-        Skill("about_forget", [r"^(?:please )?forget my (?P<what>name|city|place)$", r"^(?:please )?forget (?:my|the) (?P<what>word) (?P<word>[\w ]{2,30})$"], careful(forget_one), changes_state=True),
+        Skill("about_forget", [r"^(?:please )?forget my (?P<what>name|city|place)$", r"^(?:please )?forget (?:my|the) (?P<what>word|button) (?P<word>[\w ]{2,40})$"], careful(forget_one), changes_state=True),
         Skill("about_forget_all", [r"^(?:please )?(?:forget|delete) (?:everything|all)(?: that)?(?: you (?:remember|know))? about me$"], careful(forget_all), changes_state=True),
         Skill("greet", [r"^(?:(?P<part>good (?:morning|afternoon|evening))|hello|hi|hey|namaste|namaskar)(?: jarvis)?$"], greet),
         Skill("about_who", [r"^(?:what(?:'s| is) my name|who am i)\??$"], careful(who)),

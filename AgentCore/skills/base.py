@@ -31,6 +31,7 @@ class SkillResult:
     confirm: Optional[Callable[[], "SkillResult"]] = None  # text is a yes/no question; run this only after a yes
     verified: Optional[bool] = True  # None: done, but the result couldn't be seen
     recorded: bool = False    # the action engine already wrote the Ledger entry
+    not_done: str = ""        # why the order was NOT done; text and confirm then only offer help ("you can show me")
 
     def spoken(self) -> str:
         return f"{self.text} ({self.audit_warning})" if self.audit_warning else self.text

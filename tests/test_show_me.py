@@ -1,0 +1,163 @@
+"""One click shows which button is meant. Fake screen; the real one is in tools/live_check.py."""
+import pytest
+
+from AgentCore import about_you, jobs
+from AgentCore.skills import any_app as skill
+from AgentCore.skills.base import SkillRegistry
+from platform_adapters import any_app as ui
+from platform_adapters import show_me
+from tests.test_any_app import El, Win, _process, desk  # noqa: F401  (_process is a fixture)
+
+
+class Eyes:
+    """Tier 2 finds nothing here."""
+    def aim(self, app, name): return None, f"I can't find '{name}' there."
+
+
+class Shown:
+    def __init__(self, *answers): self.answers, self.asked = list(answers), 0
+
+    def watch(self, window, app):
+        self.asked += 1
+        return self.answers.pop(0)
+
+
+@pytest.fixture
+def ward(monkeypatch):
+    w = Win("Ward App", [], proc="wardapp")
+    w.pressed = []
+    w.kids = [El("Button", "Rpt", on=lambda: (w.pressed.append("rpt"), w.kids.append(El("Text", "Report"))))]
+    monkeypatch.setattr(ui, "_desktop", lambda d=None: desk(w))
+    monkeypatch.setattr("platform_adapters.verify._uia_desktop", lambda: desk(w))
+    return w
+
+
+def _reg(shown):
+    return SkillRegistry(skill.make_skills(picture=Eyes(), shown=shown))
+
+
+def test_shown_once_and_found_by_name_from_then_on(ward):
+    reg = _reg(Shown(("Rpt", "")))
+    r = reg.run("press reports in ward app")
+    assert not ward.pressed and r.text == "I can't find 'reports' there. You can show me: say yes, and then click on it once in ward app. I'll watch for that one click."
+    r = r.confirm()
+    assert r.text == "That is 'Rpt'. Shall I press it when you say 'reports' in ward app? Say yes or no." and about_you.AboutYou().all() == {}
+    assert r.confirm().text == "Okay. In ward app, 'reports' is 'Rpt' from now on."
+    r = reg.run("press the reports in ward app")
+    assert r.text == "Press 'Rpt' in ward app? Say yes or no." and not ward.pressed  # it still asks, with the real name
+    assert r.confirm().ok and ward.pressed == ["rpt"]
+
+
+def test_without_a_yes_nothing_is_watched_or_kept(ward):
+    shown = Shown(("Rpt", ""))
+    reg = _reg(shown)
+    reg.run("press reports in ward app")
+    assert shown.asked == 0
+    reg.run("press reports in ward app").confirm()  # watched, but not kept
+    assert about_you.AboutYou().all() == {} and shown.asked == 1
+
+
+def test_a_click_that_tells_nothing_keeps_nothing(ward):
+    r = _reg(Shown(("", "That click wasn't in ward app."))).run("press reports in ward app").confirm()
+    assert r.text == "That click wasn't in ward app. I haven't kept anything." and not r.ok and r.confirm is None
+
+
+def test_it_belongs_to_one_program(ward):
+    about_you.keep_button("otherapp", "reports", "Rpt")
+    assert "You can show me" in _reg(Shown()).run("press reports in ward app").text
+
+
+def test_a_button_that_is_gone_can_be_shown_again(ward):
+    about_you.keep_button("wardapp", "reports", "Old name")
+    assert "You can show me" in _reg(Shown()).run("press reports in ward app").text
+
+
+@pytest.mark.parametrize("said", ["press pay in ward app", "press sign in in ward app"])
+def test_never_offered_for_what_a_person_must_do(ward, said):
+    r = _reg(Shown()).run(said)
+    assert r.confirm is None and "show me" not in r.text
+
+
+@pytest.mark.parametrize("why", [ui._REFUSED, "I can't see ward app on the screen.", "I see 'reports' in 2 places, so I can't tell which one.",
+                                 "ward app doesn't tell me what its buttons are called, and I can't read pictures of the screen on this PC."])
+def test_offered_only_when_both_looks_simply_found_nothing(ward, why):
+    class Refuses:
+        def aim(self, app, name): return None, why
+    r = SkillRegistry(skill.make_skills(picture=Refuses(), shown=Shown())).run("press reports in ward app")
+    assert r.text == why and r.confirm is None and not r.ok
+
+
+def test_never_offered_in_a_browser(ward):
+    ward.proc = "chrome"
+    r = _reg(Shown()).run("press reports in chrome")
+    assert r.confirm is None and "show me" not in r.text
+
+
+def test_in_a_chain_of_orders_being_shown_is_not_the_step_being_done(ward):
+    from tests.test_agent_supervised import _talk
+    from unittest import mock
+    with mock.patch.object(show_me, "watch", side_effect=AssertionError("not here")), \
+            mock.patch("platform_adapters.by_picture.aim", lambda app, name: (None, f"I can't find '{name}' there.")):
+        _, _, spoken = _talk("press reports in ward app and then press rpt in ward app", "yes", "yes", "yes", "yes")
+    said = " ".join(spoken)
+    assert "I can't find 'reports' there" in said and "You can show me" not in said and "All " not in said and not ward.pressed, spoken
+
+
+def test_forgotten_in_every_program():
+    from tests.test_agent_supervised import _talk
+    about_you.keep_button("one", "reports", "A")
+    about_you.keep_button("two", "reports", "B")
+    _talk("forget the button reports")
+    assert about_you.AboutYou().all() == {}
+
+
+def test_shown_and_forgotten_with_the_rest():
+    from tests.test_agent_supervised import _talk
+    about_you.keep_button("wardapp", "reports", "Rpt")
+    _, _, spoken = _talk("what do you remember about me", "forget the button reports", "what do you remember about me")
+    assert "in wardapp, 'reports' is the button 'Rpt'" in spoken[0] and spoken[1] == "Okay, I've forgotten it." and spoken[2].startswith("I don't remember anything")
+
+
+def test_two_questions_after_each_other_in_the_talk(ward, monkeypatch):
+    from AgentCore import skills
+    from tests.test_agent_supervised import _talk
+    monkeypatch.setattr(show_me, "watch", lambda window, app: ("Rpt", ""))
+    monkeypatch.setattr("platform_adapters.by_picture.aim", lambda app, name: (None, f"I can't find '{name}' there."))
+    _, _, spoken = _talk("press reports in ward app", "yes", "yes", "press reports in ward app", "yes")
+    assert spoken[1].startswith("That is 'Rpt'.") and spoken[2].startswith("Okay. In ward app") and ward.pressed == ["rpt"], spoken
+    assert skills
+
+
+# -- the click itself ------------------------------------------------------------
+
+def _look(*states):
+    left = list(states)
+    return lambda: (left.pop(0) if len(left) > 1 else left[0], (5, 5))
+
+
+@pytest.mark.parametrize("hit,name,wrong", [
+    (("Button", "Rpt", 0), "Rpt", ""), (("MenuItem", " Reports ", 0), "Reports", ""),
+    (("Button", "Rpt", 7), "", "That click wasn't in"), (("ListItem", "Ramesh Kumar bed 7", 0), "", "can hold a patient's name"), (("TreeItem", "Asha", 0), "", "can hold a patient's name"),
+    (("Hyperlink", "Asha Das", 0), "", "can hold a patient's name"), (("Edit", "Name", 0), "", "isn't a button"), (("", "", 0), "", "isn't a button"), (None, "", "couldn't see"),
+    (("Button", "", 0), "", "doesn't tell me a name"), (("Button", "x" * 41, 0), "", "doesn't tell me a name"), (("Button", "Pay now", 0), "", "for you to do"),
+])
+def test_what_is_taken_from_a_click(hit, name, wrong):
+    got = show_me.watch(Win("Ward App", []), "ward app", _look(False, True), lambda p: hit, seconds=1)
+    assert got[0] == name and wrong in got[1] and (name or got[1])
+
+
+def test_a_browsers_tab_can_hold_a_name():
+    assert show_me.watch(Win("x - Google Chrome", [], proc="chrome"), "chrome", _look(False, True), lambda p: ("TabItem", "Asha Das - report", 0), seconds=1)[0] == ""
+
+
+def test_a_button_held_from_before_is_not_the_click():
+    seen = []
+    show_me.watch(Win("Ward App", []), "ward app", _look(True, True, False, True), lambda p: seen.append(p) or ("Button", "Rpt", 0), seconds=1)
+    assert len(seen) == 1
+    assert show_me.watch(Win("Ward App", []), "ward app", _look(True), lambda p: ("Button", "Rpt", 0), seconds=0.1) == ("", "I didn't see a click in ward app.")
+
+
+def test_no_windows_no_watching():
+    import sys
+    if sys.platform != "win32":
+        assert "can't watch" in show_me.watch(Win("Ward App", []), "ward app")[1]

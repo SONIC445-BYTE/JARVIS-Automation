@@ -121,6 +121,15 @@ def test_stopped_speech_is_not_said_again():
     assert [s for s, _ in started] == [tts_engine._STAY]
 
 
+def test_stopped_before_the_first_word_says_nothing():
+    started, popen = _speaker(_Voice([]))
+    with popen:
+        e = _engine()
+        e._interrupt.set()
+        e._speak_sapi("a long answer")
+    assert started == []
+
+
 def test_a_sound_file_name_is_not_code_either():
     done = mock.Mock(**{"poll.return_value": 0})
     with mock.patch.object(tts_engine.subprocess, "Popen", return_value=done) as popen:

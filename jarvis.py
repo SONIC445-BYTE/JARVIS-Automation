@@ -798,7 +798,7 @@ class PersistentWakeService:
 
             def skill(text):
                 r = self._router.skills.run(text)
-                return r.ok and r.confirm is None, r.verified is True, r.text
+                return r.ok and r.confirm is None, r.verified is True, r.not_done or r.text
             from AgentCore.audit_trail import asked_by
 
             def record(what, why, ok):
@@ -1041,6 +1041,9 @@ class PersistentWakeService:
                     return agent_loop.Done(False, False, "I can't find that app any more.")
                 return agent_loop.Done(self._start_menu_out.ok, self._start_menu_out.verified, self._start_menu_reply)
             r = self._router.skills.run(step.text)
+            if getattr(r, "not_done", ""):  # an offer to be shown the button doesn't do this step
+                _ledger(boundary_ledger.FAILED, step.text, "skill", action=step.tool, reason_code="skill_failed")
+                return agent_loop.Done(False, False, r.not_done)
             if getattr(r, "confirm", None) is not None:  # the skill's own question comes on top
                 if not ask(r.spoken()):
                     return agent_loop.Done(False, False, "you didn't say yes.")
@@ -1683,6 +1686,8 @@ class PersistentWakeService:
                 if _is_affirmative(text):
                     result = run()
                     response = result.spoken()
+                    if result.confirm is not None:  # "That is 'Rpt'. Shall I press it when ...?"
+                        self._pending_skill = (name, asked, result.confirm)
                     if result.recorded:
                         pass
                     elif not result.ok:

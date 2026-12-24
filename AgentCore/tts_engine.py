@@ -231,6 +231,8 @@ class TTSEngine:
     
     def _speak_sapi(self, text: str):
         """Speak using Windows SAPI."""
+        if self._interrupt.is_set():  # stopped before the first word
+            return
         text = text.replace("\0", " ")[:20000]
         rate, volume = int((self.config.rate - 1) * 5), int(self.config.volume * 100)
         if self._speaker.say(text, rate, volume) or self._interrupt.is_set():

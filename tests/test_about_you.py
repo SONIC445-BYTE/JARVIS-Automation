@@ -134,3 +134,7 @@ def test_teaching_a_job_with_i_mean():
 def test_not_from_a_phone():
     from AgentCore.remote import gate
     assert not {s for s in gate._AT_ONCE | set(gate._AFTER_A_YES) if s.startswith("about")}
+
+
+def test_please_is_no_part_of_a_name():
+    assert _said("call me doctor ayan please", "no")[0] == "Shall I call you Doctor Ayan? Say yes or no."

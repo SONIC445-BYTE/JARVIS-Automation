@@ -124,6 +124,58 @@ def one_app(n):
         time.sleep(1)
 
 
+def show_me():
+    """Shown once, with a real mouse click, then found by name (platform_adapters/show_me.py)."""
+    import threading
+    from AgentCore import about_you
+    from AgentCore.skills import build_default_registry
+    from platform_adapters import any_app as ui
+    app, button = "Registry Editor", "View"
+    subprocess.Popen(["regedit.exe"])
+    window = None
+    for _ in range(20):
+        time.sleep(1)
+        window, problem = ui.find_window(app)
+        if window is not None:
+            break
+    if window is None:
+        return row("show me", app, "NO WINDOW", problem)
+    time.sleep(2)
+    try:
+        window.set_focus()
+        reg = build_default_registry()
+        asked = reg.run(f"press the picture list in {app}")
+        if asked.confirm is None:
+            return row("show me", "asks", "FAILED", asked.text)
+        row("show me", "asks", "OK" if "You can show me" in asked.text else "FAILED", asked.text)
+        target, problem = ui.aim(app, button, ui.PRESSABLE)
+        if target is None:
+            return row("show me", "click", "FAILED", problem)
+
+        def click():
+            time.sleep(2)
+            target.control.click_input()
+        threading.Thread(target=click, daemon=True).start()
+        seen = asked.confirm()
+        row("show me", "click", "OK" if seen.confirm is not None and f"'{button}'" in seen.text else "FAILED", seen.text)
+        if seen.confirm is None:
+            return
+        kept = seen.confirm()
+        row("show me", "keep", "OK" if kept.ok else "FAILED", kept.text)
+        window.type_keys("{ESC}{ESC}")  # the menu the click opened
+        time.sleep(1)
+        again = reg.run(f"press the picture list in {app}")
+        row("show me", "found by name", "OK" if again.text.startswith(f"Press '{button}'") else "FAILED", again.text)
+    except Exception as e:
+        row("show me", app, "CRASHED", f"{type(e).__name__}: {e}")
+    finally:
+        try:
+            about_you.AboutYou().forget_everything()
+            window.close()
+        except Exception:
+            pass
+
+
 def commands():
     from AgentCore.intent_router import IntentRouter
     from AgentCore.odav_loop import ODAVLoop
@@ -314,4 +366,4 @@ if __name__ == "__main__":
     if sys.argv[1] == "app":
         one_app(int(sys.argv[2]))
     else:
-        {"apps": any_app, "commands": commands, "conversations": conversations}[sys.argv[1]]()
+        {"apps": any_app, "commands": commands, "conversations": conversations, "show_me": show_me}[sys.argv[1]]()

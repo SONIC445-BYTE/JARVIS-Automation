@@ -33,11 +33,36 @@ def _said(patterns, text, m):
     return {k: v.strip(" ?.,'\"") for k, v in m.groupdict().items()}
 
 
-def make_skills(ui=None, picture=None) -> List[Skill]:
+def make_skills(ui=None, picture=None, shown=None) -> List[Skill]:
     if ui is None:
         from platform_adapters import any_app as ui
     if picture is None:
         from platform_adapters import by_picture as picture
+    if shown is None:
+        from platform_adapters import show_me as shown
+
+    def show_me(app: str, spoken: str, problem: str) -> SkillResult:
+        """The button isn't there under that name. The person may click on it, once. Only when
+        both looks simply found nothing: never where a screen was refused (passwords, cards), or
+        couldn't be read, and never in a browser, where one program is many pages."""
+        from AgentCore import about_you
+        window, _ = ui.find_window(app)
+        program = ui.process_name(window) if window is not None else ""
+        if problem != f"I can't find '{spoken}' there." or not program or program in ui._BROWSERS or ui._for_a_person(spoken):
+            return SkillResult(problem, ok=False)
+
+        def watch() -> SkillResult:
+            name, wrong = shown.watch(window, app)
+            if wrong:
+                return SkillResult(f"{wrong} I haven't kept anything.", ok=False)
+
+            def keep() -> SkillResult:
+                ok = about_you.keep_button(program, spoken, name)
+                warning = audit_skill("any_app", "learn_a_button", f"app:{program}", "remember which button is meant, after a spoken yes", ok=ok, error="" if ok else "not_kept")
+                return SkillResult(f"Okay. In {app}, '{spoken}' is '{name}' from now on." if ok else "I couldn't keep that on this PC.", ok=ok, audit_warning=warning)
+            return SkillResult(f"That is '{name}'. Shall I press it when you say '{spoken}' in {app}? Say yes or no.", confirm=keep)
+        return SkillResult(f"{problem} You can show me: say yes, and then click on it once in {app}. I'll watch for that one click.",
+                           ok=False, not_done=problem, confirm=watch)
 
     def options(m, text):
         app = _said(_OPTIONS, text, m)["app"]
@@ -55,9 +80,17 @@ def make_skills(ui=None, picture=None) -> List[Skill]:
         if target is None and "can't find" in problem:  # a button labelled 7, called "seven"
             target, _ = ui.aim(said["app"], m.group("name").strip(" ?.,'\""), ui.PRESSABLE)
         if target is None and problem == f"I can't find '{said['name']}' there.":
+            from AgentCore import about_you
+            window, _ = ui.find_window(said["app"])
+            meant = about_you.button(ui.process_name(window), said["name"]) if window is not None else ""
+            if meant:  # shown once before
+                target, again = ui.aim(said["app"], meant, ui.PRESSABLE)
+                if target is None and "can't find" not in again:
+                    return SkillResult(again, ok=False)
+        if target is None and problem == f"I can't find '{said['name']}' there.":
             spot, by_eye = picture.aim(said["app"], said["name"])  # tier 2: the app hides its buttons
             if spot is None:
-                return SkillResult(by_eye, ok=False)
+                return show_me(said["app"], said["name"], by_eye)
             return SkillResult(f"I can see the word '{spot.name}' in {said['app']}, but the app doesn't tell me that it's a button. "
                                "Click on it? Say yes or no.", confirm=lambda: _do("press_by_picture", spot, ui, lambda: picture.press(spot)))
         if target is None:

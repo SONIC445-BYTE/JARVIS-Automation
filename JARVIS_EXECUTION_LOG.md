@@ -30,6 +30,24 @@ An item is only ✅ when confirmed from the **actual source of truth**, not from
 
 ## Closed items — with evidence
 
+### "Show me once": one click teaches a button *(24 Dec 2026, midday; branch `show-me-once`)*
+**What it does** (`platform_adapters/show_me.py`): "press reports in ward app", and there is no button called that. JARVIS says so and offers: "You can show me: say yes, and then click on it once in ward app." After the yes it waits up to 15 seconds for one click, says what was clicked ("That is 'Rpt'. Shall I press it when you say 'reports' in ward app?") and remembers it after a second yes. From then on "press reports in ward app" asks about 'Rpt' and presses it.
+
+**What is kept is a name, not a place**, so a moved window or a new layout is no problem, and every rule of `any_app.py` stays as it is: it still asks before pressing, with the button's real name. It belongs to one program, is encrypted on this PC, shows up in "what do you remember about me", and goes with "forget the button reports".
+
+**What it never does:** watch without a yes; keep a picture, a place or a window title; remember a row of a list, a link or a browser tab, because these can be a patient's name; offer this where a screen was refused (passwords, cards), couldn't be read, or in a browser, where one program is many pages.
+
+**Found while building it:**
+1. In a chain of orders the offer would have counted as a step that was done, although nothing had been pressed. The offer is now marked as "not done" (`SkillResult.not_done`), and a chain stops there and says why.
+2. The offer first also came on screens that ask for a password or a card. The tests of the picture reader caught it.
+
+**Also, from the review of `634d78b6`:** an answer that is stopped before its first word is not said at all; "call me Doctor Ayan please" no longer keeps the "please".
+
+**Checked:** 31 tests with a made-up screen; a real mouse click on real Windows is a new part of the live check (`tools/live_check.py show_me`). **Not checked:** programs that draw their own screen give no names, so this can't help there.
+
+### Merge: `634d78b6` into main *(24 Dec 2026, 12:02)*
+Jobs with a name, the question about hypo and hyper, visible memory and the quicker voice. The reviewer passed exactly this commit; windows-tests `51525268343` (2929 passed, 0 failed), voice-check `51525268433`, live-check `51525267323` green. Compared with the live check of the main before it: Amazon search now works, Event Viewer answers in time, and Chrome on Windows 11 changed its title between the question and the yes, so JARVIS refused to press, as it should.
+
 ### Review of `30a5774d` (branch `about-you`): FAIL, two blockers, both real, both fixed *(24 Dec 2026, midday)*
 1. **A patient's words could get into the memory.** "We are in the ICU with Asha Das" was kept as the city, and the next question about the weather would have sent it to the weather service. Now a name or a city is asked about before it is kept, only "my city is" and "I live in" are understood, and words like "the", "with", "bed" or "fever" end it.
 2. **An own word could hide an order:** with "it" for the calculator, "close it" closed the calculator instead of asking about Notepad. Words that already do something ("tab", "practice queue") and words like "it", "file" or "list" are refused.

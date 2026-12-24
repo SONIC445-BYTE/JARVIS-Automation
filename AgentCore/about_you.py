@@ -6,6 +6,7 @@ A closed list on purpose, so that nothing about a patient can slip in:
   name   what to call you            "call me Doctor Ayan"   (asked before it is kept)
   city   for the weather             "my city is Jhargram"   (asked before it is kept)
   word   your own word for an app    "when I say browser, I mean Chrome"
+  button which button you mean        shown with one click, after a yes (show_me.py)
 
 and the jobs with a name (AgentCore/jobs.py). Each is kept only after it was said, as
 an order, by voice at this PC, and can be shown and forgotten. Nothing is guessed from
@@ -57,6 +58,25 @@ class AboutYou:
 
     def words(self) -> Dict[str, str]:
         return {k.split(":", 2)[2]: v["is"] for k, v in self.all().items() if k.startswith("you:word:")}
+
+
+def _button_key(program: str, spoken: str) -> str:
+    return f"button:{program}:{J.key(spoken)}"
+
+
+def keep_button(program: str, spoken: str, name: str) -> bool:
+    """In this program, what the person calls `spoken` is the button `name` (platform_adapters/show_me.py)."""
+    try:
+        return AboutYou().keep(_button_key(program, spoken), name)
+    except J.CantKeep:
+        return False
+
+
+def button(program: str, spoken: str) -> str:
+    try:
+        return AboutYou().get(_button_key(program, spoken)) if program else ""
+    except J.CantKeep:
+        return ""
 
 
 def city() -> str:
@@ -113,6 +133,10 @@ def everything(you: AboutYou, jobs: "J.Jobs") -> List[str]:
         out.append(f"your city is {kept['you:city']['is']}, for the weather, {since(kept['you:city']['since'])}")
     for word, app in sorted(you.words().items()):
         out.append(f"when you say '{word}' you mean {app}")
+    for k, v in sorted(kept.items()):
+        if k.startswith("you:button:"):
+            _, _, program, spoken = k.split(":", 3)
+            out.append(f"in {program}, '{spoken}' is the button '{v['is']}'")
     names = [f"'{j.name}'" for j in jobs.all()]
     if names:
         out.append(f"{len(names)} job{'s' if len(names) > 1 else ''}: {', '.join(names)}")
