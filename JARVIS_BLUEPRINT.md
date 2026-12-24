@@ -1,6 +1,6 @@
 # JARVIS Blueprint — Canonical Reference
 
-**Version:** 3.45 · **Date:** 2026-12-23
+**Version:** 3.46 · **Date:** 2026-12-23
 
 > ## ⚠ READ FIRST — custody and companion file
 >
@@ -12,6 +12,8 @@
 **Verified against:** commit `e63d86dc` on `phase-2-adapter-wiring` (JARVIS-Automation). Test baseline re-established at `e813ecb8` on `fix/phase-1-baseline` (v3.20).
 
 > **Open items noted 22 Dec (Planner rows 26–28):** (1) the Boundary Ledger will be the evidence for widening autonomy, so it should become tamper-evident (hash-chained like the audit trail) — not built; (2) the Ledger's hash key is per PC, so counts from several PCs can't be merged — fine for now; (3) the clinical-fact answer check must be measured on real output of the local model before any claim about it; (4) the FHIR harness has only been tested against OpenMRS demo data in a container — a harness test, not validation against a real hospital; findings on that data (no ICD-10 codes, no discharge disposition) describe the demo data, not hospitals; test against Bahmni's own distribution when possible; any real hospital connection stays BLOCKED pending Ayan, and everything it returns is clinical-class data (local only, never cloud); (5) messages read from WhatsApp/Telegram/Gmail are clinical-class by default (local only, never sent to a cloud model) and reading them always asks.
+
+> **What changed in v3.46.** **Visible Memory has its first form** (`AgentCore/about_you.py`): a closed list (what to call you, your city, your own words for apps) and the jobs with a name; shown with its date, forgotten one by one or all at once, encrypted on this PC. Nothing clinical has a place in it, which is the answer to UNK-001 for now: JARVIS owns what is about the *person at the PC*, never what is about a patient. **Hypo- and hyper- words are asked about before they are written down** (`WakeService/high_low.py`): both ears made the same mistake in 4 of 6 cases, so a second ear is no safeguard there. **The spoken voice was measured** (`tools/voice_out/`, branch `voice-out`): Qwen3-TTS is too slow for a normal PC, Supertonic's licence forbids medical advice, Kokoro and Windows' newer voices both work; which one is the owner's choice by ear.
 
 > **What changed in v3.45.** **Phase 3d has a first, small form: jobs with a name** (`AgentCore/jobs.py`). "When I say morning round, open Chrome and then show the practice list." A job is a list of orders JARVIS already understands, kept encrypted on this PC after the person heard it and said yes. It writes no code and gives no permission: every order goes through the same plan, questions and gates as if it were said. JARVIS points out a job it was asked for three times, once, and only for plain orders. Skills that are *written* (new code) stay as designed: proposal, review, merge. On the discharge board, a word and the system's entry from the same role are one source, not two.
 

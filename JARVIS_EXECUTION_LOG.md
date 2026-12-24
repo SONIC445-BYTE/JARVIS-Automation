@@ -30,6 +30,11 @@ An item is only ✅ when confirmed from the **actual source of truth**, not from
 
 ## Closed items — with evidence
 
+### Visible memory: what JARVIS remembers about you *(24 Dec 2026, midday; branch `about-you`)*
+"Call me Doctor Ayan", "my city is Jhargram" (for the weather), "when I say browser, I mean Chrome". "What do you remember about me" says all of it with the day it was said, the jobs with a name, and that repeated jobs are counted. "Forget my city" removes one, "forget everything about me" removes all after a yes. "Good morning" is answered, with the name.
+
+**What it is not:** nothing is guessed from what somebody does, and there is no field for anything else, so nothing about a patient can be kept here (blueprint, UNK-001: the hospital's record is the authority). MemPalace isn't needed for this and stays a candidate. An own word works only in orders for an app: "type open the browser" stays a note. Not from a phone.
+
 ### Hypo and hyper: JARVIS asks *(23 Dec 2026, night; branch `high-low`)*
 **Measured first** (speech-eval `51373247746`: 280 spoken sentences, computer voices, words that turn a sentence round). "No", "not", "never", "without", "negative", "positive", "left", "right": garbled in 3 of 224 ("nonom drug allergy", "noble bound tenderness"), never turned into the opposite. So comparing the ears on them, an open point from the reviewer, isn't worth it: it would have asked 14 needless questions to catch 2 of the 3. **Hypo and hyper: silently the opposite in 6 of 56**, three times "hypertension" for "hypotension", and in 4 of the 6 the second ear made the same mistake.
 

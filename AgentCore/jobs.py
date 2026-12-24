@@ -34,7 +34,7 @@ MOST = 40
 _AN_ORDER = r"(?=.*\b(?:open|launch|start|close|type|write|search|play|set|show|turn|mute|remind|read|check|go to|send|message|calculate|press|next patient|increase|decrease)\b)"
 _ABOUT = re.compile(rf"^(?:please )?(?:when(?:ever)?|if) i (?:say|tell you) {_AN_ORDER}(?P<rest>\S.*)$", re.I)
 _CALLED = re.compile(r"^(?:please )?(?:make|create|add|learn) (?:a |an )?(?:new )?(?:job|routine|shortcut|skill) (?:called |named )(?P<rest>\S.*)$", re.I)
-_BETWEEN = re.compile(r"^[\s,.:;]*(?:(?:then|please|to|that|do|jarvis|you (?:should|must|have to)|i want you to)\b[\s,:]*)*", re.I)
+_BETWEEN = re.compile(r"^[\s,.:;]*(?:(?:then|please|to|that|do|jarvis|you (?:should|must|have to)|i want you to|i mean)\b[\s,:]*)*", re.I)
 
 
 _seen: List = [None, []]
@@ -96,6 +96,28 @@ class Jobs:
 
     def _read(self) -> List[Job]:
         return [Job(v["name"], list(v["steps"])) for v in self._store().get_by_category("job").values()]
+
+    # Used for what is kept about the person too (AgentCore/about_you.py): one store, one key.
+    def kept(self, category: str) -> dict:
+        if self._given is None and not (folder() / "memory_store.json").exists():
+            return {}
+        return dict(self._store().get_by_category(category))
+
+    def write(self, key_: str, value, category: str) -> None:
+        store = self._store()
+        self._write(lambda: store.set(key_, value, category=category))
+
+    def remove(self, key_: str) -> bool:
+        store, gone = self._store(), []
+        self._write(lambda: gone.append(store.delete(key_)))
+        return bool(gone[0])
+
+    def clear(self) -> bool:
+        """Jobs, counts and what is kept about the person."""
+        for category in ("job", "often", "you"):
+            for k in list(self.kept(category)):
+                self.remove(k)
+        return not any(self.kept(c) for c in ("job", "often", "you"))
 
     def find(self, said: str) -> Optional[Job]:
         k = key(said)

@@ -8,7 +8,7 @@ or a self-hosted instance (it is open source). The old code scraped Google's
 results page, which breaks whenever Google changes its HTML and is against
 Google's terms.
 
-Home place: JARVIS_HOME_CITY (e.g. "Jhargram"). "weather in Kolkata" works
+Home place: "my city is Jhargram", or JARVIS_HOME_CITY. "weather in Kolkata" works
 without it.
 """
 from __future__ import annotations
@@ -67,13 +67,16 @@ def get_weather(place: str, http: Callable[[str, Dict], Dict] = _http_get_json) 
 
 def make_skills(http: Callable[[str, Dict], Dict] = _http_get_json,
                 home: Optional[Callable[[], str]] = None) -> List[Skill]:
-    home = home or (lambda: os.environ.get("JARVIS_HOME_CITY", "").strip())
+    def kept() -> str:
+        from AgentCore.about_you import city
+        return os.environ.get("JARVIS_HOME_CITY", "").strip() or city()
+    home = home or kept
 
     def handle(m, text):
         place = (m.group("place") or "").strip(" ?.,") if "place" in m.re.groupindex else ""
         place = place or home()
         if not place:
-            return SkillResult("Which city? You can also set JARVIS_HOME_CITY so I know where you are.", ok=False)
+            return SkillResult("Which city? Say 'my city is' and the place, and I'll remember it.", ok=False)
         return get_weather(place, http)
 
     return [Skill("weather", [

@@ -1734,6 +1734,11 @@ class PersistentWakeService:
             text = self._job_called(text)
             if text is None:
                 continue
+            try:  # "Open the browser": the person's own word for Chrome
+                from AgentCore.about_you import in_your_words
+                text = in_your_words(text)
+            except Exception as e:
+                print(f"[About you] {type(e).__name__}")
 
             # "Save it", "close it": the app JARVIS worked in a moment ago.
             from AgentCore import followup
