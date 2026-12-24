@@ -98,8 +98,13 @@ def once(words: List[Word], quick: Sequence[str] = (), until: float = 0.0) -> Li
     # "type do not start insulin today" three times over and then "thank you for watching":
     # copies at the start, something else at the end, and the quick ear heard one sentence.
     for size in range(4, len(texts) // 2 + 1):
-        if texts[:size] == texts[size:2 * size] and quick and len(quick) < 1.5 * size and quick[-1] == texts[size - 1]:  # "... to penicillin" was said
-            return words[:size]
+        if texts[:size] == texts[size:2 * size] and quick and len(quick) < 1.5 * size:
+            if quick[-1] == texts[size - 1]:  # else more was said: "... to penicillin"
+                return words[:size]
+            copies = next(n for n in range(2, len(texts) + 1) if texts[n * size:(n + 1) * size] != texts[:size])
+            if copies > 2:  # nobody says it three times while the quick ear hears it once
+                rest = words[copies * size:]
+                return words[:size] + (rest if rest and rest[-1].text == quick[-1] else [])
     if len(texts) > 4 and texts[-1] == texts[0] and texts[0] in _FIRST and quick and quick[-1] != texts[-1] and words[-1].start >= until > 0:
         # It had just begun again: "type fever in notepad type". But "type leave the wound
         # open" may end like it began: only a word after the quick ear's last one is made up.

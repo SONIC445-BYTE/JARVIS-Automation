@@ -86,6 +86,12 @@ def test_words_after_two_copies_stay_when_the_quick_ear_heard_them(main, quick):
     assert " ".join(w.text for w in we.once(_w(main), quick.split())) == main
 
 
+def test_three_copies_are_one_even_if_the_quick_ear_heard_another_last_word():
+    said = "type do not start insulin today"
+    assert " ".join(w.text for w in we.once(_w(f"{said} {said} {said} thank you for watching"), "type do not start insulin to date".split())) == said
+    assert " ".join(w.text for w in we.once(_w(f"{said} {said} {said} before lunch"), "type do not start insulin today before lunch".split())) == said + " before lunch"
+
+
 def test_two_places_are_two_questions():
     n, _, spoken = _talk("type hypertension in the mother and hypertension in the baby in notepad", "yes", "no", "yes")
     assert spoken[1] == "And the second one: hypertension, high blood pressure? Say yes or no." and "hypertension in the mother and hypotension in the baby" in str(n.calls)
