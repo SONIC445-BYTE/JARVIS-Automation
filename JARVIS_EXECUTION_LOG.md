@@ -30,6 +30,22 @@ An item is only ✅ when confirmed from the **actual source of truth**, not from
 
 ## Closed items — with evidence
 
+### Lock the safety files (task 1 of the owner's list) *(29 Dec 2026, night; branch `lock-safety-files`)*
+The plan said since v3.0 that the code-writing part can never change JARVIS's safety files. No code did that: after a yes, `Level6Coordinator.apply` copied any file its plan named.
+
+**Built.** `AgentCore/own_files.py`: a short list of places that may be written, checked on the finished path (links followed, both kinds of slash, capital letters, Windows' short names, hidden second contents, `any_app/__init__.py` in front of `any_app.py`). It is asked before the test run, after the repair loop, and again before the first byte is copied. JARVIS then says that not even a yes allows it, and the failure log gets `locked_file`.
+
+**Found on the way, worse than the item:** the test folder did not check its names. A plan or a test called `../../x.py` was written into the real folder before anybody was asked anything. Closed in the same place.
+
+**Found and left for "Undo" (task 5):** the safety copy lies inside the folder it copies, so for JARVIS's own folder it copies itself into itself until the path is too long, and fails; tried on a small folder. So today an approved change to JARVIS's own folder ends in "Could not create a safety snapshot". And going back deletes the whole folder before it restores it. Both must be changed before the code-writing part is used again; it is switched off in task 2.
+
+**Left alone:** the old writers in `code_engine/tier1` and `code_engine/sandbox` have no lock. Nobody uses them; a test fails as soon as somebody does.
+
+**Not shown:** no real AI model wrote a plan in these tests; the plans are written by hand.
+
+### Merge: `46c5b2ad` into main *(24 Dec 2026, 13:28)*
+The live check's gap and two rare timeline cases. The reviewer passed exactly this commit. windows-tests `51537780879` (3031 passed, 0 failed), live-check `51537780837`, openmrs-harness `51537780781`, screen-text `51537780904` green. Known and rare: an entry that is removed and comes back with its old time is told in a confusing order.
+
 ### Merge: `008911a3` into main *(24 Dec 2026, 13:08)*
 "Show me once", several questions at once, and the timeline of one stay on the practice board. The reviewer passed exactly this commit, after two FAILs with one real blocker each (a click that still reached an open menu; a dose that vanished behind a tab). windows-tests `51535220766` (3030 passed, 0 failed), live-check `51535220870` (all 18 rows of the new mouse test OK on both Windows versions), openmrs-harness `51535220822` green.
 

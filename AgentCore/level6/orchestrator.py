@@ -14,6 +14,7 @@ from .sandbox_runner import SandboxRunner
 from .verifier import Verifier
 from .debug_loop import DebugLoop
 from .ast_fixer import ASTFixer
+from AgentCore import own_files
 
 
 @dataclass
@@ -103,6 +104,12 @@ class Level6Coordinator:
         risk_score = plan_result.get("estimated_risk", 0.0)
         explain = plan_result.get("explain")
 
+        # Files that are never this part's to write: no test run, no question.
+        target_dir = context.get("cwd", os.getcwd())
+        locked = own_files.refused(target_dir, plan)
+        if locked:
+            return self._locked(req_id, locked, plan)
+
         # 2 & 3. Sandbox Setup & Execution, with the auto-debug loop
         # (DebugLoop): runs the plan in an isolated sandbox dir via
         # pytest, and on failure asks the LLM for a real fix, applies
@@ -112,6 +119,9 @@ class Level6Coordinator:
         debug_result = self.debug_loop.iterate(plan, tests, req_id)
         final_plan = debug_result.get("final_plan", plan)
         sandbox_result = debug_result.get("evidence", {})
+        locked = own_files.refused(target_dir, final_plan)  # the repair may have added a file
+        if locked:
+            return self._locked(req_id, locked, final_plan)
 
         # 4. Verification (Verifier) -- static safety check on the final
         # (possibly auto-fixed) plan (secrets, destructive actions).
@@ -164,8 +174,12 @@ class Level6Coordinator:
             "sandbox_result": sandbox_result,
             "verify_result": verify_result,
             "debug_iterations": debug_result.get("iterations"),
-            "target_dir": context.get("cwd", os.getcwd()),
+            "target_dir": target_dir,
         }
+
+    def _locked(self, req_id: str, target: str, plan) -> Dict[str, Any]:
+        self.metrics.log_failure(req_id, "locked_file", 0)
+        return {"status": "locked", "request_id": req_id, "plan": plan, "locked": target}
 
     def apply(self, pending: PendingLevel6Apply) -> Dict[str, Any]:
         """
@@ -186,6 +200,11 @@ class Level6Coordinator:
         sandbox_dir = Path(pending.sandbox_dir)
         snapshot_id = f"apply_{pending.request_id}"
 
+        locked = own_files.refused(target_dir, pending.plan)
+        if locked:
+            self.metrics.log_failure(pending.request_id, "locked_file", 0)
+            return {"status": "locked", "locked": locked}
+
         if not self.rollback.create_snapshot(snapshot_id, str(target_dir)):
             return {
                 "status": "apply_failed",
@@ -200,12 +219,12 @@ class Level6Coordinator:
                 target = step.get("target")
                 if not target:
                     continue
-                src = sandbox_dir / target
+                src = own_files.inside(sandbox_dir, target)
                 if not src.exists():
                     raise FileNotFoundError(
                         f"Verified sandbox is missing {target} -- refusing to apply an incomplete plan"
                     )
-                dest = target_dir / target
+                dest = own_files.check(target_dir, target)
                 dest.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(src, dest)
                 written.append(str(dest))

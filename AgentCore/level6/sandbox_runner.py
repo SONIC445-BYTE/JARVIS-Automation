@@ -61,6 +61,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Set
 
 from .ast_fixer import ASTFixer
+from AgentCore import own_files
 from . import sandbox_env as _env_mod
 from .sandbox_isolation import ContainedLauncher, JobLimits, minimal_env
 
@@ -141,7 +142,7 @@ class SandboxRunner:
             written: Dict[str, str] = {}
             for item in plan:
                 if item["type"] in ("create_file", "update_file"):
-                    p = sandbox_dir / item["target"]
+                    p = own_files.inside(sandbox_dir, item["target"])
                     p.parent.mkdir(parents=True, exist_ok=True)
                     content = item.get("content", "")
                     p.write_text(content, encoding="utf-8")
@@ -155,7 +156,7 @@ class SandboxRunner:
                     # target in this sandbox (a prior create_file step in the
                     # same plan, or "" if this is the first step touching that
                     # path), applies the transform, writes the result.
-                    p = sandbox_dir / item["target"]
+                    p = own_files.inside(sandbox_dir, item["target"])
                     p.parent.mkdir(parents=True, exist_ok=True)
                     current = p.read_text(encoding="utf-8") if p.exists() else ""
                     new_content = self.ast_fixer.apply_transform(
@@ -165,7 +166,7 @@ class SandboxRunner:
                     logs.append(f"AST-edited {item['target']}")
 
             for test in tests:
-                p = sandbox_dir / test["path"]
+                p = own_files.inside(sandbox_dir, test["path"])
                 p.parent.mkdir(parents=True, exist_ok=True)
                 p.write_text(test["content"], encoding="utf-8")
                 written[test["path"]] = test["content"]
