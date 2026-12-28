@@ -1,7 +1,7 @@
 """Which files JARVIS's code-writing part may write (blueprint, the immutable tier).
 
-Inside JARVIS's own folder it may only ADD: a new ability, a new connector, or something in its
-practice folder. What is there already (the gates, the yes, the records, the keys, every ability
+Inside JARVIS's own folder it may only ADD: a new ability or a new connector. Only in "projects",
+where it practises, may it also change its own work. What is there already (the gates, the yes, the records, the keys, every ability
 that asks before it acts, the tests, this file) is changed by people, through git. A yes does not
 change that: nobody is asked for one.
 
@@ -21,10 +21,10 @@ _KINDS = {".py", ".md", ".txt", ".json", ".yaml", ".yml"}
 # Nothing Windows reads differently: "~" (short names), ":" (hidden second content), a dot or
 # blank at the end, or the names of devices ("nul.py" would vanish).
 _NAME = re.compile(r'[^\x00-\x1f<>:"|?*~]*[^\x00-\x1f<>:"|?*~. ]')
-_DEVICE = re.compile(r"(con|prn|aux|nul|com\d|lpt\d|conin\$|conout\$) *(\..*)?", re.IGNORECASE)
+_DEVICE = re.compile(r"(con|prn|aux|nul|(?:com|lpt)[\d¹²³]|conin\$|conout\$) *(\..*)?", re.IGNORECASE)
 
-OWN = ("That would change my own program. After your yes I can add something new to it, "
-       "but I can't change what is there. I changed nothing.")
+OWN = ("That would change my own program. All I can add to it, after your yes, is a new ability "
+       "or a new connector. I changed nothing.")
 PLACE = "The plan wanted to write a file in a place or with a name I'm not allowed to use. I changed nothing."
 
 
@@ -70,6 +70,10 @@ def check(folder, target: str) -> Path:
     parts = path.parts[len(ROOT.parts):]
     low = [p.lower() for p in parts]
     if low[0] == "projects" and len(low) > 1:
+        # Not the test box and the safety copies, which lie there too: a changed pytest in the
+        # box would call any plan a verified one.
+        if low[1].startswith((".", "_", "sandbox", "test_sandbox")):
+            raise Locked(OWN)
         return path
     place = next((o for o in _OPEN if parts[:len(o)] == o and len(parts) > len(o)), None)
     if place is None or path.exists() or path.suffix.lower() not in _KINDS:
@@ -78,7 +82,7 @@ def check(folder, target: str) -> Path:
     for name, plain in zip(parts[len(place):], low[len(place):]):
         stem = plain.split(".")[0]
         # Tests would run with ours. A new "any_app/" would be loaded in place of "any_app.py".
-        if stem in ("tests", "conftest", "__pycache__") or stem.startswith("test_") or stem.endswith("_test"):
+        if stem in ("tests", "conftest", "__pycache__") or stem.startswith("test_") or plain.rsplit(".", 1)[0].endswith("_test"):
             raise Locked(OWN)
         if not (here / name).is_dir() and here.is_dir() and stem in {p.name.lower().split(".")[0] for p in here.iterdir()}:
             raise Locked(OWN)
@@ -100,4 +104,6 @@ def refused(folder, steps: Iterable[dict]) -> str:
                 check(folder, step["target"])
             except Locked as e:
                 return str(e)
+            except OSError:  # a name too long for the disk
+                return PLACE
     return ""

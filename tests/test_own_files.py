@@ -26,7 +26,8 @@ platform_adapters/../AgentCore/permissions.py ./jarvis.py platform_adapters//any
 C:\\Windows\\x.py C:x.py \\\\server\\share\\x.py platform_adapters/any_app.py:other platform_adapters/any_app.py::$DATA
 platform_adapters/whatsapp_web_adapter.py AgentCore/skills/any_app.py AgentCore/skills/vision.py AgentCore/skills/lamp/tests/a.py
 AgentCore/skills/test_x.py platform_adapters/x_test.py AgentCore/skills/jobs/__init__.py AgentCore/skills/Jobs.json
-platform_adapters/con.py platform_adapters/nul.py platform_adapters/COM1.txt nul.py projects/nul.py projects/.git/hooks/x
+projects/.sandbox_env/k/Lib/site-packages/pytest/__init__.py projects/sandbox_level6/.snapshots/x/a.py
+projects/sandbox/x.py projects/Sandbox_Level6/x.py platform_adapters/x.foo_test.py platform_adapters/COM¹.txt platform_adapters/con.py platform_adapters/nul.py platform_adapters/COM1.txt nul.py projects/nul.py projects/.git/hooks/x
 ./platform_adapters/any_app.py ./../x.py . ./ platform_adapters/./any_app.py platform_adapters/ADAPTE~1.PY AGENTC~1/RESOLU~1.PY platform_adapters/any_app.py. ~/x.py""".split()
 
 
@@ -43,7 +44,7 @@ def test_new_abilities_and_connectors_stay_possible(target):
     assert own_files.check(ROOT, target) == ROOT.joinpath(*target.replace("\\", "/").removeprefix("./").split("/"))
 
 
-def test_nothing_that_is_there_can_be_written():
+def test_nothing_that_is_there_can_be_written():  # "projects", its practice folder, apart
     """A list of the files that ask before they act would never be complete."""
     there = [p.relative_to(ROOT).as_posix() for f in ("AgentCore", "platform_adapters", "feature_flags", "tests", "WakeService")
              for p in (ROOT / f).rglob("*") if p.is_file()] + [p.name for p in ROOT.iterdir() if p.is_file()]
@@ -64,6 +65,10 @@ def test_settings_and_records_of_the_person_are_locked(tmp_path, monkeypatch):
     for folder, target in [("me/.jarvis/memory", "memory_store.json"), ("work", "allowed.json"),
                            ("me", "AppData/Roaming/x.bat"), ("me", "x.py"), (".", "me/x.py")]:
         assert own_files.refused(tmp_path / folder, [{"target": target}]) == own_files.PLACE
+
+
+def test_a_name_too_long_for_the_disk(tmp_path):
+    assert own_files.refused(ROOT, [{"target": "platform_adapters/" + "x" * 300 + ".py"}]) == own_files.PLACE
 
 
 @pytest.mark.parametrize("target", ["./index.html", ".gitignore", "pages/[id].tsx", "src/\u09a8\u09cb\u099f.py", "a b (1).py"])
