@@ -33,13 +33,15 @@ An item is only ✅ when confirmed from the **actual source of truth**, not from
 ### Lock the safety files (task 1 of the owner's list) *(29 Dec 2026, night; branch `lock-safety-files`)*
 The plan said since v3.0 that the code-writing part can never change JARVIS's safety files. No code did that: after a yes, `Level6Coordinator.apply` copied any file its plan named.
 
-**Built.** `AgentCore/own_files.py`: a short list of places that may be written, checked on the finished path (links followed, both kinds of slash, capital letters, Windows' short names, hidden second contents, `any_app/__init__.py` in front of `any_app.py`). It is asked before the test run, after the repair loop, and again before the first byte is copied. JARVIS then says that not even a yes allows it, and the failure log gets `locked_file`.
+**Built.** `AgentCore/own_files.py`: inside JARVIS's own folder the code-writing part may only add new files, in two places and `projects`; nothing that is there can be written. Checked on the finished path (links followed, both kinds of slash, capital letters, Windows' short names, hidden second contents, device names, `any_app/__init__.py` in front of `any_app.py`, tests). It is asked before the test run, after the repair loop, and again before the first byte is copied. JARVIS then says that it can't change what is there, and the failure log gets `locked_file`. The settings folder is locked too, also when a `JARVIS_...` setting has moved it; and a person's whole home folder is not accepted as a project.
+
+**First review: FAIL** (`3cadf3b1`). The first form had a list of locked files in the two open places. The reviewer found 30 existing files it let through, among them `skills/any_app.py` with the question before a button is pressed, and showed "Delete all" pressed without a question on a copy. Hence "only new files".
 
 **Found on the way, worse than the item:** the test folder did not check its names. A plan or a test called `../../x.py` was written into the real folder before anybody was asked anything. Closed in the same place.
 
 **Found and left for "Undo" (task 5):** the safety copy lies inside the folder it copies, so for JARVIS's own folder it copies itself into itself until the path is too long, and fails; tried on a small folder. So today an approved change to JARVIS's own folder ends in "Could not create a safety snapshot". And going back deletes the whole folder before it restores it. Both must be changed before the code-writing part is used again; it is switched off in task 2.
 
-**Left alone:** the old writers in `code_engine/tier1` and `code_engine/sandbox` have no lock. Nobody uses them; a test fails as soon as somebody does.
+**Left alone:** the old writers in `code_engine/tier1` and `code_engine/sandbox` have no lock. Nothing in JARVIS uses them, and a test looks for their names in the code. `learning_system/adapter_generator.py` has none either; it is switched off, and its own folder is `AgentCore/platform_adapters`.
 
 **Not shown:** no real AI model wrote a plan in these tests; the plans are written by hand.
 

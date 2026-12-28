@@ -177,9 +177,9 @@ class Level6Coordinator:
             "target_dir": target_dir,
         }
 
-    def _locked(self, req_id: str, target: str, plan) -> Dict[str, Any]:
+    def _locked(self, req_id: str, say: str, plan) -> Dict[str, Any]:
         self.metrics.log_failure(req_id, "locked_file", 0)
-        return {"status": "locked", "request_id": req_id, "plan": plan, "locked": target}
+        return {"status": "locked", "request_id": req_id, "plan": plan, "say": say}
 
     def apply(self, pending: PendingLevel6Apply) -> Dict[str, Any]:
         """
@@ -203,7 +203,9 @@ class Level6Coordinator:
         locked = own_files.refused(target_dir, pending.plan)
         if locked:
             self.metrics.log_failure(pending.request_id, "locked_file", 0)
-            return {"status": "locked", "locked": locked}
+            return {"status": "locked", "say": locked}
+        # Before the first copy: afterwards a new file is no longer new.
+        dests = {s["target"]: own_files.check(target_dir, s["target"]) for s in pending.plan if s.get("target")}
 
         if not self.rollback.create_snapshot(snapshot_id, str(target_dir)):
             return {
@@ -224,9 +226,13 @@ class Level6Coordinator:
                     raise FileNotFoundError(
                         f"Verified sandbox is missing {target} -- refusing to apply an incomplete plan"
                     )
-                dest = own_files.check(target_dir, target)
+                dest = dests[target]
+                if str(dest) in written:
+                    continue  # a second step on the same file; the box holds the final content
                 dest.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(src, dest)
+                if dest.read_bytes() != src.read_bytes():
+                    raise OSError(f"{target} was not written")
                 written.append(str(dest))
 
             self.metrics.log_metric("level6_applied", {"request_id": pending.request_id, "files": written})

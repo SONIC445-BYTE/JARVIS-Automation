@@ -564,10 +564,6 @@ def _ledger(outcome: str, text: str, intent: str, platform: str = "", action: st
                            action=action, reason_code=reason_code)
 
 
-LOCKED_FILES = ("That would change files I must not touch, like my own safety files. "
-                "Not even your yes allows that, so I changed nothing.")
-
-
 def _escape_held() -> bool:
     """The way to stop a running plan without speaking: hold Escape until JARVIS says
     so. Held, not tapped: JARVIS itself taps Escape in some apps."""
@@ -1323,10 +1319,12 @@ class PersistentWakeService:
 
         if result.get("status") == "applied":
             files = ", ".join(result.get("files", []))
-            return f"Applied: {files}."
+            from AgentCore.own_files import new_part
+            new = any(new_part(f) for f in result.get("files", []))
+            return f"Applied: {files}." + (" It is not in use yet: a person has to add it to my list first." if new else "")
 
         if result.get("status") == "locked":
-            return LOCKED_FILES
+            return result["say"]
 
         reverted_note = " and reverted" if result.get("reverted") else ""
         return f"Apply failed{reverted_note}: {result.get('reason')}"
@@ -1865,7 +1863,7 @@ class PersistentWakeService:
                          else:
                              if res.get("status") == "locked":
                                  _ledger(boundary_ledger.REFUSED, text, "level6", reason_code="locked_file")
-                                 self._speak(LOCKED_FILES)
+                                 self._speak(res["say"])
                              else:
                                  self._speak(f"Level-6 Plan: {res.get('status')}. Risk: {res.get('risk_score')}")
                          continue
