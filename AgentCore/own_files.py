@@ -36,7 +36,7 @@ def inside(folder, target: str) -> Path:
     """The full path of a target within folder, or Locked. The name comes from an AI model."""
     parts = re.split(r"[\\/]", str(target))
     parts = parts[next((i for i, p in enumerate(parts) if p != "."), len(parts)):]  # "./x.py"
-    if not parts or not all(_NAME.fullmatch(p) and not _DEVICE.fullmatch(p) and p.lower() != ".git" for p in parts):
+    if not parts or not all(len(p) <= 100 and _NAME.fullmatch(p) and not _DEVICE.fullmatch(p) and p.lower() != ".git" for p in parts):
         raise Locked(PLACE)
     base = Path(folder).resolve()
     path = base.joinpath(*parts).resolve()  # follows links
@@ -104,6 +104,4 @@ def refused(folder, steps: Iterable[dict]) -> str:
                 check(folder, step["target"])
             except Locked as e:
                 return str(e)
-            except OSError:  # a name too long for the disk
-                return PLACE
     return ""

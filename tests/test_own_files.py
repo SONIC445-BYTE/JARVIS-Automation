@@ -68,6 +68,8 @@ def test_settings_and_records_of_the_person_are_locked(tmp_path, monkeypatch):
 
 
 def test_a_name_too_long_for_the_disk(tmp_path):
+    """Windows says so only when it writes, Linux already when it looks."""
+    assert own_files.refused(tmp_path, [{"target": "x" * 300 + ".py"}]) == own_files.PLACE
     assert own_files.refused(ROOT, [{"target": "platform_adapters/" + "x" * 300 + ".py"}]) == own_files.PLACE
 
 
