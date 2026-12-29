@@ -6,20 +6,26 @@ a file begins to use one of the usual network libraries and isn't on its list.
    message, a hospital record, a photo, JARVIS's lists, and anything whose origin isn't
    named stay here. This rule is a lookup and can't be wrong about a sentence; it is only as good as
    the word "said" that each way out writes itself.
-2. What the person says stays too when it points at a patient. This part goes by words and names, so
-   it can miss one ("rahul kidney failure", if no Rahul is on JARVIS's list). It can only
-   hold back, never let anything through that rule 1 stops.
+2. What the person says stays too when it points at a patient: a bed, "my patient", "his potassium",
+   age and sex next to medicine. And a sentence about health stays when it has a word that JARVIS
+   doesn't know: that is how names are found ("rahul das dengue"), without a list of names. This part
+   can miss somebody whose whole name is ordinary words. It can only hold back.
 
 Nobody can talk it out of it: there is no "yes, send it anyway". Messages a person sends to a person
 (WhatsApp, mail) are not its business; those are always asked about first.
 """
 from __future__ import annotations
 
+import functools
+import gzip
+import os
 import re
+from pathlib import Path
 
 from AgentCore.privacy_gateway import lexicon
 
 SAID = "said"
+_DATA = Path(__file__).resolve().parent / "privacy_gateway" / "data"
 
 PATIENT = ("That sounds like it's about a patient, so it stays on this PC. Nothing was sent. "
            "You can ask again in general words, without the patient.")
@@ -57,7 +63,9 @@ _ALWAYS = [re.compile(p) for p in (
     rf"\b(?:bed|cubicle|icu|hdu)[ -]*{_NO}?[ -]*{_COUNT}\b{_SIZE}",
     rf"\b(?:ward|cabin|cot|token)[ -]*{_NO}[ -]*{_COUNT}\b",
     rf"\b(?:{_COUNT} {_NO}|{_NO} ?{_COUNT}) (?:bed|cabin|cubicle)\b",
-    r"\b(?:my|our|this|that|these|those|his|her|your|another|which)\s+(?:[a-z]+\s+){0,2}patients?\b",
+    r"\b(?:my|our|this|that|these|those|his|her|your|another|which)\s+(?:(?!an?\b|any\b|every\b|each\b)[a-z]+\s+){0,2}patients?\b",
+    r"\bpatients?\s+(?:named|called|whose|id|no\.?|number|\d+|ka|ki|ke|ko|er)\b|\bpatients?\b.*\b(?:named|called|name is|whose name)\b",
+    r"(?<!\ba )(?<!\bany )(?<!\beach )(?<!\bevery )\bpatient\s+(?:has|had|came|complains|needs|in|on|at|from)\b",
     rf"\b(?:his|her|their)\s+(?:{_KIND}\s+){{0,2}}(?:{_BODY}|{_ALSO})\b",
     rf"\b(?!(?:{_NOBODY})'s)[^\W\d_]+'s\s+(?:{_KIND}\s+){{0,2}}{_BODY}\b",
     r"\b(?:mareez|mariz|marij|rogi|rugi)\b|मरीज|मरीज़|रोगी|पेशेंट|রোগী|রুগী|পেশেন্ট",
@@ -67,38 +75,100 @@ _ALWAYS = [re.compile(p) for p in (
 _NEXT_TO_MEDICINE = [re.compile(p) for p in (
     rf"\b(?:ward|cabin|cot|bay|room|token)[ -]*{_COUNT}\b", rf"\b{_ORDER} (?:bed|cabin|cubicle)\b",
     r"\b\d{1,3}\s*-?\s*(?:years?|yrs?|y|months?|weeks?|days?)\s*-?\s*(?:old\s+)?(?:[a-z]+\s+)?(?:male|female|man|woman|boy|girl|baby|child|lady|gentleman|infant)\b",
-    r"\b\d{1,3}\s*(?:male|female|/\s*[mf])\b",
+    r"\b\d{1,3}\s*(?:male|female|/\s*[mf])\b", r"\b(?:my|our) (?:ward|unit|opd|icu|hospital|clinic|department)\b",
     r"\b(?:he|she|him|her|his|hers)\b|\b(?:the|this|that) (?:old |young |little )?(?:man|woman|lady|gentleman|chap|guy|boy|girl|baby|child)\b",
     r"\b(?:mr|mrs|ms|miss|master|smt|shri|sri|kumari|baby of)\.?\s+[^\W\d_]+",
     r"\bpt\.?\s+(?!(?:inr|test|value|time|ratio|and)\b)[^\W\d_]+",
     lexicon.RE_PHONE.pattern, lexicon.RE_EMAIL.pattern.lower(), r"\b[a-z]{2,4}[-/]?\d{5,9}\b")]
 
-# "patient" means somebody, unless the words around it are general: "patient safety", "how to be patient",
-# "approach to a patient with ascites". "patient rahul", "a patient named ...", "the patient has ..." are not.
-_THINGS = set("monitor monitors information leaflet leaflets safety education care management portal positioning counselling counseling "
-              "simulator simulators lifter lifters gown gowns bed beds rights satisfaction confidentiality experience autonomy "
-              "compliance examination history movie film zero meaning definition quotes doctor department departments clinic clinics hospital "
-              "hospitals services unit login".split())
-_GOES_ON = {"", "with", "having", "undergoing", "during", "after", "before", "while", "when"}
-_CALM = set("be being more very so am are stay not too is".split())
+# Illnesses and situations in everyday words; the guard's lexicon and JARVIS's word list bring the rest.
+_ILLNESS = re.compile(r"\b(?:patients?|cancer|tumou?rs?|leuka?emia|lymphoma|hiv|aids|leprosy|tb|hepatitis|dengue|malaria|typhoid|cholera|covid|"
+                      r"epilepsy|fits|dementia|schizophreni[ac]|depression|syphilis|gonorrh?oea|pregnan\w+|abortion|miscarriage|infertility|"
+                      r"(?:kidney|renal|liver|heart|respiratory) (?:failure|attack|disease)|dialysis|chemotherapy|chemo|transplant|"
+                      r"paralysis|unconscious|coma|overdose|poisoning|vomiting|diarrh?oea|hospitali[sz]ed|relapse|"
+                      r"potassium|sodium|creatinine|x-?rays?|mri|ct scan|ecg|bp|hb|fever|urine|urea|sputum|platelets?|prescription|surgery|insulin|"
+                      r"blood (?:pressure|sugar|test|report|group|count))\b")
+# Christian, Muslim and Hindu names that are English words as well.
+_NAMES_TOO = set("ram khan begum shah sheikh sheik jay joy john johnny bobby harry robin ruby rosy sally maria prince lucky honey "
+                 "grace gill pal nag ray guru rocky dolly cherry sunny jewel frank jack bob rob peter don dawn lily daisy violet poppy "
+                 "amber melody victor anand sagar krishna mira tony dimple paras pushkar sunder harsh veer hem hassan sham".split())
+#: Words of JARVIS's illness, medicine and test lists that are mostly about something else ("iron man", "galaxy tablet").
+_EVERYDAY = set("alt alum aluminium arrest aura benzene boil borax burn burns callus camphor capsule chromium cluttering corn cosmetics culture "
+                "dressing echo falling feather fluid fluids ham helium homelessness hygiene iron labor labour lithium manganese map mercury mi "
+                "moisturizer nitrogen oral pandas plague polyethylene polystyrene pt puffs shock silver tablet tablets temperature trance af im "
+                "infant newborn pan po ns ft".split())
+_EVERYDAY_ENDING = set("instagram telegram program diagram kilogram telegraph photography paragraph graph anagram autograph photograph "
+                       "geography biography calligraphy cinematography choreography bibliography cryptography typography "
+                       "technology astrology ideology ecology geology biology psychology sociology mythology terminology methodology "
+                       "archaeology anthropology zoology meteorology chronology apology trilogy sympathy empathy apathy telepathy".split())
+#: Hindi and Bengali script: words about health, and the small words of a general question.
+_HEALTH_SCRIPT = re.compile("बुखार|खांसी|खाँसी|दर्द|बीमार|तबीयत|तबियत|इलाज|दवा|खून|शुगर|जांच|जाँच|ऑपरेशन|उल्टी|डेंगू|मलेरिया|टाइफाइड|टीबी|कैंसर|एचआईवी|मधुमेह|गर्भ|रिपोर्ट|"
+                            "জ্বর|কাশি|ব্যথা|অসুখ|অসুস্থ|ওষুধ|রক্ত|অপারেশন|বমি|ডেঙ্গু|ম্যালেরিয়া|টাইফয়েড|যক্ষ্মা|টিবি|ক্যান্সার|ডায়াবেটিস|সুগার|গর্ভ|রিপোর্ট|চিকিৎসা")
+_KNOWN_SCRIPT = set("के का की को में से है हैं क्या कैसे क्यों कब कितना कितनी कितने और या पर लिए लक्षण इलाज दवा दवाई कारण बचाव उपाय होता होती करें रोग बच्चों सामान्य "
+                    "রোগের রোগ এর র কি কী কেন কীভাবে কত হয় হলে লক্ষণ চিকিৎসা ওষুধ কারণ প্রতিকার ও এবং জন্য করে করবেন শিশুদের স্বাভাবিক".split())
+_SHORT = {"tb", "bp", "hb", "mri", "ct"}
+#: Endings no name has: "phototherapy", "antihypertensive", "cholecystectomy".
+_MEDICAL_WORD = re.compile(r"\w{3,}(?:therapy|tensives?|scopy|ectomy|otomy|ology|ologists?|graphy|graph|gram|itis|osis|a?emia|pathy|algia|uria|"
+                           r"cillin|mycin|azole|olol|pril|sartan|statin|floxacin|cycline|dipine|tidine|zepam|gliptin|gliflozin)$")
 
 
-def _somebody(text: str) -> bool:
-    text = re.sub(r"\b(?:in|out)[- ]?patient", "patient", text)
-    if re.search(r"\bpatients?\b.*\b(?:named|called|name is|whose name)\b", text):
+@functools.lru_cache(maxsize=4)
+def _known(version: str) -> frozenset:
+    """Every word that is nobody's name: plain English, medicines, illnesses, tests, this state's places
+    and well-known ones, and data/also_known.txt. Not the person's own words: those can be names."""
+    from AgentCore import vocabulary
+    words = set(gzip.decompress((_DATA / "plain_words.txt.gz").read_bytes()).decode().split()) - _NAMES_TOO
+    for line in (_DATA / "also_known.txt").read_text(encoding="utf-8").splitlines():
+        if not line.startswith("#"):
+            words |= set(line.split())
+    from AgentCore import clinical_fact_guard
+    for term in [*lexicon.CLINICAL_TERMS, *clinical_fact_guard.lexicon_terms()]:
+        words |= set(_split(term))
+    words -= _NAMES_TOO
+    state = os.environ.get("JARVIS_STATE", "West Bengal").strip().lower()
+    for w in vocabulary.current()["words"]:
+        if w["kind"] != "place" or w.get("known", 0) >= vocabulary.WELL_KNOWN_PLACE or w.get("state", "").lower() == state:
+            words |= set(_split(w["word"].lower()))
+    return frozenset(words - _NAMES_TOO)
+
+
+@functools.lru_cache(maxsize=4)
+def _health(version: str) -> frozenset:
+    """Every word (up to six together) that makes a sentence one about health."""
+    from AgentCore import clinical_fact_guard, vocabulary
+    words = {w["word"].lower() for w in vocabulary.current()["words"] if w["kind"] in ("condition", "medicine")}
+    words |= set(clinical_fact_guard.lexicon_terms())
+    for line in (_DATA / "health_words.txt").read_text(encoding="utf-8").splitlines():
+        if not line.startswith("#"):
+            words |= set(line.split("|"))
+    # "b12" and "t3" would leave a bare letter behind.
+    return frozenset(" ".join(_split(w)) for w in words - _EVERYDAY if len(w) > 2 or w in _SHORT) - set("abcdefghijklmnopqrstuvwxyz") - {""}
+
+
+def _split(text: str) -> list[str]:
+    return re.findall(r"(?:[^\W\d_]|[\u0900-\u0DFF])+", re.sub(r"'s\b", "", re.sub(r"\bx[- ]?rays?\b", "scan", text)))
+
+
+def _version() -> str:
+    from AgentCore import vocabulary
+    return str(vocabulary.current().get("version", ""))
+
+
+def _medical(text: str, version: str) -> bool:
+    """Is it about health? From JARVIS's own lists of illnesses, medicines and tests, and health_words.txt."""
+    from AgentCore import clinical_fact_guard
+    if (_ILLNESS.search(text) or _HEALTH_SCRIPT.search(text) or clinical_fact_guard._SPECIFIC.search(text) or
+            any(weight >= lexicon.MEDIUM and term != "ward" for term, *_, weight in lexicon.clinical_matches(text))):
         return True
-    for m in re.finditer(r"\bpatient('s)?\b", text):
-        before = re.findall(r"[^\W\d_]+", text[:m.start()])[-1:]
-        after = (re.findall(r"[^\W_]+", text[m.end():]) or [""])[0]
-        if after in _THINGS or (not m.group(1) and (after in _GOES_ON or (before and before[0] in _CALM))):
-            continue
-        return True
-    return False
+    words, health = _split(text), _health(version)
+    return (any(_MEDICAL_WORD.fullmatch(w) and w not in _EVERYDAY_ENDING for w in words) or
+            any(" ".join(words[i:i + n]) in health for n in range(1, 7) for i in range(len(words) - n + 1)))
 
 
-def _medical(text: str) -> bool:
-    return (any(weight >= lexicon.MEDIUM and term not in ("ward", "patient", "patients") for term, *_, weight in lexicon.clinical_matches(text))
-            or re.search(rf"\b(?:{_BODY}|{_ALSO})\b", text) is not None)
+def _somebody_unknown(text: str, version: str) -> bool:
+    known = _known(version)
+    return any(len(w) > 1 and w not in known and w not in _KNOWN_SCRIPT and not _HEALTH_SCRIPT.search(w) and not _MEDICAL_WORD.fullmatch(w)
+               for w in _split(text))
 
 
 def _names() -> list[str]:
@@ -116,9 +186,13 @@ def why_not(text: str, source: str) -> str:
     t = " ".join(str(text or "").lower().replace("’", "'").split())
     if not t:
         return ""
-    if _somebody(t) or any(p.search(t) for p in _ALWAYS):
+    if any(p.search(t) for p in _ALWAYS):
         return PATIENT
-    medical = _medical(t)
+    version = _version()
+    medical = _medical(t, version)
+    if medical and _somebody_unknown(t, version):
+        return PATIENT
+    medical = medical or re.search(rf"\b(?:{_BODY}|{_ALSO})\b", t) is not None
     if medical and any(p.search(t) for p in _NEXT_TO_MEDICINE):
         return PATIENT
     try:

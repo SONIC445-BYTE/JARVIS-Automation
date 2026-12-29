@@ -1,0 +1,38 @@
+# Words that are nobody's name although no English list has them. One rule reads this file: a medical
+# sentence with a word JARVIS doesn't know stays on this PC (AgentCore/stays_here.py).
+# --- study, books, exams, sources
+mbbs md ms dnb dm mch neet pg usmle plab fmge nmc mci icmr who cdc nih nhs fda nice aiims sskm nrs rg kar pgimer nimhans esi cghs
+harrison davidson robbins guyton ganong bailey sabiston schwartz ghai nelson dutta shaw katzung tripathi hutchison macleod bates parks
+marrow prepladder dams pathoma osmosis medscape uptodate pubmed cochrane statpearls amboss lancet nejm bmj jama wikipedia youtube google
+pdf ppt mcq mcqs osce viva vivas app apps online website whatsapp chatgpt ai ios android laptop wifi video videos
+# --- hospitals, shops, brands of machines
+apollo fortis manipal narayana medanta artemis pharmeasy netmeds practo flipkart amazon omron accu chek dr morepen siemens philips
+# --- short forms
+bp hb tb hiv aids uti copd ards aki ckd cva tia mi acs chf af svt vt vf cpr als acls bls ecg eeg emg mri ct pet usg echo cbc lft kft rft tft
+abg esr crp inr pt aptt hba hbsag hcv hbv hpv pcr elisa afb dots mdr xdr icu nicu picu hdu opd ipd er ot iv im sc bd tds od qid sos hs prn npo
+ivf pcos pcod gerd ibd ibs ra sle ms gbs dvt pe nstemi stemi cabg ptca avpu gcs apgar bmi mmr bcg dpt opv ipv tt lscs nvd anc pnc lmp edd ga
+vs etc ok uk us usa eu uae gdp ceo iq phd mg ml kg cm mm mmhg meq iu mcg gm hrs min mins yr yrs vitals covid omicron mpox nipah zika ebola
+# --- people whose names are diseases, signs, tests, stains and scores
+alzheimer parkinson crohn cushing addison hodgkin huntington wilson paget raynaud marfan down turner bell barrett meniere hashimoto conn ewing
+burkitt meckel buerger behcet graves kawasaki sjogren wegener churg strauss goodpasture henoch schonlein guillain barre gilbert crigler najjar
+dubin rotor klinefelter patau edward prader willi angelman duchenne becker tay sachs gaucher niemann pick fabry pompe hurler hunter bruton
+digeorge wiskott aldrich chediak higashi fanconi bartter gitelman alport berger wilms kaposi krukenberg sheehan asherman turcot gardner lynch
+peutz jeghers hirschsprung chagas hansen pott colles smith monteggia galeazzi bennett dupuytren quervain osgood schlatter perthes sever kohler
+murphy mcburney rovsing trousseau chvostek babinski kernig brudzinski koplik glasgow bishop widal mantoux coombs gram ziehl neelsen virchow
+charcot cullen homan tinel phalen romberg weber rinne snellen ishihara jones duke light child pugh ranson wells killip framingham epworth
+cheyne stokes kussmaul biot corrigan quincke korotkoff allen valsalva heimlich trendelenburg lithotomy fowler sims foley ryle whipple billroth
+# --- food and everyday words of India in English sentences
+roti dal chapati idli dosa paneer ghee lassi chai atta biryani masala curd lakh lakhs crore rupee rupees yojana ayushman bharat ayurveda ayurvedic
+yoga pranayama homeopathy unani siddha panchayat anganwadi
+# --- days, months, countries, peoples, languages, big words English writes with a capital
+monday tuesday wednesday thursday friday saturday sunday january february march april may june july august september october november december
+india indian indians bangladesh bangladeshi pakistan pakistani nepal nepali bhutan sri lanka china chinese japan japanese korea korean singapore
+america american usa britain british england english scotland wales ireland france french germany german italy italian spain spanish russia russian
+australia australian canada canadian africa african asia asian europe european arab arabia dubai brazil mexico latin greek hindi bengali bangla
+tamil telugu marathi gujarati punjabi urdu odia assamese malayalam kannada sanskrit hindu muslim christian sikh jain buddhist
+diwali holi eid christmas ramadan covishield covaxin olympic olympics google microsoft windows excel powerpoint
+# --- more short forms and brands from questions
+tsh dka hhs ors zn tlc dlc hct mcv mch mchc rbc wbc ast alt alp ggt ldh ck bnp psa cea afp ca asa ace arb nsaid nsaids ssri mao ppi abx egfr gfr
+bun uacr spo sats rr hr sbp dbp map cvp jvp rbs fbs ppbs ogtt hplc iv io ng peg cpap bipap peep fio vte pph pih gdm iugr rds nec
+kitna kitni kitne dena hai kya kaise kab ko ka ki ke se mein aur dawa dawai bukhar
+max min ibuprofen ondem pantop clopilet

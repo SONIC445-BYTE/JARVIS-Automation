@@ -1,0 +1,16 @@
+# Everyday words about health. The illnesses, medicines and tests come from JARVIS's own lists; these are the words
+# those lists don't have. One line may hold several, separated by "|". Next to a word JARVIS doesn't know, the sentence stays.
+sick|ill|illness|sickness|disease|unwell|injury|injured|infection|infected|infectious|symptom|symptoms|diagnosis|diagnosed|prognosis
+ulcers|sore|sores|stone in kidney|kidney stone|kidney stones|gallstone|gallstones|bladder stone|swollen|wounds|cough|coughing|sneezing|breathless|breathlessness
+thyroid|vaccinated|immunisation|immunization|immunised|immunized|allergies|rashes|itching|lump|lumps|clot|clots|cyst|cysts|abscesses|hernias|piles|fistula|fissure
+lab results|lab result|lab report|lab reports|test results|test result|blood results|urine report|scan report|medical report|medical reports|medical history|medical record|medical records|health record
+operation date|operation theatre|operation theater|after operation|after the operation|before operation|operated|operated on|stitches|suture|sutures|dressing change|wound dressing|catheter|cannula|ryles tube
+mental|psychiatric|psychiatrist|suicidal|suicide|bipolar|addiction|addicted|alcoholic|alcohol problem|drinking problem|rehab|counselling|autistic|disabled|disability|handicapped
+weight loss|loss of appetite|bedsore|bedsores|discharge summary|discharge paper|discharge papers|admitted|readmitted|hospital bill|follow up visit|case history|case sheet|case paper
+labour pain|labor pain|due date|c section|caesarean|cesarean|premature|foetus|fetus|foetal|fetal|periods|menstrual|contraceptive|sperm|std|sti|ivf
+heart rate|heart problem|heart problems|heart block|heart surgery|heart valve|heart condition|lung problem|lung problems|kidney problem|kidney problems|liver problem|liver problems|skin problem|eye problem
+swine flu|flu|viral|bacterial|sugar level|sugar levels|blood sugar|high sugar|low sugar|pressure high|high pressure|low pressure|biopsy|endoscopy|colonoscopy|angiography|angioplasty|bypass|stent|pacemaker
+# Hindi and Bengali in English letters
+bukhar|bukhaar|khansi|khaansi|dard|beemar|bimar|bimaar|beemari|bimari|tabiyat|tabiat|tabeeyat|ilaj|ilaaj|dawa|dawai|dawaai|khoon|jaanch|janch|ulti|dast|chot|sujan|soojan|zakhm|ghaav|garbhvati|pet kharab|sar dard|marij|mareez|rogi
+jor hoyeche|jor|byatha|betha|osudh|oshudh|rokto|osukh|asukh|osustho|bomi|kashi hoyeche|chikitsa|chikitsha
+ka report|ki report|er report|death certificate|postmortem|post mortem

@@ -237,8 +237,10 @@ class AdapterBase(ABC):
         only when the check ran and the page is not there."""
         from . import verify
         from AgentCore import stays_here
-        # A second net under for_the_web: words can only travel behind the "?".
-        stays_here.check(urllib.parse.unquote_plus(urllib.parse.urlsplit(url).query), stays_here.SAID)
+        if not self.REACHES_PEOPLE:  # a mail to a person is not the gate's business
+            # A second net under for_the_web, for a connector that forgets it. Long numbers are the page's own.
+            to = urllib.parse.urlsplit(url)
+            stays_here.check(re.sub(r"\d{6,}|[/&=?_-]", " ", urllib.parse.unquote_plus(f"{to.path} {to.query}")), stays_here.SAID)
         # The host only: an address can hold a post or a search (review W6).
         self.log_action("navigate", {"site": urllib.parse.urlsplit(url).hostname, "dry_run": self.dry_run})
         if self.dry_run:

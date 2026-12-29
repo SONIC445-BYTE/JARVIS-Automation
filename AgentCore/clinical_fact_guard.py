@@ -64,8 +64,17 @@ _NUMBER = re.compile(r"\b\d+(\.\d+)?\b|\b(one|two|three|four|five|six|seven|eigh
                      r"seventy|eighty|ninety|hundred)\b")
 
 
+_LEXICON = Path(__file__).resolve().parent / "clinical_guard_data" / "lexicon.txt"
+
+
+def lexicon_terms() -> list:
+    """Every term of the lexicon, for stays_here: these words are nobody's name."""
+    lines = (x.strip().lstrip("~").lower() for x in _LEXICON.read_text(encoding="utf-8").splitlines())
+    return [x for x in lines if x and not x.startswith("#")]
+
+
 def _load_lexicon():
-    path = Path(__file__).resolve().parent / "clinical_guard_data" / "lexicon.txt"
+    path = _LEXICON
     specific, ambiguous = [], []
     for line in path.read_text(encoding="utf-8").splitlines():
         line = line.strip()

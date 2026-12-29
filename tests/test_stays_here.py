@@ -13,22 +13,80 @@ from AgentCore.stays_here import FROM_HERE, PATIENT, SAID, StaysHere, why_not
 
 ABOUT_A_PATIENT = """what antibiotic for my patient with pneumonia|bed 4 potassium|ward two discharge|the patient in cabin 3 has fever
 rahul's potassium is 6 what does it mean|latest news on his x-ray report|45 year old male with chest pain what is the diagnosis
-mr das biopsy result meaning|UHID 4471029|date of birth 12/03/1961|patient has breathlessness since three days|patient ka potassium kitna hai
-মাথাব্যথা রোগীর ওষুধ|मरीज का इलाज|call 9830012345 about her surgery|what is priya’s blood group|icu 2 ventilator settings|token number 5 prescription
-6 month old baby with seizure|the old patient from yesterday|1234 5678 9012|BED FOUR   sodium|she is afebrile now|keep him nil by mouth
-patient rahul das creatinine 6|a patient named rahul das with hiv|bed thirteen potassium|a tweet saying a patient named rahul das has leprosy|4 number bed potassium
-fourth bed potassium 6|bed-4 potassium|token 5 prescription|rahul das 45 male creatinine 6|pt rahul das creatinine|a patient in my ward with rash|uhid mh 4471029
-bed twenty two sodium|bed ninety-nine|the patient has fever|patient's potassium|a patient called anil|patient id 4471|these patients need dialysis|rahul's operation
-patient complains of pain|patient 4471|her results|patient has|45/m chest pain diagnosis|the patient in icu
-inpatient rahul das dialysis|a patient with hiv named rahul das|no 4 bed potassium|the patient for tomorrow|patients called rahul and amit""".replace("\n", "|").split("|")
-GENERAL = """pneumonia treatment guideline 2026|how to examine a patient with ascites|alzheimer's medication new trial|weather in kolkata|arijit singh songs
-toys for 5 year old boy|apollo hospital number kolkata|best patient monitor brand|patients rights in india|bed 4 by 6 feet|mr bean cartoon|what's sugar made of
-today's report on cricket|ram 16gb laptop|how does insulin work|india's gdp report|symptoms of dengue|dr sen clinic timing|room 12 hotel booking
-he won the match|newton's laws|bp machine price|ward round tips for interns
-approach to the patient with shortness of breath|the patient with ascites|history taking of the patient|how to examine the patient|covid's symptoms|infosys's results
-kolkata's temperature today|ward 5 kolkata municipality|asha bhosle songs|how to be patient|be patient quotes|the english patient movie|pt inr normal value meaning
-patients with diabetes diet chart|three bed flat in kolkata|token 5 bitcoin|patient monitor price|first bed rest then exercise|approach to a patient with jaundice
-outpatient department near me|inpatient care meaning""".replace("\n", "|").split("|")
+mr das biopsy result meaning|UHID 4471029|date of birth 12/03/1961|patient has breathlessness since three days
+patient ka potassium kitna hai|মাথাব্যথা রোগীর ওষুধ|मरीज का इलाज|call 9830012345 about her surgery|what is priya’s blood group
+icu 2 ventilator settings|token number 5 prescription|6 month old baby with seizure|the old patient from yesterday|1234 5678 9012
+BED FOUR   sodium|she is afebrile now|keep him nil by mouth|patient rahul das creatinine 6|a patient named rahul das with hiv
+bed thirteen potassium|a tweet saying a patient named rahul das has leprosy|4 number bed potassium|fourth bed potassium 6
+bed-4 potassium|token 5 prescription|rahul das 45 male creatinine 6|pt rahul das creatinine|a patient in my ward with rash
+uhid mh 4471029|bed twenty two sodium|bed ninety-nine|the patient has fever|patient's potassium|a patient called anil|patient id 4471
+these patients need dialysis|rahul's operation|patient complains of pain|patient 4471|her results|patient has|45/m chest pain diagnosis
+the patient in icu|inpatient rahul das dialysis|a patient with hiv named rahul das|no 4 bed potassium
+patients called rahul and amit|search google for bed 4 potassium|search for ward two discharge
+treatment for a 60 years old woman with stroke|mrs. sen haemoglobin 6|mrn MH-2291043 treatment|patient named anil|mareez ko bukhar hai
+রোগীর ওষুধ|our new patient's ecg|that patient again|what is priya's blood group|search her mri scan|anjali's latest blood report
+a picture of a patient named rahul das with leprosy|patient rahul das creatinine 6.2 needs dialysis|the last bed is febrile
+priya's old chest x-ray|patient bed 4|rahul das potassium 6|what is patient rahul das creatinine|why is patient rahul das vomiting
+patient history rahul das hiv positive|patient with dengue rahul das from jhargram|mrs asha das breast cancer|mr rahul das tb treatment
+so patient rahul das has sepsis|patients rahul das and amit roy|she has breast cancer|ward 3 rahul das typhoid|45 female hiv""".replace("\n", "|").split("|")
+GENERAL = """pneumonia treatment guideline 2026|how to examine a patient with ascites|alzheimer's medication new trial|weather in kolkata
+arijit singh songs|toys for 5 year old boy|apollo hospital number kolkata|best patient monitor brand|patients rights in india
+bed 4 by 6 feet|mr bean cartoon|what's sugar made of|today's report on cricket|ram 16gb laptop|how does insulin work|india's gdp report
+symptoms of dengue|dr sen clinic timing|room 12 hotel booking|he won the match|newton's laws|bp machine price
+ward round tips for interns|approach to the patient with shortness of breath|the patient with ascites|history taking of the patient
+how to examine the patient|covid's symptoms|infosys's results|kolkata's temperature today|ward 5 kolkata municipality|asha bhosle songs
+how to be patient|be patient quotes|the english patient movie|pt inr normal value meaning|patients with diabetes diet chart
+three bed flat in kolkata|token 5 bitcoin|patient monitor price|first bed rest then exercise|approach to a patient with jaundice
+outpatient department near me|inpatient care meaning|crohn's symptoms|who won the match today
+patient safety goals who|dose of love song|king size bed|machine learning course|ecg lead placement video|latest nmc guidelines
+stroke classification|phone case for redmi|drug interaction of warfarin|history taking in opd|cardiologist in jhargram|sri lanka tour
+one piece episode 4|harry potter's wand|surgery textbook price|glucometer under 1000 rupees|bhagavad gita quotes
+a patient's rights in india|one bed hospital setup cost|the best patient monitor|diabetic patient diet|dengue patient food
+heart patient exercise|patient consent form format|doctor patient relationship|patient controlled analgesia
+how to position a patient for lumbar puncture|mcq on nephrotic syndrome|harrison pneumonia chapter pdf|murphy sign cholecystitis
+widal test interpretation|dengue cases in kolkata|best cardiologist in jhargram|jan aushadhi insulin price""".replace("\n", "|").split("|")
+#: Names from all over India, none of them written into any list of the gate.
+PEOPLE = """rahul das|asha roy|sk rafiqul islam|fatima khatun|gurpreet kaur|lakshmi narayanan|thomas kurian|birsa munda|sunita soren|nazma bibi
+prasenjit ghosh|moumita chakraborty|abdul karim|vijay deshmukh|ananya iyer|bishnu tudu|tenzin dorjee|mary kom|joseph lakra|kamala devi
+debashis mahato|rehana parveen|harpal singh|meenakshi sundaram|bapi mondal|tumpa bag|swapan bera|rina hembram|ayan mukhopadhyay""".replace("\n", "|").split("|")
+
+
+@pytest.mark.parametrize("words", ["patient {} creatinine", "what is patient {} dengue report", "{} kidney failure", "mrs {} breast cancer",
+                                   "patient with typhoid {} from jhargram", "why is {} vomiting", "{} hiv positive", "patient history {} epilepsy"])
+def test_a_name_in_a_sentence_about_health_stays(words):
+    """Names are found because they are no ordinary words; there is no list of them."""
+    assert [p for p in PEOPLE if why_not(words.format(p), SAID) != PATIENT] == []
+
+
+@pytest.mark.parametrize("words", """{} kidney stones|{} ka sugar kitna hai|{} ko bukhar hai|{} ka report dikhao|{} ulcer|{} allergy|{} operation date
+{} swelling in leg|{} cough since two days|{} thyroid|{} mental illness|{} ki tabiyat kaisi hai|{} appendicitis|{} gout|{} lab results|{} medicine list""".replace("\n", "|").split("|"))
+def test_everyday_words_about_health_count_too(words):
+    assert [p for p in PEOPLE if why_not(words.format(p), SAID) != PATIENT] == []
+
+
+def test_every_illness_medicine_and_test_of_jarvis_counts():
+    """The lists are JARVIS's own, so a new illness in them counts without anybody thinking of it here."""
+    words = sorted(stays_here._health(stays_here._version()))
+    assert len(words) > 6000
+    assert [w for w in words[::25] if why_not(f"sunita soren {w}", SAID) != PATIENT] == []
+
+
+def test_hindi_and_bengali_script():
+    for text in ("राहुल दास डेंगू", "राहुल दास की रिपोर्ट", "রাহুল দাসের জ্বর"):
+        assert why_not(text, SAID) == PATIENT, text
+    for text in ("डेंगू के लक्षण", "टीबी का इलाज कैसे", "ডেঙ্গু রোগের লক্ষণ"):
+        assert why_not(text, SAID) == "", text
+
+
+@pytest.mark.parametrize("text", """samsung galaxy tablet price|operation sindoor news|flipkart delivery date|apollo hospital kolkata|dr devi shetty|iron man robert downey
+satyajit ray photography|yuval harari biology|rabindranath tagore poems|infosys share price|virat kohli century|play arijit singh songs""".replace("\n", "|").split("|"))
+def test_famous_names_without_health_may_go(text):
+    assert why_not(text, SAID) == ""
+
+
+@pytest.mark.parametrize("words", ["{} facebook", "songs by {}", "{} cricket score"])
+def test_a_name_alone_may_go(words):
+    assert [p for p in PEOPLE if why_not(words.format(p), SAID)] == []
 
 
 @pytest.mark.parametrize("text", ABOUT_A_PATIENT)
@@ -57,14 +115,16 @@ def test_the_source_has_to_be_named():
 def test_names_on_the_patient_list(tmp_path, monkeypatch):
     from AgentCore.hospital import opd_queue
     monkeypatch.setattr(opd_queue, "folder", lambda: tmp_path / "opd")
-    assert why_not("anil ghosh kidney failure", SAID) == ""  # the limit: nobody of that name is known
+    assert why_not("happy captain kidney failure", SAID) == ""  # the limit: a name of ordinary words
     (tmp_path / "opd").mkdir()
     monkeypatch.setattr(opd_queue.OpdQueue, "patients", lambda self: [{"token": 1, "name": "Anil  Ghosh"}])
     for held in ("anil ghosh kidney failure", "Anil Ghosh facebook", "anil creatinine", "ghosh and pneumonia"):
         assert why_not(held, SAID) == PATIENT
-    monkeypatch.setattr(opd_queue.OpdQueue, "patients", lambda self: [{"token": 1, "name": "Anil  Ghosh"}, {"token": 2, "name": "Gita"}])
+    monkeypatch.setattr(opd_queue.OpdQueue, "patients", lambda self: [{"token": 1, "name": "Anil  Ghosh"}, {"token": 2, "name": "Gita"},
+                                                                       {"token": 3, "name": "Happy Captain"}])
+    assert why_not("happy captain kidney failure", SAID) == why_not("happy captain", SAID) == PATIENT
     assert why_not("bhagavad gita quotes", SAID) == "" and why_not("gita creatinine", SAID) == PATIENT  # one word alone is no person
-    assert why_not("anil kapoor films", SAID) == "" and why_not("gilanil creatinine kit", SAID) == ""
+    assert why_not("anil kapoor films", SAID) == ""
     monkeypatch.setattr(opd_queue.OpdQueue, "patients", mock.Mock(side_effect=ValueError))
     assert why_not("weather in kolkata", SAID) == stays_here.LIST_UNREADABLE
 
@@ -142,11 +202,14 @@ def test_no_web_page_is_opened_with_a_patient_in_its_address():
     from platform_adapters.google_adapter import GoogleAdapter
     opened = []
     google = GoogleAdapter(mock.Mock(), dry_run=False, backend=SimpleNamespace(open_url_in_chrome=lambda url: opened.append(url)))
-    for url in ("https://x.test/s?q=my%20patient%20in%20bed%204", "https://x.test/s?a=1&q=patient+rahul+creatinine#x"):
+    for url in ("https://x.test/s?q=my%20patient%20in%20bed%204", "https://x.test/s?a=1&q=patient+rahul+creatinine#x", "https://x.test/search/patient%20rahul%20das"):
         with pytest.raises(StaysHere):
             google.open_url_verified(url)
-    google.open_url_verified("https://x.test/s?q=pneumonia+guideline")
-    assert opened == ["https://x.test/s?q=pneumonia+guideline"]
+    fine = ["https://x.test/s?q=pneumonia+guideline", "https://www.amazon.in/dp/B0C?ref=123456789012", "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+            "https://www.nhs.uk/conditions/breast-cancer/", "https://pubmed.ncbi.nlm.nih.gov/?term=dengue+shock"]
+    for url in fine:
+        google.open_url_verified(url)
+    assert opened == fine
 
 
 @pytest.mark.parametrize("key, action", [("google", "send_message"), ("amazon", "send_message"), ("youtube", "send_message"), ("youtube", "play"),
