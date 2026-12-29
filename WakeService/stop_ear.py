@@ -23,12 +23,16 @@ def mode_for(jarvis_says: str) -> str:
     return CAREFUL if _SOUNDS_LIKE.search(jarvis_says) else OVER_VOICE
 
 
+#: Tenths of a second that "stop" has to stay in what is heard (chosen with tools/stop_check.py).
+HOLDS = {QUIET: 2, OVER_VOICE: 4, CAREFUL: 2}
+
+
 class Listener:
     """Sound in, "that was a stop" out. No microphone here, so it can be measured
     (tools/stop_check.py)."""
 
-    def __init__(self, recognizer):
-        self._ear, self._before, self._same = recognizer, [], 0
+    def __init__(self, recognizer, holds: dict = HOLDS):
+        self._ear, self._holds, self._held = recognizer, holds, 0
 
     @staticmethod
     def _means_stop(words: list, mode: str) -> bool:
@@ -36,23 +40,24 @@ class Listener:
             return False
         if mode == QUIET:  # an order and nothing else: not "the bleeding did not stop"
             return "[unk]" not in words
-        last = words[-3:]  # JARVIS's own voice from the loudspeaker is in front of it
+        last = words[-4:]  # JARVIS's own voice from the loudspeaker is around it
         return "stop" in last and (mode == OVER_VOICE or "jarvis" in last)
 
     def hears_stop(self, sound: bytes, mode: str = QUIET) -> bool:
-        if self._ear.AcceptWaveform(sound):
-            words = (json.loads(self._ear.Result()).get("text") or "").split()
-            self._before, self._same = [], 0
-            return self._means_stop(words, mode)
-        words = (json.loads(self._ear.PartialResult()).get("partial") or "").split()
-        self._same = self._same + 1 if words == self._before else 0
-        self._before = words
-        # Unchanged for a moment, so that "stop the infusion" isn't cut short.
-        return self._same >= (2 if mode == QUIET else 1) and self._means_stop(words, mode)
+        ended = self._ear.AcceptWaveform(sound)
+        words = (json.loads(self._ear.Result()).get("text") if ended else json.loads(self._ear.PartialResult()).get("partial")) or ""
+        heard = self._means_stop(words.split(), mode)
+        self._held = self._held + 1 if heard else 0
+        if ended and heard and mode == QUIET:
+            return True  # a whole sentence, and it was only this
+        enough = self._held >= self._holds[mode]
+        if ended:
+            self._held = 0
+        return enough
 
     def afresh(self) -> None:
         self._ear.Reset()
-        self._before, self._same = [], 0
+        self._held = 0
 
 
 class StopEar:

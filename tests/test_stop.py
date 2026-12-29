@@ -329,10 +329,11 @@ class Heard:
 
 
 @pytest.mark.parametrize("pieces, mode, stops", [
-    (["", "stop", "stop", "stop"], "quiet", True), (["jarvis", "jarvis stop", "jarvis stop", "jarvis stop"], "quiet", True), (["=please stop now"], "quiet", True),
+    (["", "stop", "stop"], "quiet", True), (["jarvis", "jarvis stop", "jarvis stop"], "quiet", True), (["=please stop now"], "quiet", True),
     (["stop", "stop [unk]", "stop [unk]", "stop [unk]"], "quiet", False), (["=[unk] stop"], "quiet", False), (["jarvis", "jarvis", "=jarvis"], "quiet", False),
-    (["", "", ""], "over its voice", False), (["[unk] stop", "[unk] stop"], "over its voice", True), (["[unk]", "[unk] [unk]", "=[unk]"], "over its voice", False),
-    (["[unk] stop", "[unk] stop"], "careful", False), (["[unk] jarvis stop", "[unk] jarvis stop"], "careful", True)])
+    ([""] * 9, "over its voice", False), (["[unk] stop", "[unk] stop", "[unk] stop [unk]", "[unk] stop [unk]"] + ["[unk] stop [unk]"] * 6, "over its voice", True),
+    (["[unk] stop", "[unk]", "[unk] [unk]", "=[unk]"], "over its voice", False), (["=[unk] stop"], "over its voice", False),
+    (["[unk] stop"] * 9, "careful", False), (["[unk] jarvis stop"] * 9, "careful", True)])
 def test_which_words_stop(pieces, mode, stops):
     from WakeService.stop_ear import Listener
     ear = Listener(Heard(*pieces))

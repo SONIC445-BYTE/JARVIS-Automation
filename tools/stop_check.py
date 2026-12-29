@@ -31,6 +31,12 @@ Pneumonia is an infection of the lungs. It is most often caused by bacteria or v
 Calculator shows one hundred and twenty.|I couldn't see for certain that it worked. Please have a look.|What would you like me to do next?|Good morning, doctor. You have six patients today.
 The appointment with Mister Das is at half past eleven.|I opened Spotify and pressed play.|Shall I close the window? There may be something you have not saved.
 Photosynthesis is how plants make sugar from light, water and carbon dioxide.|Turn the brightness up to eighty percent? Say yes or no.|This part of me is switched off.""".replace("\n", "|").split("|")
+MORE = """The laboratory called about bed nine.|I have put the note in the discharge folder.|The browser is open, but the page has not loaded yet.|Paracetamol is a medicine for pain and fever.|You asked me to remember that the round is at eight.
+The file was saved as ward list, in your documents.|I typed the text and read it back.|The microphone works. I can hear you well.|The brightness is at sixty percent.|There are four reminders. The next one is at ten past two.
+Malaria is spread by mosquitoes, and dengue is too, but by a different kind.|Your battery is at thirty percent.|I can't open that, because it is not on this computer.|Telegram is open. The message is ready, but I have not sent it.|The camera shows a table, a cup and two books.
+The heart pumps blood through the lungs and then to the body.|I could not reach the website. Please check the connection.|Which one do you mean, Priya Sen or Priya Das?|The window did not come to the front, so I typed nothing.|The meeting with the principal is on Thursday afternoon.
+Bed two can go home after the last blood test.|I closed the calculator.|The song is playing now.|There is no patient with that name on today's list.|I am listening.|It is a quarter to seven.|The scan was done yesterday, and the report is ready.|I put the potassium of bed five on the board.
+The capital of West Bengal is Kolkata.|Good night, doctor.""".replace("\n", "|").split("|")
 ROOM = """Can you check the drip in bed six?|The patient in the corner is asking for water.|Please start the oxygen at two litres.|Call the house surgeon.|Where is the blood report?
 He has had a drop in pressure since the morning.|Give him the top sheet from that file.|We are out of gloves.|I will be back in ten minutes.|The ambulance is at the gate.
 Did you eat lunch?|The bus was late again today.|Put it on the table over there.|She is sleeping now.|Let us do the round at four.|Close the door behind you.""".replace("\n", "|").split("|")
@@ -74,25 +80,28 @@ def make(jobs):
 def main() -> None:
     from vosk import KaldiRecognizer
 
-    from WakeService.stop_ear import CAREFUL, GRAMMAR, OVER_VOICE, PIECE, QUIET, RATE, Listener, mode_for
+    from WakeService.stop_ear import CAREFUL, GRAMMAR, HOLDS, OVER_VOICE, PIECE, QUIET, RATE, Listener, mode_for
     from WakeService.wake_detector import WakeDetector
     model = WakeDetector()._model
     voices = make(None)
     print("voices:", voices)
     quiet = np.zeros(RATE // 2, dtype=np.float32)
 
-    def when(sound, mode=QUIET) -> float:
+    def when(sound, mode=QUIET, holds=HOLDS) -> float:
         """Seconds until "stop" is heard, or -1."""
-        ear = Listener(KaldiRecognizer(model, RATE, GRAMMAR))
+        ear = Listener(KaldiRecognizer(model, RATE, GRAMMAR), holds)
         sound = (np.clip(np.concatenate([quiet, sound, quiet, quiet]), -1, 1) * 32767).astype(np.int16)
         for at in range(0, len(sound) - PIECE, PIECE):
             if ear.hears_stop(sound[at:at + PIECE].tobytes(), mode):
                 return (at + PIECE) / RATE - 0.5
         return -1.0
 
-    own = dict(zip(JARVIS, make([(t, voices[0], 0) for t in JARVIS])))
-    wrong = [t for t, x in own.items() if when(x, mode_for(t)) >= 0]
-    print(f"ROW|JARVIS's own voice stops it|{len(wrong)} of {len(own)}|{'; '.join(wrong)[:400]}")
+    says = JARVIS + MORE
+    own = dict(zip(says, make([(t, voices[0], 0) for t in says])))
+    for hold in (2, 3, 4, 5, 6, 8):
+        holds = {QUIET: 2, OVER_VOICE: hold, CAREFUL: min(hold, 3)}
+        wrong = [t for t, x in own.items() if when(x, mode_for(t), holds) >= 0]
+        print(f"ROW|JARVIS's own voice stops it, hold {hold}|{len(wrong)} of {len(own)}|{'; '.join(wrong)[:300]}")
     for kind, texts in (("talk in the room stops it", ROOM), ("a sentence with stop in it stops it", WARD_STOP)):
         jobs = [(t, v, 0) for t in texts for v in voices]
         wrong = [j[0] for j, x in zip(jobs, make(jobs)) if when(x) >= 0]
@@ -100,24 +109,24 @@ def main() -> None:
 
     jobs = [(t, v, r) for t in STOPS for v in voices for r in (-2, 0, 3)]
     said = make(jobs)
-    long = np.concatenate([own[t] for t in JARVIS if len(t) > 60 and mode_for(t) == OVER_VOICE])
-    for level, mode in ((None, QUIET), (-20, OVER_VOICE), (-12, OVER_VOICE), (-6, OVER_VOICE), (0, OVER_VOICE), (-20, CAREFUL), (-6, CAREFUL)):
+    long = np.concatenate([x for t, x in own.items() if len(t) > 40 and mode_for(t) == OVER_VOICE])
+    for level, mode, hold in ((None, QUIET, 2), *((dB, OVER_VOICE, h) for h in (2, 3, 4, 5, 6, 8) for dB in (-20, -12, -6)), (-20, CAREFUL, 2), (-12, CAREFUL, 2)):
         heard, late, missed = 0, [], []
         for n, (job, x) in enumerate(zip(jobs, said)):
             if level is None:
                 mixed, start = x, 0.0
             else:
-                begin = (n * 7919) % (len(long) - len(x) - 2 * RATE)
-                bed = long[begin:begin + len(x) + RATE].copy() * 10 ** (level / 20)
+                begin = (n * 7919) % (len(long) - len(x) - 3 * RATE)
+                bed = long[begin:begin + len(x) + 2 * RATE].copy() * 10 ** (level / 20)
                 bed[RATE // 2:RATE // 2 + len(x)] += x
                 mixed, start = bed, 0.5
-            t = when(mixed, mode)
+            t = when(mixed, mode, {**HOLDS, mode: hold})
             if t >= start:
                 heard += 1
                 late.append(t - start - len(x) / RATE)
             else:
                 missed.append(job[0])
-        name = "in silence" if level is None else f"over JARVIS's voice at {level} dB ({mode})"
+        name = "in silence" if level is None else f"over JARVIS's voice at {level} dB ({mode}), hold {hold}"
         print(f"ROW|stop heard {name}|{heard} of {len(jobs)}|{np.median(late) if late else 0:.2f} s after the last word (median), {max(late, default=0):.2f} at most|"
               f"missed: {', '.join(sorted(set(missed)))}")
 
