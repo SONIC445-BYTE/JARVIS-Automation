@@ -6,6 +6,7 @@ import os, re, subprocess, sys, time
 
 APP = "io.github.sonic445byte.jarvis"
 right = []
+DIED = r"(?:jarvis|sandboxed_process|webview).*(?:died|[Kk]ill|crash|ANR)|(?:died|[Kk]ill|ANR in|FATAL|Fatal signal|crash).*(?:jarvis|sandboxed_process|webview)|lowmemorykiller: Kill|INFO:CONSOLE.*Error"
 
 
 def adb(*a, wait=40):
@@ -108,6 +109,9 @@ def say(text):
 def check(what, good, more=""):
     right.append(bool(good))
     print(f"ROW|{what}|{'RIGHT' if good else 'WRONG'}|{more}", flush=True)
+    if not good:  # what Android itself says about this app
+        for x in [x for x in adb("logcat", "-d").splitlines() if re.search(DIED, x)][-12:]:
+            print("ROW|    " + x[:260], flush=True)
 
 
 def texts():
@@ -162,7 +166,7 @@ check("back goes to Talk", until("Or type here", 15), "")
 adb("shell", "am", "start", "-W", "-a", "android.intent.action.ASSIST", "-n", f"{APP}/.MainActivity")
 x = until("record audio", 6) or screen()
 check("as the assistant it wants to listen", any(has(w, x) for w in ("record audio", "listening", "microphone", "speech into text")), texts())
-crash = [l for l in adb("logcat", "-d").splitlines() if "FATAL EXCEPTION" in l or ("chromium" in l and "Error" in l)]
+crash = [l for l in adb("logcat", "-d").splitlines() if re.search(r"INFO:CONSOLE.*Error|Fatal signal.*jarvis|ANR in io.github.sonic445byte|Process: io.github.sonic445byte", l)]
 check("no crash", not crash, " ".join(crash)[:400])
 print(f"ROW|ALL|{sum(right)} of {len(right)} right|")
 sys.exit(0 if all(right) else 1)

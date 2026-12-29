@@ -30,6 +30,9 @@ jobs:
           cp phone/android/app/build/outputs/apk/release/app-release.apk JARVIS-phone.apk
           ls -l JARVIS-phone.apk; sha256sum JARVIS-phone.apk
           $ANDROID_HOME/build-tools/$(ls $ANDROID_HOME/build-tools | tail -1)/aapt2 dump badging JARVIS-phone.apk | grep -E "^package|uses-permission|sdkVersion|targetSdk"
+      # before anything from others runs beside it
+      - uses: actions/upload-artifact@v4
+        with: { name: JARVIS-phone, path: JARVIS-phone.apk }
       - name: Fast emulator
         run: |
           sudo apt-get install -y -q tesseract-ocr python3-pil > /dev/null
@@ -42,11 +45,11 @@ jobs:
           target: google_apis
           arch: x86_64  # -gpu guest below: with swiftshader the emulator itself crashes at the first web page
           profile: pixel_6
+          cores: 4
+          ram-size: 4096M
           disable-animations: true
           emulator-options: -no-window -gpu guest -noaudio -no-boot-anim -camera-back none
           script: python3 phone/test/emulator.py JARVIS-phone.apk
-      - uses: actions/upload-artifact@v4
-        with: { name: JARVIS-phone, path: JARVIS-phone.apk }
 
   # The other end on a real Windows: pairing with the phone's own code, and "take control" of a real browser.
   windows:
