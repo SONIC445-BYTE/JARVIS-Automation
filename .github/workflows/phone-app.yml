@@ -4,6 +4,8 @@ on:
   push:
     paths: ["phone/**", "AgentCore/phone_link/**", ".github/workflows/phone-app.yml"]
   workflow_dispatch:
+    inputs:
+      release: { description: "Put the app on the Releases page as a test version", type: boolean, default: false }
 permissions:
   contents: read
 concurrency: { group: "phone-app-${{ github.ref }}", cancel-in-progress: true }
@@ -38,10 +40,10 @@ jobs:
         with:
           api-level: 34
           target: google_apis
-          arch: x86_64
+          arch: x86_64  # -gpu guest below: with swiftshader the emulator itself crashes at the first web page
           profile: pixel_6
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          emulator-options: -no-window -gpu guest -noaudio -no-boot-anim -camera-back none
           script: python3 phone/test/emulator.py JARVIS-phone.apk
       - uses: actions/upload-artifact@v4
         with: { name: JARVIS-phone, path: JARVIS-phone.apk }
@@ -57,3 +59,19 @@ jobs:
         with: { python-version: "3.12", cache: pip }
       - run: pip install -q -r requirements.txt; pip install -q pytest==9.0.2 pytest-timeout==2.4.0 -c constraints.txt
       - run: python -m pytest -p no:cacheprovider --timeout=200 -rs -s tests/test_phone_door.py tests/test_phone_link.py
+
+  # Only when somebody asks for it: a public test version that a phone can install.
+  release:
+    if: github.event_name == 'workflow_dispatch' && inputs.release
+    needs: [build, windows]
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: JARVIS-phone }
+      - env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release create "phone-0.1-${{ github.run_number }}" JARVIS-phone.apk --prerelease --target "$GITHUB_SHA" \
+            --title "JARVIS for Android, test version ${{ github.run_number }}" \
+            --notes "A test version for Android 8 or newer. How to install and pair it: docs/PHONE_APP.md. A newer test version doesn't go over an older one: uninstall the old one first, its notes go with it. SHA-256: $(sha256sum JARVIS-phone.apk | cut -d' ' -f1)"

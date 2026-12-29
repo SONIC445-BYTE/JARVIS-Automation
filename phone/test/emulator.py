@@ -118,10 +118,6 @@ print("ROW|phone|", adb("devices").split("\n")[1:3], adb("shell", "getprop", "ro
 print("ROW|before the app|", len(screen()), "rows of words", flush=True)
 adb("logcat", "-c")
 adb("shell", "am", "start", "-W", "-n", f"{APP}/.MainActivity")
-time.sleep(15)
-for what in ("settings get global animator_duration_scale", "dumpsys window | grep -E mCurrentFocus", "top -b -n 1 -m 8 | tail -9", "ps -A | grep -E 'jarvis|webview|surfaceflinger'",
-             "logcat -d | grep -iE 'chromium|jarvis|FATAL|surfaceflinger|SwiftShader' | tail -25"):
-    print(f"ROW|{what[:40]}|\n" + "\n".join("ROW|   " + x[:230] for x in adb("shell", what).splitlines()), flush=True)
 check("the app opens and greets", until("JARVIS.", 90), texts())
 tap("Start")
 check("it starts", until("What can I do for you", 30), texts())
@@ -155,9 +151,12 @@ tap("My PC")
 check("the PC page", until("pair my phone", 15), texts())
 tap("More")
 check("what it can do", until("What I can do", 15), texts())
-for _ in range(6):
-    adb("shell", "input", "swipe", "540", "1700", "540", "500", "200")
-check("what is planned", until("Coming soon", 6) or until("Undo what JARVIS did", 6), texts())
+for _ in range(8):
+    if has("Coming soon", screen()):
+        break
+    adb("shell", "input", "swipe", "540", "1500", "540", "900", "400")
+    time.sleep(1)
+check("what is planned", until("Coming soon", 6), texts())
 adb("shell", "input", "keyevent", "4")
 check("back goes to Talk", until("Or type here", 15), "")
 adb("shell", "am", "start", "-W", "-a", "android.intent.action.ASSIST", "-n", f"{APP}/.MainActivity")
