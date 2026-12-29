@@ -29,6 +29,7 @@ from typing import Any, Dict, List
 
 from .adapter_base import ActionSpec, AdapterBase, BrowserEquivalent, REQUIRES_PLAYWRIGHT, clean_recipient
 from .browser_automation import get_shared_session
+from AgentCore import halt
 
 WHATSAPP_WEB_URL = "https://web.whatsapp.com"
 
@@ -82,12 +83,13 @@ class WhatsAppWebAdapter(AdapterBase):
         if not session.click_role("textbox", name="Search input textbox"):
             self.log_action("send_message_failed", {"reason": "search box not found"})
             return self.not_drafted("I couldn't find the search box in WhatsApp Web. Nothing was sent.")
+        halt.check()
         session.page.keyboard.type(query_target)
-        time.sleep(1.0)
+        halt.sleep(1.0)
         if not session.click_text(query_target):
             self.log_action("send_message_failed", {"reason": "no chat found"})
             return self.not_drafted("I couldn't find that chat in WhatsApp Web. Nothing was sent.")
-        time.sleep(0.5)
+        halt.sleep(0.5)
 
         # Type and send the message.
         compose = session.page.get_by_role("textbox", name="Type a message")

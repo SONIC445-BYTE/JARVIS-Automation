@@ -64,8 +64,9 @@ from typing import Optional, Dict, Any
 # Core imports
 from AgentCore import boundary_ledger
 from AgentCore import clinical_fact_guard
-from AgentCore import code_writing, open_chat
+from AgentCore import code_writing, halt, open_chat
 from AgentCore import stays_here
+from AgentCore.skills.base import after_yes
 from AgentCore.stays_here import StaysHere
 
 # Phase 5b (v3.26): the old brain (co_brain.py, its browser speech
@@ -579,23 +580,14 @@ def _ledger(outcome: str, text: str, intent: str, platform: str = "", action: st
 
 def _told(result) -> str:
     """An action's result as JARVIS says it. Keeping a patient's words here is no failure."""
-    return result.message if result.success or result.message in stays_here.SENTENCES else f"Failed: {result.message}"
+    as_it_is = (*stays_here.SENTENCES, halt.STOPPED, halt.STOPPED_MESSAGE)
+    return result.message if result.success or result.message in as_it_is else f"Failed: {result.message}"
 
 
 def _skill_failed(said: str, name: str, result) -> None:
     stays = getattr(result, "text", "") in stays_here.SENTENCES
     _ledger(boundary_ledger.REFUSED if stays else boundary_ledger.FAILED, said, "skill", action=name,
-            reason_code="patient_stays_here" if stays else "skill_failed")
-
-
-def _escape_held() -> bool:
-    """The way to stop a running plan without speaking: hold Escape until JARVIS says
-    so. Held, not tapped: JARVIS itself taps Escape in some apps."""
-    try:
-        import ctypes
-        return bool(ctypes.windll.user32.GetAsyncKeyState(0x1B) & 0x8000)
-    except Exception:  # not Windows
-        return False
+            reason_code="patient_stays_here" if stays else "status:stopped" if getattr(result, "text", "") == halt.STOPPED else "skill_failed")
 
 
 def _is_affirmative(text: str) -> bool:
@@ -789,17 +781,26 @@ class PersistentWakeService:
         # call stack, so its blocking stop() can safely join it.
         try:
             while self._running:
-                if self._wake_event.wait(timeout=0.5):
-                    self._wake_event.clear()
-                    self._handle_wake_detected()
-                self._do_remote_job()
-                self._open_what_is_due()
+                self._wait_for_work()
         except KeyboardInterrupt:
             print("\n[Service] Interrupted by user")
 
         self.stop()
         return True
     
+    def _wait_for_work(self) -> None:
+        try:
+            if self._wake_event.wait(timeout=0.5):
+                self._wake_event.clear()
+                self._handle_wake_detected()
+            self._do_remote_job()
+            self._open_what_is_due()
+        except halt.Stopped:  # it should have been caught where the work is; JARVIS itself goes on
+            self._speak(halt.STOPPED)
+            self._drop_questions()
+            if self.state != JarvisState.SLEEP:
+                self._return_to_sleep()
+
     # -- from the owner's phone (AgentCore/remote, off by default) -------------
     def _start_remote(self) -> None:
         from AgentCore.remote import telegram
@@ -877,7 +878,7 @@ class PersistentWakeService:
             if not getattr(self, "_odav", None):
                 self._speak(f"I couldn't open {app}: the action engine didn't load.")
                 continue
-            with asked_by("schedule"):
+            with asked_by("schedule"), halt.job(new=True):
                 r = self._odav.run_intent(Intent(adapter=item["adapter"], action="open_app", target=app, message="", source_text=f"open {app}"))
             self._speak(f"As planned: {r.message}")
 
@@ -900,9 +901,9 @@ class PersistentWakeService:
             job["state"] = "running"
         from AgentCore.audit_trail import asked_by
         try:
-            with asked_by("phone"):
+            with asked_by("phone"), halt.job(new=True):
                 job["answer"] = job["do"]()
-        except Exception as e:
+        except (Exception, halt.Stopped) as e:
             job["error"] = e
         finally:
             job["ready"].set()
@@ -915,6 +916,7 @@ class PersistentWakeService:
             
             self._wake_detector = WakeDetector(callback=self._signal_wake_detected)
             self._stt = LocalSTT()
+            halt.get_ready(self._hush, model=getattr(self._wake_detector, "_model", None))
             from AgentCore import vocabulary
             vocabulary.refresh_in_background()  # only if the person allowed it once and for all
             from AgentCore import agent_loop
@@ -940,6 +942,7 @@ class PersistentWakeService:
             old_state = self.state
             self.state = new_state
             print(f"[State] {old_state.value} → {new_state.value}")
+        halt.busy(new_state in (JarvisState.THINK, JarvisState.SPEAK, JarvisState.EXECUTION))
     
     def _start_wake_detection(self):
         """Start listening for wake word."""
@@ -1043,7 +1046,8 @@ class PersistentWakeService:
         def say(text: str) -> None:
             self._set_state(JarvisState.SPEAK)
             print(f"[Agent] {text}")
-            self._speak(text)
+            if not halt.asked():  # the closing sentence says where it stopped
+                self._speak(text)
 
         def ask(question: str) -> bool:
             say(question)
@@ -1071,7 +1075,8 @@ class PersistentWakeService:
             if getattr(r, "confirm", None) is not None:  # the skill's own question comes on top
                 if not ask(r.spoken()):
                     return agent_loop.Done(False, False, "you didn't say yes.")
-                r = r.confirm()
+                self._set_state(JarvisState.EXECUTION)
+                r = after_yes(step.tool, step.text, r.confirm)
             if not r.ok and not r.recorded:
                 _skill_failed(step.text, step.tool, r)
             return agent_loop.Done(r.ok, r.verified, r.spoken())
@@ -1084,7 +1089,8 @@ class PersistentWakeService:
                 return look() if look else ""
             except Exception as e:
                 return f"I couldn't look at the note first ({type(e).__name__})."
-        said = agent_loop.run(plan, do, ask, say, going=lambda: self._running and not _escape_held(), auto=auto, reason_to_ask=reason_to_ask)
+        with halt.job():  # Escape works in the plan's questions as well
+            said = agent_loop.run(plan, do, ask, say, going=lambda: self._running and not halt.asked(), auto=auto, reason_to_ask=reason_to_ask)
         if plan.ok and said.startswith("All "):  # done and seen, every step
             from AgentCore import jobs
             try:
@@ -1409,7 +1415,19 @@ class PersistentWakeService:
         with lock:
             return self._speak_unlocked(text)
 
+    def _hush(self) -> None:
+        if self._tts:
+            self._tts.stop()
+
     def _speak_unlocked(self, text: str):
+        halt.spoken_now(text)
+        try:
+            with halt.job():
+                self._say(text)
+        finally:
+            halt.spoken_now("")
+
+    def _say(self, text: str):
         try:
             # Use Sprint 6 TTS if available
             if self._tts:
@@ -1470,7 +1488,7 @@ class PersistentWakeService:
         def speak_checked(sentence: str) -> None:
             # Clinical-fact guard, second layer (owner decision 22 Dec):
             # a sentence stating a clinical quantity is never spoken.
-            if held:
+            if held or halt.asked():
                 return
             from AgentCore import clinical_fact_guard
             if clinical_fact_guard.check_answer(sentence):
@@ -1479,7 +1497,7 @@ class PersistentWakeService:
                 return
             self._speak(sentence)
 
-        for chunk in self._llm.chat_stream(messages, system):
+        for chunk in halt.pieces(self._llm.chat_stream(messages, system)):
             buffer += chunk
             full_text += chunk
             buffer = self._speak_complete_sentences(buffer, speak_fn=speak_checked)
@@ -1618,6 +1636,12 @@ class PersistentWakeService:
                 print("[Convo] Silence timeout")
                 self._speak("Going to sleep.")
                 break
+            if halt.asked():
+                halt.forget()
+                if self._question_pending():  # stopped while JARVIS was asking: a later "yes" must not do it
+                    self._drop_questions()
+                    self._speak("Okay, I won't do it.")
+                self._last_activity = time.time()
             if heard_any and not self._question_pending():
                 self._tell_ear_trouble()
             
@@ -1713,7 +1737,7 @@ class PersistentWakeService:
                 self._pending_skill = None
                 self._set_state(JarvisState.EXECUTION)
                 if _is_affirmative(text):
-                    result = run()
+                    result = after_yes(name, asked, run)
                     response = result.spoken()
                     if result.confirm is not None:  # "That is 'Rpt'. Shall I press it when ...?"
                         self._pending_skill = (name, asked, result.confirm)
@@ -1896,7 +1920,13 @@ class PersistentWakeService:
                 # v3.24: reminders, volume, brightness, mic/speaker check,
                 # weather, camera, image generation (AgentCore/skills).
                 self._set_state(JarvisState.EXECUTION)
-                result = self._router.skills.run(text)
+                if intent.extracted_entities.get("skill") in ("weather", "camera_describe"):  # they only look, and can take long
+                    try:
+                        result = halt.unless_told(self._router.skills.run, text)
+                    except halt.Stopped:
+                        continue
+                else:
+                    result = self._router.skills.run(text)
                 print(f"[Skill] {intent.extracted_entities.get('skill')}: ok={result.ok}")
                 response = result.spoken()
                 if getattr(result, "confirm", None) is not None:
@@ -2074,7 +2104,13 @@ class PersistentWakeService:
                     # Use RAG if available for grounded answers
                     self._last_user_text = text
                     if hasattr(self, '_rag') and self._rag:
-                        rag_response = self._rag.query(text, notify=self._speak)
+                        gone = threading.Event()
+                        try:
+                            rag_response = halt.unless_told(
+                                self._rag.query, text, notify=lambda t: gone.is_set() or halt.asked() or self._speak(t))
+                        except halt.Stopped:
+                            gone.set()
+                            continue
                         response = rag_response.text
                         if response in stays_here.SENTENCES:
                             _ledger(boundary_ledger.REFUSED, text, "llm", reason_code="patient_stays_here")
@@ -2119,6 +2155,9 @@ class PersistentWakeService:
                     _ledger(boundary_ledger.NOT_UNDERSTOOD, text, intent.handler or "",
                             reason_code=f"no_reply:{(intent.handler or 'none').lower()}")
 
+            if halt.asked() and not spoken_already:
+                response = self._after_stop(response, intent)
+
             # SPEAK
             self._set_state(JarvisState.SPEAK)
             print(f"[Convo] JARVIS: '{response[:100]}...'")
@@ -2133,9 +2172,7 @@ class PersistentWakeService:
             print("[Convo] Dropping an unanswered question before going to sleep")
             # The on-disk marker (onboarding.persist_pending_state) is kept, so
             # the next start still says something was left unanswered.
-            self._pending_install = None
-            self._pending_level6_apply = None
-            self._pending_skill = None
+            self._drop_questions()
 
         if heard_any:
             self._tell_ear_trouble()
@@ -2166,6 +2203,24 @@ class PersistentWakeService:
             self._last_app = followup.used(out.text.removesuffix(" is open."))
         return True
 
+    def _drop_questions(self) -> None:
+        self._pending_install = None
+        self._pending_level6_apply = None
+        self._pending_skill = None
+
+    def _after_stop(self, response: str, intent) -> str:
+        """The person said stop while this was worked out. Nobody wants the long answer then,
+        but what is done already must be said."""
+        if self._question_pending():
+            self._drop_questions()
+            return "Okay, I won't do it."
+        if response in (halt.STOPPED, halt.STOPPED_MESSAGE) or "told to stop" in response:
+            return response
+        from AgentCore.agent_loop import _READ_ONLY_SKILLS
+        if intent.handler == "llm" or intent.extracted_entities.get("skill") in _READ_ONLY_SKILLS:
+            return "Okay."
+        return f"That was over before you stopped me. {response}"
+
     def _question_pending(self) -> bool:
         """A yes/no question JARVIS asked and is waiting on (install it?,
         apply it?). PendingResume is not one: it waits for an explicit
@@ -2179,6 +2234,7 @@ class PersistentWakeService:
         print("[Service] Stopping...")
         self._running = False
         self._set_state(JarvisState.SHUTDOWN)
+        halt.close()
 
         if self._wake_detector:
             self._wake_detector.stop()

@@ -7,6 +7,7 @@ from typing import Any, Dict, List, Optional
 from .adapter_base import ActionSpec, AdapterBase, BrowserEquivalent, clean_recipient, requires_app
 from . import start_apps
 from .gui_backend import GUIBackend
+from AgentCore import halt
 
 
 class WhatsappDesktopAdapter(AdapterBase):
@@ -108,6 +109,7 @@ class WhatsappDesktopAdapter(AdapterBase):
             return self.draft_ready("Dry run: the message was not prepared or sent.")
         if not (message or "").strip():
             return self.not_drafted("I didn't catch the message, so I didn't do anything.")
+        halt.check()
         try:
             os.startfile("whatsapp://send?text=" + urllib.parse.quote(message, safe=""))
         except (OSError, AttributeError) as e:  # no WhatsApp to open the link, or not Windows

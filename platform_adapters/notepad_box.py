@@ -8,6 +8,7 @@ anywhere else. They also carry Hindi and Bengali, which the keyboard route can't
 from __future__ import annotations
 
 from typing import List, Optional, Tuple
+from AgentCore import halt
 
 _BOXES = ("Edit", "RichEditD2DPT")  # Windows 10 and Server; Windows 11
 _WM_GETTEXT, _WM_GETTEXTLENGTH, _EM_SETSEL, _EM_REPLACESEL = 0x000D, 0x000E, 0x00B1, 0x00C2
@@ -131,6 +132,7 @@ def add_at_end(box: int, text: str) -> bool:
     """Never replaces anything: the selection is moved to the end first. False:
     the box didn't take it (or didn't answer, so read it back)."""
     import ctypes
+    halt.check()
     if _send(box, _EM_SETSEL, _END, ctypes.c_void_p(_END)) is None:
         return False
     return _send(box, _EM_REPLACESEL, 1, ctypes.create_unicode_buffer(text)) is not None

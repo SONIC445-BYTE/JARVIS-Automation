@@ -73,3 +73,14 @@ def _isolate_clinical_audit_log(tmp_path, monkeypatch):
     audit_trail_module.reset_clinical_audit_log_singleton_for_tests()
     yield
     audit_trail_module.reset_clinical_audit_log_singleton_for_tests()
+
+
+@pytest.fixture(autouse=True)
+def _nobody_said_stop():
+    from AgentCore import halt
+    halt.forget()
+    yield
+    halt.close()
+    halt._quiet.clear()
+    halt._work, halt._busy = 0, False
+    halt.forget()

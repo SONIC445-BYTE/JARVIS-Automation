@@ -178,8 +178,12 @@ def _medical(text: str, version: str) -> bool:
             any(" ".join(words[i:i + n]) in health for n in range(1, 7) for i in range(len(words) - n + 1)))
 
 
+#: Kalyani is a first name and a town with a university and a hospital.
+_THE_TOWN = re.compile(r"\baiims kalyani\b|\bkalyani (?:aiims|university|town|station|expressway)\b")
+
+
 def _somebody_unknown(text: str, version: str) -> bool:
-    known = _known(version)
+    text, known = _THE_TOWN.sub(" ", text), _known(version)
     return any(len(w) > 1 and w not in known and w not in _KNOWN_SCRIPT and not _HEALTH_SCRIPT.search(w) and not _MEDICAL_WORD.fullmatch(w)
                for w in _split(text))
 

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import subprocess
 from dataclasses import dataclass
+from AgentCore import halt
 
 
 @dataclass
@@ -21,6 +22,7 @@ def install(package_id: str, source: str, timeout_s: float = 300.0) -> InstallRe
     """Run `winget install` for a specific, already-known-valid package id.
     Returns InstallResult with a human-readable message either way -- never
     raises, never silently no-ops."""
+    halt.check()  # once it runs it is left to finish: a half installed program is worse
     try:
         proc = subprocess.run(
             [

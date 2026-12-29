@@ -103,7 +103,7 @@ def test_hindi_and_bengali_script():
 
 
 @pytest.mark.parametrize("text", """samsung galaxy tablet price|operation sindoor news|flipkart delivery date|apollo hospital kolkata|dr devi shetty|iron man robert downey
-satyajit ray photography|yuval harari biology|rabindranath tagore poems|infosys share price|virat kohli century|play arijit singh songs""".replace("\n", "|").split("|"))
+satyajit ray photography|yuval harari biology|rabindranath tagore poems|infosys share price|virat kohli century|play arijit singh songs|kalyani university admission|aiims kalyani dialysis unit""".replace("\n", "|").split("|"))
 def test_famous_names_without_health_may_go(text):
     assert why_not(text, SAID) == ""
 

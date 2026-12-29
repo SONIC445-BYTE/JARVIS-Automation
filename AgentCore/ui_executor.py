@@ -11,6 +11,7 @@ from typing import Dict, Any, Optional
 from dataclasses import dataclass
 from enum import Enum
 
+from AgentCore import halt
 from AgentCore.stays_here import StaysHere
 
 
@@ -26,6 +27,7 @@ class ExecutionStatus(Enum):
     # surface the reason and wait for a human to clear it, then retry
     # the same command, not report an error and give up.
     BLOCKED = "blocked"
+    STOPPED = "stopped"  # the person said stop in the middle (AgentCore/halt.py)
 
 
 @dataclass
@@ -249,6 +251,15 @@ class UIExecutor:
                     duration_ms=(time.time() - start_time) * 1000,
                     metadata={"adapter": intent.adapter, "value": value, "report": report,
                               "verified": verified, "drafted": drafted},
+                )
+            except halt.Stopped:
+                return ExecutionResult(
+                    status=ExecutionStatus.STOPPED,
+                    step_id=0,
+                    action_type=intent.action,
+                    target=intent.target,
+                    error=halt.STOPPED_MESSAGE if reaches_people else halt.STOPPED,
+                    duration_ms=(time.time() - start_time) * 1000,
                 )
             except StaysHere as e:  # words about a patient on their way to a website
                 return ExecutionResult(

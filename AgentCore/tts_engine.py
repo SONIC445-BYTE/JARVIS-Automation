@@ -268,6 +268,7 @@ class TTSEngine:
         """Stop current speech."""
         self._interrupt.set()
         self._speaker.stop()
+        self.get_ready()  # the next sentence shouldn't wait for a new voice
         
         if self._current_process:
             try:

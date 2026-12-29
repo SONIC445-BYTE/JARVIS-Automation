@@ -6,6 +6,8 @@ import sys
 import time
 from typing import Iterable, Optional
 
+from AgentCore import halt
+
 
 def _optional_import(name: str):
     try:
@@ -38,6 +40,7 @@ class GUIBackend:
         doesn't exclude -- rather than making desktop adapters *more*
         broken when the introspection isn't available.
         """
+        halt.check()
         if self.pyautogui and hasattr(self.pyautogui, "getWindowsWithTitle"):
             windows = self.pyautogui.getWindowsWithTitle(title)
             if exclude_process_names:
@@ -101,6 +104,7 @@ class GUIBackend:
         "start chrome" finds it (App Paths in the registry) and gets the URL
         as a plain argument, so nothing in it can be read as a command or
         a %VARIABLE%."""
+        halt.check()
         exe = None
         if os.name == "nt":
             try:
@@ -140,6 +144,7 @@ class GUIBackend:
             return False
 
     def hotkey(self, *keys: str) -> None:
+        halt.check()
         if self.pyautogui:
             self.pyautogui.hotkey(*keys)
             return
@@ -147,13 +152,21 @@ class GUIBackend:
             self.keyboard.send("+".join(keys))
 
     def type_text(self, text: str) -> None:
-        if self.pyautogui:
-            self.pyautogui.typewrite(text)
-            return
-        if self.keyboard:
-            self.keyboard.write(text)
+        for at in range(0, len(text), 20):  # so that a stop ends it in the middle
+            halt.check()
+            if self.pyautogui:
+                self.pyautogui.typewrite(text[at:at + 20])
+            elif self.keyboard:
+                self.keyboard.write(text[at:at + 20])
 
     def press(self, key: str) -> None:
+        halt.check()
+        if key.lower() in ("esc", "escape"):
+            with halt.own_escape():
+                return self._press(key)
+        self._press(key)
+
+    def _press(self, key: str) -> None:
         if self.pyautogui:
             self.pyautogui.press(key)
             return
@@ -161,12 +174,14 @@ class GUIBackend:
             self.keyboard.send(key)
 
     def click(self, x: int, y: int) -> None:
+        halt.check()
         if self.pyautogui:
             self.pyautogui.click(x, y)
 
     def open_command(self, command) -> bool:
         """A list runs that program directly. Only fixed words may be a string:
         a string goes to the command shell, which would read names in it."""
+        halt.check()
         try:
             subprocess.Popen(command, shell=isinstance(command, str))
             return True
@@ -198,6 +213,7 @@ class GUIBackend:
             # Ask that exact window to close (WM_CLOSE). Alt+F4 went to whatever
             # had the keyboard, and Windows 11's Notepad ignores it (probe run
             # 51098550532). An app with unsaved text can still ask about it.
+            halt.check()
             try:
                 window = self.pyautogui.getActiveWindow()
                 if not self._front_is(title, exclude_process_names, programs, window, exact):

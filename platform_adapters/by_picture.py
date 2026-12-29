@@ -31,6 +31,7 @@ from typing import Any, List, Optional, Tuple
 
 from platform_adapters import any_app as ui
 from platform_adapters.any_app import Outcome
+from AgentCore import halt
 
 Piece = Tuple[str, float, float, float, float]  # text, left, top, right, bottom
 #: Words of a page that asks for something only the person may give. Not "PIN code"
@@ -174,6 +175,7 @@ def _in_front(window) -> bool:
     for attempt in range(3):
         if u.GetForegroundWindow() == handle.value:
             return True
+        halt.check()
         try:
             if attempt:
                 u.ShowWindow(handle, 6)  # minimise
@@ -199,6 +201,7 @@ def _owner_of_point(x: int, y: int):
 
 def _click(x: int, y: int) -> None:
     import pyautogui
+    halt.check()
     pyautogui.click(x, y)
 
 

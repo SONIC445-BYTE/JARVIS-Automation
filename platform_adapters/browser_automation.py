@@ -18,6 +18,7 @@ from __future__ import annotations
 import threading
 import time
 from typing import Optional
+from AgentCore import halt
 
 
 class BlockedError(Exception):
@@ -107,6 +108,7 @@ class BrowserSession:
         return self._closed
 
     def goto(self, url: str, timeout_ms: int = 20000) -> None:
+        halt.check()
         self._page.goto(url, timeout=timeout_ms)
 
     def current_url(self) -> str:
@@ -178,12 +180,13 @@ class BrowserSession:
 
             if time.monotonic() >= deadline:
                 return
-            time.sleep(poll_interval_s)
+            halt.sleep(poll_interval_s)
 
     def click_text(self, text: str, timeout_ms: int = 8000) -> bool:
         """Click the first visible element whose text matches. Real
         Playwright locator with built-in auto-wait -- returns False
         (honest failure) if nothing matched within the timeout."""
+        halt.check()
         try:
             self._page.get_by_text(text, exact=False).first.click(timeout=timeout_ms)
             return True
@@ -191,6 +194,7 @@ class BrowserSession:
             return False
 
     def click_role(self, role: str, name: Optional[str] = None, timeout_ms: int = 8000) -> bool:
+        halt.check()
         try:
             locator = self._page.get_by_role(role, name=name) if name else self._page.get_by_role(role)
             locator.first.click(timeout=timeout_ms)
@@ -199,6 +203,7 @@ class BrowserSession:
             return False
 
     def fill(self, selector: str, text: str, timeout_ms: int = 8000) -> bool:
+        halt.check()
         try:
             self._page.locator(selector).first.fill(text, timeout=timeout_ms)
             return True
@@ -210,6 +215,7 @@ class BrowserSession:
         events), for editors (e.g. WhatsApp Web's message box) that
         don't behave like a plain <input> and don't respond correctly
         to .fill()."""
+        halt.check()
         try:
             locator = self._page.locator(selector).first
             locator.click(timeout=timeout_ms)
@@ -219,6 +225,7 @@ class BrowserSession:
             return False
 
     def press(self, key: str) -> None:
+        halt.check()
         self._page.keyboard.press(key)
 
     def wait_for_selector(self, selector: str, timeout_ms: int = 8000) -> bool:

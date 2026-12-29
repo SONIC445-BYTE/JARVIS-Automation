@@ -20,6 +20,8 @@ import re
 import time
 from typing import List, Optional
 
+from AgentCore import halt
+
 
 def _uia_desktop():
     try:
@@ -78,7 +80,7 @@ def wait_for_title(pattern: str, timeout: float = 10.0, poll: float = 0.5) -> Op
                     return p
         if time.time() >= end:
             return "" if seen_any else None
-        time.sleep(poll)
+        halt.sleep(poll)
 
 
 def window_text(title_pattern: str, timeout: float = 3.0) -> Optional[str]:
@@ -107,7 +109,7 @@ def window_text(title_pattern: str, timeout: float = 3.0) -> Optional[str]:
             return None
         if time.time() >= end:
             return ""
-        time.sleep(0.3)
+        halt.sleep(0.3)
 
 
 def normalize_space(s: str) -> str:
@@ -179,7 +181,7 @@ def wait_for_front(program: str, timeout: float = 12.0, poll: float = 0.5) -> bo
             return True
         if time.time() >= end:
             return False
-        time.sleep(poll)
+        halt.sleep(poll)
 
 
 def wait_for_active_page(pattern: str, timeout: float = 20.0, poll: float = 0.5,
@@ -204,7 +206,7 @@ def wait_for_active_page(pattern: str, timeout: float = 20.0, poll: float = 0.5,
                 return p
         if time.time() >= end:
             return "" if readable else None
-        time.sleep(poll)
+        halt.sleep(poll)
 
 
 def _num(s: str) -> Optional[float]:

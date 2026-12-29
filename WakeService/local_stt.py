@@ -20,6 +20,8 @@ import time
 from typing import Optional, Callable
 from pathlib import Path
 
+from AgentCore import halt
+
 
 FILLER_ONLY = {"the", "a", "an", "uh", "um", "huh", "hmm", "ah", "oh", "and", "i"}
 MIN_PEAK = 0.01  # float scale; ~1% of full scale
@@ -357,7 +359,9 @@ class LocalSTT:
                 while time.time() - start_time < (max(timeout, LONGEST) if speaking else timeout):
                     if self._stop_event.is_set():
                         break
-                        
+                    if halt.asked():  # Escape in the middle of a plan's question
+                        return None
+
                     try:
                         audio = self._audio_queue.get(timeout=0.1)
                         sound += audio

@@ -12,6 +12,7 @@ from typing import Any, Dict, List, Optional
 
 from .adapter_base import ActionSpec, AdapterBase, REQUIRES_BUILTIN
 from .gui_backend import GUIBackend
+from AgentCore import halt
 
 _WM_CLOSE = 0x0010
 
@@ -46,6 +47,7 @@ def front_window() -> int:
 def ask_to_close(hwnd: int) -> bool:
     import ctypes
     from ctypes import wintypes
+    halt.check()
     return bool(ctypes.WinDLL("user32").PostMessageW(wintypes.HWND(hwnd), _WM_CLOSE, 0, 0))
 
 
@@ -69,6 +71,7 @@ class ExplorerAdapter(AdapterBase):
         if self.dry_run:
             return True
         before = folder_windows()
+        halt.check()
         try:
             os.startfile(path)
         except (AttributeError, OSError):

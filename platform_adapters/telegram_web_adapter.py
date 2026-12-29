@@ -23,6 +23,7 @@ from typing import Any, Dict, List
 
 from .adapter_base import ActionSpec, AdapterBase, BrowserEquivalent, REQUIRES_PLAYWRIGHT, clean_recipient
 from .browser_automation import get_shared_session
+from AgentCore import halt
 
 TELEGRAM_WEB_URL = "https://web.telegram.org/k/"
 
@@ -75,12 +76,13 @@ class TelegramWebAdapter(AdapterBase):
         if not session.click_role("button", name="Search"):
             self.log_action("send_message_failed", {"reason": "search control not found"})
             return self.not_drafted("I couldn't find the search box in Telegram Web. Nothing was sent.")
+        halt.check()
         session.page.keyboard.type(query_target)
-        time.sleep(1.0)
+        halt.sleep(1.0)
         if not session.click_text(query_target):
             self.log_action("send_message_failed", {"reason": "no chat found"})
             return self.not_drafted("I couldn't find that chat in Telegram Web. Nothing was sent.")
-        time.sleep(0.5)
+        halt.sleep(0.5)
 
         compose = session.page.get_by_role("textbox", name="Message")
         try:

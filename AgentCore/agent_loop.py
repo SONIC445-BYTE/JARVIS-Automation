@@ -49,6 +49,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, List, Optional
 
+from AgentCore import halt
+
 FLAG_FILE = Path(__file__).resolve().parent.parent / "feature_flags" / "agent_loop.yaml"
 BUILT_MODES = ("dry_run", "supervised", "auto")
 
@@ -612,6 +614,8 @@ def _questions(steps: List[Step], at: int) -> List[Step]:
 def _try(do: Callable[[Step], Done], step: Step) -> Done:
     try:
         return do(step)
+    except halt.Stopped:
+        return Done(False, False, halt.STOPPED)
     except Exception as e:
         return Done(False, False, f"Something went wrong ({type(e).__name__}).")
 
@@ -668,6 +672,8 @@ def run(p: Plan, do: Callable[[Step], Done], ask: Callable[[str], bool], say: Ca
         if (why or not free) and not ask(f"Step {i} of {total}: {_will_do(step)}. {why + ' ' if why else ''}Go ahead? Say yes or no."):
             return stopped(i - 1, f"Okay, not step {i}.")
         result = _try(do, step)
+        if not result.ok and not going():
+            return stopped(i, f"I was told to stop during step {i}, so it may be half done.")
         if not result.ok:
             return stopped(i, f"Step {i} didn't work: {result.text}")
         if result.seen is not True:

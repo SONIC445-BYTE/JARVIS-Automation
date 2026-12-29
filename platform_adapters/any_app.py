@@ -33,6 +33,7 @@ import re
 import time
 from dataclasses import dataclass
 from typing import Any, List, Optional
+from AgentCore import halt
 
 PRESSABLE = ("Button", "MenuItem", "TabItem", "CheckBox", "RadioButton", "Hyperlink", "ListItem", "SplitButton",
              "TreeItem")
@@ -346,6 +347,7 @@ def snapshot(window) -> tuple:
 def _activate(el) -> None:
     """The control's own action. Never a mouse click at a position: another
     window could be lying on top of it."""
+    halt.check()
     for attr, call in (("iface_invoke", "Invoke"), ("iface_toggle", "Toggle"),
                        ("iface_selection_item", "Select"), ("iface_expand_collapse", "Expand")):
         try:
@@ -436,6 +438,7 @@ def type_into(target: Target, text: str, desktop=None) -> Outcome:
         return Outcome(False, False, problem, "target_changed")
     if old.strip():
         return Outcome(False, False, f"The '{field}' box already has something in it. I don't overwrite.", "not_empty")
+    halt.check()
     try:
         el.iface_value.SetValue(text)
     except Exception as e:
@@ -514,6 +517,7 @@ def open_from_words(text: str, apps=None, desktop=None, launch=None, wait: float
     if _SHELLS.search(entry["Name"]):
         return Outcome(False, False, f"I don't open {entry['Name']}: typed commands can change anything on the PC.", "shell")
     handles = _handles(desktop) if desktop is not None else frozenset()
+    halt.check()
     try:
         if launch is None:
             import subprocess

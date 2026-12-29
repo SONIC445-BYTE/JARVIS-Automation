@@ -17,6 +17,7 @@ from typing import Any, Dict, List
 
 from .adapter_base import ActionSpec, AdapterBase, extract_query, REQUIRES_CHROME, for_the_web
 from .gui_backend import GUIBackend
+from AgentCore import halt
 
 SEARCH_URL = "https://open.spotify.com/search/"
 
@@ -69,7 +70,7 @@ class SpotifyAdapter(AdapterBase):
             return True
         if not self._navigate(SEARCH_URL + for_the_web(query)):
             return False
-        time.sleep(2.0)  # allow search results to render
+        halt.sleep(2.0)  # allow search results to render
         # It used to click the first thing on screen containing "play", with the
         # mouse, whatever was in front ("Play voice message" in WhatsApp; review
         # K3). Now: one button named exactly "Play", in Chrome, on this page.

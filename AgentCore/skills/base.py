@@ -22,6 +22,8 @@ import re
 from dataclasses import dataclass, field
 from typing import Callable, List, Optional, Pattern, Tuple
 
+from AgentCore import halt
+
 
 @dataclass
 class SkillResult:
@@ -35,6 +37,19 @@ class SkillResult:
 
     def spoken(self) -> str:
         return f"{self.text} ({self.audit_warning})" if self.audit_warning else self.text
+
+
+def _was_stopped(name: str, said: str, changes_state: bool = True) -> SkillResult:
+    warning = audit_skill(name, "stopped", "", said, ok=False) if changes_state else ""
+    return SkillResult(halt.STOPPED, ok=False, audit_warning=warning or "", recorded=True)
+
+
+def after_yes(name: str, said: str, run: Callable[[], SkillResult]) -> SkillResult:
+    """What a skill does once the person said yes; a stop in the middle is written down too."""
+    try:
+        return run()
+    except halt.Stopped:
+        return _was_stopped(name, said)
 
 
 @dataclass
@@ -101,5 +116,7 @@ class SkillRegistry:
         skill, m = found
         try:
             return skill.handler(m, text.strip())
+        except halt.Stopped:
+            return _was_stopped(skill.name, text, skill.changes_state)
         except Exception as e:  # a skill bug must surface, not vanish
             return SkillResult(f"The {skill.name} skill failed: {type(e).__name__}: {e}", ok=False)

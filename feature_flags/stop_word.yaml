@@ -1,0 +1,3 @@
+# "Stop" by voice while JARVIS speaks or works (AgentCore/halt.py). If its own voice from
+# the loudspeaker stops it again and again, write false: the Escape key always works.
+enabled: true
