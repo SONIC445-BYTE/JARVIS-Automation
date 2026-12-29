@@ -1,0 +1,309 @@
+/* JARVIS on the phone: the screens and what happens after an order was understood.
+ * Everything heard, typed or sent by the PC is put on the page as text, never as HTML:
+ * this page can reach the phone (native.js). */
+(function () {
+'use strict';
+const U = JarvisUnderstand, W = JarvisWords, P = JarvisNative, t = W.t;
+const $ = id => document.getElementById(id);
+const S = { lang: 'en', name: '', voice: true, started: false, reminders: [], todo: [], notes: [], log: [], pc: null };
+const talk = { you: '', says: '', acts: [], two: false, wait: null, ear: false, aloud: false };
+const pc = { up: false, trying: false, mood: 'sleep', text: '', ask: null, jobs: [], problem: '', code: '', address: '' };
+let tab = 'talk', info = {}, view = null;
+
+// ------------------------------------------------------------------ small tools
+function h(tag, about, ...kids) {
+  const e = document.createElement(tag);
+  for (const k in about || {}) {
+    const v = about[k];
+    if (v === undefined || v === null || v === false) continue;
+    if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (k === 'value') e.value = v; else e.setAttribute(k, v === true ? '' : v);
+  }
+  e.append(...kids.flat().filter(x => x !== null && x !== undefined && x !== false));
+  return e;
+}
+const ICON = {
+  mic: 'M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21', stop: 'M7 7h10v10H7z', send: 'M4 12h15M13 6l6 6-6 6', day: 'M5 5h14v15H5zM5 10h14M9 3v4M15 3v4', pc: 'M3 5h18v11H3zM9 20h6M12 16v4', more: 'M4 7h16M4 12h16M4 17h16',
+  call: 'M6 3h3l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v3a3 3 0 0 1-3 3A15 15 0 0 1 3 6a3 3 0 0 1 3-3z', msg: 'M4 5h16v11H9l-5 4z', bin: 'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13', tick: 'M5 12.5l4.5 4.5L19 7.5', sound: 'M4 9.5v5h4l5 4v-13l-5 4zM16.5 9a4 4 0 0 1 0 6', plus: 'M12 5v14M5 12h14',
+  clock: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3.5 2', app: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', list: 'M9 6h11M9 12h11M9 18h11M4 6h.5M4 12h.5M4 18h.5', phone: 'M7 2.5h10v19H7zM11 18.5h2', sum: 'M6 3.5h12v17H6zM9 7.5h6M9 12h.5M12 12h.5M15 12h.5M9 16h.5M12 16h.5M15 16h.5', eye: 'M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z' };
+function icon(name) { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('class', 'i'); s.setAttribute('aria-hidden', 'true'); p.setAttribute('d', ICON[name]); s.append(p); return s; }
+const button = (label, on, kind, ic) => h('button', { type: 'button', class: kind || '', onclick: on }, ic ? icon(ic) : null, h('span', {}, label));
+const id = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const keep = () => P.call('save', { key: 'state', value: JSON.stringify(S) }).catch(() => {});
+function note(text) { S.log.unshift({ at: Date.now(), text }); S.log.length = Math.min(S.log.length, 200); keep(); }
+const tag = () => W.lang()[2];
+const day = ms => new Date(ms).setHours(0, 0, 0, 0);
+const digits = s => S.lang === 'bn' ? s.replace(/\d/g, d => String.fromCharCode(0x9E6 + +d)) : s;
+function clock(ms, at) {  // "5:30 pm", "शाम 5:30 बजे", "বিকেল ৫:৩০"
+  const d = new Date(ms), H = d.getHours(), m = d.getMinutes(), short = (H % 12 || 12) + (m ? ':' + String(m).padStart(2, '0') : '');
+  if (S.lang === 'en') return `${short} ${H < 12 ? 'am' : 'pm'}`;
+  const part = S.lang === 'hi' ? (H < 4 || H >= 20 ? 'रात' : H < 12 ? 'सुबह' : H < 16 ? 'दोपहर' : 'शाम') : (H < 4 || H >= 20 ? 'রাত' : H < 12 ? 'সকাল' : H < 16 ? 'দুপুর' : H < 18 ? 'বিকেল' : 'সন্ধ্যা');
+  return S.lang === 'hi' ? `${part} ${short} बजे` : `${part} ${digits(short)}${m ? (at ? '-এ' : '') : at ? 'টায়' : 'টা'}`;
+}
+const date = ms => new Intl.DateTimeFormat(tag(), { weekday: 'long', day: 'numeric', month: 'long' }).format(ms);
+function whenIs(ms) { const n = Math.round((day(ms) - day(Date.now())) / 864e5); return n === 0 ? t('today', clock(ms, true)) : n === 1 ? t('tomorrow', clock(ms, true)) : t('onDay', date(ms), clock(ms, true)); }
+const howLong = s => digits([[Math.floor(s / 3600), 'hour'], [Math.floor(s % 3600 / 60), 'minute'], [s % 60, 'second']].filter(x => x[0]).map(([n, u]) => new Intl.NumberFormat(tag(), { style: 'unit', unit: u, unitDisplay: 'long' }).format(n)).join(' '));
+
+// ------------------------------------------------------------------ reminders
+const PERIOD = { day: 1, week: 7 };
+function due(r) { if (!r.every || r.at > Date.now()) return r.at; const d = new Date(r.at); while (d.getTime() <= Date.now()) d.setDate(d.getDate() + PERIOD[r.every]); return d.getTime(); }
+const coming = () => S.reminders.filter(r => r.every || r.at > Date.now()).sort((a, b) => due(a) - due(b));
+function remind(at, text, every) {
+  const r = { id: id(), at, text, every: every || '' };
+  S.reminders = coming(); S.reminders.push(r); keep();
+  P.call('remind', r).catch(() => {});
+  note(`${t('reminders')}: ${text}, ${whenIs(at)}`);
+  return (every ? t(every === 'day' ? 'everyDay' : 'everyWeek') + ', ' : '') + whenIs(at);
+}
+function brief() {
+  const H = new Date().getHours(), name = S.name ? (S.lang === 'en' ? ', ' : ' ') + S.name : '', now = coming().filter(r => day(due(r)) === day(Date.now())), todo = S.todo.filter(x => !x.done);
+  return [t(H < 12 ? 'goodMorning' : H < 17 ? 'goodDay' : 'goodEvening', name), t('briefDate', date(Date.now())), now.length ? t('briefRem', now.map(r => `${clock(due(r))} ${r.text}`).join('; ')) : t('briefNoRem'), todo.length ? t('briefTodo', todo.map(x => x.text).join(', ')) : t('briefNoTodo')].join(' ');
+}
+
+// ------------------------------------------------------------------ talking
+let turn = 0;
+function answer(text, o) {
+  o = o || {};
+  Object.assign(talk, { says: text, acts: o.acts || [], two: !!o.two, wait: o.wait || null, ear: false });
+  if (tab !== 'talk') { tab = 'talk'; draw(); } else drawTalk();
+  Robot.mood(o.mood || 'speak');
+  const mine = ++turn;
+  const end = () => { if (mine !== turn || talk.ear) return; if (o.wait && talk.aloud) listen(); else Robot.mood(o.after || (o.wait || talk.acts.length ? 'ask' : 'hello')); };
+  if (S.voice && talk.aloud && !o.silent) P.call('speak', { text, lang: tag() }).then(end, end); else setTimeout(end, o.mood === 'done' ? 1800 : 900);
+}
+const good = (text, o) => answer(text, Object.assign({ mood: 'done' }, o));
+const bad = (text, o) => answer(text, Object.assign({ mood: 'failed' }, o));
+async function listen() {
+  if (talk.ear) { P.call('stopListening').catch(() => {}); return; }
+  P.call('hush').catch(() => {});
+  turn++; talk.ear = true; talk.aloud = true; talk.you = ''; if (!talk.wait) { talk.says = t('listening'); talk.acts = []; }
+  if (tab !== 'talk') tab = 'talk';
+  draw(); Robot.mood('listen');
+  try { const said = await P.call('listen', { lang: tag() }); talk.ear = false; said && said.trim() ? order(said) : bad(t('notHeard'), { silent: true }); } catch (e) { talk.ear = false; bad(t({ no_permission: 'noMic', no_ear: 'noEar' }[e.message] || 'notHeard'), { silent: true }); }
+}
+function order(said) {
+  const wait = talk.wait; talk.wait = null; talk.you = said; talk.acts = [];
+  const x = U.understand(said);
+  if (wait && x.do === 'stop') return answer(t('okNot'));
+  if (wait && (wait.any || ['unknown', 'nothing', 'answer'].includes(x.do))) return wait.then(said);
+  const f = DO[x.do] || DO.unknown;
+  Promise.resolve().then(() => f(x)).catch(e => bad(t(e.message === 'no_permission' ? 'noContacts' : 'failed')));
+}
+const typed = said => { talk.aloud = false; P.call('hush').catch(() => {}); order(said); };
+const time = said => { const x = U.when(said); if (x.at) return x.at; const y = U.when('at ' + said); return y.at; };
+
+/* the person called `who`: a number, or somebody from the contacts */
+async function person(who, then) {
+  if (/^[+\d][\d\s-]{4,}$/.test(who)) return then({ name: who, number: who });
+  const all = await P.call('contacts', { who }), fit = all.map(c => [U.fits(c.name, who), c]).filter(x => x[0]), best = Math.max(0, ...fit.map(x => x[0]));
+  const few = []; fit.filter(x => x[0] === best).forEach(([, c]) => { if (!few.some(o => o.number.replace(/\D/g, '').slice(-10) === c.number.replace(/\D/g, '').slice(-10))) few.push(c); });
+  if (!few.length) return bad(t('noPerson', who));
+  if (few.length === 1) return then(few[0]);
+  answer(t('whichPerson'), { mood: 'ask', after: 'ask', acts: few.slice(0, 5).map(c => [`${c.name}, ${c.number}`, () => then(c), '', 'phone']) });
+}
+function message(c, text, by) {
+  const go = via => () => P.call('message', { number: c.number, text, via }).then(() => { note(t('msgTo', c.name)); good(t('msgReady', c.name)); }, () => bad(t('failed')));
+  const w = [t('byWhatsapp'), go('whatsapp'), by === 'whatsapp' ? 'main' : '', 'msg'], s = [t('bySms'), go('sms'), by === 'sms' ? 'main' : '', 'msg'];
+  answer(`${t('msgTo', c.name)}: “${text}”`, { mood: 'ask', after: 'ask', acts: by === 'whatsapp' ? [w, s] : [s, w] });
+}
+const site = (where, q) => ({ google: 'https://www.google.com/search?q=', youtube: 'https://www.youtube.com/results?search_query=', maps: 'https://www.google.com/maps/search/?api=1&query=', store: 'https://play.google.com/store/search?q=' }[where] + encodeURIComponent(q));
+
+const DO = {
+  nothing: () => bad(t('notHeard')), unknown: () => bad(t('unknown'), { acts: [[t('canDo'), () => { tab = 'more'; draw(); }]] }), stop: () => { P.call('hush').catch(() => {}); answer(t('stopped'), { silent: true }); },
+  hello: () => answer(t('hello', S.name ? (S.lang === 'en' ? ', ' : ' ') + S.name : '')), who: () => answer(t('who')), night: () => answer(t('night'), { after: 'sleep' }), help: () => answer(t('help')), held: () => answer(t('held'), { mood: 'warn', after: 'warn' }),
+  brief: () => answer(brief()),
+  remind(x) {
+    if (!x.text) return answer(t('remindWhat'), { mood: 'ask', wait: { any: true, then: said => DO.remind({ ...x, text: said }) } });
+    if (!x.at) return answer(t('remindWhen'), { mood: 'ask', wait: { any: true, then: said => { const at = time(said); at ? DO.remind({ ...x, at }) : bad(t('noTime'), { wait: { any: true, then: again => { const b = time(again); b ? DO.remind({ ...x, at: b }) : bad(t('noTime')); } } }); } } });
+    good(t('remindSet', x.text, remind(x.at, x.text, x.every)));
+    if (!info.notify) P.call('ask', { what: 'notify' }).then(ok => { info.notify = ok; }).catch(() => {});
+  },
+  async alarm(x) {
+    if (!x.at) return answer(t('alarmWhen'), { mood: 'ask', wait: { any: true, then: said => { const at = time(said); at ? DO.alarm({ ...x, at }) : bad(t('noTime')); } } });
+    if (x.at - Date.now() > 864e5) return answer(t('alarmFar', whenIs(x.at)), { mood: 'ask', two: true, acts: [[t('yes'), () => DO.remind({ at: x.at, text: x.text || t('wakeUp') }), 'main'], [t('no'), () => answer(t('okNot'))]] });
+    const d = new Date(x.at);
+    try { await P.call('alarm', { hour: d.getHours(), minute: d.getMinutes(), text: x.text }); } catch (e) { return bad(t('noClock')); }
+    note(t('alarmSet', whenIs(x.at))); good(t('alarmSet', whenIs(x.at)));
+  },
+  async timer(x) {
+    if (!x.seconds) return answer(t('timerLong'), { mood: 'ask', wait: { any: true, then: said => { const y = U.understand(said + ' timer'); y.seconds ? DO.timer(y) : bad(t('noTime')); } } });
+    try { await P.call('timer', { seconds: x.seconds }); } catch (e) { return bad(t('noClock')); }
+    note(t('timerSet', howLong(x.seconds))); good(t('timerSet', howLong(x.seconds)));
+  },
+  clock: () => P.call('clock').then(() => answer(t('clockOpen')), () => bad(t('noClock'))),
+  async open(x) {
+    const apps = await P.call('apps'), fit = apps.map(a => [U.fits(a.label, x.app), a]).filter(y => y[0]), best = Math.max(0, ...fit.map(y => y[0])), few = fit.filter(y => y[0] === best).map(y => y[1]);
+    const go = a => { note(t('opening', a.label)); good(t('opening', a.label)); setTimeout(() => P.call('launch', { id: a.id }).catch(() => bad(t('failed'))), S.voice && talk.aloud ? 900 : 250); };
+    if (!few.length) return bad(t('noApp', U.latin(x.app)), { acts: [['Play Store', () => P.call('web', { url: site('store', U.latin(x.app)) })]] });
+    if (few.length === 1) return go(few[0]);
+    answer(t('whichApp'), { mood: 'ask', after: 'ask', acts: few.slice(0, 5).map(a => [a.label, () => go(a), '', 'app']) });
+  },
+  search(x) { note(`${t('searching')} ${x.text}`); answer(t('searching')); setTimeout(() => P.call('web', { url: site(x.where, x.text) }).catch(() => bad(t('failed'))), 300); },
+  call: x => person(x.who, c => P.call('dial', { number: c.number }).then(() => { note(t('callReady', c.name)); good(t('callReady', c.name)); })),
+  async message(x) {
+    let who = x.who, text = x.text;
+    if (x.words) {  // "text rahul i am late": the longest beginning that is somebody
+      const w = x.words.split(' '), all = await P.call('contacts', { who: w[0] });
+      const n = [3, 2, 1].find(k => k <= w.length && all.some(c => U.fits(c.name, w.slice(0, k).join(' ')) > 1)) || (all.some(c => U.fits(c.name, w[0])) ? 1 : w.length);
+      who = w.slice(0, n).join(' '); text = w.slice(n).join(' ');
+    }
+    return person(who, c => text ? message(c, text, x.by) : answer(t('msgWhat', c.name), { mood: 'ask', wait: { any: true, then: said => message(c, said, x.by) } }));
+  },
+  note(x) { S.notes.unshift({ id: id(), text: x.text, at: Date.now() }); keep(); note(`${t('notes')}: ${x.text}`); good(t('noted')); },
+  todo(x) { S.todo.push({ id: id(), text: x.text, done: false }); keep(); note(t('listed', x.text)); good(t('listed', x.text)); },
+  show(x) {
+    const list = x.what === 'reminders' ? coming().map(r => `${whenIs(due(r))}: ${r.text}`) : x.what === 'notes' ? S.notes.map(n => n.text) : S.todo.filter(y => !y.done).map(y => y.text);
+    answer(list.length ? `${t(x.what)}: ${list.slice(0, 5).join('; ')}` : t('nothingYet'), { acts: [[t('day'), () => { tab = 'day'; draw(); }]] });
+  },
+  torch: x => P.call('torch', { on: x.on }).then(() => good(t(x.on ? 'torchOn' : 'torchOff')), () => bad(t('noTorch'))),
+  volume: x => P.call('volume', x).then(v => good(t('volumeAt', digits(String(v))))),
+  battery: () => P.call('battery').then(b => answer(t('batteryAt', digits(String(b.percent))) + (b.charging ? ' ' + t('charging') : ''))),
+  camera: () => P.call('camera').then(() => answer(t('hereYouAre'))), settings: x => P.call('settings', { what: x.what }).then(() => answer(t('switchYourself'))),
+  time: () => answer(t('timeIs', clock(Date.now()))), date: x => answer(t('dateIs', date(x.at || Date.now()))),
+  answer: x => x.kind === 'none' ? bad(t('noSum')) : answer(x.kind === 'unit' ? t('unitIs', digits(x.from), digits(x.value), x.unit) : t('sumIs', digits(x.value))),
+  pcstatus: () => { if (!S.pc) return DO.pc({}); tab = 'pc'; draw(); },
+  async pc(x) {
+    if (!S.pc) return bad(t('pcNone'), { acts: [[t('pair'), () => { tab = 'pc'; draw(); }, 'main', 'pc']] });
+    if (!pc.up) await connect();
+    if (!pc.up) return bad(t('pcAway', S.pc));
+    tell(x.order === 'stop' ? { stop: true } : { order: x.order });
+    answer(t('pcSent', x.order), { mood: 'work', acts: [[t('pc'), () => { tab = 'pc'; draw(); }, '', 'pc']] });
+  }
+};
+
+// ------------------------------------------------------------------ the PC
+const tell = x => { note(x.order ? t('pcSent', x.order) : x.stop ? `${t('pc')}: ${t('pcStop')}` : x.answer ? `${t('pc')}: ${x.answer.yes ? t('yes') : t('no')}` : t('pc')); return P.call('pcSend', x).catch(() => { pc.up = false; draw(); }); };
+const why = e => t({ wrong: 'pcWrong', not_found: 'pcNotFound', fake: 'pcFake' }[e.message] || 'pcNotFound');
+async function connect() {
+  if (!S.pc || pc.up || pc.trying) return;
+  pc.trying = true; pc.problem = ''; if (tab === 'pc') draw();
+  try { await P.call('pcOpen'); pc.up = true; } catch (e) { pc.problem = why(e); }
+  pc.trying = false; if (tab === 'pc') draw();
+}
+async function pair() {
+  pc.trying = true; pc.problem = ''; draw();
+  try { const r = await P.call('pcPair', { code: pc.code.replace(/[^a-z0-9]/gi, '').toUpperCase(), address: pc.address.trim() }); S.pc = r.pc; pc.up = false; pc.code = ''; keep(); note(t('pcPaired', r.pc)); pc.trying = false; await connect(); } catch (e) { pc.problem = why(e); }
+  pc.trying = false; draw();
+}
+P.on('pc', x => {
+  if (x.down) { pc.up = false; pc.ask = null; if (view) leave(false); }
+  if (x.state) { pc.mood = x.state.mood || 'sleep'; pc.text = x.state.text || ''; }
+  if (x.ask !== undefined) pc.ask = x.ask;
+  if (x.done) { pc.jobs.unshift({ ...x.done, at: Date.now() }); pc.jobs.length = Math.min(20, pc.jobs.length); if (tab !== 'pc') Robot.move('nod'); }
+  if (x.picture && view) return view.show(x.picture);
+  if (tab === 'pc') draw(); else drawTabs();
+});
+async function takeControl() {
+  try { if (!await P.call('unlock')) return; } catch (e) { return; }
+  const c = h('canvas', { role: 'img', 'aria-label': t('pc') }), box = h('div', { class: 'view' }, h('p', { class: 'soft' }, t('pcWaitPicture'))), field = h('input', { placeholder: t('typeHere'), 'aria-label': t('pcKeyboard'), autocomplete: 'off', autocapitalize: 'off' });
+  let size = null, zoom = 1, from = null;
+  const act = x => P.call('pcSend', x).catch(() => leave(false)), key = (label, k) => button(label, () => act({ key: k }));
+  const fit = () => { if (!size) return; const s = Math.min(box.clientWidth / size[0], box.clientHeight / size[1]) * zoom; c.style.width = size[0] * s + 'px'; c.style.height = size[1] * s + 'px'; };
+  view = { show(p) {
+    if (p.held) { size = null; box.replaceChildren(h('p', { class: 'soft' }, p.held)); return; }
+    const im = new Image(); im.onload = () => { if (!view) return; c.width = im.width; c.height = im.height; c.getContext('2d').drawImage(im, 0, 0); size = [im.width, im.height]; if (!c.isConnected) box.replaceChildren(c); fit(); }; im.src = p.data;
+  } };
+  c.onpointerdown = e => { from = [e.clientX, e.clientY, Date.now(), box.scrollLeft, box.scrollTop]; c.setPointerCapture(e.pointerId); };
+  c.onpointermove = e => { if (from && zoom > 1) { box.scrollLeft = from[3] - (e.clientX - from[0]); box.scrollTop = from[4] - (e.clientY - from[1]); } };
+  c.onpointerup = e => { if (!from) return; const dx = e.clientX - from[0], dy = e.clientY - from[1], r = c.getBoundingClientRect(), long = Date.now() - from[2] > 550; from = null;
+    if (Math.hypot(dx, dy) < 12) act({ tap: [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height], right: long }); else if (zoom === 1 && Math.abs(dy) > 30) act({ scroll: Math.round(dy / 40) || Math.sign(dy) }); };
+  const write = () => { if (field.value) act({ type: field.value }); field.value = ''; };
+  field.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); write(); } };
+  $('over').replaceChildren(h('div', { class: 'bar' }, h('b', { style: 'flex:1' }, t('pcOn', S.pc)), button('2×', e => { zoom = zoom === 1 ? 2.2 : 1; e.currentTarget.setAttribute('aria-pressed', zoom > 1); fit(); }), button(t('pcHandBack'), () => leave(true), 'main')), info.demo ? h('p', {}, h('span', { class: 'tag' }, t('demo'))) : null, box,
+    h('div', { class: 'keys' }, key('Enter', 'enter'), key('Tab', 'tab'), key('⌫', 'backspace'), key('Esc', 'esc'), key('↓', 'pagedown')), h('div', { class: 'write' }, field, h('button', { type: 'button', 'aria-label': t('send'), onclick: write }, icon('send'))));
+  $('over').hidden = false; addEventListener('resize', fit); view.fit = fit;
+  tell({ control: 'start' });
+}
+function leave(say) { if (!view) return; removeEventListener('resize', view.fit); view = null; $('over').hidden = true; $('over').replaceChildren(); if (say) P.call('pcSend', { control: 'end' }).catch(() => {}); draw(); }
+
+// ------------------------------------------------------------------ the screens
+function sure(text, yes, then) {
+  const close = () => box.remove(), box = h('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'true' }, h('div', {}, h('p', {}, text), h('div', { class: 'acts two', style: 'margin:0' }, button(t('cancel'), close), button(yes, () => { close(); then(); }, 'stop'))));
+  document.body.append(box); box.querySelector('button').focus();
+}
+function drawTabs() {
+  $('tabs').hidden = !S.started;
+  $('tabs').replaceChildren(...[['talk', 'mic'], ['day', 'day'], ['pc', 'pc'], ['more', 'more']].map(([k, ic]) => h('button', { type: 'button', 'aria-current': tab === k ? 'page' : null, onclick: () => { tab = k; draw(); if (k === 'pc') connect(); } }, icon(ic), h('span', {}, t(k)), k === 'pc' && pc.ask ? h('i', { role: 'img', 'aria-label': t('pcAsks') }) : null)));
+}
+let parts = {};
+const figure = () => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '-20 -34 440 506'); s.setAttribute('class', 'robot'); s.setAttribute('role', 'img'); s.setAttribute('aria-label', 'JARVIS'); s.addEventListener('click', () => Robot.move('laugh')); Robot.add(s); return s; };
+const hero = figure(), small = figure(); small.setAttribute('class', '');
+function drawTalk() {
+  if (!parts.says || !parts.says.isConnected) return draw();
+  parts.you.textContent = talk.you ? `“${talk.you}”` : ''; parts.says.textContent = talk.says;
+  parts.acts.className = 'acts' + (talk.two ? ' two' : ''); parts.acts.replaceChildren(...talk.acts.map(a => button(a[0], a[1], a[2] || '', a[3])));
+  parts.mic.classList.toggle('on', talk.ear); parts.mic.setAttribute('aria-label', t(talk.ear ? 'tapToStop' : 'tapToTalk')); parts.mic.replaceChildren(icon(talk.ear ? 'stop' : 'mic'));
+  parts.tries.hidden = !!talk.acts.length || talk.ear;
+}
+const TRY = [[0, 0], [1, 0], [3, 0], [2, 1], [4, 0], [1, 3]];
+const PAGE = {
+  talk() {
+    const field = h('input', { placeholder: t('typeHere'), 'aria-label': t('typeHere'), enterkeyhint: 'send', autocomplete: 'off' }), go = () => { const v = field.value.trim(); field.value = ''; if (v) { field.blur(); typed(v); } };
+    field.onkeydown = e => { if (e.key === 'Enter') go(); };
+    parts = { you: h('p', { class: 'you' }), says: h('p', { class: 'says', 'aria-live': 'polite' }), acts: h('div', {}), tries: h('div', { class: 'tries' }, TRY.map(([i, j]) => W.pick(W.CAN[i][2][j])).map(s => button(s, () => typed(s)))), mic: h('button', { type: 'button', class: 'mic', onclick: listen }) };
+    if (!talk.says) talk.says = t('hello', S.name ? (S.lang === 'en' ? ', ' : ' ') + S.name : '');
+    setTimeout(drawTalk);
+    return h('div', { class: 'talk' }, hero, parts.you, parts.says, parts.acts, parts.tries, h('div', { class: 'bar' }, h('div', { class: 'write' }, field, h('button', { type: 'button', 'aria-label': t('send'), onclick: go }, icon('send'))), parts.mic));
+  },
+  day() {
+    const bin = (list, x, more) => h('button', { type: 'button', class: 'icon', 'aria-label': `${t('remove')}: ${x.text}`, onclick: () => { S[list] = S[list].filter(y => y.id !== x.id); if (more) more(); keep(); draw(); } }, icon('bin'));
+    const adder = (hint, then) => { const f = h('input', { placeholder: hint, 'aria-label': hint, autocomplete: 'off' }), go = () => { const v = f.value.trim(); if (v && then(v) !== false) { keep(); draw(); } }; f.onkeydown = e => { if (e.key === 'Enter') go(); }; return h('div', { class: 'new' }, f, h('button', { type: 'button', class: 'icon', 'aria-label': t('add'), onclick: go }, icon('plus'))); };
+    const part = (title, rows, add) => h('section', {}, h('h2', {}, title), h('div', { class: 'rows' }, rows.length ? rows : h('p', { class: 'empty' }, t('nothingYet')), add));
+    return h('div', {}, h('div', { class: 'head' }, h('h1', {}, date(Date.now()))), button(t('readBrief'), () => { talk.aloud = true; talk.you = ''; answer(brief()); }, '', 'sound'),
+      part(t('reminders'), coming().map(r => h('div', { class: 'row' }, h('span', { class: 'w' }, r.text, h('small', {}, (r.every ? t(r.every === 'day' ? 'everyDay' : 'everyWeek') + ', ' : '') + whenIs(due(r)))), bin('reminders', r, () => P.call('forgetReminder', { id: r.id }).catch(() => {})))), adder(t('newReminder'), v => { let x = U.understand(v); if (x.do !== 'remind') { const y = U.when(v); x = { do: 'remind', at: y.at, text: y.left }; } if (x.at && x.text) { remind(x.at, x.text, x.every); return true; } tab = 'talk'; draw(); talk.aloud = false; DO.remind(x); return false; })),
+      part(t('todo'), S.todo.map(x => h('div', { class: 'row' + (x.done ? ' done' : '') }, h('button', { type: 'button', class: 'tick', role: 'checkbox', 'aria-checked': String(x.done), 'aria-label': x.text, onclick: () => { x.done = !x.done; keep(); draw(); } }, x.done ? icon('tick') : null), h('span', { class: 'w' }, x.text), bin('todo', x))), adder(t('newTodo'), v => { S.todo.push({ id: id(), text: v, done: false }); })),
+      part(t('notes'), S.notes.map(x => h('div', { class: 'row' }, h('span', { class: 'w' }, x.text, h('small', {}, `${date(x.at)}, ${clock(x.at)}`)), bin('notes', x))), adder(t('newNote'), v => { S.notes.unshift({ id: id(), text: v, at: Date.now() }); })));
+  },
+  pc() {
+    const sample = info.demo ? h('p', {}, h('span', { class: 'tag' }, t('demo'))) : null, err = pc.problem ? h('p', { class: 'err', role: 'alert' }, pc.problem) : null;
+    if (!S.pc) {
+      const code = h('input', { class: 'code', placeholder: 'XXXX-XXXX-XXXX-XXXX', 'aria-label': t('pcCode'), autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', maxlength: 23, value: pc.code }), address = h('input', { 'aria-label': t('pcAddress'), placeholder: '192.168.…', inputmode: 'decimal', value: pc.address });
+      const go = button(t(pc.trying ? 'pcLooking' : 'pair'), pair, 'main'), check = () => { go.disabled = pc.trying || pc.code.replace(/[^a-z0-9]/gi, '').length !== 16; };
+      code.oninput = () => { const v = code.value.replace(/[^a-z0-9]/gi, '').toUpperCase().slice(0, 16); code.value = pc.code = (v.match(/.{1,4}/g) || []).join('-'); check(); }; address.oninput = () => { pc.address = address.value; }; check();
+      return h('div', {}, h('div', { class: 'head' }, h('h1', {}, t('pc'))), sample, h('p', { class: 'soft', style: 'margin:6px 0 20px' }, t('pcWhat')), h('ol', { class: 'steps', style: 'padding:0;margin:0' }, h('li', {}, h('p', {}, t('pcStep1'))), h('li', {}, h('p', {}, t('pcStep2'))), h('li', {}, h('div', { style: 'display:grid;gap:12px' }, h('p', {}, t('pcStep3')), code, h('label', { class: 'soft small' }, t('pcAddress'), address), err, go))));
+    }
+    const field = h('input', { placeholder: t('pcOrder'), 'aria-label': t('pcOrder'), autocomplete: 'off' }), go = () => { const v = field.value.trim(); field.value = ''; if (v) { const x = U.understand(v); tell({ order: (x.do === 'pc' ? x.order : U.english(x)) || v }); } };
+    field.onkeydown = e => { if (e.key === 'Enter') go(); };
+    const reply = yes => () => { const a = pc.ask; pc.ask = null; tell({ answer: { id: a.id, yes } }); draw(); };
+    return h('div', {}, h('div', { class: 'head' }, h('h1', {}, S.pc), button(t('pcStop'), () => tell({ stop: true }), 'stop', 'stop')), sample,
+      h('div', { class: 'card', style: 'margin-top:8px' }, h('div', { class: 'state' }, small, h('div', { 'aria-live': 'polite' }, h('b', {}, pc.up ? pc.text || t('pcIdle') : t(pc.trying ? 'pcLooking' : 'pcAway', S.pc)), h('span', { class: 'soft small' }, pc.up ? t('pcOn', S.pc) : ''))), err, pc.up || pc.trying ? null : button(t('pcTry'), connect, 'main')),
+      pc.ask ? h('div', { class: 'ask', style: 'margin-top:12px', role: 'alert' }, h('h2', {}, t('pcAsks')), h('b', {}, pc.ask.text), pc.ask.here === false ? null : h('div', { class: 'acts two', style: 'margin:0' }, button(t('yes'), reply(true), 'main'), button(t('no'), reply(false)))) : null,
+      pc.up ? [h('div', { class: 'write', style: 'margin-top:12px' }, field, h('button', { type: 'button', 'aria-label': t('send'), onclick: go }, icon('send'))),
+        h('section', {}, h('div', { class: 'card' }, h('p', { class: 'soft small' }, t('pcControlWhy')), button(t('pcControl'), takeControl)))] : null,
+      h('section', {}, h('h2', {}, t('pcJobs')), h('div', { class: 'rows' }, pc.jobs.length ? pc.jobs.map(j => h('div', { class: 'row' }, h('span', { class: 'w' }, j.text, h('small', {}, `${j.ok ? '' : t('failed') + ' '}${clock(j.at)}`)))) : h('p', { class: 'empty' }, t('nothingYet')))),
+      h('section', {}, button(t('pcForget'), () => sure(t('pcForgetSure'), t('pcForget'), () => { P.call('pcForget').catch(() => {}); S.pc = null; Object.assign(pc, { up: false, ask: null, jobs: [], problem: '' }); keep(); draw(); }), 'plain')));
+  },
+  more() {
+    const sw = (on, then, label) => h('button', { type: 'button', class: 'switch', role: 'switch', 'aria-checked': String(!!on), 'aria-label': label, onclick: then });
+    const name = h('input', { value: S.name, 'aria-label': t('yourName'), autocomplete: 'off', maxlength: 30 }); name.onchange = () => { S.name = name.value.trim(); talk.says = ''; keep(); };
+    const line = (label, b) => h('div', { class: 'set line' }, h('span', {}, label), b);
+    return h('div', {}, h('h1', {}, t('canDo')), h('div', { class: 'rows', style: 'margin-top:14px' }, W.CAN.map(([ic, title, ex]) => h('div', { class: 'ex' }, h('h3', {}, icon(ic), W.pick(title)), ex.map(e => { const s = W.pick(e); return h('button', { type: 'button', onclick: () => typed(s) }, s); })))),
+      h('section', {}, h('h2', {}, t('soon')), h('ul', { class: 'rows' }, W.SOON.map(([a, b]) => h('li', { class: 'soon' }, W.pick(a), b ? h('small', {}, W.pick(b)) : null)))),
+      h('section', {}, h('h2', {}, t('setup')), h('div', { class: 'rows' }, h('div', { class: 'set' }, h('span', {}, t('language')), languages()), h('label', { class: 'set' }, t('yourName'), name), line(t('speakAnswers'), sw(S.voice, () => { S.voice = !S.voice; keep(); draw(); }, t('speakAnswers'))),
+        line(t('asAssistant'), info.assistant ? h('span', { class: 'soft' }, t('on')) : button(t('choose'), () => P.call('assistant'))), line(t('homeButton'), button(t('add'), () => P.call('widget').catch(() => bad(t('failed'))))), line(t('exact'), info.exact && info.notify ? h('span', { class: 'soft' }, t('allowed')) : button(t('allow'), async () => { if (!info.notify) info.notify = await P.call('ask', { what: 'notify' }).catch(() => false); if (!info.exact) P.call('exact'); draw(); })))),
+      h('section', {}, h('h2', {}, t('log')), h('p', { class: 'soft small', style: 'margin-bottom:8px' }, t('logWhy')), h('div', { class: 'rows' }, S.log.length ? S.log.slice(0, 30).map(l => h('div', { class: 'row' }, h('span', { class: 'w' }, l.text, h('small', {}, `${date(l.at)}, ${clock(l.at)}`)))) : h('p', { class: 'empty' }, t('nothingYet')))),
+      h('section', {}, h('h2', {}, t('privacy')), h('div', { class: 'card small' }, h('p', {}, t('privacy1')), h('p', {}, t('privacy2')), h('p', {}, t('privacy3')), button(t('eraseAll'), () => sure(t('eraseSure'), t('eraseAll'), async () => { await P.call('erase').catch(() => {}); Object.assign(S, { reminders: [], todo: [], notes: [], log: [], pc: null }); pc.up = false; keep(); draw(); })))),
+      h('p', { class: 'soft small', style: 'margin-top:20px;text-align:center' }, t('version', info.version || '')));
+  }
+};
+const languages = () => h('div', { class: 'seg' }, W.LANGS.map(([k, n]) => h('button', { type: 'button', 'aria-pressed': String(S.lang === k), lang: k, onclick: () => { S.lang = k; W.use(k); document.documentElement.lang = k; talk.says = ''; talk.you = ''; talk.acts = []; keep(); draw(); } }, n)));
+function first() {
+  const name = h('input', { value: S.name, 'aria-label': t('yourName'), autocomplete: 'off', maxlength: 30 }); name.oninput = () => { S.name = name.value.trim(); };
+  return h('div', { class: 'first' }, hero, h('h1', {}, t('welcome')), languages(), h('label', {}, t('welcomeAsk'), name), h('p', { class: 'soft small' }, t('privacy1') + ' ' + t('privacy2')), button(t('start'), () => { S.started = true; talk.says = ''; keep(); draw(); Robot.move('jump'); }, 'main'));
+}
+function draw() {
+  drawTabs();
+  const p = $('page'), top = p.dataset.tab === tab ? p.scrollTop : 0;
+  p.replaceChildren(S.started ? PAGE[tab]() : first()); p.dataset.tab = tab; p.scrollTop = top;
+  if (S.started && tab === 'pc') Robot.mood(pc.ask ? 'ask' : pc.up ? pc.mood : 'sleep'); else if (Robot.now() === 'sleep' && !talk.ear) Robot.mood('hello');
+}
+P.on('partial', s => { if (talk.ear && parts.you) parts.you.textContent = `“${s}”`; });
+P.on('talk', () => { if (S.started && !talk.ear) { tab = 'talk'; draw(); listen(); } });
+P.on('look', () => { P.call('info').then(i => { info = i; draw(); }).catch(() => {}); if (tab === 'pc') connect(); });  // back in front
+P.on('back', () => { const s = document.querySelector('.sheet'); if (s) s.remove(); else if (view) leave(true); else if (tab !== 'talk') { tab = 'talk'; draw(); } else P.call('exit').catch(() => {}); });
+(async () => {
+  try { info = await P.call('info'); const had = await P.call('load', { key: 'state' }); if (had) Object.assign(S, JSON.parse(had)); } catch (e) { console.log('nothing kept yet'); }
+  W.use(S.lang); document.documentElement.lang = S.lang; draw();
+  P.call('ready').catch(() => {});
+})();
+window.JarvisApp = { S, pc, talk, order: typed, go: k => { tab = k; draw(); } };  // for the tests
+})();
