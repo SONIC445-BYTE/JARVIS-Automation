@@ -2,7 +2,7 @@
 
 Reads pictures of the screen, types and taps like a person, and waits for a reminder to ring. No microphone, no contacts and no PC there.
 """
-import re, subprocess, sys, time
+import os, re, subprocess, sys, time
 
 APP = "io.github.sonic445byte.jarvis"
 right = []
@@ -37,18 +37,16 @@ def lines(png):
 
 def screen():
     """What stands on the screen. By picture: Android's own reader waits for a moment without any movement."""
-    for _ in range(5):
-        r = subprocess.run(["adb", "exec-out", "screencap", "-p"], capture_output=True, timeout=60)
-        got = r.stdout
-        begins = got.find(b"\x89PNG")  # Android may write a warning in front of it
-        if begins >= 0:
-            with open("screen.png", "wb") as f:
-                f.write(got[begins:])
+    for _ in range(4):
+        adb("shell", "rm", "-f", "/data/local/tmp/s.png")
+        said = adb("shell", "screencap", "-p", "/data/local/tmp/s.png", "2>&1")
+        adb("pull", "/data/local/tmp/s.png", "screen.png")
+        try:
             return lines("screen.png")
-        print("ROW|no picture|", got[:120], r.returncode, r.stderr[:200], flush=True)
-        if b"no devices" in r.stderr or b"offline" in r.stderr or b"not found" in r.stderr:
-            sys.exit("the emulated phone is gone")
-        time.sleep(2)
+        except OSError as e:  # PIL's "cannot identify" is one as well
+            size = os.path.getsize("screen.png") if os.path.exists("screen.png") else None
+            print("ROW|no picture|", said.strip()[:200], type(e).__name__, size, flush=True)
+            time.sleep(2)
     return []
 
 
@@ -117,6 +115,10 @@ print("ROW|phone|", adb("devices").split("\n")[1:3], adb("shell", "getprop", "ro
 print("ROW|before the app|", len(screen()), "rows of words", flush=True)
 adb("logcat", "-c")
 adb("shell", "am", "start", "-W", "-n", f"{APP}/.MainActivity")
+time.sleep(15)
+for what in ("settings get global animator_duration_scale", "dumpsys window | grep -E mCurrentFocus", "top -b -n 1 -m 8 | tail -9", "ps -A | grep -E 'jarvis|webview|surfaceflinger'",
+             "logcat -d | grep -iE 'chromium|jarvis|FATAL|surfaceflinger|SwiftShader' | tail -25"):
+    print(f"ROW|{what[:40]}|\n" + "\n".join("ROW|   " + x[:230] for x in adb("shell", what).splitlines()), flush=True)
 check("the app opens and greets", until("JARVIS.", 90), texts())
 tap("Start")
 check("it starts", until("What can I do for you", 30), texts())
