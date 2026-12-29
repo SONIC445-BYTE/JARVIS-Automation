@@ -71,6 +71,30 @@ def test_every_illness_medicine_and_test_of_jarvis_counts():
     assert [w for w in words[::25] if why_not(f"sunita soren {w}", SAID) != PATIENT] == []
 
 
+@pytest.mark.parametrize("text", """rahul das nstemi|kabir ali burn 40 percent|kabir ali temperature 102|dinesh yadav had an mi|joseph mathew broken leg|asha rani in labour
+echo report of dinesh yadav|culture report kunal bose|rahul das trop positive|rahul das cr 6|rahul das k 6.5|rahul das na 118
+rahul das creat 6|suresh patil in shock|nitin joshi stopped breathing|imtiaz ahmed cannot walk|mohan lal not eating since two days
+priyanka depressed since divorce|rakesh drinks too much|salma begum delivery date|salma begum had twins
+newborn of sabina khatun weight 1.8|tablet for ramesh babu|what tablet should i give ramesh babu|dressing for kunal bose tomorrow
+refer kiran bala to sskm|kiran bala weight 32 kg height 140|gurmeet singh ko chakkar aa raha hai|gopal ka operation kab hai
+gopal er operation kobe|old man from belpahari snake bite|girl from gidhni raped|phone 98300 12345 fracture|rahul das 98300 12345 fever
+bharat singh kidney failure|kabir roy kidney failure|kalyani sen kidney failure|farhan qureshi can't breathe
+lalita oraon bitten by a dog|manoj tudu temp 103|ashim pal spo2 82""".replace("\n", "|").split("|"))
+def test_what_is_said_of_somebody_stays(text):
+    """The third review's sentences: words with an everyday meaning count next to a figure or a sign."""
+    assert why_not(text, SAID) == PATIENT
+
+
+@pytest.mark.parametrize("text", """kdigo aki staging|organophosphorus poisoning atropine|lasik surgery cost in kolkata|laplace law aneurysm|chandipura virus symptoms
+flipkart delivery date|samsung galaxy tablet price|iron man 3 cast|usher burn song|google maps howrah
+snake bite management who guideline|temperature today in jhargram|how to refer a patient to a higher centre|broken leg first aid
+stages of labour|types of shock|nstemi versus stemi|echo findings in mitral stenosis|normal weight for height chart
+newborn resuscitation steps|which tablet is best for students|manchester city not playing well|virat kohli century|baahubali 2 songs
+bengaluru weather 30 degrees|ayushman bharat scheme|kabir singh movie""".replace("\n", "|").split("|"))
+def test_the_same_words_without_somebody_may_go(text):
+    assert why_not(text, SAID) == ""
+
+
 def test_hindi_and_bengali_script():
     for text in ("राहुल दास डेंगू", "राहुल दास की रिपोर्ट", "রাহুল দাসের জ্বর"):
         assert why_not(text, SAID) == PATIENT, text

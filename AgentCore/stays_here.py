@@ -76,6 +76,7 @@ _NEXT_TO_MEDICINE = [re.compile(p) for p in (
     rf"\b(?:ward|cabin|cot|bay|room|token)[ -]*{_COUNT}\b", rf"\b{_ORDER} (?:bed|cabin|cubicle)\b",
     r"\b\d{1,3}\s*-?\s*(?:years?|yrs?|y|months?|weeks?|days?)\s*-?\s*(?:old\s+)?(?:[a-z]+\s+)?(?:male|female|man|woman|boy|girl|baby|child|lady|gentleman|infant)\b",
     r"\b\d{1,3}\s*(?:male|female|/\s*[mf])\b", r"\b(?:my|our) (?:ward|unit|opd|icu|hospital|clinic|department)\b",
+    r"\b(?:man|woman|lady|gentleman|boy|girl|child|baby) from\b", r"\b\d{5}[ -]\d{5}\b",
     r"\b(?:he|she|him|her|his|hers)\b|\b(?:the|this|that) (?:old |young |little )?(?:man|woman|lady|gentleman|chap|guy|boy|girl|baby|child)\b",
     r"\b(?:mr|mrs|ms|miss|master|smt|shri|sri|kumari|baby of)\.?\s+[^\W\d_]+",
     r"\bpt\.?\s+(?!(?:inr|test|value|time|ratio|and)\b)[^\W\d_]+",
@@ -91,12 +92,22 @@ _ILLNESS = re.compile(r"\b(?:patients?|cancer|tumou?rs?|leuka?emia|lymphoma|hiv|
 # Christian, Muslim and Hindu names that are English words as well.
 _NAMES_TOO = set("ram khan begum shah sheikh sheik jay joy john johnny bobby harry robin ruby rosy sally maria prince lucky honey "
                  "grace gill pal nag ray guru rocky dolly cherry sunny jewel frank jack bob rob peter don dawn lily daisy violet poppy "
-                 "amber melody victor anand sagar krishna mira tony dimple paras pushkar sunder harsh veer hem hassan sham".split())
+                 "amber melody victor anand sagar krishna mira tony dimple paras pushkar sunder harsh veer hem hassan sham bharat kabir kalyani".split())
 #: Words of JARVIS's illness, medicine and test lists that are mostly about something else ("iron man", "galaxy tablet").
 _EVERYDAY = set("alt alum aluminium arrest aura benzene boil borax burn burns callus camphor capsule chromium cluttering corn cosmetics culture "
                 "dressing echo falling feather fluid fluids ham helium homelessness hygiene iron labor labour lithium manganese map mercury mi "
                 "moisturizer nitrogen oral pandas plague polyethylene polystyrene pt puffs shock silver tablet tablets temperature trance af im "
                 "infant newborn pan po ns ft".split())
+#: ... and what makes them count all the same: a figure, or the words around them. Also what is said about people, not about illnesses.
+_SAID_OF_SOMEBODY = re.compile(
+    r"\b(?:(?:burns?|temp|temperature|iron|map|fluids?|cr|creat|k|na|cl|ca|hb|plt|tlc|wbc|inr|rbs|cbg|spo ?2|sats|wt|weight|height|trop(?:onin)?|pulse|gcs)"
+    r"\s*(?:is |of |was |at )?\d+|in (?:labou?r|shock|pain|casualty|emergency)|(?:an?|acute|old|had|with|post) mi|(?:echo|culture|trop\w*|hiv|smear|biopsy) "
+    r"(?:report|result|positive|negative)|(?:tablets?|capsules?|syrup|dressing|injection|ointment|drops) (?:for|to|should)|"
+    r"(?:which|what) (?:tablets?|syrup|injection|ointment)|creat|n?stemi|troponin|(?:broken|fractured|amputated|paraly[sz]ed|swollen|injured) \w+|"
+    r"(?:stopped|not|isn.?t|cannot|can.?t|can not|unable to|trouble|difficulty) (?:breath\w+|walk\w*|eat\w*|swallow\w*|speak\w*|respond\w*|"
+    r"pass\w*|sleep\w*|mov\w+|see\w*|hear\w*)|depressed|drinks? too much|drinking too much|delivery date|had twins|gave birth|newborn|baby of|"
+    r"refer(?:red|ring)? .+ to|snake ?bite|(?:dog|cat|insect|scorpion) bite|bitten|raped?|molested|assaulted|chakkar|behosh|saans|"
+    r"(?:ka|ki|er|ke) operation|operation (?:kab|kobe|kal))\b")
 _EVERYDAY_ENDING = set("instagram telegram program diagram kilogram telegraph photography paragraph graph anagram autograph photograph "
                        "geography biography calligraphy cinematography choreography bibliography cryptography typography "
                        "technology astrology ideology ecology geology biology psychology sociology mythology terminology methodology "
@@ -159,6 +170,8 @@ def _medical(text: str, version: str) -> bool:
     from AgentCore import clinical_fact_guard
     if (_ILLNESS.search(text) or _HEALTH_SCRIPT.search(text) or clinical_fact_guard._SPECIFIC.search(text) or
             any(weight >= lexicon.MEDIUM and term != "ward" for term, *_, weight in lexicon.clinical_matches(text))):
+        return True
+    if _SAID_OF_SOMEBODY.search(text):
         return True
     words, health = _split(text), _health(version)
     return (any(_MEDICAL_WORD.fullmatch(w) and w not in _EVERYDAY_ENDING for w in words) or
