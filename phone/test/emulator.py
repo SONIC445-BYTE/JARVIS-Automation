@@ -10,7 +10,10 @@ right = []
 
 def adb(*a, wait=40):
     try:
-        return subprocess.run(["adb", *a], capture_output=True, text=True, timeout=wait, errors="replace").stdout
+        r = subprocess.run(["adb", *a], capture_output=True, text=True, timeout=wait, errors="replace")
+        if r.returncode:
+            print(f"ROW|adb {' '.join(a)[:60]}|{r.returncode}|{r.stderr.strip()[:200]}", flush=True)
+        return r.stdout
     except subprocess.TimeoutExpired:
         print("ROW|slow|" + " ".join(a)[:60], flush=True)
         return ""
@@ -35,13 +38,16 @@ def lines(png):
 def screen():
     """What stands on the screen. By picture: Android's own reader waits for a moment without any movement."""
     for _ in range(5):
-        got = subprocess.run(["adb", "exec-out", "screencap", "-p"], capture_output=True, timeout=60).stdout
+        r = subprocess.run(["adb", "exec-out", "screencap", "-p"], capture_output=True, timeout=60)
+        got = r.stdout
         begins = got.find(b"\x89PNG")  # Android may write a warning in front of it
         if begins >= 0:
             with open("screen.png", "wb") as f:
                 f.write(got[begins:])
             return lines("screen.png")
-        print("ROW|no picture|", got[:120], flush=True)
+        print("ROW|no picture|", got[:120], r.returncode, r.stderr[:200], flush=True)
+        if b"no devices" in r.stderr or b"offline" in r.stderr or b"not found" in r.stderr:
+            sys.exit("the emulated phone is gone")
         time.sleep(2)
     return []
 
@@ -107,7 +113,8 @@ def texts():
     return " / ".join(" ".join(w[0] for w in row) for row in screen())[:600]
 
 
-adb("install", "-r", sys.argv[1], wait=300)
+print("ROW|phone|", adb("devices").split("\n")[1:3], adb("shell", "getprop", "ro.build.version.sdk").strip(), "| install:", adb("install", "-r", sys.argv[1], wait=300).strip()[-80:], flush=True)
+print("ROW|before the app|", len(screen()), "rows of words", flush=True)
 adb("logcat", "-c")
 adb("shell", "am", "start", "-W", "-n", f"{APP}/.MainActivity")
 check("the app opens and greets", until("JARVIS.", 90), texts())
