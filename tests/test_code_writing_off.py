@@ -67,7 +67,9 @@ def test_it_is_off_and_every_file_says_so():
     assert yaml.safe_load((flags / "level6_engine.yaml").read_text(encoding="utf-8"))["enabled"] is False
     other = yaml.safe_load((flags / "code_engine.yaml").read_text(encoding="utf-8"))
     assert other["enabled"] is False and other["auto_write"] is False
-    assert Level6Coordinator(str(flags / "level6_engine.yaml")).handle_request("refactor x", {})["status"] == "disabled"
+    c = Level6Coordinator(str(flags / "level6_engine.yaml"))
+    c.metrics.log_request_start = lambda *_: pytest.fail("it is off and still writes to the disk")
+    assert c.handle_request("refactor x", {})["status"] == "disabled"
 
 
 @pytest.mark.parametrize("text", ["enabled: 'true'", "enabled: 1", "enabled: yes please", "mode: autonomous", "", "- enabled", "{", "enabled:"])

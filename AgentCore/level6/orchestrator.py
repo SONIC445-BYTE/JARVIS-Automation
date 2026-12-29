@@ -85,11 +85,10 @@ class Level6Coordinator:
         """
         Main entry point for Level-6 requests.
         """
-        req_id = str(uuid.uuid4())
-        self.metrics.log_request_start(req_id)
-        
         if not code_writing.is_on(self.config_path):
             return {"status": "disabled", "say": code_writing.OFF_MESSAGE}
+        req_id = str(uuid.uuid4())
+        self.metrics.log_request_start(req_id)
 
         # 1. Plan
         print(f"[Level6] Planning refactor for: {user_text}")

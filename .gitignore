@@ -118,3 +118,4 @@ projects/sandbox/
 
 # Boundary Ledger: local runtime data (and its private hash key); never commit.
 data/boundary_ledger/
+data/level6/
