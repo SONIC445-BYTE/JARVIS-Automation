@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="talk" android:enabled="true" android:icon="@drawable/mic" android:shortcutShortLabel="@string/talk_short" android:shortcutLongLabel="@string/talk_button">
+        <intent android:action="io.github.sonic445byte.jarvis.TALK" android:targetPackage="io.github.sonic445byte.jarvis" android:targetClass="io.github.sonic445byte.jarvis.MainActivity" />
+    </shortcut>
+</shortcuts>

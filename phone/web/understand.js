@@ -227,7 +227,7 @@ function mean(t, now) {
   if (RE.hello.test(t)) return { do: 'hello' };
   if (RE.who.test(t)) return { do: 'who' };
   if (RE.night.test(t)) return { do: 'night' };
-  if (RE.silent.test(t)) return { do: 'volume', to: 0 };
+  if (RE.silent.test(t)) return { do: 'settings', what: 'sound' };  // ringing or not is the person's switch
   if ((m = t.match(RE.loud))) return { do: 'volume', by: m[1] === 'louder' ? 1 : -1 };
   const isTodo = (m = t.match(RE.todo0)) || (m = t.match(RE.todo1)) || (m = t.match(RE.todo2));
   if (isTodo) return { do: 'todo', text: trim(m[1] || m[2]) };

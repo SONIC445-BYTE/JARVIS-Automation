@@ -1,0 +1,257 @@
+package io.github.sonic445byte.jarvis;
+
+import android.Manifest;
+import android.app.AlarmManager;
+import android.app.NotificationManager;
+import android.appwidget.AppWidgetManager;
+import android.content.ActivityNotFoundException;
+import android.content.ComponentName;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
+import android.database.Cursor;
+import android.hardware.camera2.CameraAccessException;
+import android.hardware.camera2.CameraCharacteristics;
+import android.hardware.camera2.CameraManager;
+import android.media.AudioManager;
+import android.net.Uri;
+import android.os.BatteryManager;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.provider.AlarmClock;
+import android.provider.ContactsContract;
+import android.provider.MediaStore;
+import android.provider.Settings;
+import android.speech.RecognitionListener;
+import android.speech.RecognizerIntent;
+import android.speech.SpeechRecognizer;
+import android.speech.tts.TextToSpeech;
+import android.speech.tts.UtteranceProgressListener;
+import android.telephony.PhoneNumberUtils;
+import android.telephony.TelephonyManager;
+import android.webkit.JavascriptInterface;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+/**
+ * The jobs the page may ask for (phone/web/native.js). It never calls or sends by itself:
+ * calls and messages open ready to go, and the person presses.
+ */
+final class Phone {
+    private interface Job { Object run(JSONObject a) throws Exception; }
+
+    /** A short reason the page has words for. */
+    private static final class No extends Exception { No(String why) { super(why); } }
+
+    private final MainActivity app;
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private final ExecutorService work = Executors.newCachedThreadPool();
+    private SpeechRecognizer ear;
+    private TextToSpeech voice;
+    private boolean voiceReady;
+    private int speaking;
+
+    Phone(MainActivity app) { this.app = app; }
+
+    void close() { if (ear != null) ear.destroy(); if (voice != null) voice.shutdown(); work.shutdown(); }
+
+    private void done(int id, boolean ok, Object what) {
+        String s = what == null ? "null" : what instanceof String ? JSONObject.quote((String) what) : String.valueOf(what);
+        app.run("JarvisNative.done(" + id + "," + ok + "," + s.replace("\u2028", "\\u2028").replace("\u2029", "\\u2029") + ")");
+    }
+
+    @JavascriptInterface public void call(int id, String name, String json) {
+        try {
+            JSONObject a = new JSONObject(json);
+            switch (name) {  // these answer later
+                case "listen": app.allowed(Manifest.permission.RECORD_AUDIO, ok -> { if (ok) listen(id, a.optString("lang", "en-IN"), 0); else done(id, false, "no_permission"); }); return;
+                case "speak": main.post(() -> speak(id, a.optString("text"), a.optString("lang", "en-IN"))); return;
+                case "contacts": app.allowed(Manifest.permission.READ_CONTACTS, ok -> { if (ok) work.execute(() -> answer(id, a, x -> contacts())); else done(id, false, "no_permission"); }); return;
+                case "ask": if (Build.VERSION.SDK_INT < 33) done(id, true, notices()); else app.allowed(Manifest.permission.POST_NOTIFICATIONS, ok -> done(id, true, ok)); return;
+                case "unlock": app.unlock(ok -> { if (ok == null) done(id, false, "no_lock"); else done(id, true, ok); }); return;
+                case "save": answer(id, a, x -> quick(name, x)); return;  // in order, one after the other
+                default: work.execute(() -> answer(id, a, x -> quick(name, x)));
+            }
+        } catch (JSONException e) { done(id, false, "bad_order"); }
+    }
+
+    private void answer(int id, JSONObject a, Job j) {
+        try { done(id, true, j.run(a)); } catch (No | PcLink.Refused e) { done(id, false, e.getMessage()); } catch (ActivityNotFoundException e) { done(id, false, "no_app"); } catch (Exception e) { android.util.Log.w("JARVIS", e.getClass().getSimpleName()); done(id, false, "failed"); }
+    }
+
+    private void go(Intent i) { app.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
+
+    private Object quick(String name, JSONObject a) throws Exception {
+        switch (name) {
+            case "ready": app.pageIsReady(); return null;
+            case "load": return Keep.page(app).getString(a.getString("key"), null);
+            case "save": Keep.page(app).edit().putString(a.getString("key"), a.getString("value")).apply(); return null;
+            case "info": return info();
+            case "stopListening": main.post(() -> { if (ear != null) ear.stopListening(); }); return null;
+            case "hush": hush(); return null;
+            case "exit": app.runOnUiThread(() -> app.moveTaskToBack(true)); return null;
+            case "apps": return apps();
+            case "launch": {
+                Intent i = app.getPackageManager().getLaunchIntentForPackage(a.getString("id"));
+                if (i == null) throw new No("no_app");
+                go(i); return null;
+            }
+            case "web": {
+                Uri u = Uri.parse(a.getString("url"));
+                if (!"https".equals(u.getScheme())) throw new No("failed");
+                go(new Intent(Intent.ACTION_VIEW, u)); return null;
+            }
+            case "dial": go(new Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", a.getString("number"), null))); return null;
+            case "message": message(a.getString("number"), a.getString("text"), a.getString("via")); return null;
+            case "alarm": go(new Intent(AlarmClock.ACTION_SET_ALARM).putExtra(AlarmClock.EXTRA_HOUR, a.getInt("hour")).putExtra(AlarmClock.EXTRA_MINUTES, a.getInt("minute")).putExtra(AlarmClock.EXTRA_MESSAGE, a.optString("text", "")).putExtra(AlarmClock.EXTRA_SKIP_UI, true)); return null;
+            case "timer": go(new Intent(AlarmClock.ACTION_SET_TIMER).putExtra(AlarmClock.EXTRA_LENGTH, a.getInt("seconds")).putExtra(AlarmClock.EXTRA_SKIP_UI, true)); return null;
+            case "clock": go(new Intent(AlarmClock.ACTION_SHOW_ALARMS)); return null;
+            case "remind": Reminders.set(app, a); return null;
+            case "forgetReminder": Reminders.forget(app, a.getString("id")); return null;
+            case "torch": torch(a.getBoolean("on")); return null;
+            case "volume": return volume(a);
+            case "battery": {
+                Intent b = app.registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+                BatteryManager m = app.getSystemService(BatteryManager.class);
+                return new JSONObject().put("percent", m.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)).put("charging", b != null && b.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0);
+            }
+            case "camera": go(new Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA)); return null;
+            case "settings": {
+                String what = a.getString("what");
+                go(new Intent("wifi".equals(what) ? (Build.VERSION.SDK_INT >= 29 ? Settings.Panel.ACTION_WIFI : Settings.ACTION_WIFI_SETTINGS) : "bluetooth".equals(what) ? Settings.ACTION_BLUETOOTH_SETTINGS : Settings.ACTION_SOUND_SETTINGS)); return null;
+            }
+            case "assistant": try { go(new Intent(Settings.ACTION_VOICE_INPUT_SETTINGS)); } catch (ActivityNotFoundException e) { go(new Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS)); } return null;
+            case "exact": if (Build.VERSION.SDK_INT >= 31) go(new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.fromParts("package", app.getPackageName(), null))); return null;
+            case "widget": {
+                AppWidgetManager m = app.getSystemService(AppWidgetManager.class);
+                if (m == null || !m.isRequestPinAppWidgetSupported()) throw new No("failed");
+                m.requestPinAppWidget(new ComponentName(app, TalkButton.class), null, null); return null;
+            }
+            case "erase": PcService.close(); Reminders.forgetAll(app); Keep.page(app).edit().clear().apply(); Keep.known(app, null); app.getSystemService(NotificationManager.class).cancelAll(); return null;
+            case "pcPair": {
+                PcService.close();
+                PcLink.Known k = PcLink.pair(a.getString("code"), a.optString("address", ""), Build.MODEL);
+                Keep.known(app, k);
+                return new JSONObject().put("pc", k.pc);
+            }
+            case "pcOpen": return new JSONObject().put("pc", PcService.open(app));
+            case "pcSend": if (a.has("control")) app.secret("start".equals(a.getString("control"))); PcService.send(a.toString()); return null;
+            case "pcClose": PcService.close(); return null;
+            case "pcForget": try { PcService.send("{\"forget\":true}"); } catch (IOException e) { /* it isn't there now; its side can be forgotten at the PC */ } PcService.close(); Keep.known(app, null); return null;
+            default: throw new No("no_such_job");
+        }
+    }
+
+    private boolean notices() { return app.getSystemService(NotificationManager.class).areNotificationsEnabled(); }
+
+    private JSONObject info() throws JSONException, PackageManager.NameNotFoundException {
+        String who = Settings.Secure.getString(app.getContentResolver(), "assistant");
+        return new JSONObject().put("version", app.getPackageManager().getPackageInfo(app.getPackageName(), 0).versionName).put("sdk", Build.VERSION.SDK_INT).put("demo", false)
+                .put("exact", Reminders.exact(app)).put("notify", notices()).put("assistant", who != null && who.startsWith(app.getPackageName() + "/"));
+    }
+
+    private JSONArray apps() throws JSONException {
+        PackageManager p = app.getPackageManager();
+        JSONArray all = new JSONArray();
+        for (ResolveInfo r : p.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)) if (!r.activityInfo.packageName.equals(app.getPackageName())) all.put(new JSONObject().put("label", r.loadLabel(p).toString()).put("id", r.activityInfo.packageName));
+        return all;
+    }
+
+    private JSONArray contacts() throws JSONException {
+        JSONArray all = new JSONArray();
+        try (Cursor c = app.getContentResolver().query(ContactsContract.CommonDataKinds.Phone.CONTENT_URI, new String[]{ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME, ContactsContract.CommonDataKinds.Phone.NUMBER}, null, null, null)) {
+            while (c != null && c.moveToNext() && all.length() < 8000) if (c.getString(0) != null && c.getString(1) != null) all.put(new JSONObject().put("name", c.getString(0)).put("number", c.getString(1)));
+        }
+        return all;
+    }
+
+    private void message(String number, String text, String via) throws No {
+        if (!"whatsapp".equals(via)) { go(new Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", number, null)).putExtra("sms_body", text)); return; }
+        String land = app.getSystemService(TelephonyManager.class).getSimCountryIso();
+        String full = PhoneNumberUtils.formatNumberToE164(number, land == null || land.isEmpty() ? "IN" : land.toUpperCase(Locale.ROOT));
+        if (full == null) throw new No("failed");
+        go(new Intent(Intent.ACTION_VIEW, new Uri.Builder().scheme("https").authority("wa.me").appendPath(full.replace("+", "")).appendQueryParameter("text", text).build()));
+    }
+
+    private void torch(boolean on) throws No, CameraAccessException {
+        CameraManager m = app.getSystemService(CameraManager.class);
+        for (String c : m.getCameraIdList()) if (Boolean.TRUE.equals(m.getCameraCharacteristics(c).get(CameraCharacteristics.FLASH_INFO_AVAILABLE))) { m.setTorchMode(c, on); return; }
+        throw new No("no_torch");
+    }
+
+    private int volume(JSONObject a) {
+        AudioManager m = app.getSystemService(AudioManager.class);
+        int most = m.getStreamMaxVolume(AudioManager.STREAM_MUSIC), is = m.getStreamVolume(AudioManager.STREAM_MUSIC), want = is;
+        if (a.has("to")) want = Math.round(most * a.optInt("to") / 100f); else if (a.has("by")) want = is + a.optInt("by") * Math.max(1, Math.round(most * .15f));
+        want = Math.max(0, Math.min(most, want));
+        if (want != is) m.setStreamVolume(AudioManager.STREAM_MUSIC, want, AudioManager.FLAG_SHOW_UI);
+        return Math.round(100f * want / most);
+    }
+
+    // ---------------------------------------------------------------- speech
+    /* 0: the recogniser that never leaves the phone; 1: the usual one, asked to stay offline; 2: the usual one */
+    private void listen(int id, String lang, int way) {
+        main.post(() -> {
+            hush();
+            if (ear != null) { ear.destroy(); ear = null; }
+            int w = way;
+            if (w == 0 && !(Build.VERSION.SDK_INT >= 31 && SpeechRecognizer.isOnDeviceRecognitionAvailable(app))) w = 1;
+            if (w > 0 && !SpeechRecognizer.isRecognitionAvailable(app)) { done(id, false, "no_ear"); return; }
+            final int now = w;
+            final SpeechRecognizer mine = now == 0 && Build.VERSION.SDK_INT >= 31 ? SpeechRecognizer.createOnDeviceSpeechRecognizer(app) : SpeechRecognizer.createSpeechRecognizer(app);
+            ear = mine;
+            mine.setRecognitionListener(new RecognitionListener() {
+                private boolean over;
+                private void end(boolean ok, String what) { if (over) return; over = true; if (ear == mine) ear = null; mine.destroy(); done(id, ok, what); }
+                private String best(Bundle b) { List<String> r = b == null ? null : b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION); return r == null || r.isEmpty() ? "" : r.get(0); }
+                @Override public void onResults(Bundle b) { String s = best(b); if (s.trim().isEmpty()) end(false, "nothing"); else end(true, s); }
+                @Override public void onPartialResults(Bundle b) { String s = best(b); if (!over && !s.isEmpty()) MainActivity.tell("partial", JSONObject.quote(s)); }
+                @Override public void onError(int e) {
+                    if (over) return;
+                    if (e == SpeechRecognizer.ERROR_NO_MATCH || e == SpeechRecognizer.ERROR_SPEECH_TIMEOUT) { end(false, "nothing"); return; }
+                    if (e == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) { end(false, "no_permission"); return; }
+                    if (now < 2) { over = true; if (ear == mine) ear = null; mine.destroy(); listen(id, lang, now + 1); return; }
+                    end(false, "no_ear");
+                }
+                @Override public void onReadyForSpeech(Bundle b) { }
+                @Override public void onBeginningOfSpeech() { }
+                @Override public void onRmsChanged(float v) { }
+                @Override public void onBufferReceived(byte[] b) { }
+                @Override public void onEndOfSpeech() { }
+                @Override public void onEvent(int t, Bundle b) { }
+            });
+            mine.startListening(new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM).putExtra(RecognizerIntent.EXTRA_LANGUAGE, lang)
+                    .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true).putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, now < 2).putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, app.getPackageName()));
+        });
+    }
+
+    private void speak(int id, String text, String lang) {
+        if (voice == null) {
+            voice = new TextToSpeech(app, s -> main.post(() -> { voiceReady = s == TextToSpeech.SUCCESS; if (voiceReady) speak(id, text, lang); else done(id, true, false); }));
+            return;
+        }
+        if (!voiceReady || voice.setLanguage(Locale.forLanguageTag(lang)) < TextToSpeech.LANG_AVAILABLE) { done(id, true, false); return; }  // no voice for it: the text is on the screen
+        final String mine = "s" + ++speaking;
+        voice.setOnUtteranceProgressListener(new UtteranceProgressListener() {
+            private boolean over;
+            private synchronized void end(String u) { if (!over && mine.equals(u)) { over = true; done(id, true, true); } }
+            @Override public void onStart(String u) { }
+            @Override public void onDone(String u) { end(u); }
+            @Override public void onStop(String u, boolean cut) { end(u); }
+            @SuppressWarnings("deprecation") @Override public void onError(String u) { end(u); }
+        });
+        if (voice.speak(text, TextToSpeech.QUEUE_FLUSH, null, mine) != TextToSpeech.SUCCESS) done(id, true, false);
+    }
+
+    void hush() { main.post(() -> { if (voice != null && voiceReady) voice.stop(); }); }
+}

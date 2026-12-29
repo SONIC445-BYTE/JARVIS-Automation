@@ -1,0 +1,19 @@
+plugins { id 'com.android.application' }
+
+/* Only what Android itself brings: no library, so nothing to keep up to date and nobody else's code inside. */
+android {
+    namespace 'io.github.sonic445byte.jarvis'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'io.github.sonic445byte.jarvis'
+        minSdk 26
+        targetSdk 35
+        versionCode Integer.parseInt(System.getenv('JARVIS_BUILD') ?: '1')
+        versionName '0.1'
+        testInstrumentationRunner 'android.test.InstrumentationTestRunner'
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    sourceSets { main { assets.srcDirs = ['../../web'] } }
+    buildTypes { release { minifyEnabled false; signingConfig signingConfigs.debug } }
+    lint { abortOnError true; checkReleaseBuilds true; disable 'OldTargetApi', 'GradleDependency', 'AndroidGradlePluginVersion' }
+}

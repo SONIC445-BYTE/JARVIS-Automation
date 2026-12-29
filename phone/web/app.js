@@ -193,7 +193,8 @@ P.on('pc', x => {
   if (tab === 'pc') draw(); else drawTabs();
 });
 async function takeControl() {
-  try { if (!await P.call('unlock')) return; } catch (e) { return; }
+  try { if (!await P.call('unlock')) return; } catch (e) { pc.problem = t(e.message === 'no_lock' ? 'needLock' : 'failed'); return draw(); }
+  pc.problem = '';
   const c = h('canvas', { role: 'img', 'aria-label': t('pc') }), box = h('div', { class: 'view' }, h('p', { class: 'soft' }, t('pcWaitPicture'))), field = h('input', { placeholder: t('typeHere'), 'aria-label': t('pcKeyboard'), autocomplete: 'off', autocapitalize: 'off' });
   let size = null, zoom = 1, from = null;
   const act = x => P.call('pcSend', x).catch(() => leave(false)), key = (label, k) => button(label, () => act({ key: k }));
