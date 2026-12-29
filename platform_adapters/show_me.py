@@ -23,6 +23,7 @@ from __future__ import annotations
 import time
 from typing import Callable, Optional, Tuple
 
+from AgentCore import halt
 from platform_adapters import any_app as ui
 
 SECONDS, HELD = 15.0, 10.0
@@ -93,7 +94,7 @@ def _one_click(mine: int, seconds: float, framed: bool = False) -> Optional[Tupl
         raise OSError(ctypes.get_last_error(), "no mouse hook")
     try:
         msg, end = wintypes.MSG(), time.monotonic() + seconds
-        while time.monotonic() < end:
+        while time.monotonic() < end and not halt.asked():
             # Windows calls on_mouse only from inside here, so `end` is worked out after it:
             # a press in the last moment still has its letting go taken.
             while user.PeekMessageW(ctypes.byref(msg), None, 0, 0, 1):

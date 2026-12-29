@@ -1,41 +1,56 @@
 """The line at the top of the screen while JARVIS works: "JARVIS is working. Escape stops it."
 
 Started by AgentCore/halt.py as its own program; reads "on" and "off" from its input and
-ends with it. The window never takes the keyboard, lets clicks through, isn't in the task
-bar, and is left out of screen pictures, so JARVIS doesn't look at its own sign.
+ends with it. A plain window of Windows itself, not Tk: Tk hands the keyboard to a window
+it shows (seen on a real Windows, 29 Dec 2026), and JARVIS would type into its own sign.
+It lets clicks through, isn't in the task bar, and is left out of screen pictures.
 """
 import ctypes
 import sys
 import threading
-import tkinter
+import time
 
 TEXT = "JARVIS is working.  Press Esc or say \u201cstop\u201d to stop it."
+# topmost, click-through, layered, never active, not in the task bar
+_EX_STYLE = 0x8 | 0x20 | 0x80000 | 0x08000000 | 0x80
+_STYLE = 0x80000000 | 0x00800000 | 0x1 | 0x200  # popup with a thin line, text in the middle
 
 
-def _no_focus(root) -> None:
-    user = ctypes.WinDLL("user32")
-    user.GetParent.argtypes, user.GetParent.restype = [ctypes.c_void_p], ctypes.c_void_p
-    user.GetWindowLongPtrW.argtypes, user.GetWindowLongPtrW.restype = [ctypes.c_void_p, ctypes.c_int], ctypes.c_ssize_t
-    user.SetWindowLongPtrW.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_ssize_t]
-    user.SetWindowDisplayAffinity.argtypes = [ctypes.c_void_p, ctypes.c_uint32]
-    window = user.GetParent(root.winfo_id()) or root.winfo_id()
-    # layered, click-through, no focus, not in the task bar
-    user.SetWindowLongPtrW(window, -20, user.GetWindowLongPtrW(window, -20) | 0x80000 | 0x20 | 0x08000000 | 0x80)
+def _window():
+    from ctypes import wintypes as w
+    user, gdi = ctypes.WinDLL("user32"), ctypes.WinDLL("gdi32")
+    try:
+        ctypes.WinDLL("shcore").SetProcessDpiAwareness(1)
+    except (OSError, AttributeError):
+        pass
+    user.CreateWindowExW.argtypes = [w.DWORD, w.LPCWSTR, w.LPCWSTR, w.DWORD] + [ctypes.c_int] * 4 + [w.HWND, w.HMENU, w.HINSTANCE, w.LPVOID]
+    user.CreateWindowExW.restype = w.HWND
+    user.GetDC.argtypes, user.GetDC.restype = [w.HWND], w.HDC
+    user.SendMessageW.argtypes = [w.HWND, w.UINT, w.WPARAM, w.LPARAM]
+    user.ShowWindow.argtypes = [w.HWND, ctypes.c_int]
+    user.SetLayeredWindowAttributes.argtypes = [w.HWND, w.DWORD, ctypes.c_ubyte, w.DWORD]
+    user.SetWindowDisplayAffinity.argtypes = [w.HWND, w.DWORD]
+    gdi.CreateFontW.restype, gdi.SelectObject.restype = w.HFONT, w.HGDIOBJ
+    gdi.SelectObject.argtypes = [w.HDC, w.HGDIOBJ]
+    gdi.GetTextExtentPoint32W.argtypes = [w.HDC, w.LPCWSTR, ctypes.c_int, ctypes.POINTER(w.SIZE)]
+    gdi.GetDeviceCaps.argtypes = [w.HDC, ctypes.c_int]
+    dc, size = user.GetDC(None), w.SIZE()
+    font = gdi.CreateFontW(-11 * gdi.GetDeviceCaps(dc, 90) // 72, 0, 0, 0, 600, 0, 0, 0, 1, 0, 0, 5, 0, "Segoe UI")
+    gdi.SelectObject(dc, font)
+    gdi.GetTextExtentPoint32W(dc, TEXT, len(TEXT), ctypes.byref(size))
+    wide, high = size.cx + 40, size.cy + 14
+    window = user.CreateWindowExW(_EX_STYLE, "STATIC", TEXT, _STYLE, (user.GetSystemMetrics(0) - wide) // 2, 0, wide, high, None, None, None, None)
+    if not window:
+        raise OSError("no window")
+    user.SendMessageW(window, 0x30, font, 1)
+    user.SetLayeredWindowAttributes(window, 0, 235, 2)
     user.SetWindowDisplayAffinity(window, 0x11)  # not in pictures of the screen (Windows 10 2004 and later)
+    return user, window
 
 
 def main() -> None:
-    root = tkinter.Tk()
-    root.withdraw()
-    root.overrideredirect(True)
-    root.attributes("-topmost", True)
-    root.attributes("-alpha", 0.92)
-    tkinter.Label(root, text=TEXT, bg="#17131f", fg="#d9ccff", font=("Segoe UI", 11), padx=16, pady=6).pack()
-    root.update_idletasks()
-    root.geometry(f"+{(root.winfo_screenwidth() - root.winfo_reqwidth()) // 2}+0")
-    if sys.platform == "win32":
-        _no_focus(root)
-
+    from ctypes import wintypes
+    user, window = _window()
     wanted = {"on": False, "end": False}
 
     def read() -> None:
@@ -43,18 +58,16 @@ def main() -> None:
             wanted["on"] = line.strip() == "on"
         wanted["end"] = True
     threading.Thread(target=read, daemon=True).start()
-
-    def follow(shown: bool = False) -> None:
-        if wanted["end"]:
-            root.destroy()
-            return
+    shown, message = False, wintypes.MSG()
+    while not wanted["end"]:
+        while user.PeekMessageW(ctypes.byref(message), None, 0, 0, 1):
+            user.TranslateMessage(ctypes.byref(message))
+            user.DispatchMessageW(ctypes.byref(message))
         if wanted["on"] != shown:
             shown = wanted["on"]
-            (root.deiconify if shown else root.withdraw)()
-        root.after(60, follow, shown)
-    follow()
-    root.mainloop()
+            user.ShowWindow(window, 8 if shown else 0)  # shown, but never made active
+        time.sleep(0.05)
 
 
-if __name__ == "__main__":
+if __name__ == "__main__" and sys.platform == "win32":
     main()

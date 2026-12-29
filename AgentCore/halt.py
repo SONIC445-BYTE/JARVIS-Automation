@@ -19,6 +19,9 @@ from typing import Callable, Iterable, Iterator, List, Optional
 #: For a single action. A message to somebody has its own words (AgentCore/ui_executor.py).
 STOPPED = "You told me to stop, so I stopped. It may be half done, please have a look."
 STOPPED_MESSAGE = "You told me to stop, so I stopped. I can't tell whether the message went out, please look before trying again."
+#: Told before anything began.
+NOT_BEGUN = "Okay, I haven't done anything."
+SENTENCES = (STOPPED, STOPPED_MESSAGE, NOT_BEGUN)
 LOOK_EVERY = 0.04  # seconds
 _ESCAPE = 0x1B
 
@@ -70,12 +73,17 @@ def forget() -> None:
     _told.clear()
 
 
-def key_down() -> bool:
-    """Escape, held or tapped since the last look. JARVIS's own Escape doesn't count."""
+def key_down(meaning: int = 0x8001) -> bool:
+    """Escape, held or tapped since the last look (0x8000: held right now). JARVIS's own
+    Escape doesn't count."""
+    with _key_lock:
+        return _escape(meaning)
+
+
+def _escape(meaning: int = 0x8001) -> bool:
     try:
         import ctypes
-        with _key_lock:
-            return bool(ctypes.windll.user32.GetAsyncKeyState(_ESCAPE) & 0x8001)
+        return bool(ctypes.windll.user32.GetAsyncKeyState(_ESCAPE) & meaning)
     except Exception:  # not Windows
         return False
 
@@ -87,8 +95,15 @@ class own_escape:
         _key_lock.acquire()
 
     def __exit__(self, *_):
-        _key_lock.release()
-        key_down()  # Windows remembers the tap until somebody asks
+        try:
+            # Windows remembers the tap until somebody asks, and hands it on a moment later.
+            # All that before the watcher may look again: JARVIS stopped itself here once.
+            end, calm = time.monotonic() + 0.5, 0
+            while calm < 3 and time.monotonic() < end:
+                calm = 0 if _escape() else calm + 1
+                time.sleep(0.01)
+        finally:
+            _key_lock.release()
 
 
 def _look() -> None:
@@ -99,7 +114,8 @@ def _look() -> None:
             time.sleep(LOOK_EVERY)
             if _awake.is_set() and key_down():
                 tell("the Escape key")
-                time.sleep(0.3)  # one press, not eight
+                while _awake.is_set() and key_down(0x8000):  # held: what JARVIS says now isn't cut off again
+                    time.sleep(LOOK_EVERY)
 
 
 def _arrange() -> None:

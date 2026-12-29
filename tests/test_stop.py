@@ -130,7 +130,6 @@ def test_a_connector_cannot_swallow_a_stop_and_it_is_written_down():
 def test_a_message_that_was_stopped_may_have_gone_out():
     adapter = Careless()
     adapter.REACHES_PEOPLE = True
-    halt.tell()
     with mock.patch("platform_adapters.adapter_base.send_or_draft", side_effect=halt.Stopped):
         assert _run(adapter, "send_message").error == halt.STOPPED_MESSAGE
     assert jarvis._told(SimpleNamespace(success=False, message=halt.STOPPED_MESSAGE)) == halt.STOPPED_MESSAGE
@@ -146,6 +145,38 @@ def test_a_stopped_skill():
         halt.forget()
         r = after_yes("press", "go", lambda: handler(None, ""))
         assert r.text == halt.STOPPED and audit.call_count == 2
+
+
+def test_told_before_it_began_nothing_is_done():
+    ran = []
+    skills = SkillRegistry([Skill("remind", ["^go$"], lambda m, s: ran.append(1) or SkillResult("set"), changes_state=True)])
+    adapter = Careless()
+    halt.tell()
+    assert skills.run("go").text == after_yes("remind", "go", lambda: ran.append(1)).text == halt.NOT_BEGUN
+    r = _run(adapter)
+    assert (r.status, r.error) == (ExecutionStatus.STOPPED, halt.NOT_BEGUN)
+    assert ran == [] and adapter.backend.pyautogui.mock_calls == []
+
+
+def test_a_picture_that_is_being_made_is_not_kept_and_not_opened(tmp_path, monkeypatch):
+    import requests
+
+    from AgentCore.skills import vision
+    for k, v in (("URL", "https://pictures.test"), ("KEY", "k")):
+        monkeypatch.setenv(f"JARVIS_IMAGE_API_{k}", v)
+    monkeypatch.setenv("JARVIS_IMAGE_DIR", str(tmp_path))
+    slow = threading.Event()
+    maker = vision.ImageGenerator()
+    maker.show = mock.Mock()
+    skills = SkillRegistry(vision.make_skills(imagegen=maker))
+    threading.Timer(0.2, halt.tell).start()
+    began = time.time()
+    with mock.patch.object(requests, "post", side_effect=lambda *a, **k: slow.wait(20)), mock.patch("AgentCore.skills.base.audit_skill", return_value=""):
+        r = skills.run("draw a picture of a lamp")
+        if r.confirm is not None:
+            r = after_yes("image_generation", "x", r.confirm)
+        slow.set()
+    assert r.text == halt.STOPPED and time.time() - began < 3 and not maker.show.called and list(tmp_path.iterdir()) == []
 
 
 # ------------------------------------------------------------ look-ups and thinking
@@ -240,6 +271,40 @@ def test_a_stopped_question_is_not_answered_by_a_later_yes():
     assert ran == [] and s._pending_skill is None and not halt.asked()
     assert s._speak.call_args_list[0].args[0] == "Okay, I won't do it."
 
+    s._running, s._pending_resume = True, jarvis.PendingResume("send hello to rahul on whatsapp web", "sign in")
+    s._handle_resume = mock.Mock(return_value="sent")
+    halt.tell()  # the page asked for a sign-in, and the person had enough
+    replies = ["yes", "goodbye"]
+    s._stt = SimpleNamespace(listen_once=lambda **k: replies.pop(0))
+    s._router, s._odav, s._pending_plan = mock.Mock(), None, None
+    s._router.classify.side_effect = s._router.route.side_effect = KeyboardInterrupt
+    try:
+        s._conversation_loop()
+    except (KeyboardInterrupt, AttributeError):
+        pass  # "yes" went on as an ordinary sentence; what matters is that nothing was resumed
+    assert not s._handle_resume.called and s._pending_resume is None
+
+
+def test_the_phone_is_told_and_its_thread_lives():
+    import queue
+    s = jarvis.PersistentWakeService.__new__(jarvis.PersistentWakeService)
+    job = {"do": mock.Mock(side_effect=halt.Stopped), "ready": threading.Event(), "state": "waiting"}
+    s._remote_jobs, s._remote_lock = queue.Queue(), threading.Lock()
+    s._remote_jobs.put(job)
+    with mock.patch.object(jarvis.PersistentWakeService, "_someone_is_typing", return_value=False):
+        s._do_remote_job()
+    assert job["answer"] == (False, False, halt.STOPPED) and "error" not in job and job["ready"].is_set()
+
+
+def test_a_held_key_hushes_once():
+    hushed, until = [], time.time() + 0.6
+    with mock.patch.object(halt, "key_down", side_effect=lambda meaning=0x8001: time.time() < until and halt._awake.is_set()):
+        halt._quiet.append(lambda: hushed.append(1))
+        halt.get_ready(halt._quiet[0], sign=False)
+        with halt.job(new=True):
+            time.sleep(1.0)
+            assert halt.asked() and len(hushed) == 1
+
 
 def test_a_stop_in_the_start_menu_or_before_an_install_ends_only_that():
     s = jarvis.PersistentWakeService.__new__(jarvis.PersistentWakeService)
@@ -259,9 +324,10 @@ def test_what_is_said_after_a_stop():
 
     def after(text, handler, skill=""):
         return s._after_stop(text, SimpleNamespace(handler=handler, extracted_entities={"skill": skill}))
+    assert after(f"Failed: {halt.STOPPED} (Audit record could not be written)", "action").startswith("Failed: You told me to stop")
     assert after("A long answer about kidneys.", "llm") == "Okay."
     assert after("It is 24 degrees.", "skill", "weather") == "Okay."
-    assert after("Volume is 40.", "skill", "volume_set") == "That was over before you stopped me. Volume is 40."
+    assert after("Volume is 40.", "skill", "volume_set") == "That had already started, so it went through. Volume is 40."
     assert after(halt.STOPPED, "action") == halt.STOPPED
 
 
@@ -381,7 +447,8 @@ def test_escape_on_a_real_windows():
     with halt.job(new=True):
         time.sleep(0.3)
         assert not halt.asked(), "an old Escape counted"
-        GUIBackend().press("escape")  # JARVIS's own
+        for _ in range(10):
+            GUIBackend().press("escape")  # JARVIS's own
         time.sleep(0.3)
         assert not halt.asked(), "JARVIS stopped itself"
         tap()
@@ -431,7 +498,9 @@ def test_the_sign_on_a_real_windows():
         kept_out = wintypes.DWORD()
         user.GetWindowDisplayAffinity(wintypes.HWND(window), ctypes.byref(kept_out))
         assert style & 0x20 and style & 0x08000000 and style & 0x80, hex(style)
-        assert user.GetForegroundWindow() == front or user.GetForegroundWindow() != window
+        time.sleep(0.3)
+        assert user.GetForegroundWindow() not in (window, None) or not front, "the sign took the keyboard"
+        assert user.GetForegroundWindow() == front
         print("kept out of pictures:", hex(kept_out.value))
         sign.show(False)
         assert until(False), "the sign stays"

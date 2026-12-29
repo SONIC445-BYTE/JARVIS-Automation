@@ -27,7 +27,7 @@ import time
 from pathlib import Path
 from typing import Callable, Dict, List, Optional
 
-from AgentCore import stays_here
+from AgentCore import halt, stays_here
 
 from .base import Skill, SkillResult, audit_skill
 
@@ -115,14 +115,16 @@ class ImageGenerator:
         body = {"prompt": prompt, "n": 1, "size": "1024x1024"}
         if os.environ.get("JARVIS_IMAGE_MODEL"):
             body["model"] = os.environ["JARVIS_IMAGE_MODEL"]
-        r = requests.post(os.environ["JARVIS_IMAGE_API_URL"], timeout=120, json=body,
-                          headers={"Authorization": f"Bearer {os.environ['JARVIS_IMAGE_API_KEY']}"})
+        # After a stop the service may still draw it, but nothing is kept and nothing opens.
+        r = halt.unless_told(requests.post, os.environ["JARVIS_IMAGE_API_URL"], timeout=120, json=body,
+                             headers={"Authorization": f"Bearer {os.environ['JARVIS_IMAGE_API_KEY']}"})
         r.raise_for_status()
         item = r.json()["data"][0]
         if item.get("b64_json"):
             data = base64.b64decode(item["b64_json"])
         else:
-            data = requests.get(item["url"], timeout=60).content
+            data = halt.unless_told(requests.get, item["url"], timeout=60).content
+        halt.check()
         out = _image_dir()
         out.mkdir(parents=True, exist_ok=True)
         slug = re.sub(r"[^a-z0-9]+", "-", prompt.lower()).strip("-")[:40] or "image"
@@ -131,6 +133,7 @@ class ImageGenerator:
         return path
 
     def show(self, path: Path) -> None:
+        halt.check()
         if hasattr(os, "startfile"):
             os.startfile(str(path))  # Windows: open in the default viewer
 

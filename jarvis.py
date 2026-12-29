@@ -580,14 +580,14 @@ def _ledger(outcome: str, text: str, intent: str, platform: str = "", action: st
 
 def _told(result) -> str:
     """An action's result as JARVIS says it. Keeping a patient's words here is no failure."""
-    as_it_is = (*stays_here.SENTENCES, halt.STOPPED, halt.STOPPED_MESSAGE)
+    as_it_is = (*stays_here.SENTENCES, *halt.SENTENCES)
     return result.message if result.success or result.message in as_it_is else f"Failed: {result.message}"
 
 
 def _skill_failed(said: str, name: str, result) -> None:
     stays = getattr(result, "text", "") in stays_here.SENTENCES
     _ledger(boundary_ledger.REFUSED if stays else boundary_ledger.FAILED, said, "skill", action=name,
-            reason_code="patient_stays_here" if stays else "status:stopped" if getattr(result, "text", "") == halt.STOPPED else "skill_failed")
+            reason_code="patient_stays_here" if stays else "status:stopped" if getattr(result, "text", "") in halt.SENTENCES else "skill_failed")
 
 
 def _is_affirmative(text: str) -> bool:
@@ -797,7 +797,7 @@ class PersistentWakeService:
             self._open_what_is_due()
         except halt.Stopped:  # it should have been caught where the work is; JARVIS itself goes on
             self._speak(halt.STOPPED)
-            self._drop_questions()
+            self._drop_questions(waiting_too=True)
             if self.state != JarvisState.SLEEP:
                 self._return_to_sleep()
 
@@ -903,7 +903,9 @@ class PersistentWakeService:
         try:
             with asked_by("phone"), halt.job(new=True):
                 job["answer"] = job["do"]()
-        except (Exception, halt.Stopped) as e:
+        except halt.Stopped:
+            job["answer"] = (False, False, halt.STOPPED)
+        except Exception as e:
             job["error"] = e
         finally:
             job["ready"].set()
@@ -1640,9 +1642,11 @@ class PersistentWakeService:
                 break
             if halt.asked():
                 halt.forget()
-                if self._question_pending():  # stopped while JARVIS was asking: a later "yes" must not do it
-                    self._drop_questions()
-                    self._speak("Okay, I won't do it.")
+                # Stopped while JARVIS was asking, or while an order waits for a sign-in: a later "yes" must not do it.
+                asking, waiting = self._question_pending(), getattr(self, "_pending_resume", None) is not None
+                self._drop_questions(waiting_too=True)
+                if asking or waiting:
+                    self._speak("Okay, I won't do it." if asking else "Okay. I've also dropped the order that was waiting for your sign-in.")
                 self._last_activity = time.time()
             if heard_any and not self._question_pending():
                 self._tell_ear_trouble()
@@ -1918,6 +1922,11 @@ class PersistentWakeService:
             # --- END LEVEL-6 ADDITION ---
 
             # Code Engine Hook
+            if halt.asked():  # understood, but not begun
+                self._set_state(JarvisState.SPEAK)
+                self._speak(halt.NOT_BEGUN)
+                continue
+
             if intent.handler == "skill" and self._router.skills is not None:
                 # v3.24: reminders, volume, brightness, mic/speaker check,
                 # weather, camera, image generation (AgentCore/skills).
@@ -2208,10 +2217,15 @@ class PersistentWakeService:
             self._last_app = followup.used(out.text.removesuffix(" is open."))
         return True
 
-    def _drop_questions(self) -> None:
+    def _drop_questions(self, waiting_too: bool = False) -> None:
+        """`waiting_too`: also the order that waits until somebody signed in on a page."""
         self._pending_install = None
         self._pending_level6_apply = None
         self._pending_skill = None
+        if waiting_too and getattr(self, "_pending_resume", None) is not None:
+            self._pending_resume = None
+            from onboarding import clear_pending_state
+            clear_pending_state()
 
     def _after_stop(self, response: str, intent) -> str:
         """The person said stop while this was worked out. Nobody wants the long answer then,
@@ -2219,12 +2233,12 @@ class PersistentWakeService:
         if self._question_pending():
             self._drop_questions()
             return "Okay, I won't do it."
-        if response in (halt.STOPPED, halt.STOPPED_MESSAGE) or "told to stop" in response:
+        if any(s in response for s in halt.SENTENCES) or "told to stop" in response:
             return response
         from AgentCore.agent_loop import _READ_ONLY_SKILLS
         if intent.handler == "llm" or intent.extracted_entities.get("skill") in _READ_ONLY_SKILLS:
             return "Okay."
-        return f"That was over before you stopped me. {response}"
+        return f"That had already started, so it went through. {response}"
 
     def _question_pending(self) -> bool:
         """A yes/no question JARVIS asked and is waiting on (install it?,

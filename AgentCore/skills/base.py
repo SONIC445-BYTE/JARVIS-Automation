@@ -46,6 +46,8 @@ def _was_stopped(name: str, said: str, changes_state: bool = True) -> SkillResul
 
 def after_yes(name: str, said: str, run: Callable[[], SkillResult]) -> SkillResult:
     """What a skill does once the person said yes; a stop in the middle is written down too."""
+    if halt.asked():
+        return SkillResult(halt.NOT_BEGUN, ok=False, recorded=True)
     try:
         return run()
     except halt.Stopped:
@@ -114,6 +116,8 @@ class SkillRegistry:
         if not found:
             return SkillResult("I don't have a skill for that.", ok=False)
         skill, m = found
+        if halt.asked():
+            return SkillResult(halt.NOT_BEGUN, ok=False, recorded=True)
         try:
             return skill.handler(m, text.strip())
         except halt.Stopped:

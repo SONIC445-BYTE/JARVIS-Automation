@@ -222,6 +222,15 @@ class UIExecutor:
         if adapter is not None and adapter.supports(intent.action):
             reaches_people = (getattr(adapter, "REACHES_PEOPLE", False) is True
                               and intent.action == "send_message")
+            if halt.asked():
+                return ExecutionResult(
+                    status=ExecutionStatus.STOPPED,
+                    step_id=0,
+                    action_type=intent.action,
+                    target=intent.target,
+                    error=halt.NOT_BEGUN,
+                    duration_ms=(time.time() - start_time) * 1000,
+                )
             try:
                 if hasattr(adapter, "last_report"):
                     adapter.last_report = ""
