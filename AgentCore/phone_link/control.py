@@ -60,14 +60,22 @@ class Screen:
         return window, program, title.value, (box.left, box.top, box.right, box.bottom)
 
     def page(self, window: int) -> Tuple[str, Tuple[int, int, int, int]]:
-        """What a screen reader would find in the window, and where the page itself is."""
+        """What a screen reader would find in the window, and where the page itself is: the
+        first "Document" of some size. A frame inside the page comes after it, and may be taller."""
         import ctypes
         ctypes.WinDLL("ole32").CoInitializeEx(None, 0)  # each thread on its own
         from pywinauto import Desktop
         found = [e.element_info for e in Desktop(backend="uia").window(handle=window).descendants()]
-        boxes = [e.rectangle for e in found if e.control_type == "Document"]
-        r = max(boxes, key=lambda b: b.width() * b.height())  # none: ValueError, and nothing is shown
+        r = next(e.rectangle for e in found if e.control_type == "Document" and e.rectangle.width() > 250 and e.rectangle.height() > 150)  # none: nothing is shown
         return "\n".join(dict.fromkeys(e.name for e in found if e.name)), (r.left, r.top, r.right, r.bottom)
+
+    def types_into(self, page) -> bool:
+        """Do keys go to the page now? The search box of a new tab hands them to the address bar."""
+        import ctypes
+        ctypes.WinDLL("ole32").CoInitializeEx(None, 0)
+        from pywinauto.uia_defines import IUIA
+        r = IUIA().iuia.GetFocusedElement().CurrentBoundingRectangle
+        return r.bottom > page[1] + 2 and r.top < page[3] and r.left < page[2] and r.right > page[0]
 
     def picture(self, box) -> bytes:
         import mss
@@ -238,7 +246,7 @@ class Control:
                 self._screen.tap(int(page[0] + x * (page[2] - page[0])), int(page[1] + y * (page[3] - page[1])))
             elif isinstance(m.get("scroll"), (int, float)):
                 self._screen.scroll((page[0] + page[2]) // 2, (page[1] + page[3]) // 2, max(-10, min(10, int(m["scroll"]))))
-            elif self._tapped != window:
+            elif self._tapped != window or not self._screen.types_into(page):
                 return
             elif isinstance(m.get("type"), str):
                 self._screen.write(m["type"][:500])

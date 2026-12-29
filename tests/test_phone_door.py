@@ -326,6 +326,11 @@ class Desk(control.Screen):
         self.shots += 1
         return b"jpg" + str(self.now[2]).encode()
 
+    in_page = True
+
+    def types_into(self, page):
+        return self.in_page
+
     def tap(self, x, y):
         self.did.append((x, y))
 
@@ -363,6 +368,10 @@ def test_he_sees_the_browser_and_taps_where_he_pointed(desk):
         desk.c.heard({"key": key})
     assert desk.did == [(350, 490), "wrote my secret word", "enter", ("scroll", 600, 490, -3)]
     assert _until(lambda: desk.shots > 5) and len(desk.got) == 1  # the same picture is sent once
+    desk.in_page = False  # the address bar has the keys
+    desk.c.heard({"type": "file:///C:/"})
+    desk.c.heard({"key": "enter"})
+    assert len(desk.did) == 4
     desk.c.heard({"control": "end"})
     assert _until(lambda: desk.got[-1] == {"picture": {"held": "Control is over."}})
     desk.c.heard({"tap": [0.25, 0.5]})
@@ -493,7 +502,7 @@ def test_take_control_of_a_real_browser(tmp_path):
     page = tmp_path / "page.html"
     page.write_text('<!doctype html><meta charset="utf-8"><title>Sign in</title><p>Verify that you are human<textarea style="position:fixed;inset:60px 0 0 0;width:100%;height:100%" '
                     'oninput="document.title=\'got \'+value.replace(/\\n/g,\'/\')"></textarea><b id=p style="position:fixed;right:0"></b>', encoding="utf-8")
-    browser = subprocess.Popen([str(edge), f"--app={page.as_uri()}", f"--user-data-dir={tmp_path / 'user'}", "--no-first-run", "--disable-sync", "--force-renderer-accessibility", "--window-size=900,600"])
+    browser = subprocess.Popen([str(edge), "--new-window", page.as_uri(), f"--user-data-dir={tmp_path / 'user'}", "--no-first-run", "--disable-sync", "--force-renderer-accessibility", "--no-default-browser-check", "--disable-features=msEdgeSidebarV2", "--window-size=1000,700"])
     subprocess.run(["taskkill", "/F", "/IM", "openwith.exe"], capture_output=True)  # another test may leave "How do you want to open this?" in front
     got, written, screen = [], [], control.Screen()
 
@@ -514,6 +523,9 @@ def test_take_control_of_a_real_browser(tmp_path):
         assert _until(pictures, 25), (got, c._read)
         print(f"first picture after {time.time() - began:.1f} s, {len(pictures()[0][0])} bytes")
         assert pictures()[0][0][:2] == b"\xff\xd8" and pictures()[0][1]["w"] > 300
+        whole, part = screen.front()[3], c._seen[1]
+        print(f"the window is {whole}, its page {part}")
+        assert part[1] > whole[1] + 40  # without the bar
         c.heard({"tap": [0.5, 0.6]})
         time.sleep(0.5)
         c.heard({"type": "Abc é ক 12x"})
@@ -522,10 +534,16 @@ def test_take_control_of_a_real_browser(tmp_path):
         assert _until(lambda: c._read[0][1] == screen.front()[2] and c._seen[0], 15)  # the title changed: it was read again
         c.heard({"key": "enter"})
         assert _until(lambda: "12/" in screen.front()[2], 10), screen.front()
+        import pyautogui
+        pyautogui.hotkey("ctrl", "l")
+        time.sleep(1)
+        assert not screen.types_into(c._seen[1] if c._seen[0] else part)
+        c.heard({"type": "zzz"})
+        c.heard({"tap": [0.5, 0.6]})
+        time.sleep(0.5)
+        assert screen.types_into(part) and "zzz" not in screen.front()[2]
         page.write_text("<!doctype html><title>Records</title><p>Patient name: Asha Roy", encoding="utf-8")
-        with halt.own_escape():
-            import pyautogui
-            pyautogui.press("f5")
+        pyautogui.press("f5")
         assert _until(lambda: got[-1] == {"picture": {"held": control.PATIENT}}, 25), [g for g in got if isinstance(g, dict)]
     finally:
         c.end("test")

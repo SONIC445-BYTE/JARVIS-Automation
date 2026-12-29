@@ -23,7 +23,7 @@ Then the phone shows what JARVIS does, has a Stop button, shows its simple quest
 "Forget my phone" at the PC, or "Forget this PC" in the app, ends the pairing.
 
 ## What never goes to the phone
-Words that seem to be about a patient, messages to people, what was read on the screen, and windows that aren't a browser. Records, messages, files and code can't be touched from the phone.
+By itself JARVIS never shows the phone words that seem to be about a patient, messages to people or what it read on the screen. With "Take control" you see the page of the browser window in front, whatever it is (your mail too), but no page that looks like a patient's and no other program. Records, messages, files and code can't be touched from the phone.
 
 ## For developers
 `phone/web` screens and understanding (`node phone/test/understand.test.js`), `phone/android` the Android side, `phone/preview.py` a page to look at in a browser. `.github/workflows/phone-app.yml` builds the app and tries it on an emulated phone (`phone/test/emulator.py`). The PC side is `AgentCore/phone_link`, its tests `tests/test_phone_link.py` and `tests/test_phone_door.py`.
