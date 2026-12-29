@@ -25,7 +25,7 @@ _LIST = r"(?:(?:the|your|my) )?(?:(?:medical |medicine |drug )?(?:word ?list|wor
 
 _SAY = {
     "ask": "I say the plan, start after your yes, and ask again before every step that changes something.",
-    "auto": f"I say the plan and start at once. A search goes to its website at once too. I still ask before {permissions.ALWAYS_ASKS}. Hold the Escape key to stop me.",
+    "auto": f"I say the plan and start at once. A search goes to its website at once too. I still ask before {permissions.ALWAYS_ASKS}. Press Escape or say stop to stop me.",
     "off": "I only say the plan and do nothing.",
 }
 _NAME = {"ask": "ask every time", "auto": "auto", "off": "plan only"}

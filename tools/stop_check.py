@@ -74,24 +74,24 @@ def make(jobs):
 def main() -> None:
     from vosk import KaldiRecognizer
 
-    from WakeService.stop_ear import GRAMMAR, PIECE, RATE, Listener
+    from WakeService.stop_ear import CAREFUL, GRAMMAR, OVER_VOICE, PIECE, QUIET, RATE, Listener, mode_for
     from WakeService.wake_detector import WakeDetector
     model = WakeDetector()._model
     voices = make(None)
     print("voices:", voices)
     quiet = np.zeros(RATE // 2, dtype=np.float32)
 
-    def when(sound) -> float:
+    def when(sound, mode=QUIET) -> float:
         """Seconds until "stop" is heard, or -1."""
         ear = Listener(KaldiRecognizer(model, RATE, GRAMMAR))
         sound = (np.clip(np.concatenate([quiet, sound, quiet, quiet]), -1, 1) * 32767).astype(np.int16)
         for at in range(0, len(sound) - PIECE, PIECE):
-            if ear.hears_stop(sound[at:at + PIECE].tobytes()):
+            if ear.hears_stop(sound[at:at + PIECE].tobytes(), mode):
                 return (at + PIECE) / RATE - 0.5
         return -1.0
 
     own = dict(zip(JARVIS, make([(t, voices[0], 0) for t in JARVIS])))
-    wrong = [t for t, x in own.items() if when(x) >= 0]
+    wrong = [t for t, x in own.items() if when(x, mode_for(t)) >= 0]
     print(f"ROW|JARVIS's own voice stops it|{len(wrong)} of {len(own)}|{'; '.join(wrong)[:400]}")
     for kind, texts in (("talk in the room stops it", ROOM), ("a sentence with stop in it stops it", WARD_STOP)):
         jobs = [(t, v, 0) for t in texts for v in voices]
@@ -100,8 +100,8 @@ def main() -> None:
 
     jobs = [(t, v, r) for t in STOPS for v in voices for r in (-2, 0, 3)]
     said = make(jobs)
-    long = np.concatenate([own[t] for t in JARVIS if len(t) > 60])
-    for level in (None, -20, -12, -6, 0):
+    long = np.concatenate([own[t] for t in JARVIS if len(t) > 60 and mode_for(t) == OVER_VOICE])
+    for level, mode in ((None, QUIET), (-20, OVER_VOICE), (-12, OVER_VOICE), (-6, OVER_VOICE), (0, OVER_VOICE), (-20, CAREFUL), (-6, CAREFUL)):
         heard, late, missed = 0, [], []
         for n, (job, x) in enumerate(zip(jobs, said)):
             if level is None:
@@ -111,13 +111,13 @@ def main() -> None:
                 bed = long[begin:begin + len(x) + RATE].copy() * 10 ** (level / 20)
                 bed[RATE // 2:RATE // 2 + len(x)] += x
                 mixed, start = bed, 0.5
-            t = when(mixed)
+            t = when(mixed, mode)
             if t >= start:
                 heard += 1
                 late.append(t - start - len(x) / RATE)
             else:
                 missed.append(job[0])
-        name = "in silence" if level is None else f"over JARVIS's voice at {level} dB"
+        name = "in silence" if level is None else f"over JARVIS's voice at {level} dB ({mode})"
         print(f"ROW|stop heard {name}|{heard} of {len(jobs)}|{np.median(late) if late else 0:.2f} s after the last word (median), {max(late, default=0):.2f} at most|"
               f"missed: {', '.join(sorted(set(missed)))}")
 

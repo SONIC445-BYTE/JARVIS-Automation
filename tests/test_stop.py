@@ -328,13 +328,20 @@ class Heard:
         pass
 
 
-@pytest.mark.parametrize("pieces, stops", [(["", "stop", "stop"], True), (["jarvis", "jarvis stop", "jarvis stop"], True), (["=stop"], True),
-                                           (["stop", "[unk]", ""], False), (["[unk] stop", "[unk] stop"], False), (["=[unk] stop"], False),
-                                           (["jarvis", "jarvis", "=jarvis"], False), (["", "", ""], False)])
-def test_which_words_stop(pieces, stops):
+@pytest.mark.parametrize("pieces, mode, stops", [
+    (["", "stop", "stop", "stop"], "quiet", True), (["jarvis", "jarvis stop", "jarvis stop", "jarvis stop"], "quiet", True), (["=please stop now"], "quiet", True),
+    (["stop", "stop [unk]", "stop [unk]", "stop [unk]"], "quiet", False), (["=[unk] stop"], "quiet", False), (["jarvis", "jarvis", "=jarvis"], "quiet", False),
+    (["", "", ""], "over its voice", False), (["[unk] stop", "[unk] stop"], "over its voice", True), (["[unk]", "[unk] [unk]", "=[unk]"], "over its voice", False),
+    (["[unk] stop", "[unk] stop"], "careful", False), (["[unk] jarvis stop", "[unk] jarvis stop"], "careful", True)])
+def test_which_words_stop(pieces, mode, stops):
     from WakeService.stop_ear import Listener
     ear = Listener(Heard(*pieces))
-    assert any([ear.hears_stop(b"") for _ in list(pieces)]) is stops
+    assert any([ear.hears_stop(b"", mode) for _ in list(pieces)]) is stops
+
+
+def test_jarvis_does_not_stop_itself():
+    from WakeService.stop_ear import mode_for
+    assert [mode_for(t) for t in ("", "The volume is at forty.", "Step two of three.", "I stopped there.")] == ["quiet", "over its voice", "careful", "careful"]
 
 
 def test_the_switch_for_the_word(tmp_path):
