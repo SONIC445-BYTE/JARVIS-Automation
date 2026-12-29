@@ -61,7 +61,8 @@ def flat(x):
 def at(words, x=None):
     """The middle of these words, or None."""
     want = [flat(w) for w in words.split() if flat(w)]
-    for row in x if x is not None else screen():
+    rows = x if x is not None else screen()
+    for row in sorted(rows, key=lambda r: [flat(w[0]) for w in r] != want):  # a button "Allow" before a sentence with it
         have = [flat(w[0]) for w in row]
         for i in range(len(have) - len(want) + 1):
             if have[i:i + len(want)] == want:
@@ -128,9 +129,9 @@ check("it starts", until("What can I do for you", 30), texts())
 say("what is 12 times 8")
 check("a sum", until("That makes 96", 15), texts())
 say("remind me in 1 minutes to drink water")
-check("a reminder is set", until("drink water", 15), texts())
-if at("Allow"):
+if until("send you notifications", 8):
     tap("Allow")
+check("a reminder is set", until("drink water", 15), texts())
 adb("shell", "pm", "grant", APP, "android.permission.POST_NOTIFICATIONS")
 adb("shell", "input", "keyevent", "3")  # home: it must ring with the app in the background
 rang = False

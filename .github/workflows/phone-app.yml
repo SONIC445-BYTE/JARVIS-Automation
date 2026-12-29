@@ -42,7 +42,7 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
-          target: google_apis
+          target: default  # without Google's services: they restart soon after the start, and Android then ends every app that uses them
           arch: x86_64  # -gpu guest below: with swiftshader the emulator itself crashes at the first web page
           profile: pixel_6
           cores: 4
