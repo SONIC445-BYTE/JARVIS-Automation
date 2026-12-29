@@ -329,6 +329,7 @@ def test_what_is_said_after_a_stop():
     assert after("It is 24 degrees.", "skill", "weather") == "Okay."
     assert after("Volume is 40.", "skill", "volume_set") == "That had already started, so it went through. Volume is 40."
     assert after(halt.STOPPED, "action") == halt.STOPPED
+    assert after("I couldn't find Notepad.", "action") == "I couldn't find Notepad."  # nothing went through
 
 
 def test_a_stop_that_nobody_caught_does_not_end_jarvis():

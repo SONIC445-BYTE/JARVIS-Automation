@@ -30,6 +30,21 @@ An item is only ✅ when confirmed from the **actual source of truth**, not from
 
 ## Closed items — with evidence
 
+### The JARVIS app for the phone, first version (task 83 of the owner's list) *(29 Dec 2026, evening; branch `phone-app`)*
+Task 4 was merged as `bf10c17b` (windows-tests 52513051046: 3,550 passed; second review PASS). For its entry: short waits after a stop can be up to about 4 s, not 1 s.
+
+**Asked for by the owner** (29 Dec 21:20, two rounds of cards): an app people can install, that works alone **and** with the PC; voice orders, spoken answers, reminders, apps, search, calls, messages, notes and lists; English, Hindi and Bengali; phone and PC in the same Wi-Fi first; from the phone: see what the PC does, stop it, answer its questions, give safe orders, be told when a job is done, **take control where only a person may act** (a "are you human" check); what isn't built yet shown as "coming soon". His robot is the face.
+
+**Built, phone** (`phone/`). No library at all: Java on Android's own functions, and a page from the app's own files for the screens and the understanding (`understand.js`, orders in three languages, also Hindi and Bengali in Latin letters). It asks for microphone and contacts only when they are used. It has no permission for SMS, reading notifications, the accessibility service, location or files; Google Play forbids agents that steer a phone through the accessibility service, and Play Protect blocks such apps. Messages are prepared, the person presses Send. Nothing is kept outside the phone.
+
+**Built, PC** (`AgentCore/phone_link`). Nothing listens in the Wi-Fi until "pair my phone" got a yes at the PC. `link.py`: TLS with a certificate the PC makes itself, 16 characters shown only on the PC's screen (80 bits, once, 5 minutes, 5 tries), proofs bound to that certificate; afterwards the phone accepts only this certificate and the PC keeps only the hash of the phone's secret; one phone at a time. `door.py`: which words may go to the phone (never about a patient, a message or something read; then only "2/3"), and which questions it may answer (open, search, close, settings; a question whose words aren't shown can't be answered there). Orders go through the short list of `remote/gate.py`, on JARVIS's own thread and only while nobody talks to it at the PC. `control.py`: only a browser window in front; its words are read first and every ten seconds again, a page that looks like a patient's or can't be read is not shown; a tap counts only on the window of the last picture; Escape ends it, so do three quiet minutes; what is typed is never written down. JARVIS still never solves such a check itself.
+
+**Checked.** Understanding: 204 of 204 sentences, among them 100 that were written after the code (their first run found "cancel my alarm", "every day" and "two and a half minutes" misunderstood). The phone's own Java code talks to the PC's code in the tests: pairing, wrong, old and guessed codes, a false PC with the same address, a man in the middle, a new phone putting the old one out. The guard of task 3 (`test_every_way_out_is_known`) stopped the build until this new way out was looked at. EMULATOR_AND_WINDOWS
+
+**Limits.** No real phone, no real Wi-Fi and no real microphone yet. Speech becomes text in the phone's own service, usually Google's; the app says so. A page without readable words isn't shown, and one that shows a patient only as a picture isn't recognised. The PC's own sentences are translated in the app, the text of a job's steps is not. Every test build is signed with another key, so a new one needs the old one uninstalled (notes are lost) until the owner decides about a lasting key. Google plans to check the makers of all Android apps, also outside its store, worldwide in 2027. Hindi and Bengali need a reader who speaks them.
+
+---
+
 ### Stop at any moment (task 4 of the owner's list) *(29 Dec 2026, afternoon; branch `stop-anytime`)*
 Task 3 was merged as `4356cb58` (windows-tests 52465817334: 3,502 passed; fourth review PASS).
 

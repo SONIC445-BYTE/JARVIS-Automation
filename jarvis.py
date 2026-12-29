@@ -2304,6 +2304,8 @@ class PersistentWakeService:
         from AgentCore.agent_loop import _READ_ONLY_SKILLS
         if intent.handler == "llm" or intent.extracted_entities.get("skill") in _READ_ONLY_SKILLS:
             return "Okay."
+        if re.match(r"(?:sorry\b|I (?:couldn't|can't|could not)|that didn't work|code task failed|failed\b|no\b)", response, re.I):
+            return response  # it didn't go through
         return f"That had already started, so it went through. {response}"
 
     def _question_pending(self) -> bool:

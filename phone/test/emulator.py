@@ -34,9 +34,16 @@ def lines(png):
 
 def screen():
     """What stands on the screen. By picture: Android's own reader waits for a moment without any movement."""
-    with open("screen.png", "wb") as f:
-        f.write(subprocess.run(["adb", "exec-out", "screencap", "-p"], capture_output=True, timeout=60).stdout)
-    return lines("screen.png")
+    for _ in range(5):
+        got = subprocess.run(["adb", "exec-out", "screencap", "-p"], capture_output=True, timeout=60).stdout
+        begins = got.find(b"\x89PNG")  # Android may write a warning in front of it
+        if begins >= 0:
+            with open("screen.png", "wb") as f:
+                f.write(got[begins:])
+            return lines("screen.png")
+        print("ROW|no picture|", got[:120], flush=True)
+        time.sleep(2)
+    return []
 
 
 def flat(x):
