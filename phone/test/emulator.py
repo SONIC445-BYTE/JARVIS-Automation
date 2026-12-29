@@ -13,6 +13,9 @@ def adb(*a, wait=40):
         r = subprocess.run(["adb", *a], capture_output=True, text=True, timeout=wait, errors="replace")
         if r.returncode:
             print(f"ROW|adb {' '.join(a)[:60]}|{r.returncode}|{r.stderr.strip()[:200]}", flush=True)
+            if "offline" in r.stderr or "not found" in r.stderr or "no devices" in r.stderr:
+                print("ROW|the emulator itself has ended|", flush=True)
+                os._exit(3)
         return r.stdout
     except subprocess.TimeoutExpired:
         print("ROW|slow|" + " ".join(a)[:60], flush=True)
