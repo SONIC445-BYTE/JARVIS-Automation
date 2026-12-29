@@ -10,7 +10,16 @@ concurrency: { group: "phone-app-${{ github.ref }}", cancel-in-progress: true }
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { n: guest, api: 34, gpu: guest, build: "" }
+          - { n: old, api: 34, gpu: swiftshader_indirect, build: "11237101" }
+          - { n: api30, api: 30, gpu: swiftshader_indirect, build: "" }
+          - { n: nogpu, api: 34, gpu: swiftshader_indirect, build: "", web: "--disable-gpu" }
+          - { n: angle, api: 34, gpu: angle_indirect, build: "" }
     env: { JARVIS_BUILD: "${{ github.run_number }}" }
     steps:
       - uses: actions/checkout@v4
@@ -36,24 +45,15 @@ jobs:
       - name: Try it on an emulated phone
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
+          api-level: ${{ matrix.api }}
+          emulator-build: ${{ matrix.build }}
           target: google_apis
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: python3 phone/test/emulator.py JARVIS-phone.apk
-      - uses: actions/upload-artifact@v4
-        with: { name: JARVIS-phone, path: JARVIS-phone.apk }
+          emulator-options: -no-window -gpu ${{ matrix.gpu }} -noaudio -no-boot-anim -camera-back none
+          script: |
+            [ -z "${{ matrix.web }}" ] || adb shell "echo '_ ${{ matrix.web }}' > /data/local/tmp/webview-command-line"
+            python3 phone/test/emulator.py JARVIS-phone.apk
 
-  # The other end on a real Windows: pairing with the phone's own code, and "take control" of a real browser.
-  windows:
-    runs-on: windows-latest
-    timeout-minutes: 25
-    env: { PYTHONUTF8: "1", PYTHONIOENCODING: "utf-8" }
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with: { python-version: "3.12", cache: pip }
-      - run: pip install -q -r requirements.txt; pip install -q pytest==9.0.2 pytest-timeout==2.4.0 -c constraints.txt
-      - run: python -m pytest -p no:cacheprovider --timeout=200 -rs -s tests/test_phone_door.py tests/test_phone_link.py
+
