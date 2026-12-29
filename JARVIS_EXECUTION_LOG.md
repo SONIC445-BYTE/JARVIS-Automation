@@ -30,6 +30,20 @@ An item is only ✅ when confirmed from the **actual source of truth**, not from
 
 ## Closed items — with evidence
 
+### Switch the code-writing part off (task 2 of the owner's list) *(29 Dec 2026, morning; branch `code-writer-off`)*
+**The item itself was wrong.** The owner's list said "It is on today. Words like fix or debug in an order can start it." Tried on main `8a1f1b8f`: `feature_gate.is_enabled("level6_engine")` is False. That function reads `mode:`, the file only has `enabled: true`. So it has been off all the time, by accident, while the file, the plan and the owner's list said on. Adding one line to the file would have started it, with any order that has "fix", "debug", "refactor" or "architect" somewhere in it ("open prefix").
+
+**That also makes task 1 smaller than its entry sounds:** the hole in the test folder and the missing lock were real in the code, but no order could reach them.
+
+**Built.** One switch for everybody (`AgentCore/code_writing.py`): only a plain `enabled: true` counts, a missing or broken file means off. The file says false, and what must be done first. The start no longer looks for words; it needs an order the router knows as one about code. The switch is read again after the yes. Asked for code, JARVIS now says that this part is switched off and nothing was done (before: "I'm not sure how to help with that"), and the failure log gets `code_writing_off`. `code_engine.yaml` had `auto_write: true` next to the comment "default false"; now false.
+
+**Left alone:** the developer switch `JARVIS_CODE_MODE=1` / `--enable-code` starts the older code engine; it only shows what it would write.
+
+**Not shown:** nobody has tried it by voice on a real PC.
+
+### Merge: `8a1f1b8f` into main *(29 Dec 2026, 02:12)*
+Task 1, the lock for the safety files. windows-tests `52380545368`: 3154 passed, 0 failed. The reviewer passed exactly this commit, after two FAILs (`3cadf3b1`, `03d1c6a6`) and one red Windows run (`46ef063f`: Windows doesn't call a name too long when it only looks).
+
 ### Lock the safety files (task 1 of the owner's list) *(29 Dec 2026, night; branch `lock-safety-files`)*
 The plan said since v3.0 that the code-writing part can never change JARVIS's safety files. No code did that: after a yes, `Level6Coordinator.apply` copied any file its plan named.
 

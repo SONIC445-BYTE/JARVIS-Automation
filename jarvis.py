@@ -64,7 +64,7 @@ from typing import Optional, Dict, Any
 # Core imports
 from AgentCore import boundary_ledger
 from AgentCore import clinical_fact_guard
-from AgentCore import open_chat
+from AgentCore import code_writing, open_chat
 
 # Phase 5b (v3.26): the old brain (co_brain.py, its browser speech
 # recogniser NetHyTechSTT, Automation_Brain.py and their feature files) is
@@ -1323,7 +1323,7 @@ class PersistentWakeService:
             new = any(new_part(f) for f in result.get("files", []))
             return f"Applied: {files}." + (" It is not in use yet: a person has to add it to my list first." if new else "")
 
-        if result.get("status") == "locked":
+        if result.get("say"):  # a locked file, or switched off meanwhile
             return result["say"]
 
         reverted_note = " and reverted" if result.get("reverted") else ""
@@ -1813,10 +1813,9 @@ class PersistentWakeService:
 
             # --- ADDITION: Level-6 Engine Hook ---
             try:
-                from AgentCore.feature_gate import is_enabled as feature_enabled
-                # v3.24 review F3: its keyword test ("fix", "debug" as plain
-                # substrings) used to swallow "remind me to fix the IV line".
-                if intent.handler not in ("skill", "llm") and feature_enabled("level6_engine"):  # never a chat question
+                # Only an order the router knows as one about code, never a word in it: "fix" and
+                # "debug" anywhere used to count, so "open prefix" would have started it.
+                if intent.handler == "code_engine" and code_writing.is_on():
                     from AgentCore.level6.orchestrator import Level6Coordinator
                     if 'LEVEL6_ENGINE' not in globals():
                         global LEVEL6_ENGINE
@@ -1827,46 +1826,42 @@ class PersistentWakeService:
                         # unreachable in practice even when enabled.
                         from AgentCore.code_engine.tier2.llm_adapter import LLMAdapter
                         LEVEL6_ENGINE = Level6Coordinator(llm=LLMAdapter())
-                    
-                    # Heuristic: If text implies complex refactor or contains "architect", "debug", "refactor"
-                    is_complex = any(k in text.lower() for k in ["architect", "refactor", "debug", "fix", "level 6"])
-                    
-                    if is_complex:
-                         print(f"[Level-6] Handling request: {text}")
-                         res = LEVEL6_ENGINE.handle_request(text, context={"user":"owner", "cwd":os.getcwd()})
-                         if res.get("plan"):
-                             print(json.dumps(res["plan"], indent=2))
+                    print(f"[Level-6] Handling request: {text}")
+                    res = LEVEL6_ENGINE.handle_request(text, context={"user":"owner", "cwd":os.getcwd()})
+                    if res.get("plan"):
+                        print(json.dumps(res["plan"], indent=2))
 
-                         if res.get("status") == "verified":
-                             # Phase D: never apply automatically -- hold
-                             # a pending confirmation and ask, same
-                             # standard as the install-confirmation gate
-                             # (Phase 2c). The next turn answers this,
-                             # not a new command (see the
-                             # _pending_level6_apply routing check above).
-                             from AgentCore.level6.orchestrator import PendingLevel6Apply
-                             self._pending_level6_apply = PendingLevel6Apply(
-                                 request_id=res["request_id"],
-                                 plan=res["plan"],
-                                 sandbox_dir=res["sandbox_result"].get("sandbox_dir", ""),
-                                 target_dir=res.get("target_dir", os.getcwd()),
-                                 explain=res.get("explain"),
-                                 risk_score=res.get("risk_score", 0.0),
-                             )
-                             files = ", ".join(
-                                 step.get("target", "") for step in res["plan"] if step.get("target")
-                             )
-                             self._speak(
-                                 f"I have a verified fix ready: {res.get('explain') or 'no summary given'}. "
-                                 f"Files: {files or 'none'}. Want me to apply it?"
-                             )
-                         else:
-                             if res.get("status") == "locked":
-                                 _ledger(boundary_ledger.REFUSED, text, "level6", reason_code="locked_file")
-                                 self._speak(res["say"])
-                             else:
-                                 self._speak(f"Level-6 Plan: {res.get('status')}. Risk: {res.get('risk_score')}")
-                         continue
+                    if res.get("status") == "verified":
+                        # Phase D: never apply automatically -- hold
+                        # a pending confirmation and ask, same
+                        # standard as the install-confirmation gate
+                        # (Phase 2c). The next turn answers this,
+                        # not a new command (see the
+                        # _pending_level6_apply routing check above).
+                        from AgentCore.level6.orchestrator import PendingLevel6Apply
+                        self._pending_level6_apply = PendingLevel6Apply(
+                            request_id=res["request_id"],
+                            plan=res["plan"],
+                            sandbox_dir=res["sandbox_result"].get("sandbox_dir", ""),
+                            target_dir=res.get("target_dir", os.getcwd()),
+                            explain=res.get("explain"),
+                            risk_score=res.get("risk_score", 0.0),
+                        )
+                        files = ", ".join(
+                            step.get("target", "") for step in res["plan"] if step.get("target")
+                        )
+                        self._speak(
+                            f"I have a verified fix ready: {res.get('explain') or 'no summary given'}. "
+                            f"Files: {files or 'none'}. Want me to apply it?"
+                        )
+                    else:
+                        if res.get("say"):
+                            _ledger(boundary_ledger.REFUSED, text, "level6",
+                                    reason_code="locked_file" if res["status"] == "locked" else "code_writing_off")
+                            self._speak(res["say"])
+                        else:
+                            self._speak(f"Level-6 Plan: {res.get('status')}. Risk: {res.get('risk_score')}")
+                    continue
             except Exception as e:
                 print(f"[Level-6] Error: {e}")
                 _ledger(boundary_ledger.FAILED, text, "level6", reason_code=f"exception:{type(e).__name__.lower()}")
@@ -1901,6 +1896,13 @@ class PersistentWakeService:
                 else:
                     response = f"Code task failed: no output produced for '{text}'"
                     _ledger(boundary_ledger.FAILED, text, "code_engine", reason_code="code_task_no_output")
+
+            elif intent.handler == "code_engine" and not code_writing.is_on():
+                response = code_writing.OFF_MESSAGE
+                _ledger(boundary_ledger.REFUSED, text, "code_engine", reason_code="code_writing_off")
+
+            elif intent.handler == "code_engine":  # it is on, and failed above (that is in the log already)
+                response = "I couldn't finish that work on the code. Nothing was changed."
 
             elif intent.handler == "rhinal_capture":
                 # RHINAL MCP integration: capture a thought into the

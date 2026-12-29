@@ -1,4 +1,7 @@
-enabled: true
+# JARVIS's code-writing part. Off by the owner's decision of 24 Dec 2026, read by AgentCore/code_writing.py.
+# Before a person writes "true" here, these must be done (tab "Tasks"): Undo (5), the attack tests (7)
+# and the stronger test box (110). JARVIS can't change this file itself (AgentCore/own_files.py).
+enabled: false
 model: "llama3:latest" # or your local model
 max_iterations: 5
 max_time_per_request_minutes: 15

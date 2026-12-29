@@ -14,7 +14,7 @@ from .sandbox_runner import SandboxRunner
 from .verifier import Verifier
 from .debug_loop import DebugLoop
 from .ast_fixer import ASTFixer
-from AgentCore import own_files
+from AgentCore import code_writing, own_files
 
 
 @dataclass
@@ -88,8 +88,8 @@ class Level6Coordinator:
         req_id = str(uuid.uuid4())
         self.metrics.log_request_start(req_id)
         
-        if not self.config.get("enabled", False):
-            return {"status": "disabled", "message": "Level-6 Engine is disabled."}
+        if not code_writing.is_on(self.config_path):
+            return {"status": "disabled", "say": code_writing.OFF_MESSAGE}
 
         # 1. Plan
         print(f"[Level6] Planning refactor for: {user_text}")
@@ -200,6 +200,8 @@ class Level6Coordinator:
         sandbox_dir = Path(pending.sandbox_dir)
         snapshot_id = f"apply_{pending.request_id}"
 
+        if not code_writing.is_on(self.config_path):  # switched off since the question was asked
+            return {"status": "disabled", "say": code_writing.OFF_MESSAGE}
         locked = own_files.refused(target_dir, pending.plan)
         if locked:
             self.metrics.log_failure(pending.request_id, "locked_file", 0)
