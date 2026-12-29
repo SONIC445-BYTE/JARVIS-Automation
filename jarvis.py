@@ -693,6 +693,8 @@ class PersistentWakeService:
 
         self._remote = None  # the owner's phone, see AgentCore/remote
         self._remote_jobs, self._remote_lock = queue.Queue(), threading.Lock()
+        self._phone = None  # the JARVIS app on the owner's phone, see AgentCore/phone_link
+        self._last_said = ""
 
         # Learning System (Sprint 8)
         self._learning = None
@@ -747,6 +749,7 @@ class PersistentWakeService:
             print(f"[Service] Reminder scheduler failed to start: {e}")
 
         self._start_remote()
+        self._start_phone()
 
         # Terminal identity -- orb + status box, every launch (§3.8).
         # Static frame only (~13ms): with import time already ~16s against
@@ -813,29 +816,73 @@ class PersistentWakeService:
         try:
             from AgentCore.remote.gate import Gate
             from AgentCore.remote.login import Login
-            from AgentCore.skills.base import audit_skill
-
-            def action(intent):
-                if not getattr(self, "_odav", None):
-                    return False, False, ""
-                r = self._odav.run_intent(intent)
-                return r.success and not r.blocked, r.verified is True, r.message
-
-            def skill(text):
-                r = self._router.skills.run(text)
-                return r.ok and r.confirm is None, r.verified is True, r.not_done or r.text
-            from AgentCore.audit_trail import asked_by
-
-            def record(what, why, ok):
-                with asked_by("phone"):
-                    audit_skill("remote", what, "", why, ok=ok)
-            gate = Gate(Login(), self._router, lambda i: self._at_the_pc(lambda: action(i)), lambda t: self._at_the_pc(lambda: skill(t)),
-                        record=record)
+            action, skill, record = self._for_a_phone()
+            gate = Gate(Login(), self._router, action, skill, record=record)
             self._remote = telegram.Telegram(gate, key)
             self._remote.start()
             print("[Remote] listening for the paired phone.")
         except Exception as e:
             print(f"[Remote] did not start: {type(e).__name__}")
+
+    def _for_a_phone(self):
+        """How an app action and a skill run when a phone asked, and how it is written down."""
+        from AgentCore.audit_trail import asked_by
+        from AgentCore.skills.base import audit_skill
+
+        def action(intent):
+            if not getattr(self, "_odav", None):
+                return False, False, ""
+            r = self._odav.run_intent(intent)
+            return r.success and not r.blocked, r.verified is True, r.message
+
+        def skill(text):
+            r = self._router.skills.run(text)
+            return r.ok and r.confirm is None, r.verified is True, r.not_done or r.text
+
+        def record(what, why, ok):
+            with asked_by("phone"):
+                audit_skill("remote", what, "", why, ok=ok)
+        return lambda i: self._at_the_pc(lambda: action(i)), lambda t: self._at_the_pc(lambda: skill(t)), record
+
+    # -- the JARVIS app on the owner's phone (AgentCore/phone_link) -------------
+    def _start_phone(self) -> None:
+        """Listens in the Wi-Fi only if a phone was paired; "pair my phone" begins it."""
+        try:
+            from AgentCore.phone_link.companion import Companion
+            action, skill, record = self._for_a_phone()
+
+            def tell(text):
+                from Alert import Alert
+                Alert(text)
+                if self.state == JarvisState.SLEEP:
+                    self._speak(text)
+            self._phone = Companion(self._router, action, skill, record, tell, free=lambda: self.state == JarvisState.SLEEP)
+            self._stt.elsewhere = self._phone.door.reply
+        except Exception as e:  # JARVIS works without a phone
+            print(f"[Phone] did not start: {type(e).__name__}: {e}")
+
+    def _hear_answer(self, here: bool, timeout: float = 8.0) -> str:
+        """The answer to what JARVIS just asked, by voice or, if `here`, by the paired phone,
+        which then gets a minute."""
+        phone = getattr(self, "_phone", None)
+        if phone is None:
+            return self._stt.listen_once(timeout=timeout, answer=True) or ""
+        from AgentCore.phone_link.door import ANSWER_WITHIN
+        phone.door.ask(getattr(self, "_last_said", ""), here)
+        try:
+            return self._stt.listen_once(timeout=ANSWER_WITHIN if phone.here() else timeout, answer=True) or ""
+        finally:
+            phone.door.asked()
+
+    def _tell_phone(self, what: str, *said) -> None:
+        """Nothing about the phone may ever stop JARVIS's own work."""
+        phone = getattr(self, "_phone", None)
+        if phone is None:
+            return
+        try:
+            getattr(phone.door, what)(*said)
+        except Exception as e:
+            print(f"[Phone] {type(e).__name__}")
 
     def _at_the_pc(self, do, wait: float = 45.0):
         """Runs `do` on JARVIS's own thread, between conversations, so a phone never
@@ -945,6 +992,7 @@ class PersistentWakeService:
             self.state = new_state
             print(f"[State] {old_state.value} → {new_state.value}")
         halt.busy(new_state in (JarvisState.THINK, JarvisState.SPEAK, JarvisState.EXECUTION))
+        self._tell_phone("state", new_state.value)
     
     def _start_wake_detection(self):
         """Start listening for wake word."""
@@ -1044,6 +1092,7 @@ class PersistentWakeService:
         """The agent at work. Unless `auto`, it starts after a yes and asks before
         each step that changes anything (AgentCore/agent_loop.py)."""
         from AgentCore import agent_loop
+        from AgentCore.phone_link import door
 
         def say(text: str) -> None:
             self._set_state(JarvisState.SPEAK)
@@ -1054,12 +1103,16 @@ class PersistentWakeService:
         def ask(question: str) -> bool:
             say(question)
             self._set_state(JarvisState.LISTEN)
-            reply = self._stt.listen_once(timeout=8.0, answer=True) or ""
+            about = [plan.asking] if plan.asking is not None else [s for s in plan.steps if s.action_class in agent_loop.UNATTENDED_CLASSES]
+            # Nobody can say yes on the phone to words that aren't shown there.
+            reply = self._hear_answer(here=all(s.action_class in door.MAY_ANSWER for s in about) and (
+                plan.asking is not None or all(s.action_class in door.MAY_SHOW for s in plan.steps)))
             self._last_activity = time.time()
             return _is_affirmative(reply)
 
         def do(step):
             self._set_state(JarvisState.EXECUTION)
+            self._tell_phone("step", next(i for i, s in enumerate(plan.steps, 1) if s is step), len(plan.steps), step.text if step.action_class in door.MAY_SHOW else "")
             if step.intent is not None:
                 if not getattr(self, "_odav", None):
                     return agent_loop.Done(False, False, "the action engine didn't load.")
@@ -1095,6 +1148,10 @@ class PersistentWakeService:
                 return f"I couldn't look at the note first ({type(e).__name__})."
         with halt.job():  # Escape works in the plan's questions as well
             said = agent_loop.run(plan, do, ask, say, going=lambda: self._running and not halt.asked(), auto=auto, reason_to_ask=reason_to_ask)
+        if plan.ok:
+            ok = said.startswith("All ")
+            shown = all(s.action_class in door.MAY_SHOW for s in plan.steps)
+            self._tell_phone("done", said if ok or shown else "The job stopped before its end. Please look at the PC.", ok)
         if plan.ok and said.startswith("All "):  # done and seen, every step
             from AgentCore import jobs
             try:
@@ -1411,6 +1468,10 @@ class PersistentWakeService:
         print("[Service] Listening for 'Jarvis'...")
     
     def _speak(self, text: str):
+        self._last_said = text
+        return self._speak_in_turn(text)
+
+    def _speak_in_turn(self, text: str):
         """Speak using TTS. Serialised: the reminder scheduler speaks from
         its own thread and must not talk over a reply (or vice versa)."""
         lock = getattr(self, "_speak_lock", None)
@@ -1654,7 +1715,12 @@ class PersistentWakeService:
             # LISTEN
             self._set_state(JarvisState.LISTEN)
             # "continue" after a sign-in page runs an order again, so it is an answer too.
-            text = self._stt.listen_once(timeout=8.0, answer=self._question_pending() or getattr(self, "_pending_resume", None) is not None)
+            if self._question_pending():
+                from AgentCore.phone_link.door import MAY_ANSWER_SKILLS
+                asked = getattr(self, "_pending_skill", None)
+                text = self._hear_answer(here=asked is not None and asked[0] in MAY_ANSWER_SKILLS)
+            else:
+                text = self._stt.listen_once(timeout=8.0, answer=getattr(self, "_pending_resume", None) is not None)
             
             if not text:
                 continue
@@ -2268,6 +2334,8 @@ class PersistentWakeService:
             self._reminder_scheduler.stop()
         if self._remote:
             self._remote.stop()
+        if getattr(self, "_phone", None):
+            self._phone.stop()
 
         print("[Service] Stopped")
 

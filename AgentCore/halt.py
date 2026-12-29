@@ -136,6 +136,11 @@ def busy(now: bool) -> None:
         _arrange()
 
 
+def at_work() -> bool:
+    """Is there anything that a stop would end?"""
+    return _busy or _work > 0
+
+
 class job:
     """Around work that listens in between (a plan asks questions) or that nobody at the PC
     ordered (the phone, a schedule): Escape works all the way through."""

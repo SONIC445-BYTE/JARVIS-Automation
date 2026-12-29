@@ -108,6 +108,7 @@ class Plan:
     goal: str
     steps: List[Step] = field(default_factory=list)
     problem: str = ""     # set when the plan is invalid; nothing may run
+    asking: Optional[Step] = None  # the step a question is about; None: the whole plan
 
     @property
     def ok(self) -> bool:
@@ -669,6 +670,7 @@ def run(p: Plan, do: Callable[[Step], Done], ask: Callable[[str], bool], say: Ca
             return stopped(i - 1, "I was told to stop.")
         free = step.free_in_auto if auto else step.action_class in UNATTENDED_CLASSES
         why = reason_to_ask(step) if auto and free else ""
+        p.asking = step
         if (why or not free) and not ask(f"Step {i} of {total}: {_will_do(step)}. {why + ' ' if why else ''}Go ahead? Say yes or no."):
             return stopped(i - 1, f"Okay, not step {i}.")
         result = _try(do, step)

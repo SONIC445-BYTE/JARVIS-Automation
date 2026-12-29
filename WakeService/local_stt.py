@@ -144,6 +144,7 @@ class LocalSTT:
         self._whisper = None     # the main ear, once it has loaded
         self._answers = None     # the quick ear with only answers to choose from
         self._beside = None      # the second ear at work on this sentence
+        self.elsewhere = None    # gives an answer that came from the paired phone, or None
         self._ahead = None       # Whisper at work on it, if it seems to be finished
         self._second_free = threading.Lock()  # one second ear, one listener at a time
         self._main_ear, self._failures, self._begun = "", 0, time.time()  # "", "ready", "missing"; failures in a row
@@ -361,6 +362,10 @@ class LocalSTT:
                         break
                     if halt.asked():  # Escape in the middle of a plan's question
                         return None
+                    if answer and self.elsewhere is not None:  # "yes" or "no" on the paired phone
+                        given = self.elsewhere()
+                        if given:
+                            return given
 
                     try:
                         audio = self._audio_queue.get(timeout=0.1)

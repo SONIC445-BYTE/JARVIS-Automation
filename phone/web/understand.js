@@ -283,7 +283,10 @@ function english(x) {
   if (x.do === 'open') return `open ${latin(x.app)}`;
   if (x.do === 'stop') return 'stop';
   if (x.do === 'volume') return x.to !== undefined ? `set volume to ${x.to}` : x.by > 0 ? 'volume up' : 'volume down';
-  if (x.do === 'remind' && x.at && x.text) { const d = new Date(x.at), p = n => String(n).padStart(2, '0'); return `remind me to ${x.text} on ${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} at ${p(d.getHours())}:${p(d.getMinutes())}`; }
+  if (x.do === 'remind' && x.at && x.text && !x.every && x.at - Date.now() < 864e5 - 6e4) {  // the PC takes "at 7:05 pm" for the next one that comes
+    const d = new Date(x.at), h = d.getHours();
+    return `remind me to ${x.text} at ${h % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`;
+  }
   return '';
 }
 

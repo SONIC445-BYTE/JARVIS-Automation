@@ -7,6 +7,7 @@ import java.util.concurrent.TimeUnit;
  *  java ... LinkTry pair CODE HOST:PORT   |   open HOST PORT MARK ID TOKEN MESSAGE */
 final class LinkTry {
     public static void main(String[] a) throws Exception {
+        System.setOut(new java.io.PrintStream(new java.io.FileOutputStream(java.io.FileDescriptor.out), true, "UTF-8"));  // on Windows it would be something else
         try {
             if (a[0].equals("pair")) {
                 PcLink.Known k = PcLink.pair(a[1], a[2], "Test phone \"<x>");

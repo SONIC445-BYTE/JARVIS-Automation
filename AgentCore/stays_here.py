@@ -225,6 +225,19 @@ def why_not(text: str, source: str) -> str:
     return ""
 
 
+_RECORD = re.compile(r"patient(?:'s)? ?(?:name|id|no\.?|number|details|records?|profile|list|information|summary)\b|\b(?:uhid|mrn|crno|cr no)\b|"
+                     r"\babha (?:no|number|id|address)|\bbed ?(?:no\.?|number|:)?[ -]*\d{1,4}\b|\b(?:ip|op|ipd|opd) ?(?:no\.?|number|id)\b|"
+                     r"(?:मरीज़?|रोगी) का नाम|রোগীর নাম|রুগীর নাম", re.I)
+_LIKE_A_RECORD = re.compile(r"\b(discharge summary|case (?:sheet|record)|(?:date|time) of admission|admission date|admitted (?:on|under)|attending|consultant|ward|vitals|"
+                            r"lab(?:oratory)? results?|chief complaints?|diagnosis|prescription|investigations?|blood group|next of kin|guardian|allerg(?:y|ies))\b", re.I)
+
+
+def a_record(text: str) -> bool:
+    """Do the words of a whole window look like a hospital record or a list of patients? One word that
+    only stands there, or three of those that a medical article has as well."""
+    return bool(_RECORD.search(text)) or len({m.lower() for m in _LIKE_A_RECORD.findall(text)}) >= 3
+
+
 def check(text: str, source: str) -> str:
     """The words, unchanged, if they may leave this PC; else StaysHere."""
     why = why_not(text, source)

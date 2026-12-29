@@ -16,25 +16,16 @@ import time
 from typing import Callable, Dict, Optional
 
 from AgentCore import halt, stays_here
-from AgentCore.agent_loop import CLOSE, NAVIGATE, OPEN, READ_ONLY, SETTING
-from AgentCore.remote.gate import NOT_FROM_A_PHONE, Asked, Gate
+from AgentCore.agent_loop import CLOSE, LOCAL_WRITE, NAVIGATE, OPEN, READ_ONLY, SETTING
+from AgentCore.remote.gate import HELP, Gate
 
 MAY_ANSWER = {OPEN, NAVIGATE, READ_ONLY, CLOSE, SETTING}
+MAY_SHOW = MAY_ANSWER | {LOCAL_WRITE}  # the words of such a step; of any other only its number
 MAY_ANSWER_SKILLS = {"reminders", "alarm", "volume_set", "volume_step", "mute", "close_app", "play"}
 KEPT = "This is about a patient, so it stays on the PC."
 AT_THE_PC = "JARVIS has a question that needs an answer at the PC."
 ANSWER_WITHIN = 60.0  # seconds; at the PC alone it is 8
 MOODS = {"sleep": "sleep", "wake": "listen", "listen": "listen", "think": "think", "speak": "speak", "execution": "work"}
-
-
-class _Paired:
-    """The line already knows who it is (link.py), and the app asks for the phone's own lock."""
-    def is_paired(self, person): return True
-    def is_open(self, person): return True
-    def pair(self, person, code): return False
-    def open(self, person, code): return False
-    def locked_for(self): return 0
-    def close(self): pass
 
 
 def words(text: str) -> str:
@@ -48,17 +39,23 @@ class Door:
                  record: Callable[[str, str, bool], None] = lambda what, why, ok: None, stop: Callable[[], None] = lambda: halt.tell("the phone"),
                  forget: Callable[[], None] = lambda: None, control=None, now=time.time):
         self._send, self._record, self._stop, self._forget, self._control = send, record, stop, forget, control
-        self._gate = Gate(_Paired(), router, run_action, run_skill, record=record, now=now)
-        self._now, self._lock, self._busy = now, threading.Lock(), threading.Lock()
+        self._gate = Gate(None, router, run_action, run_skill, record=record, now=now)
+        self._lock, self._busy = threading.Lock(), threading.Lock()
         self._ask: Optional[Dict] = None      # what the phone sees
         self._reply: Optional[str] = None     # "yes" or "no", for the conversation at the PC
         self._from_order = False              # the question came from an order of the phone itself
-        self._mood, self._text = "sleep", ""
+        self._mood, self._text, self._job = "sleep", "", ""
 
     # ------------------------------------------------------------ PC -> phone
-    def state(self, name: str, text: str = "") -> None:
-        mood = MOODS.get(name, "sleep")
-        text = words(text)
+    def state(self, name: str) -> None:
+        self._show(MOODS.get(name, "sleep"), self._job)
+
+    def step(self, at: int, of: int, text: str) -> None:
+        """A job begins its next step."""
+        self._job = words(f"{at}/{of}: {text}" if text else f"{at}/{of}")
+        self._show("work", self._job)
+
+    def _show(self, mood: str, text: str) -> None:
         if (mood, text) != (self._mood, self._text):
             self._mood, self._text = mood, text
             self._send({"state": {"mood": mood, "text": text}})
@@ -68,6 +65,7 @@ class Door:
         self._send({"ask": self._ask})
 
     def done(self, text: str, ok: bool) -> None:
+        self._job = ""
         self._send({"done": {"ok": bool(ok), "text": words(text)}})
 
     def ask(self, question: str, here: bool, from_order: bool = False) -> None:
@@ -135,16 +133,18 @@ class Door:
         if not self._busy.acquire(blocking=False):
             self.done("I'm still busy with your last order.", False)
             return
+        before = self._mood
+        self._show("work", self._job)
         try:
-            said = self._gate.answer(Asked(0, True, text[:300], self._now()))
+            said, ok = self._gate.do(" ".join(text.split())[:300]), self._gate.ok
         except Exception as e:  # nothing a phone sends may end JARVIS
             print(f"[Phone] an order failed: {type(e).__name__}")
-            said = "That didn't work. Please look at the PC."
+            said, ok = "That didn't work. Please look at the PC.", False
         finally:
             self._busy.release()
-        if said is None:
-            said = NOT_FROM_A_PHONE
+            if self._mood == "work":
+                self._show(before, self._job)
         if said.endswith("Answer yes or no."):
             self.ask(said.removesuffix(" Answer yes or no."), True, from_order=True)
             return
-        self.done("JARVIS is here." if said.startswith("From here I can") else said, not said.startswith(("I don't do", "That didn't", "Someone is", "Okay, I didn't", "That was too long")))
+        self.done("JARVIS is here." if said == HELP else said, ok or said == HELP)

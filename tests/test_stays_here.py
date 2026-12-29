@@ -176,6 +176,7 @@ WAYS_OUT = {
     "platform_adapters/whatsapp_desktop_adapter.py": "a message to a person, prepared, never sent alone",
     "platform_adapters/gmail_browser_adapter.py": "a message to a person, prepared, never sent alone",
     "AgentCore/remote/telegram.py": "fixed sentences, the weather, and the phone's own words back to it (remote/gate.py)",
+    "AgentCore/phone_link/link.py": "to the owner's paired phone in the same Wi-Fi; door.words() is the gate for text, control.py reads a page before its picture",
     "AgentCore/hospital/fhir_reader.py": "reads from the hospital's own server",
     "AgentCore/vocabulary.py": "fetches the word list; sends no words",
     "AgentCore/model_scanner/scanner.py": "fetches a list of models; sends no words",

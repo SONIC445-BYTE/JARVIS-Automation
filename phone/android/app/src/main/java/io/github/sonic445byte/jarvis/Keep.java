@@ -27,5 +27,21 @@ final class Keep {
         try { pc(c).edit().putString("known", new JSONObject().put("address", k.address).put("port", k.port).put("mark", k.mark).put("id", k.id).put("token", k.token).put("pc", k.pc).toString()).apply(); } catch (JSONException e) { throw new IllegalStateException(e); }
     }
 
+    /** What the PC and the notifications say, in the person's language. The page keeps the list (words.js, SAID). */
+    static String said(Context c, String english) {
+        String had = page(c).getString("said", null);
+        if (had == null) return english;
+        try {
+            JSONObject all = new JSONObject(had);
+            for (java.util.Iterator<String> i = all.keys(); i.hasNext(); ) {
+                String k = i.next();
+                int star = k.indexOf('*');
+                if (star < 0 ? k.equals(english) : english.length() >= k.length() && english.startsWith(k.substring(0, star)) && english.endsWith(k.substring(star + 1)))
+                    return star < 0 ? all.getString(k) : all.getString(k).replace("*", english.substring(star, english.length() - (k.length() - star - 1)));
+            }
+        } catch (JSONException e) { android.util.Log.w("JARVIS", "the words can't be read"); }
+        return english;
+    }
+
     private Keep() { }
 }

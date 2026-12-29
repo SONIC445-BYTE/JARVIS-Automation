@@ -1,7 +1,6 @@
 """Tries the built app on an emulated phone: python phone/test/emulator.py app.apk
 
-Reads the screen as a screen reader does (uiautomator), types and taps like a person, and
-waits for a reminder to ring. No microphone, no contacts and no PC there.
+Reads pictures of the screen, types and taps like a person, and waits for a reminder to ring. No microphone, no contacts and no PC there.
 """
 import re, subprocess, sys, time
 
@@ -17,34 +16,56 @@ def adb(*a, wait=40):
         return ""
 
 
+def lines(png):
+    """The rows of words of a picture, with their places: dark words, then the white ones on coloured buttons."""
+    from PIL import Image
+    Image.open(png).convert("L").point(lambda v: 0 if v > 215 else 255).save("white.png")
+    out = []
+    for picture in (png, "white.png"):
+        said = subprocess.run(["tesseract", picture, "-", "--psm", "11", "tsv"], capture_output=True, text=True).stdout
+        rows = {}
+        for r in said.splitlines()[1:]:
+            c = r.split("\t")
+            if len(c) == 12 and c[11].strip():
+                rows.setdefault(tuple(c[1:5]), []).append((c[11].strip(), *map(int, c[6:10])))
+        out += rows.values()
+    return out
+
+
 def screen():
-    for _ in range(4):
-        adb("shell", "rm", "-f", "/sdcard/s.xml")
-        said = adb("shell", "uiautomator", "dump", "/sdcard/s.xml")
-        if "dumped" not in said:
-            print("ROW|no picture of the screen|" + said.strip()[:100], flush=True)
-            continue
-        x = adb("exec-out", "cat", "/sdcard/s.xml")
-        if "<node" in x:
-            return x.replace("&#10;", " ").replace("&apos;", "'").replace("&quot;", '"').replace("&amp;", "&")
-        time.sleep(1)
-    return ""
+    """What stands on the screen. By picture: Android's own reader waits for a moment without any movement."""
+    with open("screen.png", "wb") as f:
+        f.write(subprocess.run(["adb", "exec-out", "screencap", "-p"], capture_output=True, timeout=60).stdout)
+    return lines("screen.png")
+
+
+def flat(x):
+    return re.sub(r"[^a-z0-9]|[il1]", "", x.lower())  # I, l and | look the same in a picture
 
 
 def at(words, x=None):
-    """The middle of the thing with these words, or None."""
-    m = re.search(r'<node[^>]*(?:text|content-desc)="[^"]*' + re.escape(words) + r'[^"]*"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', x or screen())
-    return m and ((int(m[1]) + int(m[3])) // 2, (int(m[2]) + int(m[4])) // 2)
+    """The middle of these words, or None."""
+    want = [flat(w) for w in words.split() if flat(w)]
+    for row in x if x is not None else screen():
+        have = [flat(w[0]) for w in row]
+        for i in range(len(have) - len(want) + 1):
+            if have[i:i + len(want)] == want:
+                a, b = row[i], row[i + len(want) - 1]
+                return (a[1] + b[1] + b[3]) // 2, a[2] + a[4] // 2
+
+
+def has(words, x):
+    return flat(words) in flat("".join(w[0] for row in x for w in row))
 
 
 def until(words, seconds=40):
     end = time.time() + seconds
     while time.time() < end:
         x = screen()
-        if words in x:
+        if has(words, x):
             return x
         time.sleep(1)
-    return ""
+    return []
 
 
 def tap(words):
@@ -56,8 +77,7 @@ def tap(words):
 
 
 def field():
-    m = re.findall(r'<node[^>]*class="android.widget.EditText"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', screen())
-    return m and ((int(m[-1][0]) + int(m[-1][2])) // 2, (int(m[-1][1]) + int(m[-1][3])) // 2)
+    return at("Or type here")
 
 
 def say(text):
@@ -77,7 +97,7 @@ def check(what, good, more=""):
 
 
 def texts():
-    return " / ".join(t for t in re.findall(r'(?:text|content-desc)="([^"]+)"', screen()))[:600]
+    return " / ".join(" ".join(w[0] for w in row) for row in screen())[:600]
 
 
 adb("install", "-r", sys.argv[1], wait=300)
@@ -115,12 +135,15 @@ check("no torch here, and it says so or lights it", until("torch", 10), texts())
 tap("My PC")
 check("the PC page", until("pair my phone", 15), texts())
 tap("More")
-check("what is planned", until("Coming soon", 15), "")
+check("what it can do", until("What I can do", 15), texts())
+for _ in range(6):
+    adb("shell", "input", "swipe", "540", "1700", "540", "500", "200")
+check("what is planned", until("Coming soon", 6) or until("Undo what JARVIS did", 6), texts())
 adb("shell", "input", "keyevent", "4")
 check("back goes to Talk", until("Or type here", 15), "")
 adb("shell", "am", "start", "-W", "-a", "android.intent.action.ASSIST", "-n", f"{APP}/.MainActivity")
-x = until("RECORD_AUDIO", 4) or screen()
-check("as the assistant it wants to listen", "record audio" in x.lower() or "listening" in x.lower() or "microphone" in x.lower() or "speech into text" in x.lower(), texts())
+x = until("record audio", 6) or screen()
+check("as the assistant it wants to listen", any(has(w, x) for w in ("record audio", "listening", "microphone", "speech into text")), texts())
 crash = [l for l in adb("logcat", "-d").splitlines() if "FATAL EXCEPTION" in l or ("chromium" in l and "Error" in l)]
 check("no crash", not crash, " ".join(crash)[:400])
 print(f"ROW|ALL|{sum(right)} of {len(right)} right|")

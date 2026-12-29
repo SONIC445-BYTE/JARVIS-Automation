@@ -13,7 +13,9 @@ import hashlib
 import hmac
 import json
 import os
+import queue
 import secrets
+import select
 import socket
 import ssl
 import struct
@@ -24,7 +26,7 @@ from pathlib import Path
 from typing import Callable, Dict, Optional
 
 PORT, LARGEST = 47827, 1 << 20
-CODE_FOR, TRIES, TICK = 5 * 60, 5, 15
+CODE_FOR, TRIES, TICK, STUCK = 5 * 60, 5, 15, 10
 LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # no I, O, 0, 1
 
 
@@ -132,45 +134,101 @@ class Keys:
 
 
 class Line:
-    """One connected phone."""
+    """One connected phone. `send` never waits: JARVIS calls it in the middle of its work, and
+    a phone that left the Wi-Fi would hold it up for minutes. A thread of its own writes.
+    OpenSSL allows one thread at a time, so reading and writing take turns (`_tls`)."""
 
     def __init__(self, sock: ssl.SSLSocket):
-        self._sock, self._lock = sock, threading.Lock()
+        self._sock, self._tls = sock, threading.Lock()
+        self._out: queue.Queue = queue.Queue(maxsize=300)
+        self.patience: Optional[float] = 8  # seconds to wait for its next message; None: for ever
+        sock.setblocking(False)
+        self._writer = threading.Thread(target=self._write_all, name="jarvis-phone-writes", daemon=True)
+        self._writer.start()
 
     def send(self, about: Dict) -> None:
         self._put(frame(b"J", json.dumps(about, ensure_ascii=False, separators=(",", ":")).encode("utf-8")))
 
     def picture(self, jpeg: bytes, about: Dict) -> None:
+        """Waits until it is on its way, so that pictures never pile up."""
+        gone = threading.Event()
         self._put(frame(b"J", json.dumps({"picture": about}, separators=(",", ":")).encode()) + frame(b"P", jpeg))
+        self._put(gone)
+        if not gone.wait(STUCK) or not self._writer.is_alive():
+            raise ConnectionError("no way out")
 
-    def _put(self, data: bytes) -> None:
-        with self._lock:
-            self._sock.sendall(data)
+    def _put(self, what) -> None:
+        if not self._writer.is_alive():
+            raise ConnectionError("closed")
+        try:
+            self._out.put_nowait(what)
+        except queue.Full:
+            raise ConnectionError("no way out") from None
 
-    def _exactly(self, n: int) -> bytes:
+    def _write_all(self) -> None:
+        try:
+            while (what := self._out.get()) is not None:
+                if isinstance(what, threading.Event):
+                    what.set()
+                    continue
+                until, at = time.monotonic() + STUCK, 0
+                while at < len(what):
+                    at += self._turn(lambda: self._sock.send(what[at:at + 16384]), until) or 0
+        except (OSError, ValueError):
+            pass
+        finally:
+            self._shut()
+
+    def _turn(self, do, until: Optional[float]):
+        """`do` on the encrypted socket, again and again until it gets through."""
+        while True:
+            try:
+                with self._tls:
+                    return do()
+            except ssl.SSLWantReadError:
+                ways = ([self._sock], [])
+            except ssl.SSLWantWriteError:
+                ways = ([], [self._sock])
+            left = 1.0 if until is None else until - time.monotonic()
+            if left <= 0:
+                raise ConnectionError("too slow")
+            select.select(*ways, [], min(left, 1.0))
+
+    def _exactly(self, n: int, until: Optional[float]) -> bytes:
         out = b""
         while len(out) < n:
-            got = self._sock.recv(n - len(out))
+            got = self._turn(lambda: self._sock.recv(n - len(out)), until)
             if not got:
                 raise ConnectionError("closed")
             out += got
         return out
 
     def next(self) -> Dict:
-        size, kind = struct.unpack(">Ic", self._exactly(5))
+        until = None if self.patience is None else time.monotonic() + self.patience
+        size, kind = struct.unpack(">Ic", self._exactly(5, until))
         if size > LARGEST or kind != b"J":
             raise ConnectionError("not understood")
-        about = json.loads(self._exactly(size).decode("utf-8"))
+        about = json.loads(self._exactly(size, until or time.monotonic() + STUCK).decode("utf-8"))
         if not isinstance(about, dict):
             raise ConnectionError("not understood")
         return about
 
-    def close(self) -> None:
+    def _shut(self) -> None:
         for step in (lambda: self._sock.shutdown(socket.SHUT_RDWR), self._sock.close):
             try:
                 step()
-            except OSError:
+            except (OSError, ValueError):
                 pass
+
+    def close(self, wait: bool = False) -> None:
+        """`wait`: what was said last ("no") may still go out."""
+        try:
+            self._out.put_nowait(None)
+        except queue.Full:
+            wait = False
+        if wait and self._writer is not threading.current_thread():
+            self._writer.join(2)
+        self._shut()
 
 
 class Server:
@@ -309,7 +367,7 @@ class Server:
             self._places.release()
             inside = True
             self.drop()
-            line._sock.settimeout(None)
+            line.patience = None
             line.send({"open": True})
             self.line = line
             self._came()
@@ -322,7 +380,10 @@ class Server:
         finally:
             if not inside:
                 self._places.release()
-            (line.close if line is not None else sock.close)()
+            if line is not None:
+                line.close(wait=True)
+            else:
+                sock.close()
             if inside and self.line is line:
                 self.line = None
                 self._left()

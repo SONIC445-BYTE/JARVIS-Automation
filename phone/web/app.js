@@ -162,6 +162,7 @@ const DO = {
   answer: x => x.kind === 'none' ? bad(t('noSum')) : answer(x.kind === 'unit' ? t('unitIs', digits(x.from), digits(x.value), x.unit) : t('sumIs', digits(x.value))),
   pcstatus: () => { if (!S.pc) return DO.pc({}); tab = 'pc'; draw(); },
   async pc(x) {
+    if (x.want && x.want.do === 'remind' && !U.english(x.want)) return bad(t('pcTooFar'));
     if (!S.pc) return bad(t('pcNone'), { acts: [[t('pair'), () => { tab = 'pc'; draw(); }, 'main', 'pc']] });
     if (!pc.up) await connect();
     if (!pc.up) return bad(t('pcAway', S.pc));
@@ -186,9 +187,9 @@ async function pair() {
 }
 P.on('pc', x => {
   if (x.down) { pc.up = false; pc.ask = null; if (view) leave(false); }
-  if (x.state) { pc.mood = x.state.mood || 'sleep'; pc.text = x.state.text || ''; }
-  if (x.ask !== undefined) pc.ask = x.ask;
-  if (x.done) { pc.jobs.unshift({ ...x.done, at: Date.now() }); pc.jobs.length = Math.min(20, pc.jobs.length); if (tab !== 'pc') Robot.move('nod'); }
+  if (x.state) { pc.mood = x.state.mood || 'sleep'; pc.text = W.said(x.state.text || ''); }
+  if (x.ask !== undefined) pc.ask = x.ask && { ...x.ask, text: W.said(x.ask.text) };
+  if (x.done) { pc.jobs.unshift({ ...x.done, text: W.said(x.done.text), at: Date.now() }); pc.jobs.length = Math.min(20, pc.jobs.length); if (tab !== 'pc') Robot.move('nod'); }
   if (x.picture && view) return view.show(x.picture);
   if (tab === 'pc') draw(); else drawTabs();
 });
@@ -200,7 +201,7 @@ async function takeControl() {
   const act = x => P.call('pcSend', x).catch(() => leave(false)), key = (label, k) => button(label, () => act({ key: k }));
   const fit = () => { if (!size) return; const s = Math.min(box.clientWidth / size[0], box.clientHeight / size[1]) * zoom; c.style.width = size[0] * s + 'px'; c.style.height = size[1] * s + 'px'; };
   view = { show(p) {
-    if (p.held) { size = null; box.replaceChildren(h('p', { class: 'soft' }, p.held)); return; }
+    if (p.held) { size = null; box.replaceChildren(h('p', { class: 'soft' }, W.said(p.held))); return; }
     const im = new Image(); im.onload = () => { if (!view) return; c.width = im.width; c.height = im.height; c.getContext('2d').drawImage(im, 0, 0); size = [im.width, im.height]; if (!c.isConnected) box.replaceChildren(c); fit(); }; im.src = p.data;
   } };
   c.onpointerdown = e => { from = [e.clientX, e.clientY, Date.now(), box.scrollLeft, box.scrollTop]; c.setPointerCapture(e.pointerId); };
@@ -226,7 +227,7 @@ function drawTabs() {
   $('tabs').replaceChildren(...[['talk', 'mic'], ['day', 'day'], ['pc', 'pc'], ['more', 'more']].map(([k, ic]) => h('button', { type: 'button', 'aria-current': tab === k ? 'page' : null, onclick: () => { tab = k; draw(); if (k === 'pc') connect(); } }, icon(ic), h('span', {}, t(k)), k === 'pc' && pc.ask ? h('i', { role: 'img', 'aria-label': t('pcAsks') }) : null)));
 }
 let parts = {};
-const figure = () => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '-20 -34 440 506'); s.setAttribute('class', 'robot'); s.setAttribute('role', 'img'); s.setAttribute('aria-label', 'JARVIS'); s.addEventListener('click', () => Robot.move('laugh')); Robot.add(s); return s; };
+const figure = () => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '-20 -34 440 506'); s.setAttribute('class', 'robot'); s.setAttribute('aria-hidden', 'true'); s.addEventListener('click', () => Robot.move('laugh')); Robot.add(s); return s; };
 const hero = figure(), small = figure(); small.setAttribute('class', '');
 function drawTalk() {
   if (!parts.says || !parts.says.isConnected) return draw();
@@ -266,7 +267,7 @@ const PAGE = {
     field.onkeydown = e => { if (e.key === 'Enter') go(); };
     const reply = yes => () => { const a = pc.ask; pc.ask = null; tell({ answer: { id: a.id, yes } }); draw(); };
     return h('div', {}, h('div', { class: 'head' }, h('h1', {}, S.pc), button(t('pcStop'), () => tell({ stop: true }), 'stop', 'stop')), sample,
-      h('div', { class: 'card', style: 'margin-top:8px' }, h('div', { class: 'state' }, small, h('div', { 'aria-live': 'polite' }, h('b', {}, pc.up ? pc.text || t('pcIdle') : t(pc.trying ? 'pcLooking' : 'pcAway', S.pc)), h('span', { class: 'soft small' }, pc.up ? t('pcOn', S.pc) : ''))), err, pc.up || pc.trying ? null : button(t('pcTry'), connect, 'main')),
+      h('div', { class: 'card', style: 'margin-top:8px' }, h('div', { class: 'state' }, small, h('div', { 'aria-live': 'polite' }, h('b', {}, pc.up ? pc.text || t({ listen: 'pcListen', think: 'pcThink', speak: 'pcSpeak', work: 'pcWork' }[pc.mood] || 'pcIdle') : t(pc.trying ? 'pcLooking' : 'pcAway', S.pc)), h('span', { class: 'soft small' }, pc.up ? t('pcOn', S.pc) : ''))), err, pc.up || pc.trying ? null : button(t('pcTry'), connect, 'main')),
       pc.ask ? h('div', { class: 'ask', style: 'margin-top:12px', role: 'alert' }, h('h2', {}, t('pcAsks')), h('b', {}, pc.ask.text), pc.ask.here === false ? null : h('div', { class: 'acts two', style: 'margin:0' }, button(t('yes'), reply(true), 'main'), button(t('no'), reply(false)))) : null,
       pc.up ? [h('div', { class: 'write', style: 'margin-top:12px' }, field, h('button', { type: 'button', 'aria-label': t('send'), onclick: go }, icon('send'))),
         h('section', {}, h('div', { class: 'card' }, h('p', { class: 'soft small' }, t('pcControlWhy')), button(t('pcControl'), takeControl)))] : null,
@@ -286,7 +287,9 @@ const PAGE = {
       h('p', { class: 'soft small', style: 'margin-top:20px;text-align:center' }, t('version', info.version || '')));
   }
 };
-const languages = () => h('div', { class: 'seg' }, W.LANGS.map(([k, n]) => h('button', { type: 'button', 'aria-pressed': String(S.lang === k), lang: k, onclick: () => { S.lang = k; W.use(k); document.documentElement.lang = k; talk.says = ''; talk.you = ''; talk.acts = []; keep(); draw(); } }, n)));
+/* the page, and the notifications that Android shows without it */
+const speakAs = k => { W.use(k); document.documentElement.lang = k; P.call('save', { key: 'said', value: JSON.stringify(W.spoken()) }).catch(() => {}); };
+const languages = () => h('div', { class: 'seg' }, W.LANGS.map(([k, n]) => h('button', { type: 'button', 'aria-pressed': String(S.lang === k), lang: k, onclick: () => { S.lang = k; speakAs(k); talk.says = ''; talk.you = ''; talk.acts = []; keep(); draw(); } }, n)));
 function first() {
   const name = h('input', { value: S.name, 'aria-label': t('yourName'), autocomplete: 'off', maxlength: 30 }); name.oninput = () => { S.name = name.value.trim(); };
   return h('div', { class: 'first' }, hero, h('h1', {}, t('welcome')), languages(), h('label', {}, t('welcomeAsk'), name), h('p', { class: 'soft small' }, t('privacy1') + ' ' + t('privacy2')), button(t('start'), () => { S.started = true; talk.says = ''; keep(); draw(); Robot.move('jump'); }, 'main'));
@@ -303,7 +306,7 @@ P.on('look', () => { P.call('info').then(i => { info = i; draw(); }).catch(() =>
 P.on('back', () => { const s = document.querySelector('.sheet'); if (s) s.remove(); else if (view) leave(true); else if (tab !== 'talk') { tab = 'talk'; draw(); } else P.call('exit').catch(() => {}); });
 (async () => {
   try { info = await P.call('info'); const had = await P.call('load', { key: 'state' }); if (had) Object.assign(S, JSON.parse(had)); } catch (e) { console.log('nothing kept yet'); }
-  W.use(S.lang); document.documentElement.lang = S.lang; draw();
+  speakAs(S.lang); draw();
   P.call('ready').catch(() => {});
 })();
 window.JarvisApp = { S, pc, talk, order: typed, go: k => { tab = k; draw(); } };  // for the tests

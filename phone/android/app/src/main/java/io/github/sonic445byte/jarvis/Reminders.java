@@ -86,7 +86,7 @@ public final class Reminders extends BroadcastReceiver {
     }
 
     private static void show(Context c, String id, String text) {
-        c.getSystemService(NotificationManager.class).notify(id, 1, paper(c, "reminders", "Reminders", NotificationManager.IMPORTANCE_HIGH)
+        c.getSystemService(NotificationManager.class).notify(id, 1, paper(c, "reminders", Keep.said(c, "Reminders"), NotificationManager.IMPORTANCE_HIGH)
                 .setContentTitle(text).setStyle(new Notification.BigTextStyle().bigText(text)).setCategory(Notification.CATEGORY_REMINDER).setAutoCancel(true).setShowWhen(true).build());
     }
 }

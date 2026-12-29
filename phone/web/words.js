@@ -45,6 +45,8 @@ const T = {
   pcLooking: ['Looking for the PC…', 'PC खोज रहा हूँ…', 'PC খুঁজছি…'], pcNotFound: ['I can’t find the PC. Is JARVIS running there, and are both on the same Wi-Fi?', 'PC नहीं मिला। क्या वहाँ JARVIS चल रहा है और दोनों एक ही Wi-Fi पर हैं?', 'PC পাচ্ছি না। ওখানে JARVIS চলছে তো, আর দুটোই একই Wi-Fi-তে তো?'], pcWrong: ['That code isn’t right, or it is too old. Ask the PC for a new one.', 'कोड सही नहीं है या पुराना है। PC से नया माँगें।', 'কোডটা ঠিক নয় বা পুরোনো। PC থেকে নতুন নিন।'], pcFake: ['Something answered that isn’t your PC. I didn’t connect.', 'किसी और ने जवाब दिया, आपके PC ने नहीं। मैं नहीं जुड़ा।', 'আপনার PC নয়, অন্য কিছু উত্তর দিয়েছে। আমি জুড়িনি।'],
   pcPaired: ['Paired with {0}.', '{0} से जुड़ गया।', '{0}-এর সঙ্গে জোড়া হলো।'], pcOn: ['Connected to {0}', '{0} से जुड़ा है', '{0}-এর সঙ্গে জোড়া'], pcAway: ['{0} can’t be reached', '{0} नहीं मिल रहा', '{0} পাওয়া যাচ্ছে না'], pcTry: ['Try again', 'फिर कोशिश करें', 'আবার চেষ্টা করুন'], pcIdle: ['JARVIS is waiting for an order.', 'JARVIS आदेश की प्रतीक्षा में है।', 'JARVIS আদেশের অপেক্ষায়।'], pcStop: ['Stop', 'रोको', 'থামাও'], pcAsks: ['JARVIS asks', 'JARVIS पूछता है', 'JARVIS জিজ্ঞেস করছে'], pcOrder: ['An order for the PC', 'PC के लिए आदेश', 'PC-র জন্য আদেশ'], pcJobs: ['What it did', 'क्या किया', 'কী করেছে'],
   pcSent: ['I told your PC: {0}', 'PC को बताया: {0}', 'PC-কে বললাম: {0}'], pcControl: ['Take control', 'खुद सँभालें', 'নিজে হাতে নিন'], pcControlWhy: ['For a “Are you human?” check or a sign-in that only you may do. You see the window in front and can tap in it.', '“क्या आप इंसान हैं?” जाँच या साइन-इन के लिए, जो सिर्फ़ आप कर सकते हैं। सामने की विंडो दिखेगी और आप उसमें दबा सकेंगे।', '“আপনি কি মানুষ?” যাচাই বা সাইন-ইনের জন্য, যা শুধু আপনিই পারেন। সামনের উইন্ডোটা দেখবেন আর তাতে চাপ দিতে পারবেন।'], pcHandBack: ['Hand back', 'वापस दें', 'ফিরিয়ে দিন'], needLock: ['Set a screen lock on this phone first. Otherwise anyone who holds it could use your PC.', 'पहले इस फ़ोन में स्क्रीन लॉक लगाएँ। नहीं तो जिसके हाथ में फ़ोन हो, वह आपका PC चला सकेगा।', 'আগে এই ফোনে স্ক্রিন লক দিন। নইলে যার হাতে ফোন, সে-ই আপনার PC চালাতে পারবে।'], pcKeyboard: ['Type', 'लिखें', 'লিখুন'], pcForget: ['Forget this PC', 'इस PC को भूल जाओ', 'এই PC ভুলে যাও'], pcForgetSure: ['Forget this PC? You need a new code to pair again.', 'इस PC को भूल जाऊँ? फिर जोड़ने के लिए नया कोड चाहिए।', 'এই PC ভুলে যাব? আবার জুড়তে নতুন কোড লাগবে।'], pcWaitPicture: ['Waiting for the picture…', 'तस्वीर आ रही है…', 'ছবি আসছে…'], demo: ['Sample PC, only to show how it looks', 'नमूना PC, सिर्फ़ दिखाने के लिए', 'নমুনা PC, শুধু দেখানোর জন্য'],
+  pcListen: ['Listening', 'सुन रहा हूँ', 'শুনছি'], pcThink: ['Thinking', 'सोच रहा हूँ', 'ভাবছি'], pcSpeak: ['Speaking', 'बोल रहा हूँ', 'বলছি'], pcWork: ['Working', 'काम कर रहा हूँ', 'কাজ করছি'],
+  pcTooFar: ['On the PC I can only set a reminder for the next 24 hours. I can set it on this phone instead: say it without “PC”.', 'PC पर मैं सिर्फ़ अगले 24 घंटे का रिमाइंडर लगा सकता हूँ। इस फ़ोन पर लगाने के लिए इसे “PC” के बिना कहें।', 'PC-তে শুধু আগামী ২৪ ঘণ্টার রিমাইন্ডার দিতে পারি। এই ফোনে দিতে হলে “PC” না বলে বলুন।'],
   // more
   canDo: ['What I can do', 'मैं क्या कर सकता हूँ', 'আমি যা পারি'], soon: ['Coming soon', 'जल्द आ रहा है', 'শীঘ্রই আসছে'], setup: ['Settings', 'सेटिंग', 'সেটিংস'], log: ['What JARVIS did', 'JARVIS ने क्या किया', 'JARVIS যা করেছে'], logWhy: ['Only on this phone. The last 200 entries.', 'सिर्फ़ इसी फ़ोन में। आख़िरी 200।', 'শুধু এই ফোনে। শেষ ২০০টি।'],
   language: ['Language', 'भाषा', 'ভাষা'], yourName: ['Your name', 'आपका नाम', 'আপনার নাম'], speakAnswers: ['Speak the answers', 'जवाब बोलकर दें', 'উত্তর বলে শোনান'], asAssistant: ['Open JARVIS by holding the Home or power button', 'होम या पावर बटन दबाकर JARVIS खोलें', 'হোম বা পাওয়ার বোতাম ধরে JARVIS খুলুন'], choose: ['Choose', 'चुनें', 'বেছে নিন'], homeButton: ['Talk button on the home screen', 'होम स्क्रीन पर बोलने का बटन', 'হোম স্ক্রিনে কথা বলার বোতাম'], exact: ['Reminders to the minute', 'ठीक समय पर रिमाइंडर', 'ঠিক সময়ে রিমাইন্ডার'], allow: ['Allow', 'अनुमति दें', 'অনুমতি দিন'], allowed: ['Allowed', 'अनुमति है', 'অনুমতি আছে'],
@@ -74,9 +76,43 @@ const SOON = [
   [['Talk to JARVIS in a phone call', 'फ़ोन कॉल पर JARVIS से बात', 'ফোন কলে JARVIS-এর সঙ্গে কথা']],
   [['iPhone', 'iPhone', 'iPhone']]
 ];
+/* What the PC and the notifications say, always in English there. * is a part that stays as it is. */
+const SAID = {
+  'This is about a patient, so it stays on the PC.': ['', 'यह किसी मरीज़ के बारे में है, इसलिए PC पर ही रहेगा।', 'এটা কোনো রোগীর বিষয়, তাই PC-তেই থাকবে।'],
+  'JARVIS has a question that needs an answer at the PC.': ['', 'JARVIS का एक सवाल है, जिसका जवाब PC पर ही देना होगा।', 'JARVIS-এর একটা প্রশ্ন আছে, উত্তর PC-তেই দিতে হবে।'],
+  'Do this at the PC: *?': ['', 'PC पर यह करूँ: *?', 'PC-তে এটা করব: *?'],
+  'It\'s open.': ['', 'खुल गया।', 'খুলে গেছে।'], 'It\'s closed.': ['', 'बंद हो गया।', 'বন্ধ হয়ে গেছে।'], 'Done.': ['', 'हो गया।', 'হয়ে গেছে।'],
+  'The reminder is set.': ['', 'रिमाइंडर लग गया।', 'রিমাইন্ডার দেওয়া হয়েছে।'], 'The alarm is set.': ['', 'अलार्म लग गया।', 'অ্যালার্ম দেওয়া হয়েছে।'], 'The volume is changed.': ['', 'आवाज़ बदल गई।', 'শব্দ বদলে গেছে।'],
+  'I did it, but I couldn\'t see for certain that it worked.': ['', 'मैंने किया, पर पक्का नहीं देख पाया कि हुआ या नहीं।', 'করেছি, তবে হয়েছে কি না নিশ্চিত দেখতে পাইনি।'],
+  'I don\'t do that from a phone. Please do it at the PC.': ['', 'यह मैं फ़ोन से नहीं करता। कृपया PC पर करें।', 'এটা আমি ফোন থেকে করি না। PC-তে করুন।'],
+  'That didn\'t work. Please look at the PC.': ['', 'यह नहीं हो पाया। कृपया PC पर देखें।', 'এটা হলো না। PC-তে দেখুন।'],
+  'Someone is using JARVIS at the PC right now, so I didn\'t do it. Try again in a minute.': ['', 'अभी कोई PC पर JARVIS से बात कर रहा है, इसलिए मैंने यह नहीं किया। एक मिनट बाद फिर कहें।', 'এখন কেউ PC-তে JARVIS-এর সঙ্গে কথা বলছে, তাই করিনি। এক মিনিট পরে আবার বলুন।'],
+  'I\'m still busy with your last order.': ['', 'मैं अभी आपके पिछले काम में लगा हूँ।', 'আগের কাজটা এখনও করছি।'], 'Okay, I didn\'t do it.': ['', 'ठीक है, मैंने नहीं किया।', 'ঠিক আছে, করিনি।'],
+  'That was too long ago, so I didn\'t do it. Please ask again.': ['', 'बहुत देर हो गई थी, इसलिए मैंने नहीं किया। कृपया फिर कहें।', 'অনেক দেরি হয়ে গেছে, তাই করিনি। আবার বলুন।'],
+  'JARVIS is here.': ['', 'JARVIS यहीं है।', 'JARVIS এখানেই আছে।'], 'The job stopped before its end. Please look at the PC.': ['', 'काम पूरा होने से पहले रुक गया। कृपया PC पर देखें।', 'কাজ শেষ হওয়ার আগেই থেমে গেছে। PC-তে দেখুন।'],
+  'All * steps are done, and each one was checked.': ['', 'सभी * चरण पूरे हुए, और हर एक जाँचा गया।', 'সব *টি ধাপ শেষ, প্রতিটি মিলিয়ে দেখা হয়েছে।'],
+  'Okay, I haven\'t done any of it.': ['', 'ठीक है, मैंने इसमें से कुछ नहीं किया।', 'ঠিক আছে, এর কিছুই করিনি।'],
+  'Only a browser window can be controlled from the phone. Bring it to the front at the PC, or ask JARVIS to open the browser.': ['', 'फ़ोन से सिर्फ़ ब्राउज़र की खिड़की चलाई जा सकती है। PC पर उसे सामने लाएँ, या JARVIS से ब्राउज़र खोलने को कहें।', 'ফোন থেকে শুধু ব্রাউজারের জানালা চালানো যায়। PC-তে সেটা সামনে আনুন, বা JARVIS-কে ব্রাউজার খুলতে বলুন।'],
+  'This window seems to be about a patient, so it stays on the PC.': ['', 'यह खिड़की किसी मरीज़ के बारे में लगती है, इसलिए PC पर ही रहेगी।', 'এই জানালা কোনো রোগীর বিষয়ে মনে হচ্ছে, তাই PC-তেই থাকবে।'],
+  'I can\'t read this window, so I can\'t tell whether it is about a patient. It stays on the PC.': ['', 'मैं यह खिड़की पढ़ नहीं पा रहा, इसलिए नहीं बता सकता कि यह किसी मरीज़ के बारे में है या नहीं। यह PC पर ही रहेगी।', 'এই জানালা পড়তে পারছি না, তাই এটা কোনো রোগীর কি না বলতে পারছি না। PC-তেই থাকবে।'],
+  'JARVIS is working right now. Stop it first, or wait until it has finished.': ['', 'JARVIS अभी काम कर रहा है। पहले उसे रोकें, या पूरा होने तक रुकें।', 'JARVIS এখন কাজ করছে। আগে থামান, বা শেষ হওয়া পর্যন্ত অপেক্ষা করুন।'],
+  'Control is over.': ['', 'अब PC आपके हाथ में नहीं है।', 'নিয়ন্ত্রণ শেষ।'],
+  'Stop': ['', 'रोकें', 'থামান'], 'Disconnect': ['', 'अलग करें', 'বিচ্ছিন্ন করুন'], 'Yes': ['', 'हाँ', 'হ্যাঁ'], 'No': ['', 'नहीं', 'না'],
+  'Questions from the PC': ['', 'PC के सवाल', 'PC-র প্রশ্ন'], 'Done on the PC': ['', 'PC पर पूरा हुआ', 'PC-তে শেষ'], 'Reminders': ['', 'रिमाइंडर', 'রিমাইন্ডার']
+};
 const LANGS = [['en', 'English', 'en-IN'], ['hi', 'हिन्दी', 'hi-IN'], ['bn', 'বাংলা', 'bn-IN']];
 let at = 0;
 const t = (k, ...a) => (T[k] ? T[k][at] : k).replace(/\{(\d)\}/g, (_, i) => a[i] === undefined ? '' : a[i]);
-const api = { t, T, CAN, SOON, LANGS, use(l) { at = Math.max(0, LANGS.findIndex(x => x[0] === l)); }, lang: () => LANGS[at], pick: a => a ? a[at] : '' };
+/* Keep.said in the Android part does the same for the notifications */
+function said(text) {
+  for (const k in SAID) {
+    const i = k.indexOf('*'), out = SAID[k][at];
+    if (!out) continue;
+    if (i < 0 ? text === k : text.length >= k.length && text.startsWith(k.slice(0, i)) && text.endsWith(k.slice(i + 1))) return i < 0 ? out : out.replace('*', () => text.slice(i, text.length - (k.length - i - 1)));
+  }
+  return text;
+}
+const spoken = () => Object.fromEntries(Object.entries(SAID).filter(x => x[1][at]).map(([k, v]) => [k, v[at]]));
+const api = { t, T, CAN, SOON, SAID, LANGS, said, spoken, use(l) { at = Math.max(0, LANGS.findIndex(x => x[0] === l)); }, lang: () => LANGS[at], pick: a => a ? a[at] : '' };
 if (typeof module !== 'undefined') module.exports = api; else root.JarvisWords = api;
 })(this);

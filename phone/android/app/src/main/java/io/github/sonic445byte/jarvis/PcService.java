@@ -83,7 +83,7 @@ public final class PcService extends Service implements PcLink.Ear {
     private Notification.Action act(String what, String label) {
         Intent i = new Intent(what, null, this, PcService.class).putExtra("ask", asked);
         PendingIntent p = PendingIntent.getForegroundService(this, 0, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        Notification.Action.Builder b = new Notification.Action.Builder(Icon.createWithResource(this, R.drawable.note), label, p);
+        Notification.Action.Builder b = new Notification.Action.Builder(Icon.createWithResource(this, R.drawable.note), Keep.said(this, label), p);
         if (Build.VERSION.SDK_INT >= 31 && (YES.equals(what) || NO.equals(what))) b.setAuthenticationRequired(true);  // not from a locked phone
         return b.build();
     }
@@ -96,13 +96,13 @@ public final class PcService extends Service implements PcLink.Ear {
                 JSONObject a = o.optJSONObject("ask");
                 asked = a == null || !a.optBoolean("here", true) ? "" : a.getString("id");
                 if (a == null) quiet(); else if (!watched) {
-                    Notification.Builder b = Reminders.paper(this, "questions", "Questions from the PC", NotificationManager.IMPORTANCE_HIGH).setContentTitle(pc).setContentText(a.getString("text")).setStyle(new Notification.BigTextStyle().bigText(a.getString("text"))).setAutoCancel(true);
+                    Notification.Builder b = Reminders.paper(this, "questions", Keep.said(this, "Questions from the PC"), NotificationManager.IMPORTANCE_HIGH).setContentTitle(pc).setContentText(Keep.said(this, a.getString("text"))).setStyle(new Notification.BigTextStyle().bigText(Keep.said(this, a.getString("text")))).setAutoCancel(true);
                     if (!asked.isEmpty() && Build.VERSION.SDK_INT >= 31) b.addAction(act(YES, "Yes")).addAction(act(NO, "No"));
                     getSystemService(NotificationManager.class).notify(3, b.build());
                 }
             }
             JSONObject d = o.optJSONObject("done");
-            if (d != null && !watched) getSystemService(NotificationManager.class).notify(4, Reminders.paper(this, "done", "Done on the PC", NotificationManager.IMPORTANCE_DEFAULT).setContentTitle(pc).setContentText(d.optString("text")).setAutoCancel(true).build());
+            if (d != null && !watched) getSystemService(NotificationManager.class).notify(4, Reminders.paper(this, "done", Keep.said(this, "Done on the PC"), NotificationManager.IMPORTANCE_DEFAULT).setContentTitle(pc).setContentText(Keep.said(this, d.optString("text"))).setAutoCancel(true).build());
         } catch (JSONException e) { android.util.Log.w("JARVIS", "the PC said something unreadable"); }
     }
 

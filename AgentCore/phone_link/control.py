@@ -2,9 +2,9 @@
 what a website wants from a person ("I'm not a robot", a sign-in). JARVIS never does these
 itself.
 
-Only a browser window, only the one in front, nothing that seems to be about a patient, and
-only while the picture he tapped on is still that window. What he types is never written
-down. A line on the PC's screen says so the whole time; Escape at the PC ends it, and it
+Only a browser window, only the one in front, and only while the picture he tapped on is
+still that window. Its words are read first, and again every ten seconds: a page that looks
+like a patient's, or that can't be read, is not shown. What he types is never written down. A line on the PC's screen says so the whole time; Escape at the PC ends it, and it
 ends by itself after three quiet minutes or ten in all.
 """
 from __future__ import annotations
@@ -18,8 +18,10 @@ from AgentCore import halt, stays_here
 
 BROWSERS = {"chrome.exe", "msedge.exe", "firefox.exe", "brave.exe", "opera.exe", "vivaldi.exe", "chromium.exe"}
 QUIET, LONGEST, EVERY = 180, 600, 0.5
+READ_AGAIN, READ_WITHIN = 10, 8  # seconds
 KEYS = {"enter": 0x0D, "tab": 0x09, "backspace": 0x08, "esc": 0x1B, "pagedown": 0x22, "pageup": 0x21}
 NOT_A_BROWSER = "Only a browser window can be controlled from the phone. Bring it to the front at the PC, or ask JARVIS to open the browser."
+UNREADABLE = "I can't read this window, so I can't tell whether it is about a patient. It stays on the PC."
 PATIENT = "This window seems to be about a patient, so it stays on the PC."
 
 
@@ -48,6 +50,14 @@ class Screen:
         if ctypes.WinDLL("dwmapi").DwmGetWindowAttribute(w.HWND(window), 9, ctypes.byref(box), ctypes.sizeof(box)):
             user.GetWindowRect(w.HWND(window), ctypes.byref(box))
         return window, name.value.rsplit("\\", 1)[-1].lower(), title.value, (box.left, box.top, box.right, box.bottom)
+
+    def words(self, window: int) -> str:
+        """What a screen reader would find in the window."""
+        import ctypes
+        ctypes.WinDLL("ole32").CoInitializeEx(None, 0)  # each thread on its own
+        from pywinauto import Desktop
+        found = Desktop(backend="uia").window(handle=window).descendants()
+        return "\n".join(dict.fromkeys(e.element_info.name for e in found[:1500] if e.element_info.name))
 
     def picture(self, box) -> bytes:
         import mss
@@ -107,7 +117,7 @@ class Control:
         self._lock = threading.Lock()
         self._seen = (0, (0, 0, 0, 0))  # the window of the last picture he got
         self._last = self._begun = 0.0
-        self._told = ("", 0)            # (title, window) that was looked at for patients
+        self._read = (0, "", "", 0.0)   # window, title, why it is held back, when it was read
 
     @property
     def on(self) -> bool:
@@ -128,8 +138,9 @@ class Control:
             return
         self._record("control", "the owner took control from the paired phone", True)
         self._last = self._begun = self._now()
-        self._seen, self._told = (0, (0, 0, 0, 0)), ("", 0)
+        self._seen, self._read = (0, (0, 0, 0, 0)), (0, "", "", 0.0)
         self._on.set()
+        threading.Thread(target=self._reads, name="jarvis-phone-reads", daemon=True).start()
         threading.Thread(target=self._show, name="jarvis-phone-control", daemon=True).start()
 
     def end(self, why: str) -> None:
@@ -137,17 +148,28 @@ class Control:
             self._on.clear()
             self._record("control", f"ended: {why}", True)
 
-    def _held(self, window: int, program: str, title: str) -> str:
+    def _reads(self) -> None:
+        """Reading a page can take a second; the pictures don't wait for the second look."""
+        while self.on:
+            try:
+                window, program, title, _ = self._screen.front()
+                if program in BROWSERS and (self._read[:2] != (window, title) or time.monotonic() - self._read[3] > READ_AGAIN):
+                    words = self._screen.words(window)
+                    held = UNREADABLE if not words.strip() else PATIENT if stays_here.a_record(f"{title}\n{words}") or stays_here.why_not(title, stays_here.SAID) else ""
+                    self._read = (window, title, held, time.monotonic())
+            except Exception as e:
+                print(f"[Phone] the window can't be read: {type(e).__name__}")
+                self._read = (window, title, UNREADABLE, time.monotonic())
+            time.sleep(EVERY)
+
+    def _held(self, window: int, program: str, title: str) -> Optional[str]:
+        """Why this window isn't shown, "" if it is, None while it is being read."""
         if program not in BROWSERS:
             return NOT_A_BROWSER
-        if self._told != (title, window):
-            if stays_here.why_not(title, stays_here.SAID):
-                return PATIENT
-            self._told = (title, window)
-        return ""
+        return self._read[2] if self._read[:2] == (window, title) else None
 
     def _show(self) -> None:
-        before = None
+        before, since = None, time.monotonic()  # what was sent last; how long the page has been unread
         with halt.job(new=True), halt.sign("Your phone is controlling this window.  Press Esc to end it."):
             while self.on:
                 if halt.asked():
@@ -159,7 +181,13 @@ class Control:
                 try:
                     window, program, title, box = self._screen.front()
                     held = self._held(window, program, title)
-                    if held:
+                    if held is None and time.monotonic() - since > READ_WITHIN:
+                        held = UNREADABLE
+                    elif held is not None:
+                        since = time.monotonic()
+                    if held is None:
+                        self._seen = (0, box)
+                    elif held:
                         self._seen = (0, box)
                         if before != held:
                             self._send({"picture": {"held": held}})
@@ -183,7 +211,7 @@ class Control:
     def _act(self, m: Dict) -> None:
         with self._lock:
             window, program, title, box = self._screen.front()
-            if self._held(window, program, title) or (window, box) != self._seen or halt.asked():
+            if self._held(window, program, title) != "" or (window, box) != self._seen or halt.asked():
                 return  # another window came to the front: the next picture shows it
             self._last = self._now()
             if isinstance(m.get("tap"), list) and len(m["tap"]) == 2:

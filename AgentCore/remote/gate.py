@@ -50,7 +50,7 @@ class Gate:
     def __init__(self, login, router, run_action: Callable, run_skill: Callable,
                  record: Callable[[str, str, bool], None] = lambda what, why, ok: None, now=time.time):
         self.login, self.router, self.run_action, self.run_skill = login, router, run_action, run_skill
-        self.record, self._now, self._waiting = record, now, None
+        self.record, self._now, self._waiting, self.ok = record, now, None, False
 
     def answer(self, m: Asked) -> Optional[str]:
         """What to send back, or None for silence. A stranger always gets silence:
@@ -82,10 +82,12 @@ class Gate:
             self.login.close()
             self._waiting = None
             return "Locked."
-        return self._do(text)
+        return self.do(text)
 
-    def _do(self, text: str) -> str:
-        waiting, self._waiting = self._waiting, None
+    def do(self, text: str) -> str:
+        """An order, or the yes to the last one, from a phone that is known to be the owner's.
+        `ok` tells afterwards whether something was done."""
+        waiting, self._waiting, self.ok = self._waiting, None, False
         if waiting is not None:
             if text.lower().strip(".! ") not in ("yes", "y", "yes please", "ok", "okay"):
                 return "Okay, I didn't do it."
@@ -124,6 +126,7 @@ class Gate:
         except Exception as e:
             ok, seen, said = False, False, ""
             print(f"[Remote] {name} failed: {type(e).__name__}")
+        self.ok = bool(ok)
         self.record(name, "asked from the paired phone", ok)
         if not ok:
             return "That didn't work. Please look at the PC."

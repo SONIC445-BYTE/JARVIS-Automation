@@ -497,7 +497,9 @@ def test_continue_after_a_sign_in_page_is_an_answer_too():
 
     import jarvis
     loop = inspect.getsource(jarvis.PersistentWakeService._conversation_loop)
-    assert re.search(r'listen_once\(timeout=8\.0, answer=self\._question_pending\(\) or getattr\(self, "_pending_resume"', loop)
+    assert re.search(r'if self\._question_pending\(\):[^#]*?self\._hear_answer\(', loop)
+    assert re.search(r'listen_once\(timeout=8\.0, answer=getattr\(self, "_pending_resume"', loop)
+    assert "answer=True" in inspect.getsource(jarvis.PersistentWakeService._hear_answer)
 
 
 def test_the_person_is_told_once_when_only_the_small_ear_works(ears):
