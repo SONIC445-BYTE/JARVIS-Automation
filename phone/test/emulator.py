@@ -9,13 +9,21 @@ APP = "io.github.sonic445byte.jarvis"
 right = []
 
 
-def adb(*a, wait=60):
-    return subprocess.run(["adb", *a], capture_output=True, text=True, timeout=wait).stdout
+def adb(*a, wait=40):
+    try:
+        return subprocess.run(["adb", *a], capture_output=True, text=True, timeout=wait, errors="replace").stdout
+    except subprocess.TimeoutExpired:
+        print("ROW|slow|" + " ".join(a)[:60], flush=True)
+        return ""
 
 
 def screen():
-    for _ in range(6):
-        adb("shell", "uiautomator", "dump", "/sdcard/s.xml")
+    for _ in range(4):
+        adb("shell", "rm", "-f", "/sdcard/s.xml")
+        said = adb("shell", "uiautomator", "dump", "/sdcard/s.xml")
+        if "dumped" not in said:
+            print("ROW|no picture of the screen|" + said.strip()[:100], flush=True)
+            continue
         x = adb("exec-out", "cat", "/sdcard/s.xml")
         if "<node" in x:
             return x.replace("&#10;", " ").replace("&apos;", "'").replace("&quot;", '"').replace("&amp;", "&")

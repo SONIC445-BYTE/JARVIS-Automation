@@ -1,7 +1,7 @@
 """The line at the top of the screen while JARVIS works: "JARVIS is working. Escape stops it."
 
-Started by AgentCore/halt.py as its own program; reads "on" and "off" from its input and
-ends with it. A plain window of Windows itself, not Tk: Tk hands the keyboard to a window
+Started by AgentCore/halt.py as its own program; reads "on", "off" and "text ..." from its
+input and ends with it. A plain window of Windows itself, not Tk: Tk hands the keyboard to a window
 it shows (seen on a real Windows, 29 Dec 2026), and JARVIS would type into its own sign.
 It lets clicks through, isn't in the task bar, and is left out of screen pictures.
 """
@@ -51,18 +51,25 @@ def _window():
 def main() -> None:
     from ctypes import wintypes
     user, window = _window()
-    wanted = {"on": False, "end": False}
+    wanted = {"on": False, "end": False, "text": TEXT}
 
     def read() -> None:
         for line in sys.stdin:
-            wanted["on"] = line.strip() == "on"
+            line = line.strip()
+            if line.startswith("text"):
+                wanted["text"] = line[5:] or TEXT
+            else:
+                wanted["on"] = line == "on"
         wanted["end"] = True
     threading.Thread(target=read, daemon=True).start()
-    shown, message = False, wintypes.MSG()
+    shown, message, text = False, wintypes.MSG(), TEXT
     while not wanted["end"]:
         while user.PeekMessageW(ctypes.byref(message), None, 0, 0, 1):
             user.TranslateMessage(ctypes.byref(message))
             user.DispatchMessageW(ctypes.byref(message))
+        if wanted["text"] != text:
+            text = wanted["text"]
+            user.SetWindowTextW(wintypes.HWND(window), text)
         if wanted["on"] != shown:
             shown = wanted["on"]
             user.ShowWindow(window, 8 if shown else 0)  # shown, but never made active

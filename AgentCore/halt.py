@@ -158,6 +158,21 @@ class job:
             _arrange()
 
 
+class sign:
+    """Another line on the screen for a while, instead of "JARVIS is working"."""
+
+    def __init__(self, text: str):
+        self._text = text
+
+    def __enter__(self):
+        if _sign is not None:
+            _sign.say(self._text)
+
+    def __exit__(self, *_):
+        if _sign is not None:
+            _sign.say("")
+
+
 def unless_told(do: Callable, *args, **kwargs):
     """For look-ups and thinking, which only read: runs `do` beside us and leaves it alone
     after a stop. Never for something that changes anything: it would go on unseen."""
@@ -238,6 +253,15 @@ class Sign:
         except (OSError, ValueError) as e:  # the sign is gone; JARVIS works on
             print(f"[Stop] no sign: {type(e).__name__}")
             self._process = None
+
+    def say(self, text: str) -> None:
+        """Other words, or "" for the usual ones."""
+        if self._process is not None:
+            try:
+                self._process.stdin.write("text " + " ".join(text.split()) + "\n")
+                self._process.stdin.flush()
+            except (OSError, ValueError):
+                self._process = None
 
     def close(self) -> None:
         process, self._process = self._process, None

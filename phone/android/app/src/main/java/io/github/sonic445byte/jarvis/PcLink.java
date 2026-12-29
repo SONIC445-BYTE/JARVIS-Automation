@@ -144,7 +144,7 @@ final class PcLink {
                 try {
                     dial(t[0], Integer.parseInt(t[1]), k.mark);
                     send("{\"hello\":\"open\",\"id\":\"" + k.id + "\",\"token\":\"" + k.token + "\"}");
-                    if (!next().contains("\"open\":true")) { drop(); throw new Refused("wrong"); }
+                    if (!next().matches("(?s).*\"open\"\\s*:\\s*true.*")) { drop(); throw new Refused("wrong"); }
                     k.address = t[0]; k.port = Integer.parseInt(t[1]);
                     Thread r = new Thread(() -> read(ear), "pc-link");
                     r.setDaemon(true);

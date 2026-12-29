@@ -52,7 +52,7 @@ function robot(svg,base){
  return{svg,on:true,all:q('.all'),el:q('.el'),er:q('.er'),an:q('.an'),sh:q('.sh'),vi:q('.vi'),fc:q('.fc'),wl:q('.wl'),wr:q('.wr'),spin:q('.spin'),refl:q('.refl'),word:q('.word'),tx:q('.tx'),ck:q('.ck'),sy:q('.sy'),P,paths}}
 const R=[];
 const vec=k=>{const m=M[k];return[...m.L,...m.R,...m.m,...m.h]};
-let mood='hello',S=vec('hello'),V=S.map(()=>0),T0=0,act=null,actAt=0,blink=2,ant=0,antV=0,ptr=[0,0],lastX=0,now=0,prev=0;
+let mood='hello',S=vec('hello'),V=S.map(()=>0),T0=0,act=null,actAt=0,blink=2,ant=0,antV=0,ptr=[0,0],lastX=0,now=0;
 const set=(e,t)=>e.setAttribute('transform',t),n=x=>x.toFixed(2);
 function shape(w,t,b){const a=1.333*t,c=1.333*b;return[`M${n(-w)} 0C${n(-w)} ${n(-a)} ${n(w)} ${n(-a)} ${n(w)} 0C${n(w)} ${n(c)} ${n(-w)} ${n(c)} ${n(-w)} 0Z`,`M${n(w)} 0C${n(w)} ${n(c)} ${n(-w)} ${n(c)} ${n(-w)} 0`]}
 function draw(dt){
@@ -94,8 +94,18 @@ function draw(dt){
   if(b.tx.textContent!==tx)b.tx.textContent=tx;b.ck.setAttribute('stroke-dashoffset',sy=='ok'?(calm?0:n(Math.max(0,100-Math.max(0,t-.25)*330))):101);b.ck.setAttribute('opacity',sy=='ok'&&(calm||t>.25)?1:0);
   set(b.sy,`translate(0 ${n(calm?0:Math.sin(now*2.6)*4)})`)}
 }
-function loop(ms){const s=ms/1000;now=s;const dt=Math.min(.04,Math.max(.001,s-prev));prev=s;if(!document.hidden)draw(dt);requestAnimationFrame(loop)}
-requestAnimationFrame(ms=>{prev=now=T0=ms/1000;loop(ms)});
+/* 30 pictures a second while something happens, 12 while it only breathes, none when the page is
+ * hidden or the person wants no movement: a phone's battery pays for every one. */
+let drawn=0,shown='';
+function loop(ms){
+ requestAnimationFrame(loop);
+ const s=ms/1000;if(document.hidden)return;
+ if(still.matches){const k=mood+R.length;if(k===shown)return;shown=k;now=s;draw(.04);return}
+ shown='';
+ const busy=act||s-T0<3||!'hello sleep'.includes(mood);
+ if(s-drawn<(busy?.03:.08))return;
+ now=s;draw(Math.min(.04,Math.max(.001,s-drawn)));if(s-drawn>.05)draw(.03);drawn=s}
+requestAnimationFrame(ms=>{drawn=now=T0=ms/1000;loop(ms)});
 root.Robot={
  add(svg){const b=robot(svg,1);R.push(b);return b},
  mood(k){if(!M[k]||k===mood)return;mood=k;T0=now;document.documentElement.dataset.tone=M[k].tone||'';if(M[k].act)this.move(M[k].act,.1)},
