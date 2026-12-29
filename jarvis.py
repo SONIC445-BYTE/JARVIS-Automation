@@ -65,6 +65,8 @@ from typing import Optional, Dict, Any
 from AgentCore import boundary_ledger
 from AgentCore import clinical_fact_guard
 from AgentCore import code_writing, open_chat
+from AgentCore import stays_here
+from AgentCore.stays_here import StaysHere
 
 # Phase 5b (v3.26): the old brain (co_brain.py, its browser speech
 # recogniser NetHyTechSTT, Automation_Brain.py and their feature files) is
@@ -255,6 +257,10 @@ def handle_rhinal_capture(text: str, capture_text: str) -> str:
         if rhinal_result.get("vaultWorthy") is False:
             reason = rhinal_result.get("worthinessReason")
             response += f" (Rhinal's classifier flagged it as borderline{': ' + reason if reason else ''}, but saved it anyway.)"
+    elif isinstance(audited.error, StaysHere):
+        response = str(audited.error)
+        boundary_ledger.record(boundary_ledger.REFUSED, utterance=text, intent="rhinal",
+                               action="rhinal_capture", reason_code="patient_stays_here")
     elif isinstance(audited.error, RhinalConfigError):
         response = str(audited.error)
         boundary_ledger.record(boundary_ledger.FAILED, utterance=text, intent="rhinal",
@@ -349,6 +355,10 @@ def handle_rhinal_other(handler: str, text: str, entities: Dict[str, Any]) -> st
     def call_read_only(fn, missing_msg: str) -> str:
         try:
             return fn()
+        except StaysHere as e:
+            boundary_ledger.record(boundary_ledger.REFUSED, utterance=text, intent="rhinal", action=handler,
+                                   reason_code="patient_stays_here")
+            return str(e)
         except RhinalConfigError as e:
             boundary_ledger.record(boundary_ledger.FAILED, utterance=text, intent="rhinal", action=handler,
                                    reason_code="rhinal_not_configured")
@@ -529,6 +539,9 @@ def _rhinal_write_response(audited, success_message: str, action: str = "", text
     elif audited.ok:
         response = success_message
         code, outcome = "", ""
+    elif isinstance(audited.error, StaysHere):
+        response = str(audited.error)
+        code, outcome = "patient_stays_here", boundary_ledger.REFUSED
     elif isinstance(audited.error, RhinalConfigError):
         response = str(audited.error)
         code, outcome = "rhinal_not_configured", boundary_ledger.FAILED
@@ -1965,7 +1978,7 @@ class PersistentWakeService:
                         from onboarding import persist_pending_state
                         persist_pending_state("resume", result.message)
                     else:
-                        response = result.message if result.success else f"Failed: {result.message}"
+                        response = result.message if result.success or result.message in stays_here.SENTENCES else f"Failed: {result.message}"
                 else:
                     # Used to write input.txt for the old brain and say
                     # "Done." without anything running (D30).

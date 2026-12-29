@@ -13,10 +13,9 @@ from __future__ import annotations
 
 import re
 import time
-import urllib.parse
 from typing import Any, Dict, List
 
-from .adapter_base import ActionSpec, AdapterBase, extract_query, REQUIRES_CHROME
+from .adapter_base import ActionSpec, AdapterBase, extract_query, REQUIRES_CHROME, for_the_web
 from .gui_backend import GUIBackend
 
 SEARCH_URL = "https://open.spotify.com/search/"
@@ -53,7 +52,7 @@ class SpotifyAdapter(AdapterBase):
         if not query:
             self.log_action("send_message_failed", {"reason": "no query extracted", "target": target, "message": message})
             return False
-        return self._navigate(SEARCH_URL + urllib.parse.quote(query))
+        return self._navigate(SEARCH_URL + for_the_web(query))
 
     def play(self, target: str = "", message: str = "") -> bool:
         """Search, then find and click the real "Play" element on the
@@ -68,7 +67,7 @@ class SpotifyAdapter(AdapterBase):
             return False
         if self.dry_run:
             return True
-        if not self._navigate(SEARCH_URL + urllib.parse.quote(query)):
+        if not self._navigate(SEARCH_URL + for_the_web(query)):
             return False
         time.sleep(2.0)  # allow search results to render
         # It used to click the first thing on screen containing "play", with the

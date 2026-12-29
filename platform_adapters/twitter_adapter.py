@@ -9,10 +9,9 @@ concept, so that specific bug doesn't carry over.
 """
 from __future__ import annotations
 
-import urllib.parse
 from typing import Any, Dict, List
 
-from .adapter_base import ActionSpec, AdapterBase, extract_query, REQUIRES_CHROME
+from .adapter_base import ActionSpec, AdapterBase, extract_query, REQUIRES_CHROME, for_the_web
 from .gui_backend import GUIBackend
 
 COMPOSE_URL = "https://twitter.com/intent/tweet?text="
@@ -57,7 +56,7 @@ class TwitterAdapter(AdapterBase):
             return self.not_drafted("I didn't catch what to post, so I didn't do anything.")
         if self.dry_run:
             return self.draft_ready("Dry run: the post was not prepared or published.")
-        if not self._navigate(COMPOSE_URL + urllib.parse.quote(text)):
+        if not self._navigate(COMPOSE_URL + for_the_web(text)):
             return self.not_drafted((self.last_report or "I couldn't open X.") + " Nothing was posted.")
         if self.last_verified is not True:
             return self.draft_ready("I asked Chrome to open a new post on X with your text, but I couldn't check it. "

@@ -30,6 +30,22 @@ An item is only ✅ when confirmed from the **actual source of truth**, not from
 
 ## Closed items — with evidence
 
+### Patient-or-general gate (task 3 of the owner's list) *(29 Dec 2026, forenoon; branch `patient-gate`)*
+**Checked first.** The plan said every request is already tagged as clinical or general. No code did that. `privacy_gateway` (Mode C) exists and is tested, but nothing calls it. An online AI doesn't exist in JARVIS yet; these ways out do: look-ups (SerpApi, Serper, a browser, and Wikipedia when those fail), searches on Google, YouTube, Amazon and Spotify, posts on Twitter, pictures made online, the weather's place name, RHINAL, and Telegram (fixed sentences).
+
+**A way out nobody had seen:** Ollama also offers models that run on its own computers, under names like `gpt-oss:120b-cloud`, through the same address on this PC. JARVIS took the first model in Ollama's list when none of its favourites was there, and the camera took any name that looks like seeing. So a chat or a camera photo could have left the PC although everything said "local". Needs somebody signed in at Ollama; no sign that it ever happened.
+
+**Built.** `AgentCore/stays_here.py`, asked by every way out: (1) only words the person says may go, everything from the PC itself stays, and so does what has no named origin; (2) spoken words stay when they point at a patient (my/the patient, a bed or ward, "his potassium", "Rahul's x-ray", age and sex or a phone number next to medicine, record numbers, Hindi and Bengali words for patient, a name on JARVIS's patient list). The six connectors that build web addresses do it through one function that asks the gate. `local_http` speaks only to this PC and to no online model. If the patient list can't be read, nothing goes out.
+
+**Measured** on the 75 sentences of `mode_c_drift_corpus.jsonl`, written in July for something else: of 18 with a patient's name, bed or number 14 stayed, of 32 harmless ones 1 stayed (an Aadhaar number). After one look at the misses "he/she/the old lady next to a medical word" was added, so later figures on this list prove nothing. General medical sentences without any patient ("hold the heparin until the platelet count comes back") may go; they name nobody.
+
+**Limits.** A name that is on no list, without a title or another mark, isn't recognised ("search for rahul kidney failure"). What a person types or dictates into a browser or a message to somebody is not held back by this gate. RHINAL is treated as online, so notes about a patient no longer go there, also not as a "new case"; the owner may decide otherwise.
+
+**Not shown:** no voice on a real PC, no real Ollama with an online model (its list was imitated from the documentation).
+
+### Merge: `4e8ebd3d` into main *(29 Dec 2026, 10:25)*
+Task 2, the code-writing part switched off. windows-tests `52451096398`: 3180 passed, 0 failed. The reviewer passed exactly this commit in one round.
+
 ### Switch the code-writing part off (task 2 of the owner's list) *(29 Dec 2026, morning; branch `code-writer-off`)*
 **The item itself was wrong.** The owner's list said "It is on today. Words like fix or debug in an order can start it." Tried on main `8a1f1b8f`: `feature_gate.is_enabled("level6_engine")` is False. That function reads `mode:`, the file only has `enabled: true`. So it has been off all the time, by accident, while the file, the plan and the owner's list said on. Adding one line to the file would have started it, with any order that has "fix", "debug", "refactor" or "architect" somewhere in it ("open prefix").
 

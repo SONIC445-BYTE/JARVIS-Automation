@@ -7,10 +7,9 @@ from __future__ import annotations
 
 import re
 import time
-import urllib.parse
 from typing import Any, Dict, List
 
-from .adapter_base import ActionSpec, AdapterBase, extract_query, REQUIRES_CHROME
+from .adapter_base import ActionSpec, AdapterBase, extract_query, REQUIRES_CHROME, for_the_web
 from .gui_backend import GUIBackend
 
 GOOGLE_URL = "https://www.google.com"
@@ -46,7 +45,7 @@ class GoogleAdapter(AdapterBase):
         if not query:
             self.log_action("send_message_failed", {"reason": "no query extracted", "target": target, "message": message})
             return False
-        url = f"{GOOGLE_URL}/search?q={urllib.parse.quote(query)}"
+        url = f"{GOOGLE_URL}/search?q={for_the_web(query)}"
         self.log_action("send_message_start", {"target": query, "dry_run": self.dry_run})
         # Review M2: the results page for THIS query, not any earlier search.
         return self._navigate(url, expect=rf"^{re.escape(query)} - Google Search$")

@@ -6,10 +6,9 @@ URL (amazon.com/s?k=<query>); no coordinate-based clicking needed.
 from __future__ import annotations
 
 import time
-import urllib.parse
 from typing import Any, Dict, List
 
-from .adapter_base import ActionSpec, AdapterBase, extract_query, REQUIRES_CHROME
+from .adapter_base import ActionSpec, AdapterBase, extract_query, REQUIRES_CHROME, for_the_web
 from .gui_backend import GUIBackend
 
 AMAZON_URL = "https://www.amazon.com"
@@ -45,7 +44,7 @@ class AmazonAdapter(AdapterBase):
         if not query:
             self.log_action("send_message_failed", {"reason": "no query extracted", "target": target, "message": message})
             return False
-        url = f"{AMAZON_URL}/s?k={urllib.parse.quote(query)}"
+        url = f"{AMAZON_URL}/s?k={for_the_web(query)}"
         self.log_action("send_message_start", {"target": query, "dry_run": self.dry_run})
         return self._navigate(url)
 

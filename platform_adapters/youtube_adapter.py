@@ -10,10 +10,9 @@ from __future__ import annotations
 
 import re
 import time
-import urllib.parse
 from typing import Any, Dict, List
 
-from .adapter_base import ActionSpec, AdapterBase, extract_query, REQUIRES_CHROME
+from .adapter_base import ActionSpec, AdapterBase, extract_query, REQUIRES_CHROME, for_the_web
 from .gui_backend import GUIBackend
 
 SEARCH_URL = "https://www.youtube.com/results?search_query="
@@ -25,7 +24,7 @@ _VIDEO_ID_RX = re.compile(r'"videoId":"([A-Za-z0-9_-]{11})"')
 
 def first_video_id(query: str, fetch=None):
     """First video ID on YouTube's results page for `query`, or None."""
-    url = SEARCH_URL + urllib.parse.quote(query)
+    url = SEARCH_URL + for_the_web(query)
     try:
         if fetch is None:
             import requests
@@ -69,7 +68,7 @@ class YouTubeAdapter(AdapterBase):
         if not query:
             self.log_action("send_message_failed", {"reason": "no query extracted", "target": target, "message": message})
             return False
-        return self._navigate(SEARCH_URL + urllib.parse.quote(query))
+        return self._navigate(SEARCH_URL + for_the_web(query))
 
     def play(self, target: str = "", message: str = "") -> bool:
         """Find the first real video for the query and open it, then check
@@ -90,7 +89,7 @@ class YouTubeAdapter(AdapterBase):
             return True
         video_id = first_video_id(query)
         if not video_id:
-            opened = self.open_url_verified(SEARCH_URL + urllib.parse.quote(query))
+            opened = self.open_url_verified(SEARCH_URL + for_the_web(query))
             self.report(f"I opened YouTube results for {query}, but couldn't pick a video to play."
                         if opened else self.last_report, verified=False)
             return False

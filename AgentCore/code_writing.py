@@ -14,7 +14,7 @@ OFF_MESSAGE = ("I don't work on code or make files like that yet. That part of m
 
 
 def is_on(flag_file=None) -> bool:
-    """Only a plain "enabled: true" counts. A missing or broken file means off."""
+    """Only YAML's true counts (true, yes, on). A missing or broken file means off."""
     try:
         import yaml
         return (yaml.safe_load(Path(flag_file or FLAG_FILE).read_text(encoding="utf-8")) or {}).get("enabled") is True

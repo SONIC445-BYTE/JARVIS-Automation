@@ -6,7 +6,7 @@ import time
 import urllib.parse
 from typing import Any, Dict, List
 
-from .adapter_base import ActionSpec, AdapterBase, REQUIRES_CHROME
+from .adapter_base import ActionSpec, AdapterBase, REQUIRES_CHROME, for_the_web
 from .gui_backend import GUIBackend
 
 
@@ -79,7 +79,7 @@ class BrowserAdapter(AdapterBase):
             if not query:
                 self.report("I didn't catch which site to open or what to search for.", verified=False)
                 return False
-            url = "https://www.google.com/search?q=" + urllib.parse.quote(query)
+            url = "https://www.google.com/search?q=" + for_the_web(query)
             expect = rf"^{re.escape(query)} - Google Search$"
         if self.dry_run:
             return True

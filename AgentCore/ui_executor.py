@@ -11,6 +11,8 @@ from typing import Dict, Any, Optional
 from dataclasses import dataclass
 from enum import Enum
 
+from AgentCore.stays_here import StaysHere
+
 
 class ExecutionStatus(Enum):
     """Action execution status."""
@@ -247,6 +249,15 @@ class UIExecutor:
                     duration_ms=(time.time() - start_time) * 1000,
                     metadata={"adapter": intent.adapter, "value": value, "report": report,
                               "verified": verified, "drafted": drafted},
+                )
+            except StaysHere as e:  # words about a patient on their way to a website
+                return ExecutionResult(
+                    status=ExecutionStatus.PERMISSION_DENIED,
+                    step_id=0,
+                    action_type=intent.action,
+                    target=intent.target,
+                    error=str(e),
+                    duration_ms=(time.time() - start_time) * 1000,
                 )
             except Exception as e:
                 # Phase 2g: a CAPTCHA/login-wall is a pause, not a

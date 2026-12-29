@@ -7,6 +7,13 @@ import re
 from typing import Any, Dict, List, Optional
 
 
+def for_the_web(words: str) -> str:
+    """Words as part of a web address. Raises StaysHere when they are about a patient, so no
+    connector can put them into a search or a public post without this gate."""
+    from AgentCore import stays_here
+    return urllib.parse.quote(stays_here.check(words, stays_here.SAID))
+
+
 def send_or_draft(adapter, target: str, message: str) -> tuple:
     """(ok, drafted) for a send_message. A connector that reaches people may
     only prepare a message; anything else it claims is a failure. Every engine

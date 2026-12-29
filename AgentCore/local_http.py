@@ -15,11 +15,29 @@ still intercept these calls.
 """
 from __future__ import annotations
 
+import re
+from urllib.parse import urlsplit
+
 NO_PROXIES = {"http": None, "https": None, "all": None}
+
+
+def in_the_cloud(model: str) -> bool:
+    """Ollama also offers models that run on ITS computers, through the same address on this PC:
+    "gpt-oss:120b-cloud", "qwen3.5:cloud"."""
+    return re.search(r"(?:^|[:/-])cloud$", str(model or "").strip().lower()) is not None
+
+
+def _this_pc_only(url, body=None) -> None:
+    host = (urlsplit(url).hostname or "").lower()
+    if host != "localhost" and not re.fullmatch(r"127(?:\.\d{1,3}){3}|::1", host):
+        raise PermissionError(f"{host} is not this PC")
+    if isinstance(body, dict) and in_the_cloud(body.get("model", "")):
+        raise PermissionError(f"the model {body['model']} runs on Ollama's computers, not on this PC")
 
 
 def local_post(url, **kwargs):
     import requests
+    _this_pc_only(url, kwargs.get("json"))
     kwargs["proxies"] = dict(NO_PROXIES)
     kwargs.setdefault("allow_redirects", False)
     return requests.post(url, **kwargs)
@@ -27,6 +45,7 @@ def local_post(url, **kwargs):
 
 def local_get(url, **kwargs):
     import requests
+    _this_pc_only(url)
     kwargs["proxies"] = dict(NO_PROXIES)
     kwargs.setdefault("allow_redirects", False)
     return requests.get(url, **kwargs)

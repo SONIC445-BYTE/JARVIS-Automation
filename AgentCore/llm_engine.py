@@ -105,10 +105,16 @@ class LLMEngine:
             )
             
             if result.returncode == 0:
-                self._ollama_available = True
+                from AgentCore.local_http import in_the_cloud
+                # Without Ollama's own online models: their name says "cloud", and a renamed one has "-" for a size.
+                head, *rows = result.stdout.strip().split('\n') or [""]
+                here = [r for r in rows if r.split() and not in_the_cloud(r.split()[0]) and r.split()[2:3] != ["-"]]
+                if len(here) < len(rows):
+                    print(f"[LLMEngine] {len(rows) - len(here)} online model(s) left out; JARVIS only uses models on this PC")
+                self._ollama_available = bool(here) or not rows
                 
                 # Check if preferred model is available
-                available_models = result.stdout.lower()
+                available_models = "\n".join(here).lower()
                 found = False
                 for model in self.PREFERRED_MODELS:
                     if model.split(":")[0] in available_models:
@@ -118,9 +124,8 @@ class LLMEngine:
                 
                 # If no preferred model found, pick first available
                 if not found:
-                    lines = result.stdout.strip().split('\n')
-                    if len(lines) > 1: # Header + 1 model
-                        first_model = lines[1].split()[0]
+                    if here:
+                        first_model = here[0].split()[0]
                         print(f"[LLMEngine] Preferred model not found. Using: {first_model}")
                         self.model = first_model
                         

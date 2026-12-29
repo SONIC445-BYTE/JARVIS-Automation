@@ -52,6 +52,8 @@ import os
 from dataclasses import dataclass
 from typing import Any, Dict, Optional
 
+from AgentCore import stays_here
+
 
 class RhinalConfigError(Exception):
     """Raised when required RHINAL_* environment variables are missing.
@@ -112,6 +114,11 @@ def load_rhinal_config() -> RhinalConfig:
 
 
 async def _call_tool_async(config: RhinalConfig, tool_name: str, arguments: Dict[str, Any]) -> Dict[str, Any]:
+    # RHINAL's web app and its AI are online (or may be): the same gate as every other way out.
+    for words in arguments.values():
+        if isinstance(words, str):
+            stays_here.check(words, stays_here.SAID)
+
     from mcp import ClientSession
     from mcp.client.stdio import StdioServerParameters, stdio_client
 

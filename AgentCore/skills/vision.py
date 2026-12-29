@@ -27,6 +27,8 @@ import time
 from pathlib import Path
 from typing import Callable, Dict, List, Optional
 
+from AgentCore import stays_here
+
 from .base import Skill, SkillResult, audit_skill
 
 OLLAMA = os.environ.get("JARVIS_OLLAMA_URL", "http://localhost:11434")
@@ -57,7 +59,9 @@ class LocalVision:
         from AgentCore.local_http import local_get
         tags = local_get(f"{self.ollama}/api/tags", timeout=3).json().get("models", [])
         forced = os.environ.get("JARVIS_VISION_MODEL")
-        names = [t.get("name", "") for t in tags]
+        from AgentCore.local_http import in_the_cloud  # Ollama's online models are no place for a camera photo
+        names = [t.get("name", "") for t in tags
+                 if not (in_the_cloud(t.get("name", "")) or t.get("remote_host") or t.get("remote_model"))]
         if forced:
             return forced if any(n.split(":")[0] == forced.split(":")[0] for n in names) else None
         for n in names:
@@ -104,6 +108,7 @@ class ImageGenerator:
 
     def generate(self, prompt: str) -> Path:
         import requests
+        prompt = stays_here.check(prompt, stays_here.SAID)
         body = {"prompt": prompt, "n": 1, "size": "1024x1024"}
         if os.environ.get("JARVIS_IMAGE_MODEL"):
             body["model"] = os.environ["JARVIS_IMAGE_MODEL"]
@@ -177,6 +182,8 @@ def make_skills(vision: Optional[LocalVision] = None, imagegen: Optional[ImageGe
             return SkillResult("JARVIS_IMAGE_API_URL must start with https, so the key isn't sent unencrypted.", ok=False)
         try:
             path = imagegen.generate(prompt)
+        except stays_here.StaysHere as e:
+            return SkillResult(str(e), ok=False)
         except Exception as e:
             warn = audit_skill("image_generation", "generate", prompt, text, False, type(e).__name__)
             return SkillResult(f"The image service failed: {type(e).__name__}.", ok=False, audit_warning=warn)

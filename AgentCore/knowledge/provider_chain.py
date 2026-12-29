@@ -57,6 +57,8 @@ def fetch_with_fallback(
     that" / provider switches to the user instead of this happening
     silently.
     """
+    from AgentCore import stays_here
+    stays_here.check(query, stays_here.SAID)
     order = provider_order if provider_order is not None else KNOWLEDGE_PROVIDER_ORDER
 
     if notify and order:

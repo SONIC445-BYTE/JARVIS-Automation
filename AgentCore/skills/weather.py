@@ -16,6 +16,8 @@ from __future__ import annotations
 import os
 from typing import Callable, Dict, List, Optional
 
+from AgentCore import stays_here
+
 from .base import Skill, SkillResult
 
 GEO_URL = "https://geocoding-api.open-meteo.com/v1/search"
@@ -38,6 +40,7 @@ def _http_get_json(url: str, params: Dict) -> Dict:
 
 def get_weather(place: str, http: Callable[[str, Dict], Dict] = _http_get_json) -> SkillResult:
     try:
+        stays_here.check(place, stays_here.SAID)
         geo = http(GEO_URL, {"name": place, "count": 1, "language": "en", "format": "json"})
         hits = geo.get("results") or []
         if not hits:
@@ -47,6 +50,8 @@ def get_weather(place: str, http: Callable[[str, Dict], Dict] = _http_get_json) 
                                  "current": "temperature_2m,relative_humidity_2m,weather_code",
                                  "daily": "temperature_2m_max,temperature_2m_min,precipitation_probability_max",
                                  "timezone": "auto", "forecast_days": 1})
+    except stays_here.StaysHere as e:
+        return SkillResult(str(e), ok=False)
     except ImportError:
         return SkillResult("Weather needs the requests library, which isn't installed.", ok=False)
     except Exception as e:

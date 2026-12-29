@@ -72,6 +72,11 @@ ANSWER:"""
             try:
                 from .knowledge_classifier import is_time_sensitive
                 if not context and is_time_sensitive(question):
+                    # Before anything that can reach the internet, the Wikipedia fallback below included.
+                    from AgentCore import stays_here
+                    why = stays_here.why_not(question, stays_here.SAID)
+                    if why:
+                        return LLMResponse(text=why)
                     from .knowledge import resolve_knowledge
 
                     print(f"[RAGEngine] Time-sensitive query detected: '{question}'")
