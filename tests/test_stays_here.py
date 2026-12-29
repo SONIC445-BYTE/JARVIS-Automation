@@ -1,4 +1,5 @@
 """Patient work and what is on the screen never leave this PC (task 3, blueprint 3.7b)."""
+import ast
 import re
 from types import SimpleNamespace
 from unittest import mock
@@ -14,11 +15,20 @@ ABOUT_A_PATIENT = """what antibiotic for my patient with pneumonia|bed 4 potassi
 rahul's potassium is 6 what does it mean|latest news on his x-ray report|45 year old male with chest pain what is the diagnosis
 mr das biopsy result meaning|UHID 4471029|date of birth 12/03/1961|patient has breathlessness since three days|patient ka potassium kitna hai
 মাথাব্যথা রোগীর ওষুধ|मरीज का इलाज|call 9830012345 about her surgery|what is priya’s blood group|icu 2 ventilator settings|token number 5 prescription
-6 month old baby with seizure|the old patient from yesterday|1234 5678 9012|BED FOUR   sodium|she is afebrile now|keep him nil by mouth""".replace("\n", "|").split("|")
+6 month old baby with seizure|the old patient from yesterday|1234 5678 9012|BED FOUR   sodium|she is afebrile now|keep him nil by mouth
+patient rahul das creatinine 6|a patient named rahul das with hiv|bed thirteen potassium|a tweet saying a patient named rahul das has leprosy|4 number bed potassium
+fourth bed potassium 6|bed-4 potassium|token 5 prescription|rahul das 45 male creatinine 6|pt rahul das creatinine|a patient in my ward with rash|uhid mh 4471029
+bed twenty two sodium|bed ninety-nine|the patient has fever|patient's potassium|a patient called anil|patient id 4471|these patients need dialysis|rahul's operation
+patient complains of pain|patient 4471|her results|patient has|45/m chest pain diagnosis|the patient in icu
+inpatient rahul das dialysis|a patient with hiv named rahul das|no 4 bed potassium|the patient for tomorrow|patients called rahul and amit""".replace("\n", "|").split("|")
 GENERAL = """pneumonia treatment guideline 2026|how to examine a patient with ascites|alzheimer's medication new trial|weather in kolkata|arijit singh songs
 toys for 5 year old boy|apollo hospital number kolkata|best patient monitor brand|patients rights in india|bed 4 by 6 feet|mr bean cartoon|what's sugar made of
 today's report on cricket|ram 16gb laptop|how does insulin work|india's gdp report|symptoms of dengue|dr sen clinic timing|room 12 hotel booking
-he won the match|newton's laws|bp machine price|ward round tips for interns""".replace("\n", "|").split("|")
+he won the match|newton's laws|bp machine price|ward round tips for interns
+approach to the patient with shortness of breath|the patient with ascites|history taking of the patient|how to examine the patient|covid's symptoms|infosys's results
+kolkata's temperature today|ward 5 kolkata municipality|asha bhosle songs|how to be patient|be patient quotes|the english patient movie|pt inr normal value meaning
+patients with diabetes diet chart|three bed flat in kolkata|token 5 bitcoin|patient monitor price|first bed rest then exercise|approach to a patient with jaundice
+outpatient department near me|inpatient care meaning""".replace("\n", "|").split("|")
 
 
 @pytest.mark.parametrize("text", ABOUT_A_PATIENT)
@@ -52,6 +62,8 @@ def test_names_on_the_patient_list(tmp_path, monkeypatch):
     monkeypatch.setattr(opd_queue.OpdQueue, "patients", lambda self: [{"token": 1, "name": "Anil  Ghosh"}])
     for held in ("anil ghosh kidney failure", "Anil Ghosh facebook", "anil creatinine", "ghosh and pneumonia"):
         assert why_not(held, SAID) == PATIENT
+    monkeypatch.setattr(opd_queue.OpdQueue, "patients", lambda self: [{"token": 1, "name": "Anil  Ghosh"}, {"token": 2, "name": "Gita"}])
+    assert why_not("bhagavad gita quotes", SAID) == "" and why_not("gita creatinine", SAID) == PATIENT  # one word alone is no person
     assert why_not("anil kapoor films", SAID) == "" and why_not("gilanil creatinine kit", SAID) == ""
     monkeypatch.setattr(opd_queue.OpdQueue, "patients", mock.Mock(side_effect=ValueError))
     assert why_not("weather in kolkata", SAID) == stays_here.LIST_UNREADABLE
@@ -73,13 +85,13 @@ WAYS_OUT = {
     "AgentCore/knowledge/robots_guard.py": "reads a site's robots.txt; sends no words",
     "AgentCore/knowledge/network_guard.py": "asks whether there is internet; sends no words",
     "AgentCore/rag_engine.py": "the gate, before the look-up and before Wikipedia",
-    "platform_adapters/adapter_base.py": "for_the_web is the gate for web addresses",
+    "platform_adapters/adapter_base.py": "for_the_web and open_url_verified are the gate for web addresses",
     "platform_adapters/youtube_adapter.py": "for_the_web",
     "platform_adapters/browser_adapter.py": "for_the_web for a search; an address is opened as it was said",
     "platform_adapters/browser_automation.py": "a browser window; its addresses come from the connectors",
     "platform_adapters/whatsapp_desktop_adapter.py": "a message to a person, prepared, never sent alone",
     "platform_adapters/gmail_browser_adapter.py": "a message to a person, prepared, never sent alone",
-    "AgentCore/remote/telegram.py": "fixed sentences only (remote/gate.py)",
+    "AgentCore/remote/telegram.py": "fixed sentences, the weather, and the phone's own words back to it (remote/gate.py)",
     "AgentCore/hospital/fhir_reader.py": "reads from the hospital's own server",
     "AgentCore/vocabulary.py": "fetches the word list; sends no words",
     "AgentCore/model_scanner/scanner.py": "fetches a list of models; sends no words",
@@ -87,9 +99,22 @@ WAYS_OUT = {
     "WakeService/wake_detector.py": "fetches the ear's files; sends no words",
     "WakeService/local_stt.py": "fetches the ear's files; sends no words",
 }
-_NETWORK = re.compile(r"^\s*(?:import|from)\s+(?:requests|httpx|aiohttp|socket|smtplib|ftplib|websockets?|paramiko|wikipedia|openai|anthropic|"
-                      r"google\.generativeai|ollama|selenium|playwright|mcp|urllib\.request|urllib\.robotparser|http\.client|undetected_chromedriver|webbrowser)\b"
-                      r"|urllib\.parse\.quote|^\s*import urllib\.parse", re.M)
+_NETWORK = set("requests httpx aiohttp http socket smtplib ftplib websocket websockets paramiko wikipedia openai anthropic google ollama "
+               "selenium undetected_chromedriver playwright mcp edge_tts gtts speech_recognition urllib urllib3 webbrowser".split())
+
+
+_TAKES_APART = {f"urllib.parse.{n}" for n in ("urlparse", "urlsplit", "urljoin", "unquote", "unquote_plus", "parse_qs")}
+
+
+def _uses_the_network(path) -> bool:
+    """By its imports, however they are written. It can't see an address opened through somebody else's function."""
+    names = set()
+    for node in ast.walk(ast.parse(path.read_text(encoding="utf-8", errors="replace"))):
+        if isinstance(node, ast.Import):
+            names |= {a.name for a in node.names}
+        elif isinstance(node, ast.ImportFrom) and not node.level:
+            names |= {f"{node.module}.{a.name}" for a in node.names}
+    return any(n.split(".")[0] in _NETWORK for n in names - _TAKES_APART)
 
 
 def test_every_way_out_is_known():
@@ -97,10 +122,10 @@ def test_every_way_out_is_known():
     for folder in ("AgentCore", "platform_adapters", "WakeService"):
         for p in (ROOT / folder).rglob("*.py"):
             name = p.relative_to(ROOT).as_posix()
-            if "/tests/" not in name and "/level6/" not in name and _NETWORK.search(p.read_text(encoding="utf-8", errors="replace")):
+            if "/tests/" not in name and "/level6/" not in name and _uses_the_network(p):
                 found.add(name)
     for p in ROOT.glob("*.py"):
-        if _NETWORK.search(p.read_text(encoding="utf-8", errors="replace")):
+        if _uses_the_network(p):
             found.add(p.name)
     assert found - set(WAYS_OUT) == set(), "a new way out: put stays_here in front of it, then write it into WAYS_OUT"
     assert {w for w in WAYS_OUT if not (ROOT / w).exists()} == set()
@@ -110,6 +135,18 @@ def test_searches_and_posts_go_through_the_gate():
     for p in (ROOT / "platform_adapters").glob("*_adapter.py"):
         if "urllib.parse.quote" in p.read_text(encoding="utf-8"):
             assert p.name in ("whatsapp_desktop_adapter.py", "gmail_browser_adapter.py"), p.name
+
+
+def test_no_web_page_is_opened_with_a_patient_in_its_address():
+    """Also from a connector that builds the address without for_the_web."""
+    from platform_adapters.google_adapter import GoogleAdapter
+    opened = []
+    google = GoogleAdapter(mock.Mock(), dry_run=False, backend=SimpleNamespace(open_url_in_chrome=lambda url: opened.append(url)))
+    for url in ("https://x.test/s?q=my%20patient%20in%20bed%204", "https://x.test/s?a=1&q=patient+rahul+creatinine#x"):
+        with pytest.raises(StaysHere):
+            google.open_url_verified(url)
+    google.open_url_verified("https://x.test/s?q=pneumonia+guideline")
+    assert opened == ["https://x.test/s?q=pneumonia+guideline"]
 
 
 @pytest.mark.parametrize("key, action", [("google", "send_message"), ("amazon", "send_message"), ("youtube", "send_message"), ("youtube", "play"),
@@ -225,9 +262,17 @@ def test_the_camera_never_picks_an_online_model(monkeypatch):
     assert LocalVision().pick_model() == "moondream:latest"
     monkeypatch.setenv("JARVIS_VISION_MODEL", "qwen3-vl:235b-cloud")
     assert LocalVision().pick_model() is None
+    tags[:] = [{"name": "llava:latest", "remote_model": "x"}, {"name": "llava:7b"}]
+    monkeypatch.setenv("JARVIS_VISION_MODEL", "llava")
+    assert LocalVision().pick_model() == "llava:7b"  # never the bare name: Ollama reads it as llava:latest
 
 
-def test_a_refusal_is_not_called_a_failure():
-    source = (ROOT / "jarvis.py").read_text(encoding="utf-8")
-    assert 'f"Failed: {result.message}"' not in re.sub(r"[^\n]*stays_here\.SENTENCES[^\n]*", "", source)
+def test_a_refusal_is_not_called_a_failure(monkeypatch):
+    assert jarvis._told(SimpleNamespace(success=False, message=PATIENT)) == PATIENT
+    assert jarvis._told(SimpleNamespace(success=False, message="x")) == "Failed: x"
+    seen = []
+    monkeypatch.setattr(jarvis, "_ledger", lambda outcome, *a, **k: seen.append((outcome, k["reason_code"])))
+    jarvis._skill_failed("draw it", "image_generation", SimpleNamespace(text=PATIENT))
+    jarvis._skill_failed("draw it", "image_generation", SimpleNamespace(text="The image service failed."))
+    assert seen == [(jarvis.boundary_ledger.REFUSED, "patient_stays_here"), (jarvis.boundary_ledger.FAILED, "skill_failed")]
     assert {PATIENT, FROM_HERE, stays_here.LIST_UNREADABLE} == set(stays_here.SENTENCES)

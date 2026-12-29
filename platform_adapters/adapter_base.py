@@ -236,6 +236,9 @@ class AdapterBase(ABC):
         typed: the URL goes to Chrome as a plain argument. Returns False
         only when the check ran and the page is not there."""
         from . import verify
+        from AgentCore import stays_here
+        # A second net under for_the_web: words can only travel behind the "?".
+        stays_here.check(urllib.parse.unquote_plus(urllib.parse.urlsplit(url).query), stays_here.SAID)
         # The host only: an address can hold a post or a search (review W6).
         self.log_action("navigate", {"site": urllib.parse.urlsplit(url).hostname, "dry_run": self.dry_run})
         if self.dry_run:

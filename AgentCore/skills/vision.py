@@ -63,7 +63,10 @@ class LocalVision:
         names = [t.get("name", "") for t in tags
                  if not (in_the_cloud(t.get("name", "")) or t.get("remote_host") or t.get("remote_model"))]
         if forced:
-            return forced if any(n.split(":")[0] == forced.split(":")[0] for n in names) else None
+            if forced in names or f"{forced}:latest" in names:
+                return forced
+            # The name as it is on this PC: a bare "llava" would mean "llava:latest", which may be an online one.
+            return next((n for n in names if n.split(":")[0] == forced.split(":")[0]), None)
         for n in names:
             if any(h in n.lower() for h in _VISION_HINTS):
                 return n

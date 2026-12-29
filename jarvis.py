@@ -577,6 +577,17 @@ def _ledger(outcome: str, text: str, intent: str, platform: str = "", action: st
                            action=action, reason_code=reason_code)
 
 
+def _told(result) -> str:
+    """An action's result as JARVIS says it. Keeping a patient's words here is no failure."""
+    return result.message if result.success or result.message in stays_here.SENTENCES else f"Failed: {result.message}"
+
+
+def _skill_failed(said: str, name: str, result) -> None:
+    stays = getattr(result, "text", "") in stays_here.SENTENCES
+    _ledger(boundary_ledger.REFUSED if stays else boundary_ledger.FAILED, said, "skill", action=name,
+            reason_code="patient_stays_here" if stays else "skill_failed")
+
+
 def _escape_held() -> bool:
     """The way to stop a running plan without speaking: hold Escape until JARVIS says
     so. Held, not tapped: JARVIS itself taps Escape in some apps."""
@@ -1019,7 +1030,7 @@ class PersistentWakeService:
             return f"Installed {pending.platform_display_name}. {self._ask_to_play(again, pending.original_text)}"
         if hasattr(self, '_odav') and self._odav:
             retry_result = self._odav.execute(pending.original_text)
-            retry_msg = retry_result.message if retry_result.success else f"Failed: {retry_result.message}"
+            retry_msg = _told(retry_result)
             return f"Installed {pending.platform_display_name}. {retry_msg}"
 
         return f"Installed {pending.platform_display_name}."
@@ -1062,7 +1073,7 @@ class PersistentWakeService:
                     return agent_loop.Done(False, False, "you didn't say yes.")
                 r = r.confirm()
             if not r.ok and not r.recorded:
-                _ledger(boundary_ledger.FAILED, step.text, "skill", action=step.tool, reason_code="skill_failed")
+                _skill_failed(step.text, step.tool, r)
             return agent_loop.Done(r.ok, r.verified, r.spoken())
 
         def reason_to_ask(step) -> str:
@@ -1709,7 +1720,7 @@ class PersistentWakeService:
                     if result.recorded:
                         pass
                     elif not result.ok:
-                        _ledger(boundary_ledger.FAILED, asked, "skill", action=name, reason_code="skill_failed")
+                        _skill_failed(asked, name, result)
                     elif result.verified is None:
                         _ledger(boundary_ledger.UNVERIFIED, asked, "skill", action=name, reason_code="no_visible_change")
                 else:
@@ -1891,8 +1902,7 @@ class PersistentWakeService:
                 if getattr(result, "confirm", None) is not None:
                     self._pending_skill = (intent.extracted_entities.get("skill", ""), text, result.confirm)
                 if not result.ok:
-                    _ledger(boundary_ledger.FAILED, text, "skill", action=intent.extracted_entities.get("skill", ""),
-                            reason_code="skill_failed")
+                    _skill_failed(text, intent.extracted_entities.get("skill", ""), result)
 
             elif intent.handler == "ask_to_play":
                 response = self._ask_to_play(intent, text)
@@ -1978,7 +1988,7 @@ class PersistentWakeService:
                         from onboarding import persist_pending_state
                         persist_pending_state("resume", result.message)
                     else:
-                        response = result.message if result.success or result.message in stays_here.SENTENCES else f"Failed: {result.message}"
+                        response = _told(result)
                 else:
                     # Used to write input.txt for the old brain and say
                     # "Done." without anything running (D30).
@@ -2066,6 +2076,8 @@ class PersistentWakeService:
                     if hasattr(self, '_rag') and self._rag:
                         rag_response = self._rag.query(text, notify=self._speak)
                         response = rag_response.text
+                        if response in stays_here.SENTENCES:
+                            _ledger(boundary_ledger.REFUSED, text, "llm", reason_code="patient_stays_here")
                         if any(clinical_fact_guard.check_answer(s)
                                for s in re.split(r"(?<=[.!?])\s+", response or "")):
                             response = clinical_fact_guard.REFUSAL.format(reference=clinical_fact_guard.reference())
