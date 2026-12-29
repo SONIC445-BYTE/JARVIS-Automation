@@ -206,12 +206,12 @@ async function takeControl() {
   } };
   c.onpointerdown = e => { from = [e.clientX, e.clientY, Date.now(), box.scrollLeft, box.scrollTop]; c.setPointerCapture(e.pointerId); };
   c.onpointermove = e => { if (from && zoom > 1) { box.scrollLeft = from[3] - (e.clientX - from[0]); box.scrollTop = from[4] - (e.clientY - from[1]); } };
-  c.onpointerup = e => { if (!from) return; const dx = e.clientX - from[0], dy = e.clientY - from[1], r = c.getBoundingClientRect(), long = Date.now() - from[2] > 550; from = null;
-    if (Math.hypot(dx, dy) < 12) act({ tap: [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height], right: long }); else if (zoom === 1 && Math.abs(dy) > 30) act({ scroll: Math.round(dy / 40) || Math.sign(dy) }); };
+  c.onpointerup = e => { if (!from) return; const dx = e.clientX - from[0], dy = e.clientY - from[1], r = c.getBoundingClientRect(); from = null;
+    if (Math.hypot(dx, dy) < 12) act({ tap: [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height] }); else if (zoom === 1 && Math.abs(dy) > 30) act({ scroll: Math.round(dy / 40) || Math.sign(dy) }); };
   const write = () => { if (field.value) act({ type: field.value }); field.value = ''; };
   field.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); write(); } };
   $('over').replaceChildren(h('div', { class: 'bar' }, h('b', { style: 'flex:1' }, t('pcOn', S.pc)), button('2×', e => { zoom = zoom === 1 ? 2.2 : 1; e.currentTarget.setAttribute('aria-pressed', zoom > 1); fit(); }), button(t('pcHandBack'), () => leave(true), 'main')), info.demo ? h('p', {}, h('span', { class: 'tag' }, t('demo'))) : null, box,
-    h('div', { class: 'keys' }, key('Enter', 'enter'), key('Tab', 'tab'), key('⌫', 'backspace'), key('Esc', 'esc'), key('↓', 'pagedown')), h('div', { class: 'write' }, field, h('button', { type: 'button', 'aria-label': t('send'), onclick: write }, icon('send'))));
+    h('div', { class: 'keys' }, key('Enter', 'enter'), key('⌫', 'backspace'), key('Esc', 'esc'), key('↓', 'pagedown')), h('div', { class: 'write' }, field, h('button', { type: 'button', 'aria-label': t('send'), onclick: write }, icon('send'))));
   $('over').hidden = false; addEventListener('resize', fit); view.fit = fit;
   tell({ control: 'start' });
 }

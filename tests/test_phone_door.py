@@ -216,6 +216,37 @@ def test_a_message_waits_for_the_pc_and_its_words_stay_there():
     said = s._run_plan(plan)
     assert "not step 2" in said and s._stt.waited == [8.0, 8.0]
     assert "Rahul" not in p.text and "love" not in p.text and p.last["done"] == {"ok": False, "text": "The job stopped before its end. Please look at the PC."}
+    assert {"state": {"mood": "work", "text": "1/2: open whatsapp"}} in p.got
+
+
+@pytest.mark.parametrize("step, answer, show", [
+    (_step("press delete in ward app", agent_loop.SETTING, "skill:app_press"), False, False), (_step("forget everything about me", agent_loop.SETTING, "skill:about_forget"), False, False),
+    (_step("pair my phone", agent_loop.SETTING, "skill:my_phone"), False, False), (_step("what is holding bed 4", agent_loop.READ_ONLY, "skill:board_held"), False, False),
+    (_step("set volume to 30", agent_loop.SETTING, "skill:volume_set"), True, True), (_step("remind me at 5 pm to eat", agent_loop.SETTING, "skill:reminders"), True, True),
+    (_step("type hello in notepad", agent_loop.LOCAL_WRITE, "adapter:text_editor.send_message"), False, True), (_step("close notepad", agent_loop.CLOSE, "adapter:text_editor.close_app"), True, True),
+    (_step("read my unread mails", agent_loop.READ_MESSAGES, "adapter:gmail.read_unread"), False, False), (_step("calculate 5 plus 5", agent_loop.OTHER, "adapter:calculator.calculate"), False, False)])
+def test_a_job_is_no_way_around_the_list_of_what_a_phone_may_do(step, answer, show):
+    """Review B1: "open notepad and then press delete in ward app" could be approved on the phone."""
+    assert (door.may_answer(step), door.may_show(step)) == (answer, show)
+    p = Phone()
+    s = _service(p, hears=["yes", "no"])
+    s._run_plan(agent_loop.Plan("goal", [_step("open youtube", agent_loop.OPEN), step]))
+    asks = [m["ask"] for m in p.got if m.get("ask")]
+    assert asks[0]["here"] is show and all(a["here"] is answer for a in asks[1:])
+    if not show:
+        assert step.text not in p.text
+
+
+@pytest.mark.parametrize("order", ["press delete in ward app", "forget everything about me", "pair my phone"])
+def test_the_real_steps_of_such_a_job(order):
+    plan = agent_loop.plan(f"open notepad and then {order}", IntentRouter(CommandRouter()))
+    assert plan is None or not plan.ok or not door.may_answer(plan.steps[-1])
+
+
+def test_a_new_order_puts_the_open_question_away():
+    p = Phone(skill=lambda t: (True, True, "24 degrees"))
+    assert p.order("close notepad")["ask"]["here"]
+    assert p.order("weather in kolkata")["done"] == {"ok": True, "text": "24 degrees"} and {"ask": None} in p.got and p.ran == ["weather in kolkata"]
 
 
 def test_without_a_phone_everything_is_as_before():
@@ -280,22 +311,23 @@ def test_a_paired_phone_is_found_again_after_a_restart(tmp_path, monkeypatch):
 # ------------------------------------------------------------ take control
 class Desk(control.Screen):
     def __init__(self):
-        self.now, self.did, self.shots, self.page = (7, "chrome.exe", "Sign in", (100, 50, 1100, 850)), [], 0, "User name\nPassword\nI'm not a robot"
+        self.now, self.did, self.shots, self.words = (7, "chrome.exe", "Sign in", (100, 50, 1100, 850)), [], 0, "User name\nPassword\nI'm not a robot"
 
     def front(self):
         return self.now
 
-    def words(self, window):
-        if isinstance(self.page, Exception):
-            raise self.page
-        return self.page
+    def page(self, window):
+        if isinstance(self.words, Exception):
+            raise self.words
+        left, top, right, bottom = self.now[3]
+        return self.words, (left - 5, top + 80, right, bottom + 9)  # below the bar; a page can reach over the edge
 
     def picture(self, box):
         self.shots += 1
         return b"jpg" + str(self.now[2]).encode()
 
-    def tap(self, x, y, right):
-        self.did.append((x, y, right))
+    def tap(self, x, y):
+        self.did.append((x, y))
 
     def scroll(self, x, y, steps):
         self.did.append(("scroll", x, y, steps))
@@ -321,13 +353,15 @@ def test_he_sees_the_browser_and_taps_where_he_pointed(desk):
     desk.c.heard({"tap": [0.5, 0.5]})
     assert not desk.did  # not before he took control
     desk.c.heard({"control": "start"})
-    assert _until(lambda: desk.got) and desk.got[0] == (b"jpgSign in", {"w": 1000, "h": 800})
-    desk.c.heard({"tap": [0.25, 0.5]})
+    assert _until(lambda: desk.got) and desk.got[0] == (b"jpgSign in", {"w": 1000, "h": 720})  # without the bar
+    desk.c.heard({"type": "too early"})
+    desk.c.heard({"tap": [0.25, 0.5], "right": True})
     desk.c.heard({"type": "my secret word"})
     desk.c.heard({"key": "enter"})
     desk.c.heard({"scroll": -3})
-    desk.c.heard({"key": "f4"})
-    assert desk.did == [(350, 450, False), "wrote my secret word", "enter", ("scroll", 600, 450, -3)]
+    for key in ("f4", "tab", "", 5):
+        desk.c.heard({"key": key})
+    assert desk.did == [(350, 490), "wrote my secret word", "enter", ("scroll", 600, 490, -3)]
     assert _until(lambda: desk.shots > 5) and len(desk.got) == 1  # the same picture is sent once
     desk.c.heard({"control": "end"})
     assert _until(lambda: desk.got[-1] == {"picture": {"held": "Control is over."}})
@@ -335,8 +369,8 @@ def test_he_sees_the_browser_and_taps_where_he_pointed(desk):
     assert len(desk.did) == 4 and "secret" not in str(desk.written) and [w[1] for w in desk.written] == ["the owner took control from the paired phone", "ended: handed back"]
 
 
-@pytest.mark.parametrize("front, held", [((8, "notepad.exe", "x", (0, 0, 9, 9)), control.NOT_A_BROWSER), ((8, "chrome.exe", "Ramesh Kumar, bed 12, creatinine 3.1", (0, 0, 9, 9)), control.PATIENT),
-                                         ((0, "", "", (0, 0, 0, 0)), control.NOT_A_BROWSER)])
+@pytest.mark.parametrize("front, held", [((8, "notepad.exe", "x", (0, 0, 9, 9)), control.NOT_A_BROWSER), ((8, "chrome.exe", "Ramesh Kumar, bed 12, creatinine 3.1", (0, 0, 99, 99)), control.PATIENT),
+                                         ((0, "", "", (0, 0, 0, 0)), control.NOT_A_BROWSER), ((8, "chrome.exe: #32770", "Open", (0, 0, 99, 99)), control.NOT_A_BROWSER)])
 def test_no_other_window_and_no_patient(desk, front, held):
     desk.now = front
     desk.c.heard({"control": "start"})
@@ -347,9 +381,9 @@ def test_no_other_window_and_no_patient(desk, front, held):
 
 
 @pytest.mark.parametrize("page, held", [("Patient Name: Asha Roy\nUHID 20391\nLogout", control.PATIENT), ("Ward list\nDate of admission\nDiagnosis\nLogout", control.PATIENT),
-                                        ("Bed 12  Sita Devi  K 6.1", control.PATIENT), ("रोगी का नाम: आशा", control.PATIENT), ("", control.UNREADABLE), (OSError("no"), control.UNREADABLE)])
+                                        ("Bed 12  Sita Devi  K 6.1", control.PATIENT), ("रोगी का नाम: आशा", control.PATIENT), ("Rahul Das 45 M creatinine 6.1 potassium 5.9", control.PATIENT), ("Rahul Das - Lab results - Haemoglobin 6", control.PATIENT), ("Asha Roy, 62 / F, chest pain", control.PATIENT), ("", control.UNREADABLE), (OSError("no"), control.UNREADABLE)])
 def test_the_words_of_the_page_are_read_before_it_is_shown(desk, page, held):
-    desk.page = page
+    desk.words = page
     desk.c.heard({"control": "start"})
     assert _until(lambda: desk.got) and desk.got == [{"picture": {"held": held}}] and not desk.shots
     desk.c.heard({"tap": [0.5, 0.5]})
@@ -360,14 +394,14 @@ def test_a_page_that_changes_is_read_again(desk, monkeypatch):
     monkeypatch.setattr(control, "READ_AGAIN", 0.05)
     desk.c.heard({"control": "start"})
     assert _until(lambda: desk.shots)
-    desk.page = "Patient ID 5521"  # the same title, another page
+    desk.words = "Patient ID 5521"  # the same title, another page
     assert _until(lambda: desk.got[-1] == {"picture": {"held": control.PATIENT}})
-    desk.now, desk.page = (7, "chrome.exe", "News", (100, 50, 1100, 850)), "Cricket: India won by 5 wickets"
-    assert _until(lambda: desk.got[-1] == (b"jpgNews", {"w": 1000, "h": 800}))
+    desk.now, desk.words = (7, "chrome.exe", "News", (100, 50, 1100, 850)), "Cricket: India won by 5 wickets"
+    assert _until(lambda: desk.got[-1] == (b"jpgNews", {"w": 1000, "h": 720}))
 
 
 @pytest.mark.parametrize("page", ["Verify you are human by completing the action below", "Sign in to NRCES\nEmail\nPassword\nForgot password?", "Dengue: symptoms, diagnosis and treatment - WHO",
-                                  "Harrison's Internal Medicine\nChapter 12\nDiagnosis of anaemia", "Ward number plates and wooden beds, 12 designs", "Book a hotel: 2 beds, 1 room"])
+                                  "Harrison's Internal Medicine\nChapter 12\nDiagnosis of anaemia", "Ward number plates and wooden beds, 12 designs", "Book a hotel: 2 beds, 1 room", "100 m sprint: 9.58 s\nMen / Women\n5 km", "Harry Potter and the 7 Horcruxes, 1.5k reviews, K 12 education"])
 def test_ordinary_pages_are_shown(page):
     from AgentCore import stays_here
     assert not stays_here.a_record(page)
@@ -382,9 +416,9 @@ def test_a_window_that_came_in_between_gets_no_tap(desk, monkeypatch):
     desk.now = (7, "chrome.exe", "Sign in", (200, 50, 1200, 850))  # it was moved
     desk.c.heard({"tap": [0.5, 0.5]})
     assert not desk.did
-    assert _until(lambda: desk.c._seen == (7, (200, 50, 1200, 850)))
+    assert _until(lambda: desk.c._seen == (7, (200, 130, 1200, 850)))
     desk.c.heard({"tap": [0.5, 0.5]})
-    assert desk.did == [(700, 450, False)]
+    assert desk.did == [(700, 490)]
 
 
 def test_escape_at_the_pc_ends_it(desk):
@@ -457,17 +491,27 @@ def test_take_control_of_a_real_browser(tmp_path):
     if edge is None:
         pytest.skip("no browser here")
     page = tmp_path / "page.html"
-    page.write_text('<!doctype html><meta charset="utf-8"><title>Sign in</title><p>Verify that you are human<textarea style="position:fixed;inset:80px 0 0 0;width:100%;height:100%" '
+    page.write_text('<!doctype html><meta charset="utf-8"><title>Sign in</title><p>Verify that you are human<textarea style="position:fixed;inset:60px 0 0 0;width:100%;height:100%" '
                     'oninput="document.title=\'got \'+value.replace(/\\n/g,\'/\')"></textarea><b id=p style="position:fixed;right:0"></b>', encoding="utf-8")
     browser = subprocess.Popen([str(edge), f"--app={page.as_uri()}", f"--user-data-dir={tmp_path / 'user'}", "--no-first-run", "--disable-sync", "--force-renderer-accessibility", "--window-size=900,600"])
+    subprocess.run(["taskkill", "/F", "/IM", "openwith.exe"], capture_output=True)  # another test may leave "How do you want to open this?" in front
     got, written, screen = [], [], control.Screen()
+
+    def in_front():
+        if screen.front()[2].startswith("Sign in"):
+            return True
+        from pywinauto import Desktop
+        for w in Desktop(backend="win32").windows(title_re="Sign in.*", class_name="Chrome_WidgetWin_1"):
+            w.set_focus()
+        time.sleep(0.5)
+        return False
     c = control.Control(lambda m: got.append(m) or True, lambda jpeg, about: got.append((jpeg, about)), lambda *a: written.append(a), screen=screen)
     try:
-        assert _until(lambda: screen.front()[2].startswith("Sign in"), 40), screen.front()
+        assert _until(in_front, 40), screen.front()
         c.heard({"control": "start"})
         pictures = lambda: [g for g in got if isinstance(g, tuple)]  # noqa: E731
         began = time.time()
-        assert _until(pictures, 25), got
+        assert _until(pictures, 25), (got, c._read)
         print(f"first picture after {time.time() - began:.1f} s, {len(pictures()[0][0])} bytes")
         assert pictures()[0][0][:2] == b"\xff\xd8" and pictures()[0][1]["w"] > 300
         c.heard({"tap": [0.5, 0.6]})
@@ -475,7 +519,7 @@ def test_take_control_of_a_real_browser(tmp_path):
         c.heard({"type": "Abc é ক 12x"})
         c.heard({"key": "backspace"})
         assert _until(lambda: screen.front()[2].startswith("got Abc é ক 12"), 10), screen.front()
-        assert _until(lambda: c._read[1] == screen.front()[2] and c._seen[0], 15)  # the title changed: it was read again
+        assert _until(lambda: c._read[0][1] == screen.front()[2] and c._seen[0], 15)  # the title changed: it was read again
         c.heard({"key": "enter"})
         assert _until(lambda: "12/" in screen.front()[2], 10), screen.front()
         page.write_text("<!doctype html><title>Records</title><p>Patient name: Asha Roy", encoding="utf-8")

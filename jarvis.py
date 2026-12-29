@@ -868,11 +868,11 @@ class PersistentWakeService:
         if phone is None:
             return self._stt.listen_once(timeout=timeout, answer=True) or ""
         from AgentCore.phone_link.door import ANSWER_WITHIN
-        phone.door.ask(getattr(self, "_last_said", ""), here)
+        self._tell_phone("ask", getattr(self, "_last_said", ""), here)
         try:
             return self._stt.listen_once(timeout=ANSWER_WITHIN if phone.here() else timeout, answer=True) or ""
         finally:
-            phone.door.asked()
+            self._tell_phone("asked")
 
     def _tell_phone(self, what: str, *said) -> None:
         """Nothing about the phone may ever stop JARVIS's own work."""
@@ -1103,16 +1103,14 @@ class PersistentWakeService:
         def ask(question: str) -> bool:
             say(question)
             self._set_state(JarvisState.LISTEN)
-            about = [plan.asking] if plan.asking is not None else [s for s in plan.steps if s.action_class in agent_loop.UNATTENDED_CLASSES]
-            # Nobody can say yes on the phone to words that aren't shown there.
-            reply = self._hear_answer(here=all(s.action_class in door.MAY_ANSWER for s in about) and (
-                plan.asking is not None or all(s.action_class in door.MAY_SHOW for s in plan.steps)))
+            # A yes to the whole plan starts it, and nobody can say yes on the phone to words that aren't shown there.
+            reply = self._hear_answer(here=door.may_answer(plan.asking) if plan.asking is not None else all(door.may_show(s) for s in plan.steps))
             self._last_activity = time.time()
             return _is_affirmative(reply)
 
         def do(step):
             self._set_state(JarvisState.EXECUTION)
-            self._tell_phone("step", next(i for i, s in enumerate(plan.steps, 1) if s is step), len(plan.steps), step.text if step.action_class in door.MAY_SHOW else "")
+            self._tell_phone("step", next(i for i, s in enumerate(plan.steps, 1) if s is step), len(plan.steps), step.text if door.may_show(step) else "")
             if step.intent is not None:
                 if not getattr(self, "_odav", None):
                     return agent_loop.Done(False, False, "the action engine didn't load.")
@@ -1150,7 +1148,7 @@ class PersistentWakeService:
             said = agent_loop.run(plan, do, ask, say, going=lambda: self._running and not halt.asked(), auto=auto, reason_to_ask=reason_to_ask)
         if plan.ok:
             ok = said.startswith("All ")
-            shown = all(s.action_class in door.MAY_SHOW for s in plan.steps)
+            shown = all(door.may_show(s) for s in plan.steps)
             self._tell_phone("done", said if ok or shown else "The job stopped before its end. Please look at the PC.", ok)
         if plan.ok and said.startswith("All "):  # done and seen, every step
             from AgentCore import jobs

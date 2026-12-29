@@ -3,7 +3,8 @@
 TLS with a certificate this PC makes itself. Whether it is the right one, and the right
 phone, is settled once by 16 characters (80 random bits) shown on this PC's screen: both
 ends prove that they know them, bound to this very certificate, so somebody in between
-cannot pass the proofs on. The code works once, for five minutes and five tries. After that
+cannot pass the proofs on. The code works once, for five minutes. Wrong ones aren't counted: 80 bits
+can't be guessed in that time, and a count would let any stranger use it up. After that
 the phone accepts only this certificate, and shows a secret of 256 bits, of which this PC
 keeps only the hash. One phone at a time: a new pairing makes the old one worthless.
 """
@@ -26,7 +27,7 @@ from pathlib import Path
 from typing import Callable, Dict, Optional
 
 PORT, LARGEST = 47827, 1 << 20
-CODE_FOR, TRIES, TICK, STUCK = 5 * 60, 5, 15, 10
+CODE_FOR, TICK, STUCK = 5 * 60, 15, 10
 LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # no I, O, 0, 1
 
 
@@ -216,7 +217,8 @@ class Line:
     def _shut(self) -> None:
         for step in (lambda: self._sock.shutdown(socket.SHUT_RDWR), self._sock.close):
             try:
-                step()
+                with self._tls:  # never in the middle of a message
+                    step()
             except (OSError, ValueError):
                 pass
 
@@ -239,7 +241,7 @@ class Server:
         self.keys = Keys(folder)
         self._heard, self._came, self._left, self._paired, self._now = heard, came, left, paired, now
         self._code: Optional[bytes] = None
-        self._until, self._tries, self._lock = 0.0, 0, threading.Lock()
+        self._until, self._lock = 0.0, threading.Lock()
         self.line: Optional[Line] = None
         self._on, self._port = False, port
         self._places = threading.BoundedSemaphore(8)  # connections that haven't shown who they are
@@ -249,15 +251,14 @@ class Server:
         """16 characters for the PC's own screen; never spoken, sent or written down."""
         code = "".join(secrets.choice(LETTERS) for _ in range(16))
         with self._lock:
-            self._code, self._until, self._tries = _sha("jarvis-pair-v1|" + code), self._now() + CODE_FOR, TRIES
+            self._code, self._until = _sha("jarvis-pair-v1|" + code), self._now() + CODE_FOR
         return code
 
     def _secret(self) -> Optional[bytes]:
         with self._lock:
-            if self._code is None or self._now() > self._until or self._tries <= 0:
+            if self._code is None or self._now() > self._until:
                 self._code = None
                 return None
-            self._tries -= 1
             return self._code
 
     def _pair(self, line: Line, first: Dict) -> None:

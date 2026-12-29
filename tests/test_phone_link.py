@@ -82,11 +82,16 @@ def test_a_wrong_code_an_old_code_and_no_code(phone, server):
     assert _pair(phone, server, code) == ["REFUSED", "wrong"], "an old code worked"
 
 
-def test_guessing_ends_after_five_tries(server):
-    server.show_code()
-    for _ in range(L.TRIES):
-        assert server._secret() is not None
-    assert server._secret() is None
+def test_wrong_guesses_from_the_wifi_dont_lock_the_owner_out(phone, server):
+    code = server.show_code()
+    assert len(code) == 16 and len(L.LETTERS) == 32  # 80 bits
+    for _ in range(12):
+        line = _stranger(server)
+        line.send({"hello": "pair", "nonce": "0" * 64})
+        assert "proof" in line.next()
+        line.close()
+    assert _pair(phone, server, "A" * 16)[0] == "REFUSED"
+    assert _pair(phone, server, code)[0] == "PAIRED"
 
 
 def test_another_pc_with_the_same_address_is_refused_and_learns_nothing(phone, server, tmp_path, monkeypatch):

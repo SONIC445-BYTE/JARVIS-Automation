@@ -45,3 +45,15 @@ jobs:
           script: python3 phone/test/emulator.py JARVIS-phone.apk
       - uses: actions/upload-artifact@v4
         with: { name: JARVIS-phone, path: JARVIS-phone.apk }
+
+  # The other end on a real Windows: pairing with the phone's own code, and "take control" of a real browser.
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    env: { PYTHONUTF8: "1", PYTHONIOENCODING: "utf-8" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install -q -r requirements.txt; pip install -q pytest==9.0.2 pytest-timeout==2.4.0 -c constraints.txt
+      - run: python -m pytest -p no:cacheprovider --timeout=200 -rs -s tests/test_phone_door.py tests/test_phone_link.py

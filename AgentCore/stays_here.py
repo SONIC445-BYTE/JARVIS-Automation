@@ -228,14 +228,16 @@ def why_not(text: str, source: str) -> str:
 _RECORD = re.compile(r"patient(?:'s)? ?(?:name|id|no\.?|number|details|records?|profile|list|information|summary)\b|\b(?:uhid|mrn|crno|cr no)\b|"
                      r"\babha (?:no|number|id|address)|\bbed ?(?:no\.?|number|:)?[ -]*\d{1,4}\b|\b(?:ip|op|ipd|opd) ?(?:no\.?|number|id)\b|"
                      r"(?:मरीज़?|रोगी) का नाम|রোগীর নাম|রুগীর নাম", re.I)
+_A_VALUE = re.compile(r"\b(?:creatinine|potassium|sodium|ha?emoglobin|hb|urea|platelets?|wbc|tlc|bilirubin|sgot|sgpt|crp|esr|hba1c|rbs|fbs|spo2|bp|pulse|k\+|na\+)\s*(?:is|was|of|[:=-])?\s*\d", re.I)
+_AGE_AND_SEX = re.compile(r"\b\d{1,3} ?(?:y|yrs?|years?)?(?: old)? ?[/,]? ?(?:male|female)\b|\b\d{1,3} ?(?:y|yrs?|years?) ?[/,]? ?[mf]\b|\b\d{1,3} ?/ ?[mf]\b|\b[mf] ?/ ?\d{1,3}\b", re.I)
 _LIKE_A_RECORD = re.compile(r"\b(discharge summary|case (?:sheet|record)|(?:date|time) of admission|admission date|admitted (?:on|under)|attending|consultant|ward|vitals|"
                             r"lab(?:oratory)? results?|chief complaints?|diagnosis|prescription|investigations?|blood group|next of kin|guardian|allerg(?:y|ies))\b", re.I)
 
 
 def a_record(text: str) -> bool:
     """Do the words of a whole window look like a hospital record or a list of patients? One word that
-    only stands there, or three of those that a medical article has as well."""
-    return bool(_RECORD.search(text)) or len({m.lower() for m in _LIKE_A_RECORD.findall(text)}) >= 3
+    only stands there, a value or age with sex, or three words that a medical article has as well."""
+    return bool(_RECORD.search(text) or _A_VALUE.search(text) or _AGE_AND_SEX.search(text)) or len({m.lower() for m in _LIKE_A_RECORD.findall(text)}) >= 3
 
 
 def check(text: str, source: str) -> str:

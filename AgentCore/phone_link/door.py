@@ -6,7 +6,7 @@ done, and take control where only a person may act (control.py).
   stays on the PC     whatever is about a patient (stays_here), and every other answer:
                       the phone only learns that JARVIS is speaking
   never from a phone  what gate.py refuses: typing, sending, deleting, records, files, code
-  a yes from a phone  only for the kinds in MAY_ANSWER; other questions wait at the PC
+  a yes from a phone  only where may_answer() says so; other questions wait at the PC
 """
 from __future__ import annotations
 
@@ -16,16 +16,28 @@ import time
 from typing import Callable, Dict, Optional
 
 from AgentCore import halt, stays_here
-from AgentCore.agent_loop import CLOSE, LOCAL_WRITE, NAVIGATE, OPEN, READ_ONLY, SETTING
+from AgentCore.agent_loop import CLOSE, LOCAL_WRITE, NAVIGATE, OPEN, READ_ONLY
 from AgentCore.remote.gate import HELP, Gate
 
-MAY_ANSWER = {OPEN, NAVIGATE, READ_ONLY, CLOSE, SETTING}
-MAY_SHOW = MAY_ANSWER | {LOCAL_WRITE}  # the words of such a step; of any other only its number
-MAY_ANSWER_SKILLS = {"reminders", "alarm", "volume_set", "volume_step", "mute", "close_app", "play"}
+_MAY_ANSWER = {OPEN, NAVIGATE, READ_ONLY, CLOSE}
+MAY_ANSWER_SKILLS = {"reminders", "alarm", "volume_set", "volume_step", "mute", "close_app", "play", "weather"}
 KEPT = "This is about a patient, so it stays on the PC."
 AT_THE_PC = "JARVIS has a question that needs an answer at the PC."
 ANSWER_WITHIN = 60.0  # seconds; at the PC alone it is 8
 MOODS = {"sleep": "sleep", "wake": "listen", "listen": "listen", "think": "think", "speak": "speak", "execution": "work"}
+
+
+def may_answer(step) -> bool:
+    """May the phone say yes to this step of a job? The kind isn't enough for a skill: pressing a
+    button in a ward program and forgetting everything are of the same kind as the volume."""
+    if step.tool.startswith("skill:"):
+        return step.tool.removeprefix("skill:") in MAY_ANSWER_SKILLS
+    return step.action_class in _MAY_ANSWER
+
+
+def may_show(step) -> bool:
+    """May the phone see the words of this step? Of any other it sees only the number."""
+    return may_answer(step) or step.action_class == LOCAL_WRITE and not step.tool.startswith("skill:")
 
 
 def words(text: str) -> str:
@@ -127,12 +139,16 @@ class Door:
         self._record("answer", f"{'yes' if yes else 'no'} from the paired phone", True)
         if mine:
             self.asked()
-            threading.Thread(target=self._order, args=("yes" if yes else "no",), name="jarvis-phone-order", daemon=True).start()
+            threading.Thread(target=self._order, args=("yes" if yes else "no", True), name="jarvis-phone-order", daemon=True).start()
 
-    def _order(self, text: str) -> None:
+    def _order(self, text: str, reply: bool = False) -> None:
         if not self._busy.acquire(blocking=False):
             self.done("I'm still busy with your last order.", False)
             return
+        if not reply:  # a new order: it isn't the answer to the question before it
+            self._gate.drop()
+            if self._from_order:
+                self.asked()
         before = self._mood
         self._show("work", self._job)
         try:

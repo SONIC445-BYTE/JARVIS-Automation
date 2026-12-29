@@ -84,6 +84,10 @@ class Gate:
             return "Locked."
         return self.do(text)
 
+    def drop(self) -> None:
+        """Forgets the order that waits for a yes."""
+        self._waiting = None
+
     def do(self, text: str) -> str:
         """An order, or the yes to the last one, from a phone that is known to be the owner's.
         `ok` tells afterwards whether something was done."""
