@@ -241,6 +241,18 @@ def test_a_stopped_question_is_not_answered_by_a_later_yes():
     assert s._speak.call_args_list[0].args[0] == "Okay, I won't do it."
 
 
+def test_a_stop_in_the_start_menu_or_before_an_install_ends_only_that():
+    s = jarvis.PersistentWakeService.__new__(jarvis.PersistentWakeService)
+    with mock.patch("platform_adapters.any_app.open_from_words", side_effect=halt.Stopped), mock.patch.object(jarvis, "_ledger") as noted, \
+            mock.patch("AgentCore.skills.base.audit_skill", return_value="") as audit:
+        assert s._try_start_menu("open paint") is True
+    assert s._start_menu_reply == halt.STOPPED and audit.call_args.kwargs["ok"] is False and noted.call_args.kwargs["reason_code"] == "start_menu:stopped"
+    from platform_adapters import winget_installer
+    halt.tell()
+    with mock.patch.object(winget_installer.subprocess, "run") as run:
+        assert not winget_installer.install("x", "winget").ok and not run.called
+
+
 def test_what_is_said_after_a_stop():
     s = jarvis.PersistentWakeService.__new__(jarvis.PersistentWakeService)
     s._pending_install = s._pending_level6_apply = s._pending_skill = None

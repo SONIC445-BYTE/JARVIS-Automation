@@ -30,6 +30,19 @@ An item is only ✅ when confirmed from the **actual source of truth**, not from
 
 ## Closed items — with evidence
 
+### Stop at any moment (task 4 of the owner's list) *(29 Dec 2026, afternoon; branch `stop-anytime`)*
+Task 3 was merged as `4356cb58` (windows-tests 52465817334: 3,502 passed; fourth review PASS).
+
+**Checked first.** Escape was looked at in one place only: between two steps of a plan. During a step, a single order, a long answer or a look-up nothing could stop JARVIS, and it couldn't hear anybody while it spoke or worked, because the microphone was only open when it was the person's turn.
+
+**Built.** `AgentCore/halt.py`. While JARVIS thinks, speaks or acts, a press of Escape is noticed (25 looks a second) and a small ear listens for "stop" (`WakeService/stop_ear.py`, the wake word's model, nothing stored or sent). A stop hushes the voice at once. Everything that types, clicks, opens or waits calls `halt.check()` or `halt.sleep()` first, long texts are typed twenty letters at a time, and a test reads all connectors and fails when a new one forgets it. The signal is a `BaseException`, so a connector's `except Exception` can't swallow it and press the next key. The action engine and the skills write a stopped action into the audit trail and the failure log ("stopped"). A look-up or a thinking model is left alone; an answer ends at the sentence. **A question JARVIS was asking when it was stopped is dropped, so a later "yes" can't start it.** JARVIS says that something may be half done, for a message that it may have gone out, and what was finished before the stop. A small line at the top of the screen shows while it works: its own program, never takes the keyboard, lets clicks through, is left out of screen pictures. The phone's and the schedule's actions can be stopped with Escape as well.
+
+**Measured** (`tools/stop_check.py`, two computer voices of Windows, no real room; run 52509871972). In silence "stop" was heard 48 of 48 times, at once. Over JARVIS's own voice from the loudspeaker: 42 of 48 when that voice is much quieter than the person (-20 dB), 30 of 48 at -12 dB, 11 of 48 at -6 dB. Its own voice stopped it with 0 of 61 sentences; the first form did with "step", the second with "potassium" and "pharmacy", which is why the word has to last 0.4 s then. When JARVIS itself says something like "stop" or "step", only "Jarvis, stop" counts. Talk in the room: 2 of 32 ("please start the oxygen", both voices), "stop the infusion" 2 of 2; a wrong stop costs a repeated order. `feature_flags/stop_word.yaml` turns the word off; Escape stays.
+
+**Limits.** Escape is the sure way, the word is not: with a loud loudspeaker it has to be said again. What was done before a stop is not undone (that is task 5). A program that is being installed is left to finish. While JARVIS sleeps and only speaks a reminder, Escape works and the word doesn't. Escape also reaches the window in front. Not tried with a real microphone or a real room.
+
+---
+
 ### Patient-or-general gate (task 3 of the owner's list) *(29 Dec 2026, forenoon; branch `patient-gate`)*
 **Checked first.** The plan said every request is already tagged as clinical or general. No code did that. `privacy_gateway` (Mode C) exists and is tested, but nothing calls it. An online AI doesn't exist in JARVIS yet; these ways out do: look-ups (SerpApi, Serper, a browser, and Wikipedia when those fail), searches on Google, YouTube, Amazon and Spotify, posts on Twitter, pictures made online, the weather's place name, RHINAL, and Telegram (fixed sentences).
 

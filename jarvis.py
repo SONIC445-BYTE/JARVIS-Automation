@@ -1087,6 +1087,8 @@ class PersistentWakeService:
             look = getattr(self._odav.adapter("text_editor"), "reason_to_ask", None) if getattr(self, "_odav", None) else None
             try:
                 return look() if look else ""
+            except halt.Stopped:
+                return ""  # the step itself won't start any more
             except Exception as e:
                 return f"I couldn't look at the note first ({type(e).__name__})."
         with halt.job():  # Escape works in the plan's questions as well
@@ -2186,7 +2188,10 @@ class PersistentWakeService:
         """Open an app that has no connector. False: not an open request, or
         no such app, so the caller gives its usual honest answer."""
         from platform_adapters import any_app
-        out = any_app.open_from_words(text)
+        try:
+            out = any_app.open_from_words(text)
+        except halt.Stopped:
+            out = any_app.Outcome(False, False, halt.STOPPED, "stopped")
         if out is None or out.code in ("no_app", "no_start_menu") and "apps match" not in out.text:
             return False
         from AgentCore.skills.base import audit_skill

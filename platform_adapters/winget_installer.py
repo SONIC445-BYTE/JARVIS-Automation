@@ -22,7 +22,8 @@ def install(package_id: str, source: str, timeout_s: float = 300.0) -> InstallRe
     """Run `winget install` for a specific, already-known-valid package id.
     Returns InstallResult with a human-readable message either way -- never
     raises, never silently no-ops."""
-    halt.check()  # once it runs it is left to finish: a half installed program is worse
+    if halt.asked():  # once it runs it is left to finish: a half installed program is worse
+        return InstallResult(ok=False, message="you told me to stop, so I didn't start it.")
     try:
         proc = subprocess.run(
             [
