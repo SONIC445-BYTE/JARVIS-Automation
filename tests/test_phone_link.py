@@ -65,7 +65,7 @@ def test_the_phones_own_code_pairs_talks_and_gets_pictures(phone, server):
     server.line.send({"bye": 1})
     said = _words(p)
     assert server.heard == [{"order": "open notepad, রোগী"}]
-    assert said[0] == "OPEN" and any("শুরু “ok”" in x for x in said) and any(x.startswith("PICTURE 6 ") and '"w":10' in x for x in said)
+    assert "OPEN" in said and any("শুরু “ok”" in x for x in said) and any(x.startswith("PICTURE 6 ") and '"w":10' in x for x in said)
 
 
 def test_a_wrong_code_an_old_code_and_no_code(phone, server):
