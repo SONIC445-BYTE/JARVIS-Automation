@@ -14,7 +14,8 @@ function system(o) {
   return [`You are JARVIS, an assistant in a phone app. Today is ${o.date}. Answer in the language of the question; if that is unclear, in ${LANG[o.lang] || 'English'}.`,
     'Answer first, then explain. Keep it short unless asked for more. Simple words. You may use lists, bold, code blocks and small tables.',
     'You can only write here. You cannot open apps, search the web, send or set anything; say so if asked. Say it when you are not sure, and never invent a source, a link or a number.',
-    'Never give medical facts such as doses, treatments, normal values or interactions: say that these must be looked up in a reference. If a message seems to be about a real patient, do not work on it and say why.',
+    'Medical questions are answered for study only, as a teacher would: the mechanism first, then the facts, with the usual units. Give a dose, a treatment or a normal value only when you are sure of it, say so when you are not or when books differ, and name the kind of standard textbook or guideline to check it in.',
+    'You do not help to treat somebody. If a message seems to be about a real person who is ill or needs treatment now, do not work on it: say that the treating doctor and the hospital\'s protocol decide.',
     o.name ? `The person is called ${o.name}.` : '', o.rules ? `The person's own rules for you:\n${o.rules}` : ''].filter(Boolean).join('\n');
 }
 /* what is sent; msgs: [{who:'me'|'ai', text, pics:[data urls]}] */
@@ -68,10 +69,8 @@ function models(service, text) {
 }
 const title = s => { const t = s.trim().replace(/\s+/g, ' '); return [...t].length > 42 ? [...t].slice(0, 40).join('').replace(/\s\S*$/, '') + '…' : t; };
 /* finished sentences of a growing text: [done, rest] */
-const NOT_A_LIST = '(?<!(?:^|\\n)[ \\t]*\\p{Nd}{1,3}\\.)', FINISHED = new RegExp(`^[\\s\\S]*(?:[.!?।]${NOT_A_LIST}(?=\\s)|\\n)`, 'u'), BETWEEN = new RegExp(`(?<=[.!?।])${NOT_A_LIST}\\s+|\\n+`, 'u'), PIECES = new RegExp(`(?<=[.!?।]${NOT_A_LIST}\\s)|(?<=\\n)`, 'u');  // "1." begins a line of a list, it ends nothing
+const NOT_A_LIST = '(?<!(?:^|\\n)[ \\t]*\\p{Nd}{1,3}\\.)', FINISHED = new RegExp(`^[\\s\\S]*(?:[.!?।]${NOT_A_LIST}(?=\\s)|\\n)`, 'u'), BETWEEN = new RegExp(`(?<=[.!?।])${NOT_A_LIST}\\s+|\\n+`, 'u');  // "1." begins a line of a list, it ends nothing
 function sentences(s) { const m = s.match(FINISHED); return m ? [m[0].split(BETWEEN).filter(x => x.trim()), s.slice(m[0].length)] : [[], s]; }
-/* the same cuts, with all the white space kept */
-const pieces = s => s.split(PIECES);
 /* Was it an open question that only sounds like an order? "what is the time complexity of merge sort".
  * Only with a clear sign: an order that JARVIS half understood stays on the phone, because it can hold a name. */
 const TOPIC = /\b(?:history|meaning|formula|complexity|difference|explain|definition|define|invented|javascript|python|java|html|css|c\+\+|sql|drain|works?)\b/,
@@ -88,6 +87,6 @@ function open(x, said) {
     default: return false;
   }
 }
-root.JarvisAsk = { open, pieces, SERVICES, body, reader, problem, models, title, sentences, system };
+root.JarvisAsk = { open, SERVICES, body, reader, problem, models, title, sentences, system };
 if (typeof module !== 'undefined') module.exports = root.JarvisAsk;
 })(typeof window === 'undefined' ? globalThis : window);

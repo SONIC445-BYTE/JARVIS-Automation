@@ -55,7 +55,12 @@ const T = {
   askAi: ['Ask the AI', 'AI से पूछें', 'AI-কে জিজ্ঞেস করুন'], thinking: ['Thinking', 'सोच रहा हूँ', 'ভাবছি'], cutShort: ['Stopped.', 'रोक दिया गया।', 'থামানো হয়েছে।'], tooLong: ['The answer was cut off because it got too long. Write “go on”.', 'जवाब लंबा होने से कट गया। “आगे लिखो” लिखें।', 'উত্তর লম্বা হওয়ায় কেটে গেছে। “আরও লেখো” লিখুন।'],
   rulesHeld: ['One of your rules sounds like a real patient. Rules go along with every question, so I didn’t use it. Write it without the patient.', 'आपका एक नियम किसी असली मरीज़ के बारे में लगता है। नियम हर सवाल के साथ जाते हैं, इसलिए मैंने इसे नहीं लिया। मरीज़ के बिना लिखें।', 'আপনার একটা নিয়ম সত্যিকারের রোগীর কথা মনে হচ্ছে। নিয়মগুলো প্রতিটা প্রশ্নের সঙ্গে যায়, তাই এটা নিইনি। রোগী ছাড়া লিখুন।'],
   aiHeld: ['That sounds like a real patient, so I didn’t send it. Ask in general words, without the patient.', 'यह किसी असली मरीज़ के बारे में लगता है, इसलिए नहीं भेजा। मरीज़ के बिना, आम शब्दों में पूछें।', 'এটা কোনো সত্যিকারের রোগীর কথা মনে হচ্ছে, তাই পাঠাইনি। রোগী ছাড়া সাধারণ কথায় জিজ্ঞেস করুন।'],
-  noFacts: ['I don’t give medical facts such as doses, treatments or normal values from an AI, because it can get them wrong. Please look in a standard textbook or your hospital’s protocol.', 'दवा की मात्रा, इलाज या सामान्य मान जैसे चिकित्सा तथ्य मैं AI से नहीं देता, क्योंकि वह ग़लत हो सकता है। कृपया किसी मानक किताब या अस्पताल के प्रोटोकॉल में देखें।', 'ওষুধের মাত্রা, চিকিৎসা বা স্বাভাবিক মানের মতো চিকিৎসার তথ্য আমি AI থেকে দিই না, কারণ তা ভুল হতে পারে। কোনো ভালো পাঠ্যবই বা হাসপাতালের প্রোটোকল দেখুন।'],
+  updNew: ['JARVIS {0} is here.', 'JARVIS {0} आ गया है।', 'JARVIS {0} এসে গেছে।'], updGo: ['Update', 'अपडेट करें', 'আপডেট করুন'], updLook: ['Look for a new version', 'नया संस्करण देखें', 'নতুন সংস্করণ দেখুন'], updNone: ['You have the newest version.', 'आपके पास सबसे नया संस्करण है।', 'আপনার কাছে সবচেয়ে নতুন সংস্করণ আছে।'],
+  updSelf: ['Update by itself, on Wi-Fi', 'Wi-Fi पर अपने-आप अपडेट', 'Wi-Fi-তে নিজে থেকে আপডেট'], updFail: ['I couldn’t get the new version. Try again later.', 'नया संस्करण नहीं मिल पाया। बाद में कोशिश करें।', 'নতুন সংস্করণ আনতে পারিনি। পরে চেষ্টা করুন।'], updLater: ['Okay, not now. Your version stays.', 'ठीक है, अभी नहीं। आपका संस्करण वही रहेगा।', 'ঠিক আছে, এখন নয়। আপনার সংস্করণই থাকল।'],
+  updStrange: ['The file isn’t the one the page describes, so I didn’t install it.', 'यह फ़ाइल वह नहीं है जो पेज पर बताई गई है, इसलिए मैंने इसे नहीं लगाया।', 'ফাইলটা পাতায় লেখা ফাইলের সঙ্গে মেলে না, তাই ইনস্টল করিনি।'],
+  updOtherKey: ['The new version is signed differently, so Android won’t put it over this one. Uninstall JARVIS once and install it from the page. Your notes on this phone go with the old one.', 'नए संस्करण के हस्ताक्षर अलग हैं, इसलिए Android इसे इसके ऊपर नहीं लगाएगा। JARVIS को एक बार हटाकर पेज से फिर लगाएँ। इस फ़ोन के नोट पुराने के साथ चले जाएँगे।', 'নতুন সংস্করণের স্বাক্ষর আলাদা, তাই Android এটা এর ওপর বসাবে না। JARVIS একবার আনইনস্টল করে পাতা থেকে আবার ইনস্টল করুন। এই ফোনের নোট পুরোনোটার সঙ্গে চলে যাবে।'], updPage: ['Open the page', 'पेज खोलें', 'পাতা খুলুন'],
+  updAllow: ['Android asks once whether JARVIS may install its own new versions. Switch it on, then come back.', 'Android एक बार पूछता है कि JARVIS अपने नए संस्करण लगा सकता है या नहीं। इसे चालू करें, फिर लौट आएँ।', 'Android একবার জিজ্ঞেস করে, JARVIS নিজের নতুন সংস্করণ ইনস্টল করতে পারবে কি না। চালু করে ফিরে আসুন।'], updGets: ['Getting it: {0} %', 'ला रहा हूँ: {0} %', 'আনছি: {0} %'], updInst: ['Installing. JARVIS closes for a moment.', 'लगा रहा हूँ। JARVIS पल भर के लिए बंद होगा।', 'ইনস্টল করছি। JARVIS এক মুহূর্তের জন্য বন্ধ হবে।'], updNews: ['New in JARVIS {0}', 'JARVIS {0} में नया', 'JARVIS {0}-এ নতুন'],
+  checkFacts: ['For study only. An AI can get doses, treatments and values wrong: check them in a textbook before you rely on them.', 'सिर्फ़ पढ़ाई के लिए। AI दवा की मात्रा, इलाज और मान में गलती कर सकता है: भरोसा करने से पहले किताब में देख लें।', 'শুধু পড়ার জন্য। AI ওষুধের মাত্রা, চিকিৎসা আর মানে ভুল করতে পারে: ভরসা করার আগে বইয়ে মিলিয়ে নিন।'],
   aiNone: ['For open questions I need an online AI. It’s free, and you set it up once.', 'खुले सवालों के लिए मुझे एक ऑनलाइन AI चाहिए। यह मुफ़्त है और एक बार जोड़ना होता है।', 'খোলা প্রশ্নের জন্য আমার একটা অনলাইন AI লাগে। এটা বিনামূল্যে, একবারই জুড়তে হয়।'], setUp: ['Set it up', 'जोड़ें', 'জুড়ুন'],
   aiKey: ['Your key wasn’t accepted. Please check it under More.', 'आपकी कुंजी स्वीकार नहीं हुई। कृपया “और” में जाँचें।', 'আপনার কী গ্রহণ হয়নি। “আরও”-তে দেখে নিন।'], aiLimit: ['The free limit is used up for now. Try again later, or choose the other AI under More.', 'मुफ़्त सीमा अभी पूरी हो गई। बाद में कोशिश करें, या “और” में दूसरा AI चुनें।', 'বিনামূল্যের সীমা এখন শেষ। পরে চেষ্টা করুন, বা “আরও”-তে অন্য AI বাছুন।'],
   aiModel: ['This model isn’t there any more. Please choose another one under More.', 'यह मॉडल अब नहीं है। कृपया “और” में दूसरा चुनें।', 'এই মডেল আর নেই। “আরও”-তে অন্যটা বাছুন।'], aiBig: ['That was too much at once. Send less, or start a new chat.', 'एक साथ बहुत ज़्यादा था। कम भेजें, या नई बातचीत शुरू करें।', 'একসঙ্গে বেশি হয়ে গেছে। কম পাঠান, বা নতুন আলাপ শুরু করুন।'],
@@ -93,6 +98,11 @@ const SOON = [
   [['Documents, slides and sheets', 'दस्तावेज़, स्लाइड और शीट', 'ডকুমেন্ট, স্লাইড ও শিট']],
   [['The PC from anywhere, and Undo', 'कहीं से भी PC, और काम वापस लेना', 'যে কোনো জায়গা থেকে PC, আর ফেরানো']]
 ];
+/* what the person reads once after an update */
+const NEWS = {
+  '0.3': [['Medical study questions are answered now, with a reminder to check a textbook.', 'पढ़ाई के मेडिकल सवालों के जवाब अब मिलते हैं, किताब में देख लेने की याद के साथ।', 'পড়াশোনার মেডিকেল প্রশ্নের উত্তর এখন পাওয়া যায়, বইয়ে মিলিয়ে নেওয়ার কথা মনে করিয়ে দিয়ে।'],
+    ['JARVIS brings itself up to date. Your notes and chats stay.', 'JARVIS खुद को अपडेट करता है। आपके नोट और चैट बने रहते हैं।', 'JARVIS নিজেই নিজেকে আপডেট করে। আপনার নোট আর চ্যাট থেকে যায়।']]
+};
 /* What the PC and the notifications say, always in English there. * is a part that stays as it is. */
 const SAID = {
   'This is about a patient, so it stays on the PC.': ['', 'यह किसी मरीज़ के बारे में है, इसलिए PC पर ही रहेगा।', 'এটা কোনো রোগীর বিষয়, তাই PC-তেই থাকবে।'],
@@ -115,7 +125,8 @@ const SAID = {
   'JARVIS is working right now. Stop it first, or wait until it has finished.': ['', 'JARVIS अभी काम कर रहा है। पहले उसे रोकें, या पूरा होने तक रुकें।', 'JARVIS এখন কাজ করছে। আগে থামান, বা শেষ হওয়া পর্যন্ত অপেক্ষা করুন।'],
   'Control is over.': ['', 'अब PC आपके हाथ में नहीं है।', 'নিয়ন্ত্রণ শেষ।'],
   'Stop': ['', 'रोकें', 'থামান'], 'Disconnect': ['', 'अलग करें', 'বিচ্ছিন্ন করুন'], 'Yes': ['', 'हाँ', 'হ্যাঁ'], 'No': ['', 'नहीं', 'না'],
-  'Questions from the PC': ['', 'PC के सवाल', 'PC-র প্রশ্ন'], 'Done on the PC': ['', 'PC पर पूरा हुआ', 'PC-তে শেষ'], 'Reminders': ['', 'रिमाइंडर', 'রিমাইন্ডার']
+  'Questions from the PC': ['', 'PC के सवाल', 'PC-র প্রশ্ন'], 'Done on the PC': ['', 'PC पर पूरा हुआ', 'PC-তে শেষ'], 'Reminders': ['', 'रिमाइंडर', 'রিমাইন্ডার'],
+  'JARVIS is up to date. Tap to open it.': ['', 'JARVIS अपडेट हो गया। खोलने के लिए छुएँ।', 'JARVIS আপডেট হয়েছে। খুলতে ছুঁন।'], 'New versions': ['', 'नए संस्करण', 'নতুন সংস্করণ'], 'A new version is ready. Tap to install it.': ['', 'नया संस्करण तैयार है। लगाने के लिए छुएँ।', 'নতুন সংস্করণ তৈরি। ইনস্টল করতে ছুঁন।'], 'JARVIS * is ready. Tap to install it.': ['', 'JARVIS * तैयार है। लगाने के लिए छुएँ।', 'JARVIS * তৈরি। ইনস্টল করতে ছুঁন।']
 };
 const LANGS = [['en', 'English', 'en-IN'], ['hi', 'हिन्दी', 'hi-IN'], ['bn', 'বাংলা', 'bn-IN']];
 let at = 0;
@@ -130,6 +141,6 @@ function said(text) {
   return text;
 }
 const spoken = () => Object.fromEntries(Object.entries(SAID).filter(x => x[1][at]).map(([k, v]) => [k, v[at]]));
-const api = { t, T, CAN, SOON, SAID, LANGS, said, spoken, use(l) { at = Math.max(0, LANGS.findIndex(x => x[0] === l)); }, lang: () => LANGS[at], pick: a => a ? a[at] : '' };
+const api = { t, T, CAN, SOON, NEWS, SAID, LANGS, said, spoken, use(l) { at = Math.max(0, LANGS.findIndex(x => x[0] === l)); }, lang: () => LANGS[at], pick: a => a ? a[at] : '' };
 if (typeof module !== 'undefined') module.exports = api; else root.JarvisWords = api;
 })(this);

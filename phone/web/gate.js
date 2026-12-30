@@ -53,18 +53,17 @@ const often = re(HOW_OFTEN.normalize('NFC')), weight = /\p{Nd}\s*(?:mg|mcg|µg|i
 const amount = /\p{Nd}|(?<!\p{L})(?:half|one|two|three|four|five|six|eight|ten|hundred)(?!\p{L})|गोली|गोलियाँ|गोलियां|बूँद|बूंद|कैप्सूल|বড়ি|ফোঁটা|ক্যাপসুল/u, inWords = /(?<!\p{L})(?:milli|micro)grams?(?!\p{L})|(?:\p{Nd}|half|one|two|three|four|five|six|a) (?:tablets?|pills?|capsules?|puffs?)(?!\p{L})/u;
 const nowAndThen = /(?<!\p{L})(?:every|each|daily|once|twice|thrice|times|hourly|per day|a day|night|noon|morning|evening|bedtime|weekly|alternate)(?!\p{L})/u;
 const aboutDose = /(?<!\p{L})(?:doses?|dosage|dosing|normal|range|mg|mcg|µg|ml|iu|units?|mmol|meq|g\/d?l|mm ?hg)(?!\p{L})|खुराक|डोज|सामान्य|मात्रा|ডোজ|মাত্রা|স্বাভাবিক/u;
-/* Goes through an answer sentence by sentence: must it stop at this one? In a talk about medicine also at an
+/* Goes through an answer sentence by sentence: does it state a dose, a treatment or a normal value? In a talk about medicine also at an
  * amount with "how often", and at a number under a heading or in a table that is about doses. */
 function walker(medicalTalk) {
   let med = !!medicalTalk, under = false;
-  return (line, unfinished) => {
+  return line => {
     const s = line.replace(/^\s*\p{Nd}{1,3}[.)](?:\s+|$)/u, '- '), t = plain(s), digit = /\p{Nd}/u.test(t), row = /\|/.test(s), item = /^\s*[-*•]\s/.test(s);
     if (!t) return false;
     med = med || talkOf(s);
     if (weight.test(t) && (nowAndThen.test(t) || often.test(t)) || orders.test(t) || scriptUnits.test(t) && often.test(t)) return true;
     if (!med) return false;
     if (saysFact(s) || inWords.test(t) || often.test(t) && amount.test(t) || under && digit) return true;
-    if (unfinished) return false;  // what follows may still change what it is
     if (aboutDose.test(t) && (row || /[:：]\W*$/.test(t) || /^\s*#/.test(s) || /^\*\*.*\*\*\W*$/.test(t))) under = true; else if (!row && !item) under = false;
     return false;
   };

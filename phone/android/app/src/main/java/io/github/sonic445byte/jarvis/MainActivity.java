@@ -30,6 +30,8 @@ public final class MainActivity extends Activity {
     static final String TALK = "io.github.sonic445byte.jarvis.TALK";
     private static final String HOME = "https://jarvis.local/";
     private static WeakReference<MainActivity> now = new WeakReference<>(null);
+    /** Is the person looking at JARVIS right now? */
+    static volatile boolean inFront;
     WebView web;
     private Phone phone;
     private boolean ready, talkAtOnce;
@@ -102,9 +104,9 @@ public final class MainActivity extends Activity {
 
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); if (wantsTalk(i)) { if (ready) tell("talk", "null"); else talkAtOnce = true; } }
 
-    @Override protected void onResume() { super.onResume(); PcService.watched(true); if (ready) tell("look", "null"); }
+    @Override protected void onResume() { super.onResume(); inFront = true; PcService.watched(true); if (ready) tell("look", "null"); }
 
-    @Override protected void onPause() { PcService.watched(false); phone.hush(); super.onPause(); }
+    @Override protected void onPause() { inFront = false; PcService.watched(false); phone.hush(); super.onPause(); }
 
     @Override protected void onDestroy() { phone.close(); if (now.get() == this) now.clear(); WebView w = web; web = null; if (w != null) w.destroy(); super.onDestroy(); }
 

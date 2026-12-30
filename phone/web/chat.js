@@ -36,7 +36,6 @@ function ask(said) {
   const mine = pics;
   if (!ready()) return x.bad(t('aiNone'), { acts: [[t('setUp'), () => x.go('more', 'ai'), 'main'], [t('canDo'), () => x.go('more')]] });
   if (G.why(said)) return refuse(said, 'aiHeld');
-  if (G.fact(said)) return refuse(said, 'noFacts');
   if (!mine.length) return send(said, []);
   if (!service().pictures) return refuse(said, 'noEyes');
   sure(t('picSure', service().name), t('picSend'), () => { pics = []; send(said, mine.map(p => p.data)); }, 'main', () => { draft = said; x.show(); });
@@ -52,16 +51,18 @@ function send(said, sent) {
 /* the last look at everything that goes along, whoever wrote it and whenever: '' or the text that says why not */
 function held(msgs) {
   if (rulesHeld(S.rules)) return 'rulesHeld';
-  for (const m of msgs) if (m.who === 'me' && !m.local) { if (G.why(m.text)) return 'aiHeld'; if (G.fact(m.text)) return 'noFacts'; }
+  for (const m of msgs) if (m.who === 'me' && !m.local && G.why(m.text)) return 'aiHeld';
   return '';
 }
+/* the last question was about a medical fact: the warning stands there from the first word */
+const asked = msgs => { const q = msgs.filter(m => m.who === 'me' && !m.local).pop(); return !!q && G.fact(q.text); };
 const rulesHeld = r => !!r && (!!G.why(r) || r.split('\n').some(s => !!G.why(s)));
 /* the person's own rules go along with every question, so they pass the gate too; false when they don't */
 function setRules(r) { if (rulesHeld(r)) { x.tell(t('rulesHeld')); return false; } S.rules = r; keep(); return true; }
 async function run(plain) {
   const no = held(c.msgs);
   if (no) { c.msgs.push({ who: 'ai', text: t(no), local: true }); x.show(); down(); x.mood('warn'); return; }
-  const m = { who: 'ai', text: '', at: Date.now() }, a = ai(), r = A.reader(), chat = c; const health = c.msgs.some(y => y.who === 'me' && G.health(y.text));
+  const m = { who: 'ai', text: '', at: Date.now(), check: asked(c.msgs) }, a = ai(), r = A.reader(), chat = c; const health = c.msgs.some(y => y.who === 'me' && G.health(y.text));
   c.msgs.push(m); keepChat();
   let rest = '', over = false, drawn = 0, fault = '';
   const me = now = { id: id(), m, cut: false, end() { if (over) return; over = true; if (now === me) now = null; finish(); } };
@@ -71,19 +72,18 @@ async function run(plain) {
     const more = r.feed(line); if (!more) return;
     m.text += more; rest += more;
     const [done, left] = A.sentences(rest); rest = left;
-    if (done.some(s => states(s)) || states(ended(rest), true)) return cut();  // also in a sentence that is still being written
+    if (!m.check && done.some(states)) m.check = true;  // a dose, a treatment, a normal value: it stays, with a warning under it
     if (!drawn) drawn = requestAnimationFrame(paint);
   };
   const states = G.walker(health);
-  const cut = () => { fault = 'noFacts'; m.text = keepClean(m.text, health); P.call('aiStop', { ask: me.id }).catch(() => {}); me.end(); };
   const finish = () => {
-    if (states(rest)) { m.text = keepClean(m.text, health); fault = 'noFacts'; me.cut = false; }
+    if (states(rest)) m.check = true;
     if (r.use) count(r.use);
     if (me.cut) m.end = 'cutShort'; else if (fault) m.end = fault; else if (r.end === 'length') m.end = 'tooLong';
     if (!m.text && me.cut) chat.msgs.pop();
     if (c === chat) { keepChat(); x.show(); if (near()) down(); }
-    x.mood(fault ? 'warn' : m.end ? 'hello' : 'done');
-    if (S.voice && talk.aloud && m.text && !me.cut) P.call('speak', { text: spoken(m.text).slice(0, 1500), lang: W.lang()[2] }).then(() => x.mood('hello'), () => {}); else setTimeout(() => { if (!now) x.mood('hello'); }, 1800);
+    x.mood(fault ? 'warn' : m.end ? 'hello' : 'done'); const aloud = spoken(m.text).slice(0, 1500) + (m.check ? ' ' + t('checkFacts') : '');
+    if (S.voice && talk.aloud && m.text && !me.cut) P.call('speak', { text: aloud, lang: W.lang()[2] }).then(() => x.mood('hello'), () => {}); else setTimeout(() => { if (!now) x.mood('hello'); }, 1800);
   };
   x.show(); down(true); x.mood('think');
   let got;
@@ -95,8 +95,6 @@ async function run(plain) {
   if (bad && !(bad === 'offline' && m.text)) { fault = { key: 'aiKey', limit: 'aiLimit', model: 'aiModel', big: 'aiBig', offline: 'aiOffline', busy: 'aiBusy', place: 'aiPlace' }[bad] || 'aiFailed'; m.bad = true; } else if (bad) me.cut = true;
   me.end();
 }
-/* the text up to the first sentence that states a medical fact */
-function keepClean(text, health) { const states = G.walker(health); let out = ''; for (const s of A.pieces(text)) { if (states(s)) break; out += s; } return out.trim(); }
 function count(u) { const d = new Date().toDateString(), k = ai().service, a = ai().use; if (a.day !== d) S.ai.use = { day: d }; const y = S.ai.use[k] = S.ai.use[k] || [0, 0]; y[0]++; y[1] += u.in + u.out; keep(); }
 function again() { const last = c.msgs[c.msgs.length - 1]; if (now || !last) return; if (last.who === 'ai') c.msgs.pop(); if (c.msgs.length) run(); }
 P.on('ai', y => { if (now && y.ask === now.id) now.hear(y.line); });
@@ -108,6 +106,7 @@ const ended = s => s.replace(/\S+$/, '');  // without the word that is still bei
 function show(m, live) {
   const text = live ? ended(m.text) : m.text, out = rich(text, h, web);
   if (live && !text.trim()) out.push(h('p', { class: 'soft wait' }, t('thinking'), h('i', {}), h('i', {}), h('i', {})));
+  if (m.check && text.trim()) out.push(h('p', { class: 'warnline' }, t('checkFacts')));
   if (m.end) out.push(h('p', { class: m.end === 'cutShort' || m.end === 'tooLong' ? 'soft small' : 'warnline' }, t(m.end)));
   return out;
 }
@@ -117,7 +116,7 @@ function bubble(m, k) {
   if (m.who === 'me') return h('div', { class: 'mine' }, h('div', { class: 'said' }, (m.pics || []).length ? h('div', { class: 'pics' }, m.pics.map(p => h('img', { src: p, alt: '' }))) : m.had ? h('small', {}, t('picGone', String(m.had))) : null, m.text ? h('p', {}, m.text) : null),
     !m.local && !now && k >= c.msgs.length - 2 ? iconButton('pen', t('edit'), () => { draft = m.text; c.msgs = c.msgs.slice(0, k); if (!k) c.title = ''; x.show(); if (field) field.focus(); }, 'small') : null);
   return h('div', { class: 'theirs' }, h('div', live ? { class: 'rich', 'data-now': '', 'aria-live': 'off' } : { class: 'rich' }, show(m, live)),
-    live || m.local ? null : h('div', { class: 'under' }, m.text ? [iconButton('copy', t('copy'), e => { P.call('copy', { text: m.text }).catch(() => {}); const b = e.currentTarget; b.replaceChildren(icon('tick')); setTimeout(() => b.replaceChildren(icon('copy')), 1200); }), iconButton('sound', t('readOut'), () => P.call('speak', { text: spoken(m.text), lang: W.lang()[2] }).catch(() => {})), iconButton('share', t('share'), () => P.call('share', { text: spoken(m.text) }).catch(() => {})),
+    live || m.local ? null : h('div', { class: 'under' }, m.text ? [iconButton('copy', t('copy'), e => { P.call('copy', { text: m.text }).catch(() => {}); const b = e.currentTarget; b.replaceChildren(icon('tick')); setTimeout(() => b.replaceChildren(icon('copy')), 1200); }), iconButton('sound', t('readOut'), () => P.call('speak', { text: spoken(m.text), lang: W.lang()[2] }).catch(() => {})), iconButton('share', t('share'), () => P.call('share', { text: spoken(m.text) + (m.check ? '\n\n' + t('checkFacts') : '') }).catch(() => {})),
       h('button', { type: 'button', class: 'icon', 'aria-label': t('goodAnswer'), 'aria-pressed': String(m.vote === 1), onclick: vote(m, 1) }, icon('up')), h('button', { type: 'button', class: 'icon', 'aria-label': t('badAnswer'), 'aria-pressed': String(m.vote === -1), onclick: vote(m, -1) }, icon('down'))] : null, last ? iconButton('again', t('again'), again) : null));
 }
 function thread() { box = h('div', { class: 'thread' }, c.msgs.map(bubble)); return box; }

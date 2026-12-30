@@ -230,6 +230,35 @@ function write(title, had, then) {
   f.value = had || ''; f.focus();
 }
 const say = text => { const close = sheet(h('p', {}, text), button(t('close'), () => close(), 'main')); };
+// ------------------------------------------------------------ new versions
+const upd = { part: 0, busy: false, wait: false };
+const newer = () => S.upd && S.upd.build > (info.build || 0) ? S.upd : null;
+/* once in six hours while the app is open; twice a day Android itself does it (Update.java) */
+async function lookUpdate(hard) {
+  if (!hard && Date.now() - (S.updAt || 0) < 216e5) return;
+  try { S.upd = await P.call('updateLook'); S.updAt = Date.now(); keep(); if (hard && !newer()) say(t('updNone')); if (tab === 'more' || tab === 'talk' && !chat.open() && !talk.ear) draw(); } catch (e) { if (hard) say(t('updFail')); }
+}
+async function goUpdate() {
+  if (upd.busy) return;
+  Object.assign(upd, { busy: true, wait: false, part: 0 }); draw();
+  try { if (!await P.call('updateGo')) { S.upd = null; keep(); say(t('updNone')); } } catch (e) { upd.busy = false; notUpdated(e.message); }
+  setTimeout(() => { upd.busy = false; draw(); }, 8000);  // by then Android has closed the app, or it asks
+}
+function notUpdated(why) {
+  upd.busy = false;
+  if (why === 'updAllow') { const close = sheet(h('p', {}, t('updAllow')), button(t('allow'), () => { close(); upd.wait = true; P.call('updateAllow').catch(() => {}); }, 'main')); }
+  else if (why === 'updOtherKey') { const close = sheet(h('p', {}, t('updOtherKey')), button(t('updPage'), () => { close(); P.call('web', { url: 'https://github.com/SONIC445-BYTE/JARVIS-Automation/releases' }).catch(() => {}); }, 'main'), button(t('close'), () => close(), 'plain')); }
+  else say(t(['updStrange', 'updLater'].includes(why) ? why : 'updFail'));
+}
+const gets = () => upd.part >= 100 ? t('updInst') : t('updGets', String(upd.part));
+const updateCard = () => { const n = newer(); return n ? h('div', { class: 'card upd' }, h('b', {}, t('updNew', n.version)), upd.busy ? h('span', { class: 'soft' }, gets()) : button(t('updGo'), goUpdate, 'main')) : null; };
+/* after an update: what is new, once */
+function news() {
+  const was = S.ver; S.ver = info.version;
+  if (was && was !== info.version) { S.upd = null; const l = W.NEWS[info.version]; if (l) { const close = sheet(h('h2', {}, t('updNews', info.version)), h('ul', { class: 'news' }, l.map(x => h('li', {}, W.pick(x)))), button(t('close'), () => close(), 'main')); } }
+  if (was !== info.version) keep();
+}
+P.on('update', x => { if (x.failed) return notUpdated(x.failed); upd.part = x.part || 0; const e = document.querySelector('.upd .soft'); if (e) e.textContent = gets(); });
 function drawTabs() {
   $('tabs').hidden = !S.started;
   $('tabs').replaceChildren(...[['talk', 'mic'], ['day', 'day'], ['pc', 'pc'], ['more', 'more']].map(([k, ic]) => h('button', { type: 'button', 'aria-current': tab === k ? 'page' : null, onclick: () => { tab = k; draw(); if (k === 'pc') connect(); } }, icon(ic), h('span', {}, t(k)), k === 'pc' && pc.ask ? h('i', { role: 'img', 'aria-label': t('pcAsks') }) : null)));
@@ -253,7 +282,7 @@ const PAGE = {
     setTimeout(drawTalk);
     if (chat.open()) return h('div', { class: 'talk chatting' }, chat.head(), chat.thread(), h('div', { class: 'local' }, parts.you, parts.says, parts.acts), bar);
     if (!talk.says) talk.says = t('hello', S.name ? (S.lang === 'en' ? ', ' : ' ') + S.name : '');
-    return h('div', { class: 'talk' }, chat.head(), chat.chat().secret ? h('p', { class: 'soft small', style: 'text-align:center' }, t('privateWhy')) : null, hero, parts.you, parts.says, parts.acts, parts.tries, bar);
+    return h('div', { class: 'talk' }, chat.head(), chat.chat().secret ? h('p', { class: 'soft small', style: 'text-align:center' }, t('privateWhy')) : null, updateCard(), hero, parts.you, parts.says, parts.acts, parts.tries, bar);
   },
   day() {
     const bin = (list, x, more) => h('button', { type: 'button', class: 'icon', 'aria-label': `${t('remove')}: ${x.text}`, onclick: () => { S[list] = S[list].filter(y => y.id !== x.id); if (more) more(); keep(); draw(); } }, icon('bin'));
@@ -288,14 +317,15 @@ const PAGE = {
     const name = h('input', { value: S.name, 'aria-label': t('yourName'), autocomplete: 'off', maxlength: 30 }); name.onchange = () => { S.name = name.value.trim(); talk.says = ''; keep(); };
     const choice = (label, all, is, then) => h('div', { class: 'set' }, h('span', {}, label), h('div', { class: 'seg' }, all.map(([k, n]) => h('button', { type: 'button', 'aria-pressed': String(is === k), onclick: () => { then(k); keep(); looks(); draw(); } }, n))));
     const line = (label, b) => h('div', { class: 'set line' }, h('span', {}, label), b);
-    return h('div', {}, h('h1', {}, t('canDo')), h('div', { class: 'rows', style: 'margin-top:14px' }, W.CAN.map(([ic, title, ex]) => h('div', { class: 'ex' }, h('h3', {}, icon(ic), W.pick(title)), ex.map(e => { const s = W.pick(e); return h('button', { type: 'button', onclick: () => typed(s) }, s); })))),
+    return h('div', {}, updateCard(), h('h1', {}, t('canDo')), h('div', { class: 'rows', style: 'margin-top:14px' }, W.CAN.map(([ic, title, ex]) => h('div', { class: 'ex' }, h('h3', {}, icon(ic), W.pick(title)), ex.map(e => { const s = W.pick(e); return h('button', { type: 'button', onclick: () => typed(s) }, s); })))),
       chat.setup(),
       h('section', {}, h('h2', {}, t('soon')), h('ul', { class: 'rows' }, W.SOON.map(([a, b]) => h('li', { class: 'soon' }, W.pick(a), b ? h('small', {}, W.pick(b)) : null)))),
       h('section', {}, h('h2', {}, t('setup')), h('div', { class: 'rows' }, h('div', { class: 'set' }, h('span', {}, t('language')), languages()), h('label', { class: 'set' }, t('yourName'), name), choice(t('look'), [['dark', t('dark')], ['light', t('light')], ['auto', t('auto')]], S.look, k => { S.look = k; }), choice(t('textSize'), [[.9, 'A−'], [1, 'A'], [1.15, 'A+'], [1.3, 'A++']], S.size, k => { S.size = k; }), line(t('speakAnswers'), sw(S.voice, () => { S.voice = !S.voice; keep(); draw(); }, t('speakAnswers'))),
+        line(t('updSelf'), sw(info.byItself, () => { info.byItself = !info.byItself; P.call('updateByItself', { on: info.byItself }).catch(() => {}); draw(); }, t('updSelf'))),
         line(t('asAssistant'), info.assistant ? h('span', { class: 'soft' }, t('on')) : button(t('choose'), () => P.call('assistant'))), line(t('homeButton'), button(t('add'), () => P.call('widget').catch(() => bad(t('failed'))))), line(t('exact'), info.exact && info.notify ? h('span', { class: 'soft' }, t('allowed')) : button(t('allow'), async () => { if (!info.notify) info.notify = await P.call('ask', { what: 'notify' }).catch(() => false); if (!info.exact) P.call('exact'); draw(); })))),
       h('section', {}, h('h2', {}, t('log')), h('p', { class: 'soft small', style: 'margin-bottom:8px' }, t('logWhy')), h('div', { class: 'rows' }, S.log.length ? S.log.slice(0, 30).map(l => h('div', { class: 'row' }, h('span', { class: 'w' }, l.text, h('small', {}, `${date(l.at)}, ${clock(l.at)}`)))) : h('p', { class: 'empty' }, t('nothingYet')))),
       h('section', {}, h('h2', {}, t('privacy')), h('div', { class: 'card small' }, h('p', {}, t('privacy1')), h('p', {}, t('privacy2')), h('p', {}, t('privacy3')), chat.ready() ? h('p', {}, t('onlineWhy')) : null, button(t('eraseAll'), () => sure(t('eraseSure'), t('eraseAll'), async () => { await P.call('erase').catch(() => {}); Object.assign(S, { reminders: [], todo: [], notes: [], log: [], pc: null, rules: '', ai: null }); chat.erased(); pc.up = false; keep(); draw(); })))),
-      h('p', { class: 'soft small', style: 'margin-top:20px;text-align:center' }, t('version', info.version || '')));
+      h('p', { class: 'soft small', style: 'margin-top:20px;text-align:center' }, t('version', info.version || '')), button(t('updLook'), () => lookUpdate(true), 'plain'));
   }
 };
 const bright = matchMedia('(prefers-color-scheme: light)');
@@ -322,12 +352,12 @@ function draw() {
 }
 P.on('partial', s => { if (talk.ear && parts.you) parts.you.textContent = `“${s}”`; });
 P.on('talk', () => { if (S.started && !talk.ear) { tab = 'talk'; draw(); listen(); } });
-P.on('look', () => { P.call('info').then(i => { info = i; draw(); }).catch(() => {}); if (tab === 'pc') connect(); });  // back in front
+P.on('look', () => { P.call('info').then(i => { info = i; draw(); if (upd.wait && info.mayUpdate) goUpdate(); else if (S.started) lookUpdate(); }).catch(() => {}); if (tab === 'pc') connect(); });  // back in front
 P.on('back', () => { const s = [...document.querySelectorAll('.sheet')].pop(); if (s) s.remove(); else if (view) leave(true); else if (tab !== 'talk') { tab = 'talk'; draw(); } else P.call('exit').catch(() => {}); });
 (async () => {
   try { info = await P.call('info'); const had = await P.call('load', { key: 'state' }); if (had) Object.assign(S, JSON.parse(had)); } catch (e) { console.log('nothing kept yet'); }
-  await chat.begin(); speakAs(S.lang); looks(); draw();
-  P.call('ready').catch(() => {});
+  await chat.begin(); speakAs(S.lang); looks(); draw(); news();
+  P.call('ready').catch(() => {}); if (S.started) lookUpdate();
 })();
 window.JarvisApp = { S, pc, talk, chat, order: typed, go: k => { tab = k; draw(); } };  // for the tests
 })();

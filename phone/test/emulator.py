@@ -183,7 +183,97 @@ check("back goes to Talk", until("Or type here", 15), "")
 adb("shell", "am", "start", "-W", "-a", "android.intent.action.ASSIST", "-n", f"{APP}/.MainActivity")
 x = until("record audio", 6) or screen()
 check("as the assistant it wants to listen", any(has(w, x) for w in ("record audio", "listening", "microphone", "speech into text")), texts())
+
+
+def updates(folder):
+    """JARVIS brings itself up to date, from a page on this PC: first with a tap, then by itself, and not with a strange file or key."""
+    import hashlib, json, threading
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+    offer = {}
+
+    class Page(BaseHTTPRequestHandler):
+        def log_message(self, *a):
+            pass
+
+        def do_GET(self):
+            if self.path == "/releases":
+                body = json.dumps([{"tag_name": f"phone-0.3-{offer['n']}", "draft": False, "assets": [{"name": "JARVIS-phone.apk", "size": len(offer["file"]), "digest": "sha256:" + offer["sha"],
+                                                                                                         "browser_download_url": "http://10.0.2.2:8123/moved"}]}] if offer else []).encode()
+            elif self.path == "/moved":  # like GitHub, which sends the file from another address
+                self.send_response(302); self.send_header("Location", "/file.apk"); self.send_header("Content-Length", "0"); self.end_headers()
+                return
+            else:
+                body = offer["file"]
+            self.send_response(200); self.send_header("Content-Length", str(len(body))); self.end_headers()
+            self.wfile.write(body)
+    server = ThreadingHTTPServer(("0.0.0.0", 8123), Page)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+
+    def give(n, file=None, sha=None):
+        data = open(f"{folder}/{file or n}.apk", "rb").read()
+        offer.update(n=n, file=data, sha=sha or hashlib.sha256(data).hexdigest())
+
+    def version():
+        m = re.search(r"versionCode=(\d+)", adb("shell", "dumpsys", "package", APP))
+        return int(m.group(1)) if m else 0
+
+    def becomes(n, seconds=60):
+        end = time.time() + seconds
+        while time.time() < end and version() != n:
+            time.sleep(2)
+        return version() == n
+
+    def by_itself():
+        adb("logcat", "-c")
+        adb("shell", "input", "keyevent", "3")
+        time.sleep(2)
+        print("ROW|the job|" + adb("shell", "cmd", "jobscheduler", "run", "-f", APP, "7").strip()[:200], flush=True)
+
+    adb("uninstall", APP)
+    adb("install", f"{folder}/1.apk", wait=300)
+    adb("shell", "am", "start", "-W", "-n", f"{APP}/.MainActivity")
+    until("JARVIS.", 60)
+    tap("Start")
+    until("What can I do for you", 30)
+    say("note that the library closes at 8")
+    give(2)
+    adb("shell", "am", "force-stop", APP)
+    adb("shell", "am", "start", "-W", "-n", f"{APP}/.MainActivity")
+    check("update: a new version is found", until("JARVIS 0.3 is here", 30), texts())
+    tap("Update")
+    check("update: it says that Android asks once", until("come back", 15), texts())
+    tap("Allow")
+    check("update: Android's own page for that opens", until("Allow from this source", 20), texts())
+    tap("Allow from this source")
+    time.sleep(1)
+    adb("shell", "input", "keyevent", "4")
+    if not becomes(2, 25):
+        print("ROW|what Android asks|" + texts(), flush=True)
+        tap("Update")
+    check("update: the new version is in place", becomes(2), f"version {version()} | {texts()}")
+    adb("shell", "am", "start", "-W", "-n", f"{APP}/.MainActivity")
+    until("What can I do for you", 60)
+    tap("My day")
+    check("update: the notes are still there", until("library closes", 15), texts())
+    give(3)
+    by_itself()
+    check("update: the next one comes by itself, without a tap", becomes(3), f"version {version()}")
+    adb("shell", "am", "start", "-W", "-n", f"{APP}/.MainActivity")  # Android plans the job again when the app starts
+    until("What can I do for you", 60)
+    for n, file, sha, why in ((4, 4, None, "updOtherKey"), (5, 3, "0" * 64, "updStrange"), (6, 3, None, "updStrange")):
+        give(n, file, sha)
+        by_itself()
+        said, end = "", time.time() + 40
+        while why not in said and time.time() < end:
+            time.sleep(2)
+            said = adb("logcat", "-d", "-s", "JARVIS")
+        check(f"update: not with {'another key' if n == 4 else 'another file' if n == 5 else 'an old file under a new number'}", why in said and version() == 3, f"version {version()} | {said[-160:].strip()}")
+    server.shutdown()
+
+
 crash = [l for l in adb("logcat", "-d").splitlines() if re.search(r"INFO:CONSOLE.*Error|Fatal signal.*jarvis|ANR in io.github.sonic445byte|Process: io.github.sonic445byte", l)]
 check("no crash", not crash, " ".join(crash)[:400])
+if len(sys.argv) > 2:
+    updates(sys.argv[2])
 print(f"ROW|ALL|{sum(right)} of {len(right)} right|")
 sys.exit(0 if all(right) else 1)

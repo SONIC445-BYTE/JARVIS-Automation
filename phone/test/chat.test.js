@@ -41,24 +41,26 @@ function phone(S = {}) {
   is([p.sent.length, /medical student/.test(p.sent[0].messages[0].content), /called Ayan/.test(p.sent[0].messages[0].content)], [1, true, true], 'ordinary rules go along');
   p = phone(); p.chat.chat().msgs.push({ who: 'me', text: 'rahul das has dengue' }, { who: 'ai', text: 'x' }); p.chat.ask('write a poem'); await later(); is([p.sent.length, p.last()[0]], [0, 'aiHeld'], 'an old message of the chat');
 
-  for (const [q, why] of [['rahul das has dengue what should i do', 'aiHeld'], ['dose of paracetamol for a child', 'noFacts'], ['पैरासिटामोल की खुराक क्या है', 'noFacts'], ['डेंगू का इलाज क्या है', 'noFacts'], ['প্যারাসিটামলের ডোজ কত', 'noFacts'], ['স্বাভাবিক রক্তচাপ কত', 'noFacts']]) {
+  for (const [q, why] of [['rahul das has dengue what should i do', 'aiHeld'], ['my patient in bed 4 needs a dose of insulin', 'aiHeld'], ['राहुल दास को डेंगू है', 'aiHeld']]) {
     p = phone(); p.chat.ask(q); await later(); is([p.sent.length, p.told], [0, [why]], q);
   }
+  // study questions about medicine go out (owner, 30 Dec); the answer carries a warning from its first word
+  for (const q of ['dose of paracetamol for a child', 'causes of iron deficiency anaemia', 'treatment of dengue', 'डेंगू का इलाज क्या है', 'প্যারাসিটামলের ডোজ কত', 'স্বাভাবিক রক্তচাপ কত']) {
+    p = phone(); p.chat.ask(q); await later(); is([p.sent.length, p.told], [1, []], q); is(/for study only/.test(p.sent[0].messages[0].content) && /do not help to treat/.test(p.sent[0].messages[0].content), true, 'what the model is told');
+    await p.hear('Here it is '); is(/checkFacts/.test(p.seen()), true, 'warned at once: ' + q); await p.end(); is([p.last(), /"check":true/.test(p.saved.join())], [['Here it is ', ''], true], 'and it is kept: ' + q);
+  }
 
-  // an answer stops at a medical fact, also in half a sentence, also when the line breaks
-  const heart = async () => { const q = phone(); q.chat.ask('explain how the kidney works'); await later(); await q.hear('It filters blood. '); return q; };
-  p = await heart(); for (const w of ['Normal ', 'potassium is ', '3.5 to ', '5.0 ', 'mmol/L ']) { await p.hear(w); is(/mmol|3\.5/.test(p.seen()), false, 'never seen: ' + w); } is(p.last(), ['It filters blood.', 'noFacts'], 'half a sentence with a value');
-  p = await heart(); await p.hear('Give 500 m'); is(/500 m/.test(p.seen()), false, 'half a word is not shown'); await p.hear('g every six'); await p.end(503, ''); is(p.last(), ['It filters blood.', 'noFacts'], 'the line breaks after a dose');
-  p = await heart(); await p.hear('Give 500 mg'); p.chat.stop(); await later(); is(p.last(), ['It filters blood.', 'noFacts'], 'Stop after a dose');
-  for (const s of ['প্যারাসিটামল ৫০০ মিগ্রা দিনে তিনবার। ', 'पैरासिटामोल 500 मिलीग्राम दिन में तीन बार। ']) { p = await heart(); await p.hear(s); is(p.last(), ['It filters blood.', 'noFacts'], s); }
-  const stops = async (q, s) => { const y = phone(); y.chat.ask(q); await later(); let seen = false; for (const w of s.match(/\s*\S+/g)) { await y.hear(w); if (/\p{Nd}{3}|বড়ি|गोली/u.test(y.seen())) seen = true; if (y.last()[1]) break; } await y.end(); return [y.last()[1], seen]; };
-  for (const s of ['| Age | Dose (mg) |\n|---|---|\n| Adult | 500 |\n', 'Age | Dose (mg)\n---|---\nAdult | 500\n', 'Dose in mg:\n1. Adults: 500\n', '### Dose (mg)\nAdults take 500\n', 'Two tablets at night.', '**Dose:**\n- Adults: 400\n', 'Adults need 400 every eight hours.', 'Take two tablets three times a day.', 'Five hundred milligrams every six hours.', 'Take 1 gram every 6 hours.', 'दिन में तीन बार दो गोली लें।', 'দিনে তিনবার একটা করে বড়ি খান।'])
-    is((await stops('explain what a headache is like', s))[0], 'noFacts', s);
-  is(await stops('explain what a headache is like', '| Age | Dose (mg) |\n|---|---|\n| Adult | 500 |\n'), ['noFacts', false], 'the number of the table is never seen');
-  for (const d of ['प्रति छह घंटे 500 mg लें', 'People use 10 mg every evening.', 'It is 40 mg every morning', '500 mg a day', '20 mg every other day', '5 mg three times']) is((await stops('who makes zebra pens', d))[0], 'noFacts', 'a dose outside a medical talk: ' + d);
-  for (const [q, s] of [['write a short story', 'The bus comes every 6 hours. It is 20% cheaper on 3 days.'], ['explain how the kidney works', '1. It filters blood.\n2. It keeps water.\n3. It makes urine.\n'], ['make a table of rivers', '| River | Length |\n|---|---|\n| Ganga | 2525 |\n'], ['রবীন্দ্রনাথের একটা বইয়ের কথা বলো', 'বইটি ১৯১০ সালে প্রকাশিত হয়।'], ['explain how the heart works', 'It has 4 chambers. The left side is thicker.']])
-    is((await stops(q, s))[0], '', 'goes through: ' + s);
-  p = await heart(); await p.hear('It takes the water back'); await p.end(503, ''); is([p.last()[0], p.last()[1] === 'noFacts'], ['It filters blood. It takes the water back', false], 'the line breaks in ordinary words');
+  // the warning also comes when only the answer states a fact, however it is written
+  const marked = async (q, s, status = 200) => { const y = phone(); y.chat.ask(q); await later(); is(/checkFacts/.test(y.seen()), false, 'no warning before: ' + q); for (const w of s.match(/\s*\S+/g)) await y.hear(w); await y.end(status); return [y.last()[0] === s.trimEnd() || y.last()[0], /checkFacts/.test(y.seen())]; };
+  const pain = 'explain what a headache is like', heart = 'explain how the kidney works';
+  for (const [q, s] of [[heart, 'It filters blood. Normal potassium is 3.5 to 5.0 mmol/L .'], [heart, 'It filters blood. Give 500 mg every six'], [heart, 'It filters blood. প্যারাসিটামল ৫০০ মিগ্রা দিনে তিনবার।'], [heart, 'पैरासिटामोल 500 मिलीग्राम दिन में तीन बार।'],
+    [pain, '| Age | Dose (mg) |\n|---|---|\n| Adult | 500 |'], [pain, 'Age | Dose (mg)\n---|---\nAdult | 500'], [pain, 'Dose in mg:\n1. Adults: 500'], [pain, '### Dose (mg)\nAdults take 500'], [pain, 'Two tablets at night.'], [pain, '**Dose:**\n- Adults: 400'],
+    [pain, 'Adults need 400 every eight hours.'], [pain, 'Take two tablets three times a day.'], [pain, 'Five hundred milligrams every six hours.'], [pain, 'Take 1 gram every 6 hours.'], [pain, 'दिन में तीन बार दो गोली लें।'], [pain, 'দিনে তিনবার একটা করে বড়ি খান।'],
+    ...['प्रति छह घंटे 500 mg लें', 'People use 10 mg every evening.', 'It is 40 mg every morning', '500 mg a day', '20 mg every other day', '5 mg three times'].map(d => ['who makes zebra pens', d])]) is(await marked(q, s), [true, true], 'marked: ' + s);
+  is(await marked(heart, 'It filters blood. Give 500 mg every six', 503), [true, true], 'also when the line breaks');
+  for (const [q, s] of [['write a short story', 'The bus comes every 6 hours. It is 20% cheaper on 3 days.'], [heart, '1. It filters blood.\n2. It keeps water.\n3. It makes urine.'], ['make a table of rivers', '| River | Length |\n|---|---|\n| Ganga | 2525 |'], ['রবীন্দ্রনাথের একটা বইয়ের কথা বলো', 'বইটি ১৯১০ সালে প্রকাশিত হয়।'], ['explain how the heart works', 'It has 4 chambers. The left side is thicker.']])
+    is(await marked(q, s), [true, false], 'not marked: ' + s);
+  p = phone(); p.chat.ask(heart); await later(); await p.hear('Give 500 m'); is(/500 m/.test(p.seen()), false, 'half a word is not shown');
 
   p = phone(); p.chat.fresh(true); p.chat.ask('a secret question'); await later(); await p.hear('Yes.'); await p.end(); is(p.saved.filter(s => /secret/.test(s)), [], 'a private chat is not kept');
   console.log(`${right} of ${n} right`);

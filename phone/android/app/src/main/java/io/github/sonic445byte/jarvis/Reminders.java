@@ -59,6 +59,7 @@ public final class Reminders extends BroadcastReceiver {
     @Override public void onReceive(Context c, Intent i) {
         try {
             if (RING.equals(i.getAction())) { fire(c, i.getStringExtra("id")); return; }
+            if (Intent.ACTION_MY_PACKAGE_REPLACED.equals(i.getAction())) Update.done(c);
             for (Map.Entry<String, ?> e : Keep.reminders(c).getAll().entrySet()) {  // after a restart, an update or a new clock
                 JSONObject r = new JSONObject(String.valueOf(e.getValue()));
                 if (r.getLong("at") <= System.currentTimeMillis()) fire(c, e.getKey()); else plan(c, r);  // missed while the phone was off: say it now

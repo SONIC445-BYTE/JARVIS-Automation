@@ -1,5 +1,9 @@
 plugins { id 'com.android.application' }
 
+/* JARVIS_TRY: the app for the test of the updates on the emulated phone, with the test's own server. Nobody gets that one. */
+def tryIt = System.getenv('JARVIS_TRY') ?: ''
+def page = 'https://github.com/SONIC445-BYTE/JARVIS-Automation/releases/download/'
+
 /* Only what Android itself brings: no library, so nothing to keep up to date and nobody else's code inside. */
 android {
     namespace 'io.github.sonic445byte.jarvis'
@@ -9,7 +13,11 @@ android {
         minSdk 26
         targetSdk 35
         versionCode Integer.parseInt(System.getenv('JARVIS_BUILD') ?: '1')
-        versionName '0.2'
+        versionName '0.3'
+        manifestPlaceholders = [clear: tryIt ? 'true' : 'false']
+        resValue 'string', 'updates', tryIt ? tryIt + 'releases' : 'https://api.github.com/repos/SONIC445-BYTE/JARVIS-Automation/releases?per_page=20'
+        resValue 'string', 'updates_files', tryIt ? tryIt : page
+        resValue 'string', 'updates_try', tryIt
         testInstrumentationRunner 'android.test.InstrumentationTestRunner'
     }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }

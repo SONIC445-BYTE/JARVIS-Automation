@@ -31,7 +31,7 @@ const said = x => Native.event('pc', x);
 const fake = {
   load: a => kept[a.key] === undefined ? null : kept[a.key],
   save: a => { kept[a.key] = a.value; try { localStorage.setItem('jarvis', JSON.stringify(kept)); } catch (e) { /* see above */ } },
-  info: () => ({ version: '0.2', sdk: 0, demo: true, ai: { ...keys }, exact: true, notify: true, assistant: false }),
+  info: () => ({ version: '0.3', build: 1, mayUpdate: true, byItself: true, sdk: 0, demo: true, ai: { ...keys }, exact: true, notify: true, assistant: false }),
   listen: a => { const R = root.SpeechRecognition || root.webkitSpeechRecognition; if (!R) throw new Error('no_ear'); return new Promise((ok, no) => { ear = new R(); ear.lang = a.lang; ear.interimResults = true; let last = ''; ear.onresult = e => { last = Array.from(e.results).map(r => r[0].transcript).join(' '); Native.event('partial', last); }; ear.onerror = e => no(new Error(e.error === 'not-allowed' ? 'no_permission' : e.error === 'no-speech' ? 'nothing' : 'no_ear')); ear.onend = () => last ? ok(last) : no(new Error('nothing')); ear.start(); }); },
   stopListening: () => { if (ear) ear.stop(); },
   speak: a => new Promise(ok => { if (!root.speechSynthesis) return ok(); speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(a.text); u.lang = a.lang; u.onend = u.onerror = () => ok(); speechSynthesis.speak(u); later(12000, ok); }),
@@ -42,6 +42,7 @@ const fake = {
   volume: a => { if (a.to !== undefined) volume = a.to; if (a.by) volume = Math.max(0, Math.min(100, volume + a.by * 15)); return volume; }, battery: () => ({ percent: 82, charging: false }),
   chatSave: a => fake.save({ key: 'chat:' + a.id, value: a.value }), chatLoad: a => fake.load({ key: 'chat:' + a.id }), chatDrop: a => { delete kept['chat:' + a.id]; fake.save({ key: 'x', value: '' }); },
   copy: a => { if (navigator.clipboard) navigator.clipboard.writeText(a.text).catch(() => {}); }, share: () => {}, look: () => {},
+  updateLook: () => root.JarvisUpdate || null, updateGo: async () => { if (root.JarvisUpdateFails) throw new Error(root.JarvisUpdateFails); for (let p = 0; p <= 100; p += 20) { Native.event('update', { part: p }); await new Promise(f => setTimeout(f, 120)); } return true; }, updateAllow: () => {}, updateByItself: () => {},
   aiKey: a => { if (a.key && !/^[\x21-\x7e]{10,300}$/.test(a.key.trim())) throw new Error('bad_key'); keys[a.service] = !!a.key; },
   aiModels: a => ({ status: 200, text: JSON.stringify({ data: (a.service === 'google' ? ['models/gemini-flash-latest', 'models/gemini-3.8-flash', 'models/gemini-3.5-flash-lite'] : ['openai/gpt-oss-120b', 'openai/gpt-oss-20b']).map(id => ({ id })) }) }),
   aiAsk: a => new Promise(ok => {  // a sample answer; nothing is asked anywhere

@@ -73,6 +73,7 @@ final class Phone {
 
     Phone(MainActivity app) {
         this.app = app;
+        Update.plan(app);
         if (Build.VERSION.SDK_INT >= 29) work.execute(() -> {
             try { app.getContentResolver().delete(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, MediaStore.Images.Media.DISPLAY_NAME + " LIKE ? AND " + MediaStore.Images.Media.OWNER_PACKAGE_NAME + " = ?", new String[] {"jarvis-question%", app.getPackageName()}); }
             catch (RuntimeException e) { /* then it stays until the next start */ }
@@ -103,7 +104,7 @@ final class Phone {
     }
 
     private void answer(int id, JSONObject a, Job j) {
-        try { done(id, true, j.run(a)); } catch (No | PcLink.Refused e) { done(id, false, e.getMessage()); } catch (ActivityNotFoundException e) { done(id, false, "no_app"); } catch (Exception e) { android.util.Log.w("JARVIS", e.getClass().getSimpleName()); done(id, false, "failed"); }
+        try { done(id, true, j.run(a)); } catch (No | Update.Not | PcLink.Refused e) { done(id, false, e.getMessage()); } catch (ActivityNotFoundException e) { done(id, false, "no_app"); } catch (Exception e) { android.util.Log.w("JARVIS", e.getClass().getSimpleName()); done(id, false, "failed"); }
     }
 
     private void go(Intent i) { app.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
@@ -168,6 +169,13 @@ final class Phone {
             }
             case "aiModels": case "aiAsk": return ai(a, "aiAsk".equals(name));
             case "aiStop": { Ask q = asking.get(a.getString("ask")); if (q != null) q.stop(); return null; }
+            case "updateLook": {
+                Update.Found x = Update.look(app);
+                return x == null ? null : new JSONObject().put("build", x.build).put("version", x.version);
+            }
+            case "updateGo": return Update.go(app);
+            case "updateAllow": go(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.fromParts("package", app.getPackageName(), null))); return null;
+            case "updateByItself": Keep.page(app).edit().putBoolean("byItself", a.getBoolean("on")).apply(); Update.plan(app); return null;
             case "erase": Keys.forget(app); Chats.forget(app); PcService.close(); Reminders.forgetAll(app); Keep.page(app).edit().clear().apply(); Keep.known(app, null); app.getSystemService(NotificationManager.class).cancelAll(); return null;
             case "pcPair": {
                 PcService.close();
@@ -228,7 +236,7 @@ final class Phone {
 
     private JSONObject info() throws JSONException, PackageManager.NameNotFoundException {
         String who = Settings.Secure.getString(app.getContentResolver(), "assistant");
-        return new JSONObject().put("version", app.getPackageManager().getPackageInfo(app.getPackageName(), 0).versionName).put("sdk", Build.VERSION.SDK_INT).put("demo", false)
+        return new JSONObject().put("version", app.getPackageManager().getPackageInfo(app.getPackageName(), 0).versionName).put("sdk", Build.VERSION.SDK_INT).put("build", Update.mine(app)).put("mayUpdate", Update.allowed(app)).put("byItself", Update.byItself(app)).put("demo", false)
                 .put("ai", new JSONObject().put("google", Keys.has(app, "google")).put("groq", Keys.has(app, "groq"))).put("exact", Reminders.exact(app)).put("notify", notices()).put("assistant", who != null && who.startsWith(app.getPackageName() + "/"));
     }
 

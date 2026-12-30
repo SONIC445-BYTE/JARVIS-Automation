@@ -30,6 +30,23 @@ An item is only ✅ when confirmed from the **actual source of truth**, not from
 
 ## Closed items — with evidence
 
+### Phone app 0.3: it updates itself, and it answers medical study questions *(30 Dec 2026, branch `phone-0.3`)*
+Version 0.2 was merged as `624dab0a` (windows-tests 52677823325: 3,650 passed, 8 skipped; phone-app 52677823282: 20 of 20 on the emulated phone, 100 passed on Windows; review PASS in round 5). In one full run on Linux `test_phone_link` failed once at the pairing with pictures and was right in the 11 runs after it; the cause isn't known.
+
+**Decided by the owner** (30 Dec, 10:10): the online AI on the phone may answer medical study questions, with a warning to check a textbook; 0.2 goes on the Releases page; "from next time build it like a real app which updates itself".
+
+**Medical study questions.** The rule "no clinical facts" of 22 Dec now holds for the PC and for everything JARVIS says itself; the online AI on the phone is the one exception. What was built to stop such an answer now marks it: "For study only … check them in a textbook" stands under it from the first word when the question is about a dose, a treatment or a normal value, and as soon as the answer states one otherwise; it is kept with the chat and goes along when the answer is shared or read aloud. The model is told that this is for study, and not to help with a real person's treatment. **The patient gate is unchanged:** nothing about a patient goes out.
+
+**Updates.** JARVIS looks at this repo's Releases page (nowhere else, no data is sent): when it is opened, at most every six hours, and twice a day by itself on Wi-Fi. It takes a file only when its SHA-256 is the one on the page, when it is JARVIS, when it is the promised number and when it carries the same signature. Android 12 and newer: it installs by itself while nobody uses the app; older ones ask for a tap. A switch turns that off. Notes, chats and the key stay.
+
+**The lasting key.** Until now each version was signed with a throw-away key, so no phone could put one over the other. The owner makes a lasting one himself, on a page in his own browser (`phone/key/make.js`), and puts it into the repo's secret `JARVIS_APP_KEY`; the Builder never sees it. Only the release job uses it, only on main, and it stops without it. Whoever has this key and may write to the repo can put any app on every phone with JARVIS: it belongs nowhere else. If it is lost, everybody has to uninstall once.
+
+**Checked.** `chat.test.js` 94, `ask.test.js` 68, `understand.test.js` 210. On the emulated phone, with four built versions and a page of its own: found and installed with a tap, the notes still there, the next one by itself without a tap, and not with another key, another file or an old file under a new number. What it says stands with the merge entry, on the next branch.
+
+**Limits.** No answer of a real model has been seen yet. The real page and the real lasting key work together for the first time with version 0.3 and the one after it.
+
+---
+
 ### Phone app, version 2, first part: an online AI for open questions *(30 Dec 2026, morning; branch `phone-ask`)*
 The first version was merged as `859a0b9d` (windows-tests 52581428304: 3,639 passed; phone-app 52581428199: 14 of 14 on the emulated phone; review PASS in round 4) and put on the Releases page as test version `phone-0.1-14` after the owner's yes (30 Dec, 08:27). Two sentences of that entry said more than was shown: that a phone's own update of Google's services ends the app as well is probable, not seen; and "no torch" was accepted in either form.
 

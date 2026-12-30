@@ -2,7 +2,7 @@ name: phone-app
 # Builds the Android app (phone/), runs its tests and tries it on an emulated phone.
 on:
   push:
-    paths: ["phone/**", "AgentCore/phone_link/**", "AgentCore/stays_here.py", "AgentCore/clinical_fact_guard.py", "tools/phone_rules.py", ".github/workflows/phone-app.yml"]
+    paths: ["phone/**", "AgentCore/phone_link/**", "AgentCore/stays_here.py", "AgentCore/clinical_fact_guard.py", "tools/phone_rules.py", "tests/test_phone_ask.py", "tests/test_phone_rules.py", ".github/workflows/phone-app.yml"]
   workflow_dispatch:
     inputs:
       release: { description: "Put the app on the Releases page as a test version", type: boolean, default: false }
@@ -40,6 +40,16 @@ jobs:
       # before anything from others runs beside it
       - uses: actions/upload-artifact@v4
         with: { name: JARVIS-phone, path: JARVIS-phone.apk }
+      - name: Four versions for the test of the updates
+        run: |
+          t=$ANDROID_HOME/build-tools/$(ls $ANDROID_HOME/build-tools | tail -1); mkdir -p try
+          $t/aapt2 dump xmltree --file AndroidManifest.xml JARVIS-phone.apk | grep -i usesCleartextTraffic | grep -q '=false'  # the app that people get speaks encrypted only
+          $t/aapt2 dump strings JARVIS-phone.apk | grep -q 'api.github.com/repos/SONIC445-BYTE/JARVIS-Automation/releases'
+          if $t/aapt2 dump strings JARVIS-phone.apk | grep -q '10\.0\.2\.2'; then exit 1; fi
+          for n in 1 2 3 4; do (cd phone/android && JARVIS_TRY=http://10.0.2.2:8123/ JARVIS_BUILD=$n gradle -q assembleRelease) && cp phone/android/app/build/outputs/apk/release/app-release.apk try/$n.apk; done
+          node phone/key/make.js > other.pem  # the fourth carries another key, made the way the lasting one is
+          openssl pkcs8 -topk8 -nocrypt -outform DER -in other.pem -out other.pk8; openssl x509 -in other.pem -out other.crt
+          $t/apksigner sign --key other.pk8 --cert other.crt --min-sdk-version 26 try/4.apk; $t/apksigner verify --print-certs --min-sdk-version 26 try/4.apk | head -3; rm other.p*
       - name: What the real services say to a wrong key
         run: |
           for u in https://generativelanguage.googleapis.com/v1beta/openai https://api.groq.com/openai/v1; do
@@ -61,7 +71,7 @@ jobs:
           ram-size: 4096M
           disable-animations: true
           emulator-options: -no-window -gpu guest -noaudio -no-boot-anim -camera-back none
-          script: python3 phone/test/emulator.py JARVIS-phone.apk
+          script: python3 phone/test/emulator.py JARVIS-phone.apk try
 
   # The other end on a real Windows: pairing with the phone's own code, and "take control" of a real browser.
   windows:
@@ -77,7 +87,7 @@ jobs:
 
   # Only when somebody asks for it: a public test version that a phone can install.
   release:
-    if: github.event_name == 'workflow_dispatch' && inputs.release
+    if: github.event_name == 'workflow_dispatch' && inputs.release && github.ref == 'refs/heads/main'
     needs: [build, windows]
     runs-on: ubuntu-latest
     permissions: { contents: write }
@@ -85,9 +95,22 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with: { name: JARVIS-phone }
+      # The lasting key is only ever in this job. Without it a phone couldn't put the next version over this one.
+      - name: Sign it with the lasting key
+        env: { KEY: "${{ secrets.JARVIS_APP_KEY }}" }
+        run: |
+          [ -n "$KEY" ] || { echo "::error::The secret JARVIS_APP_KEY isn't there yet. How to make it: docs/PHONE_APP.md"; exit 1; }
+          umask 077; d=$(mktemp -d); trap 'rm -rf "$d"' EXIT
+          printf '%s\n' "$KEY" | openssl pkcs8 -topk8 -nocrypt -outform DER -out "$d/key.pk8"
+          printf '%s\n' "$KEY" | openssl x509 -out "$d/cert.pem"
+          t=$ANDROID_HOME/build-tools/$(ls $ANDROID_HOME/build-tools | tail -1)
+          $t/apksigner sign --key "$d/key.pk8" --cert "$d/cert.pem" --min-sdk-version 26 JARVIS-phone.apk
+          got=$($t/apksigner verify --print-certs --min-sdk-version 26 JARVIS-phone.apk | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')
+          echo "signed by $got"; want=$(cat phone/android/signer.txt 2>/dev/null || true)
+          [ -n "$got" ] && { [ -z "$want" ] || [ "$want" = "$got" ]; } || { echo "::error::This is not the key of the versions before"; exit 1; }
       - env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           v=$(sed -n "s/.*versionName '\(.*\)'.*/\1/p" phone/android/app/build.gradle)
           gh release create "phone-$v-${{ github.run_number }}" JARVIS-phone.apk --prerelease --target "$GITHUB_SHA" \
             --title "JARVIS for Android, test version ${{ github.run_number }}" \
-            --notes "A test version for Android 8 or newer. How to install and pair it: docs/PHONE_APP.md. A newer test version doesn't go over an older one: uninstall the old one first, its notes go with it. SHA-256: $(sha256sum JARVIS-phone.apk | cut -d' ' -f1)"
+            --notes "A test version for Android 8 or newer. How to install and pair it: docs/PHONE_APP.md. From 0.3 on JARVIS brings itself up to date. Versions 0.1 and 0.2 must be uninstalled first, once; their notes go with them. SHA-256: $(sha256sum JARVIS-phone.apk | cut -d' ' -f1)"
