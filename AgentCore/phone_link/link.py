@@ -287,20 +287,33 @@ class Server:
     # -- the server itself
     def start(self) -> int:
         self._context = self.keys.context()
-        self._tcp = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        if os.name == "nt":
-            self._tcp.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
-        else:
-            self._tcp.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-        self._tcp.bind(("", self._port))
-        self._tcp.listen(8)
-        self._port = self._tcp.getsockname()[1]
-        self._udp = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-        self._udp.bind(("", self._port))
+        # A free number for the one socket can be taken or, on Windows, forbidden for the other: with "any port" another one is tried.
+        for left in reversed(range(1 if self._port else 8)):
+            try:
+                self._port = self._open(self._port)
+                break
+            except OSError:
+                if not left:
+                    raise
         self._on = True
         for job in (self._answer_calls, self._accept, self._tick):
             threading.Thread(target=job, name="jarvis-phone", daemon=True).start()
         return self._port
+
+    def _open(self, port: int) -> int:
+        """Both sockets on the same number, or none."""
+        self._tcp, self._udp = socket.socket(socket.AF_INET, socket.SOCK_STREAM), socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        try:
+            self._tcp.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE if os.name == "nt" else socket.SO_REUSEADDR, 1)
+            self._tcp.bind(("", port))
+            self._tcp.listen(8)
+            port = self._tcp.getsockname()[1]
+            self._udp.bind(("", port))
+            return port
+        except OSError:
+            self._tcp.close()
+            self._udp.close()
+            raise
 
     def stop(self) -> None:
         self._on = False

@@ -201,3 +201,30 @@ def test_no_private_key_lies_in_a_file(server, monkeypatch):
     assert all(b"PRIVATE" not in f.read_bytes() for f in server.keys._folder.iterdir())
     again = L.Keys(server.keys._folder)
     assert again.mark == server.keys.mark, "the phone would have to be paired again after every start"
+
+
+def test_a_number_that_only_one_of_the_two_sockets_may_have(tmp_path, monkeypatch):
+    """Windows gave a free TCP port whose number is forbidden for UDP (CI, 30 Dec 2026)."""
+    monkeypatch.setenv("JARVIS_PHONE_KEY", base64.b64encode(b"\x07" * 32).decode())
+    real, no = socket.socket, []
+
+    class Picky(real):
+        def bind(self, address):
+            if self.type == socket.SOCK_DGRAM and len(no) < want:
+                no.append(address[1])
+                raise PermissionError(13, "forbidden")
+            return super().bind(address)
+    monkeypatch.setattr(L.socket, "socket", Picky)
+    want = 2
+    s = L.Server(lambda *a: None, folder=tmp_path, port=0)
+    assert s.start() not in (0, *no) and len(no) == 2
+    s.stop()
+    # a fixed number: said at once, and the first socket is free again
+    want = 3
+    fixed = no[0]
+    with pytest.raises(PermissionError):
+        L.Server(lambda *a: None, folder=tmp_path, port=fixed).start()
+    monkeypatch.setattr(L.socket, "socket", real)
+    s = L.Server(lambda *a: None, folder=tmp_path, port=fixed)
+    assert s.start() == fixed
+    s.stop()

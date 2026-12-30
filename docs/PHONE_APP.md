@@ -27,7 +27,7 @@ For the owner, once:
 3. In the same place "Add environment secret": name `JARVIS_APP_KEY`, value: the key.
 4. Keep a copy of the key in a safe place and give it to nobody. Its mark (64 letters and digits, no secret) goes into `phone/android/signer.txt`.
 
-From then on each release waits until you tap "Review deployments", "Approve" on GitHub. With the key and that tap an app reaches every phone that has JARVIS.
+From then on each release waits until you tap "Review deployments", "Approve" on GitHub. With the key and that tap an app reaches every phone that has JARVIS. Claude works on this repo under your account: it has promised never to tap "Approve", but GitHub itself couldn't stop it.
 
 ## With JARVIS on the PC
 1. Both in the same Wi-Fi. At the PC say "Jarvis, pair my phone" and "yes". A code appears on the PC's screen. If Windows asks, allow JARVIS on **private** networks.

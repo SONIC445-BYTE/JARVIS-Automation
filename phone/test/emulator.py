@@ -263,6 +263,7 @@ def updates(folder):
     until("What can I do for you", 60)
     tap("My day")
     check("update: the notes are still there", until("library closes", 15), texts())
+    adb("shell", "pm", "grant", APP, "android.permission.POST_NOTIFICATIONS")
     give(3)
     by_itself()  # Android lets an app do this without a question only once in 30 seconds: now it wants to ask, and there is a notice
     time.sleep(12)
