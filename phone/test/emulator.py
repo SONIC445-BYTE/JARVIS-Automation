@@ -398,7 +398,7 @@ def browser(apk):
         time.sleep(1)
     x = screen()
     was.append(inside("jarvis.local", mic))
-    check("browser: it is read while the chat keeps the whole screen", has("Thinking", x) and has("One moment", x) and not has("Example Domain", x), texts())
+    check("browser: it is read while the chat keeps the whole screen", has("Thinking", x) and has("what does example.com say", x) and not has("Example Domain", x), texts())
     check("the microphone stays, also while JARVIS asks and works", was == ["1 in sight"] * 3, str(was))
     tap("Thinking")
     x = until("Example Domain", 20)

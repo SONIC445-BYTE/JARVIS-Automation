@@ -83,7 +83,7 @@ function send(said, sent) {
 function held(msgs) {
   if (rulesHeld(S.rules)) return 'rulesHeld';
   for (const m of msgs) if (m.who === 'me' && !m.local) { if (G.why(m.text)) return 'aiHeld'; if (G.person(m.text)) return 'aiPerson'; }
-  for (const m of msgs) for (const y of m.asks || []) { if (G.why(y.a)) return 'aiHeld'; if (G.person(y.a)) return 'aiPerson'; }
+  for (const [i, m] of msgs.entries()) if (m.asks) { const no = together(m.asks.map(y => y.a), msgs.slice(0, i)); if (no) return no; }
   return '';
 }
 const lastAsked = msgs => msgs.filter(m => m.who === 'me' && !m.local).pop();
@@ -143,6 +143,10 @@ async function run(chat, how, anew) {
       const said = await questions(me, ask); if (me.over) return;
       me.more.push({ role: 'assistant', content: `(ask_person: ${ask.map(y => y.q).join(' ')})` }, { role: 'user', content: said }); continue;
     }
+    if (r.calls.length && r.calls.every(k => k.name === 'ask_person') && round < ROUNDS) {  // a question the app doesn't put (a password, an empty one, a second time): on without it
+      me.asked = true; if (r.use) count(r.use); if (m.text) { m.text += '\n\n'; rest += '\n\n'; }
+      me.more.push({ role: 'assistant', content: '(ask_person)' }, { role: 'user', content: 'NOT ASKED: the app did not put this question. Go on without it, with the likeliest assumptions.' }); continue;
+    }
     calls.push(...r.calls.filter(k => !A.WEB.has(k.name) && k.name !== 'ask_person'));
     const steps = r.calls.filter(k => A.WEB.has(k.name)).slice(0, 3);
     if (!steps.length || round >= ROUNDS) {
@@ -169,18 +173,24 @@ function thought(me) { const y = me.thinks; if (!y) return; me.thinks = null; y.
 function questions(me, list) {
   const { m, chat } = me, step = put(me, { k: 'ask', text: list[0].q, state: 'you' }), began = Date.now();
   return new Promise(then => {
-    const done = a => { follow = true; me.waited += Date.now() - began; me.asking = null; m.asks = list.map((y, i) => ({ q: y.q, a: a[i] || '' })); if (a.some(y => G.fact(y))) m.check = true; step.state = 'ok'; me.redraw(); x.mood('think'); keepChat(chat); then(A.answers(list, a)); };
-    me.asking = askCard(list, done); me.asking.at = began; me.asking.over = () => { me.asking = null; then(''); }; me.redraw(); x.mood('ask');
+    const done = (a, own) => { follow = true; me.waited += Date.now() - began; me.asking = null; m.asks = list.map((y, i) => ({ q: y.q, a: a[i] || '' })); m.own = own; if (a.some(y => G.fact(y))) m.check = true; step.state = 'ok'; me.redraw(); x.mood('think'); keepChat(chat); then(A.answers(list, a)); };
+    me.asking = askCard(list, done, chat.msgs.slice(0, chat.msgs.indexOf(m))); me.asking.at = began; me.asking.over = () => { me.asking = null; then(''); }; me.redraw(); x.mood('ask');
     requestAnimationFrame(() => { const e = me.asking && me.asking.card; if (e && e.isConnected && seen(chat) && e.offsetHeight > x.page().clientHeight - 150) { follow = false; e.scrollIntoView({ block: 'start' }); } });  // a long card is read from its beginning
     if (document.hidden) P.call('ready4you', { title: t('qTitle'), asks: true }).catch(() => {}); else if (!seen(chat)) x.toast(t('needsYou'), t('open'), () => openChat(chat.id), chat); else if (S.voice && talk.aloud) P.call('speak', { text: list.map(y => y.q).join(' '), lang: W.lang()[2] }).catch(() => {});
   });
 }
 const not = s => !s ? '' : G.why(s) ? 'aiHeld' : G.person(s) ? 'aiPerson' : '';
-function askCard(list, done) {
+/* the answers of a card pass the gate alone, all together, and behind the question they belong to: a name in one field and
+ * an illness in the next are one message about a patient. '' or the text that says why not. */
+function together(a, before) { const l = a.filter(Boolean), q = lastAsked(before); return [...l, ...[l.join(' '), [q && q.text, ...l].filter(Boolean).join(' ')].map(s => s.replace(PLACE, ' '))].map(not).find(Boolean) || ''; }
+const PLACE = /(?<!\p{L})(?:jhargram|nandigram|gurugram)(?!\p{L})/giu;  // the gate takes them for medical words ("mammogram"); the question itself has passed it with them
+function askCard(list, done, before) {
   const picked = list.map(() => []), own = [], err = h('p', { class: 'err', role: 'alert' }); let go = null;
   const all = () => list.map((y, i) => [...picked[i], own[i].value.trim()].filter(Boolean).join(', '));
   const look = () => { go.disabled = !all().some(Boolean); };
-  const send = () => { const a = all(), no = own.map(y => not(y.value.trim())).find(Boolean); if (no) { err.textContent = t(no); return; } if (a.some(Boolean)) { x.buzz(); done(a); } };
+  /* the only way out of this card for an answer; `written`: what the person wrote below or said */
+  const out = (a, written) => { const no = together(a, before); err.textContent = no ? t(no) : ''; if (!no) done(a, list.map((y, i) => own[i].value.trim()).concat(written || '').filter(Boolean)); return no; };
+  const send = () => { const a = all(); if (a.some(Boolean) && !out(a)) x.buzz(); };
   const rows = list.map((y, i) => {
     const chips = y.options.map(o => { const e = h('button', { type: 'button', class: 'pick', 'aria-pressed': 'false', onclick: () => {
       const had = picked[i].includes(o); if (y.several) picked[i] = had ? picked[i].filter(z => z !== o) : [...picked[i], o]; else { picked[i] = had ? [] : [o]; own[i].value = ''; }
@@ -188,11 +198,11 @@ function askCard(list, done) {
     own[i] = h('input', { placeholder: t('qOther'), 'aria-label': y.q, autocomplete: 'off', maxlength: '300' }); own[i].oninput = () => { if (!y.several && own[i].value.trim()) { picked[i] = []; chips.forEach(z => z.setAttribute('aria-pressed', 'false')); } look(); }; own[i].onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); send(); } };
     return h('div', { class: 'q' }, h('b', {}, y.q), h('div', { class: 'picks' }, chips), own[i]);
   });
-  const skip = h('button', { type: 'button', class: 'plain', onclick: () => done([]) }, t('qSkip')); go = h('button', { type: 'button', class: 'main', onclick: send }, t('qGo')); look();
-  return { card: h('div', { class: 'questions' }, h('small', {}, t('qTitle')), rows, err, h('div', { class: 'acts two', style: 'margin:0' }, skip, go)), say: s => { const a = all(), k = a.findIndex(y => !y); a[k < 0 ? a.length - 1 : k] = s; done(a); } };
+  const skip = h('button', { type: 'button', class: 'plain', onclick: () => done([], []) }, t('qSkip')); go = h('button', { type: 'button', class: 'main', onclick: send }, t('qGo')); look();
+  return { card: h('div', { class: 'questions' }, h('small', {}, t('qTitle')), rows, err, h('div', { class: 'acts two', style: 'margin:0' }, skip, go)), say: s => { const a = all(), k = a.findIndex(y => !y); a[k < 0 ? a.length - 1 : k] = s; return out(a, s); } };
 }
 /* true: what the person wrote or said was the answer to the open questions */
-function reply(said) { const r = now(); if (!r || !r.asking) return false; const no = not(said); if (no) x.tell(t(no)); else r.asking.say(said); return true; }
+function reply(said) { const r = now(); if (!r || !r.asking) return false; const no = r.asking.say(said); if (no) { x.tell(t(no)); draft = said; hearing(said); } return true; }  // refused: the words stay in the line
 const NOT = { over: '', notRead: 'NOT READ: the person did not want this page to be read. Go on without it.', failed: 'NOT DONE: the page did not open. Try another one.', patient: 'NOT READ: the app held this page back. Go on without it.' };
 async function search(me, args) {
   const q = String(args.query || '').replace(/\s+/g, ' ').trim().slice(0, 200), step = put(me, { k: 'search', text: q, state: 'now' }), end = (state, said) => { step.state = state; if (!me.over) me.redraw(); return said; };
@@ -201,7 +211,7 @@ async function search(me, args) {
   const list = B.hits(y); step.n = list.length; return end(list.length ? 'ok' : 'no', B.found(q, list, me.links));
 }
 async function read(me, args) {
-  const m = me.m, chat = me.chat, url = B.mayOpen(args.link, me.links, chat.msgs.filter(y => y.who === 'me' && !y.local).map(y => y.text).concat(chat.msgs.flatMap(y => (y.from || []).map(f => f.u))));
+  const m = me.m, chat = me.chat, url = B.mayOpen(args.link, me.links, chat.msgs.filter(y => y.who === 'me' && !y.local).map(y => y.text).concat(chat.msgs.flatMap(y => y.own || []), chat.msgs.flatMap(y => (y.from || []).map(f => f.u))));
   const step = put(me, { k: 'page', text: url ? (me.links.find(y => y.u === url) || { t: B.host(url) }).t : String(args.link).slice(0, 80), u: url, state: 'now' }), end = (state, said) => { step.state = state; if (!me.over) me.redraw(); return said; };
   if (!url) return end('no', 'NOT DONE: you may open links by their number, addresses the person wrote, and front pages.');
   me.pages = me.pages || new Map();
@@ -219,6 +229,7 @@ function taken(me, step, y, part) {
 /* after an answer: the rest of it on the page, the next question of this chat, or a word when the person is somewhere else */
 function finish(r, fault) {
   const { m, chat, next } = r, here = seen(chat);
+  fillWay();
   if (here) { if (r.cut || fault || next || !still(r)) settle(r); else { box.last = r; wake(); } }
   else { if (box) box.stale = true; const e = list.find(y => y.id === chat.id), dot = document.querySelector('.chatsbutton i'); if (e && !r.cut) { e.new = true; listed(); if (dot) dot.hidden = false; } if (!r.cut) x.toast(t('chatReady', chat.title || t('chats')), t('open'), () => openChat(chat.id), chat); }
   buttons();
@@ -307,7 +318,7 @@ function path(m) {
 function cards(m, r) {
   if (r.asking) return [r.asking.card];
   const y = (m.steps || []).find(s => s.state === 'you' && s.acts);
-  return [answered(m), y ? h('div', { class: 'need' }, h('p', {}, y.why), h('div', { class: 'acts two', style: 'margin:0' }, y.acts.map(([label, what], n) => button(label, () => y.tap && y.tap(what), n ? '' : 'main')))) : null].filter(Boolean);
+  return [answered(m), y ? h('div', { class: 'need' }, web.where(), h('p', {}, y.why), h('div', { class: 'acts two', style: 'margin:0' }, y.acts.map(([label, what], n) => button(label, () => y.tap && y.tap(what), n ? '' : 'main'))), button(t('fullView'), web.full, 'plain', 'full')) : null].filter(Boolean);
 }
 const answered = m => m.asks && m.asks.length ? h('div', { class: 'questions told' }, h('small', {}, t('qTitle')), m.asks.map(y => h('div', { class: 'q' }, h('span', {}, y.q), h('b', {}, y.a || t('qNone'))))) : null;
 function drawSteps(r) { if (r.pen && r.pen.box.isConnected) { for (const e of r.lines) e.say(); const l = cards(r.m, r); if (l[0] !== r.pen.card.childNodes[0] || l.length !== r.pen.card.childNodes.length || !r.asking) r.pen.card.replaceChildren(...l); if (follow) down(); } else if (box) box.stale = true; fillWay(); }

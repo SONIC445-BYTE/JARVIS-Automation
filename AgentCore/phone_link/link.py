@@ -287,14 +287,18 @@ class Server:
     # -- the server itself
     def start(self) -> int:
         self._context = self.keys.context()
-        # A free number for the one socket can be taken or, on Windows, forbidden for the other: with "any port" another one is tried.
-        for left in reversed(range(1 if self._port else 8)):
+        # A free number for the one socket can be taken or, on Windows, forbidden for the other: with "any port" another one is
+        # tried. Not the next one the system offers: Windows forbids whole blocks, and its next offers lie in the same block.
+        port, tries = self._port, 1 if self._port else 12
+        while True:
             try:
-                self._port = self._open(self._port)
+                self._port = self._open(port)
                 break
             except OSError:
-                if not left:
+                tries -= 1
+                if not tries:
                     raise
+                port = 20000 + secrets.randbelow(40000)
         self._on = True
         for job in (self._answer_calls, self._accept, self._tick):
             threading.Thread(target=job, name="jarvis-phone", daemon=True).start()

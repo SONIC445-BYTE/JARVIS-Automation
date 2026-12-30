@@ -85,7 +85,9 @@ async function listen() {
   try { const said = await P.call('listen', { lang: tag() }); talk.ear = false; chat.hearing(''); said && said.trim() ? order(said) : bad(t('notHeard'), { silent: true }); } catch (e) { talk.ear = false; chat.hearing(''); bad(t({ no_permission: 'noMic', no_ear: 'noEar' }[e.message] || 'notHeard'), { silent: true }); }
 }
 function order(said) {
-  if (chat.asks()) return U.understand(said).do === 'stop' ? chat.stop() : void chat.reply(said);  // JARVIS had asked something first: this is the answer
+  const asks = chat.asks() && !talk.wait && U.understand(said).do;  // JARVIS has asked something first: this is the answer, unless it is an order for the phone
+  if (asks === 'stop') return chat.stop();
+  if (['unknown', 'nothing', 'answer', 'search'].includes(asks)) return void chat.reply(said);
   const wait = talk.wait; talk.wait = null; talk.you = said; talk.acts = []; talk.turn = id();
   const x = U.understand(said);
   if (wait && x.do === 'stop') return answer(t('okNot'));

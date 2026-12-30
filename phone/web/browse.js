@@ -87,6 +87,8 @@ function browser(x) {
     if (!watch) { watch = new ResizeObserver(place); watch.observe(document.body); new MutationObserver(place).observe(document.body, { childList: true, subtree: false, attributes: true }); root.addEventListener('sheet', place); }
     if (glass) watch.observe(glass); place(); requestAnimationFrame(place);
   }
+  /* the page a question is about, with its name and place as they are now; and the way to see it large */
+  const where = () => now ? h('div', { class: 'dockhead' }, title()) : null, full = () => big(true)();
   const wait = ms => new Promise(f => setTimeout(f, ms));
   const soon = (p, ms) => Promise.race([p, wait(ms).then(() => { throw new Error('late'); })]);
   /* the person has the page now; JARVIS waits */
@@ -96,7 +98,7 @@ function browser(x) {
     if (!now.check || spot(now.url) !== now.check) now.had = true; now.check = '';
     site('hands', { on: false }).catch(() => {}); const f = now.give, q = now.step; now.free = null; if (q && q.tap) q.tap(read); draw(); f(read); }
   P.on('site', y => { if (!now) return; if (y.url) { now.url = y.url; if (now.hands && now.check && spot(y.url) !== now.check) now.check = ''; }  // they went on from there, perhaps through a sign-in
-    if (y.title !== undefined) now.title = y.title; if (y.touch && !now.hands) { const b = document.querySelector('.take'); if (b && b.animate) b.animate([{ transform: 'none' }, { transform: 'scale(1.08)' }, { transform: 'none' }], 260); return; } const b = document.querySelector('.dockhead b'), s = document.querySelector('.dockhead small'); if (b) { b.textContent = now.title || t('browser'); s.textContent = now.url ? host(now.url) : ''; } });
+    if (y.title !== undefined) now.title = y.title; if (y.touch && !now.hands) { const b = document.querySelector('.take'); if (b && b.animate) b.animate([{ transform: 'none' }, { transform: 'scale(1.08)' }, { transform: 'none' }], 260); return; } for (const e of document.querySelectorAll('.dockhead .w')) { e.childNodes[0].textContent = now.title || t('browser'); e.childNodes[1].textContent = now.url ? host(now.url) : ''; } });
 
   /* one after the other: there is one browser for all chats */
   async function begin(run) {
@@ -149,7 +151,7 @@ function browser(x) {
   }
   /* an answer is there while the person has the page, or gave it back to be read: that page still belongs to it */
   async function handed(run, put) { if (!now || now.run !== run) return null; const b = await given(); if (run.over || !now || b !== true) return null; const step = put({ k: 'page', text: now.title || host(now.url), u: now.url, state: 'now' }); now.step = step; return { step, y: await see(run, step, true) }; }
-  return { go, handed, end, draw, screen, busy: () => !!now, back: () => { if (dock.hidden || !now || now.hands) return false; big(false)(); return true; }, close: () => { if (now) { const r = now.run; end(r); } } };
+  return { go, handed, end, draw, screen, where, full, busy: () => !!now, back: () => { if (dock.hidden || !now || now.hands) return false; big(false)(); return true; }, close: () => { if (now) { const r = now.run; end(r); } } };
 }
 root.JarvisBrowse = { browser, hits, mayOpen, found, page, searchPage, host };
 if (typeof module !== 'undefined') module.exports = root.JarvisBrowse;

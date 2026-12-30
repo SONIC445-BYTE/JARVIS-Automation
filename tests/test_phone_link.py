@@ -219,6 +219,21 @@ def test_a_number_that_only_one_of_the_two_sockets_may_have(tmp_path, monkeypatc
     s = L.Server(lambda *a: None, folder=tmp_path, port=0)
     assert s.start() not in (0, *no) and len(no) == 2
     s.stop()
+    # a whole block is forbidden, as Windows does it: the numbers beside the first one don't work either
+    want, block = 0, []
+
+    class Blocked(real):
+        def bind(self, address):
+            if self.type == socket.SOCK_DGRAM:
+                block[:] = block or [address[1]]
+                if abs(address[1] - block[0]) < 600:
+                    raise PermissionError(13, "forbidden")
+            return super().bind(address)
+    monkeypatch.setattr(L.socket, "socket", Blocked)
+    s = L.Server(lambda *a: None, folder=tmp_path, port=0)
+    assert abs(s.start() - block[0]) >= 600
+    s.stop()
+    monkeypatch.setattr(L.socket, "socket", Picky)
     # a fixed number: said at once, and the first socket is free again
     want = 3
     fixed = no[0]
