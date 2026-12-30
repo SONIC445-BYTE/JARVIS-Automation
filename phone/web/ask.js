@@ -68,7 +68,10 @@ function models(service, text) {
 }
 const title = s => { const t = s.trim().replace(/\s+/g, ' '); return [...t].length > 42 ? [...t].slice(0, 40).join('').replace(/\s\S*$/, '') + '…' : t; };
 /* finished sentences of a growing text: [done, rest] */
-function sentences(s) { const m = s.match(/^[\s\S]*(?:[.!?।](?=\s)|\n)/); return m ? [m[0].split(/(?<=[.!?।])\s+|\n+/).filter(x => x.trim()), s.slice(m[0].length)] : [[], s]; }
+const NOT_A_LIST = '(?<!(?:^|\\n)[ \\t]*\\p{Nd}{1,3}\\.)', FINISHED = new RegExp(`^[\\s\\S]*(?:[.!?।]${NOT_A_LIST}(?=\\s)|\\n)`, 'u'), BETWEEN = new RegExp(`(?<=[.!?।])${NOT_A_LIST}\\s+|\\n+`, 'u'), PIECES = new RegExp(`(?<=[.!?।]${NOT_A_LIST}\\s)|(?<=\\n)`, 'u');  // "1." begins a line of a list, it ends nothing
+function sentences(s) { const m = s.match(FINISHED); return m ? [m[0].split(BETWEEN).filter(x => x.trim()), s.slice(m[0].length)] : [[], s]; }
+/* the same cuts, with all the white space kept */
+const pieces = s => s.split(PIECES);
 /* Was it an open question that only sounds like an order? "what is the time complexity of merge sort".
  * Only with a clear sign: an order that JARVIS half understood stays on the phone, because it can hold a name. */
 const TOPIC = /\b(?:history|meaning|formula|complexity|difference|explain|definition|define|invented|javascript|python|java|html|css|c\+\+|sql|drain|works?)\b/,
@@ -76,7 +79,6 @@ const TOPIC = /\b(?:history|meaning|formula|complexity|difference|explain|defini
 function open(x, said) {
   const s = said.trim().toLowerCase().replace(/[?.!।]+$/, '');
   if (x.at || x.seconds || x.to !== undefined || x.by) return false;  // understood: "set an alarm at 5 pm to call ramesh about the history exam"
-  if (x.do === 'call') return /^call me \S+ .*\b(?:which|what|who)\b/.test(s);
   if (!['time', 'date', 'volume', 'battery', 'timer', 'alarm'].includes(x.do) || !ASKED.test(s) && !NAMED.test(s)) return false;
   if (TOPIC.test(s)) return true;
   switch (x.do) {
@@ -86,6 +88,6 @@ function open(x, said) {
     default: return false;
   }
 }
-root.JarvisAsk = { open, SERVICES, body, reader, problem, models, title, sentences, system };
+root.JarvisAsk = { open, pieces, SERVICES, body, reader, problem, models, title, sentences, system };
 if (typeof module !== 'undefined') module.exports = root.JarvisAsk;
 })(typeof window === 'undefined' ? globalThis : window);

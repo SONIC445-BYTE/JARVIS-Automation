@@ -21,6 +21,10 @@ OTHER = """मेरा प्लान बनाओ|बुलडोज़र �
 STATES = """প্যারাসিটামল ৫০০ মিগ্রা দিনে তিনবার।|पैरासिटामोल 500 मिलीग्राम दिन में तीन बार।|दो गोली दिन में तीन बार|সকালে একটি ট্যাবলেট|सामान्य रक्तचाप 120/80 है|৫০০ মি. গ্রা. দিন|স্বাভাবিক অক্সিজেন ৯৫ শতাংশ""".split("|")
 QUIET = """भारत को 1947 में आज़ादी मिली|আমি ২০ বছর গ্রামে ছিলাম|हृदय खून पंप करता है|হৃৎপিণ্ড রক্ত পাম্প করে|পৃথিবীর বয়স ৪৫০ কোটি বছর""".split("|")
 
+# about a patient, with a health word at the end of a longer word, right behind "।" or a digit, or followed by a word that also fits a journey
+PATIENTS = """রাহুলের কাশি যাচ্ছে না|রিনা দাসের কাশি থেকে ঘুম হয় না|রাহুল দাসের কালাজ্বর হয়েছে|রিনা দাসের বাতজ্বর|রিনা দাস।জ্বর তিন দিন|सुनीता देवी।बुखार तीन दिन से|রাহুল দাসের ১০২জ্বর|राहुल दास का ब्लडशुगर ज्यादा है|राहुल दास का ब्लडकैंसर|রাহুল দাসের শুকনোকাশি|राहुल का हीमोग्लोबिन कम है|রাহুলের কোলেস্টেরল বেশি|राहुल दास को अस्थमा और कब्ज है""".split("|")
+OLD_WORDS = """बुखार|खांसी|खाँसी|दर्द|बीमार|तबीयत|तबियत|इलाज|दवा|खून|शुगर|जांच|जाँच|ऑपरेशन|उल्टी|डेंगू|मलेरिया|टाइफाइड|टीबी|कैंसर|एचआईवी|मधुमेह|गर्भ|रिपोर्ट|জ্বর|কাশি|ব্যথা|অসুখ|অসুস্থ|ওষুধ|রক্ত|অপারেশন|বমি|ডেঙ্গু|ম্যালেরিয়া|টাইফয়েড|যক্ষ্মা|টিবি|ক্যান্সার|ডায়াবেটিস|সুগার|গর্ভ|রিপোর্ট|চিকিৎসা""".split("|")
+
 
 @pytest.fixture(scope="module")
 def phone(tmp_path_factory):
@@ -40,7 +44,7 @@ def phone(tmp_path_factory):
 
 def test_both_sides_hold_back_the_same(phone, monkeypatch):
     monkeypatch.setattr(gate, "_names", lambda: [])  # the PC's own patient list isn't on the phone
-    asked = cases.ABOUT_A_PATIENT + cases.GENERAL + MORE + ASKS + OTHER + STATES + QUIET + ["राहुल का हीमोग्लोबिन कम है", "রাহুলের কোলেস্টেরল বেশি"] + [f"{p} has kidney failure" for p in cases.PEOPLE] + [f"flight with {p}" for p in cases.PEOPLE]
+    asked = cases.ABOUT_A_PATIENT + cases.GENERAL + MORE + ASKS + OTHER + STATES + QUIET + PATIENTS + [f"{p} has kidney failure" for p in cases.PEOPLE] + [f"flight with {p}" for p in cases.PEOPLE]
     for name in ("corpus.jsonl", "heldout.jsonl", "test_set3.jsonl", "script_set4.jsonl", "script_set5.jsonl"):
         for line in (ROOT / "AgentCore/clinical_guard_data" / name).read_text(encoding="utf-8").splitlines():
             asked.append(next(v for k, v in json.loads(line).items() if k in ("text", "q", "question", "utterance")))
@@ -66,10 +70,17 @@ def test_medical_facts_in_hindi_and_bengali_script():
     assert not [s for s in ASKS if not facts.check(s).refuse] and not [s for s in OTHER if facts.check(s).refuse]
     assert not [s for s in STATES if not facts.check_answer(s)] and not [s for s in QUIET if facts.check_answer(s)]
     # pieces of everyday words make nobody a patient either
-    assert not [s for s in OTHER if gate._HEALTH_SCRIPT.search(facts.script_text(s))] and gate._HEALTH_SCRIPT.search("মাথাব্যথা") and gate._HEALTH_SCRIPT.search("सिरदर्द")
+    assert [s for s in OTHER if gate._HEALTH_SCRIPT.search(facts.without_everyday(s))] == [s for s in OTHER if "কাশি যা" in s] and gate._HEALTH_SCRIPT.search("মাথাব্যথা") and gate._HEALTH_SCRIPT.search("सिरदर्द")
     # one letter, two ways to write it (with its dot as a part of it, or behind it)
     assert facts.check("मेट्रोनिडा\u095bोल कब दें").refuse and facts.check("ডা\u09dfাবেটিসের ওষুধ কী").refuse and facts.check("ডা\u09af\u09bcাবেটিসের ওষুধ কী").refuse
     assert gate.why_not("राहुल का हीमोग्लोबिन कम है", gate.SAID) and gate.why_not("রাহুলের টাইফ\u09dfেড হয়েছে", gate.SAID)
+
+
+def test_patients_in_hindi_and_bengali_script_stay_here():
+    assert not [s for s in PATIENTS if not gate.why_not(s, gate.SAID)]
+    # each health word also right behind a full stop, a digit or another word
+    for lead in ("सुनीता देवी।", "রিনা দাস।", "রিনা দাস ১০২", "সুনীতা দেবী শুকনো"):
+        assert not [w for w in OLD_WORDS if not gate.why_not(lead + w, gate.SAID)], lead
 
 
 def test_the_measured_share_in_script_does_not_fall():

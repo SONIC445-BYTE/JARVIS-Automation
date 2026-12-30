@@ -71,7 +71,7 @@ async function run(plain) {
     const more = r.feed(line); if (!more) return;
     m.text += more; rest += more;
     const [done, left] = A.sentences(rest); rest = left;
-    if (done.concat(ended(rest)).some(states)) return cut();  // also in a sentence that is still being written
+    if (done.some(s => states(s)) || states(ended(rest), true)) return cut();  // also in a sentence that is still being written
     if (!drawn) drawn = requestAnimationFrame(paint);
   };
   const states = G.walker(health);
@@ -96,7 +96,7 @@ async function run(plain) {
   me.end();
 }
 /* the text up to the first sentence that states a medical fact */
-function keepClean(text, health) { const states = G.walker(health); let out = ''; for (const s of text.split(/(?<=[.!?।]\s)|(?<=\n)/)) { if (states(s)) break; out += s; } return out.trim(); }
+function keepClean(text, health) { const states = G.walker(health); let out = ''; for (const s of A.pieces(text)) { if (states(s)) break; out += s; } return out.trim(); }
 function count(u) { const d = new Date().toDateString(), k = ai().service, a = ai().use; if (a.day !== d) S.ai.use = { day: d }; const y = S.ai.use[k] = S.ai.use[k] || [0, 0]; y[0]++; y[1] += u.in + u.out; keep(); }
 function again() { const last = c.msgs[c.msgs.length - 1]; if (now || !last) return; if (last.who === 'ai') c.msgs.pop(); if (c.msgs.length) run(); }
 P.on('ai', y => { if (now && y.ask === now.id) now.hear(y.line); });

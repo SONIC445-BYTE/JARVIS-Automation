@@ -72,7 +72,7 @@ def rules() -> dict:
         "terms": one(lexicon._CLINICAL_PATTERN), "weights": {t: w for t, w in lexicon.CLINICAL_TERMS.items() if w >= lexicon.MEDIUM and t != "ward"},
         "strong": [one(p) for _, p in facts._STRONG], "specific": one(facts._SPECIFIC), "ambiguous": one(facts._AMBIGUOUS), "suffix": one(facts._DRUG_SUFFIX),
         "cues": one(facts._CUES), "number": one(facts._NUMBER), "units": one(facts._CLINICAL_UNITS),
-        "scriptStrong": one(facts._SCRIPT_STRONG), "scriptTerm": one(facts._SCRIPT_TERM), "scriptCues": one(facts._SCRIPT_CUES), "scriptUnits": one(facts._SCRIPT_UNITS)}
+        "scriptStrong": one(facts._SCRIPT_STRONG), "scriptTerm": one(facts._SCRIPT_TERM), "scriptCues": one(facts._SCRIPT_CUES), "scriptUnits": one(facts._SCRIPT_UNITS), "scriptEveryday": one(facts._SCRIPT_EVERYDAY)}
 
 
 def main() -> None:
