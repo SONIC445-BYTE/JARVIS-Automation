@@ -30,7 +30,7 @@ function icon(name) { const s = document.createElementNS('http://www.w3.org/2000
 const button = (label, on, kind, ic) => h('button', { type: 'button', class: kind || '', onclick: on }, ic ? icon(ic) : null, h('span', {}, label));
 const id = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const keep = () => P.call('save', { key: 'state', value: JSON.stringify(S) }).catch(() => {});
-function note(text) { S.log.unshift({ at: Date.now(), text }); S.log.length = Math.min(S.log.length, 200); keep(); }
+function note(text) { if (chat.chat().secret) return; S.log.unshift({ at: Date.now(), text }); S.log.length = Math.min(S.log.length, 200); keep(); }
 const tag = () => W.lang()[2];
 const day = ms => new Date(ms).setHours(0, 0, 0, 0);
 const digits = s => S.lang === 'bn' ? s.replace(/\d/g, d => String.fromCharCode(0x9E6 + +d)) : s;
@@ -87,7 +87,7 @@ function order(said) {
   const x = U.understand(said);
   if (wait && x.do === 'stop') return answer(t('okNot'));
   if (wait && (wait.any || ['unknown', 'nothing', 'answer'].includes(x.do))) return wait.then(said);
-  if (chat.ready() && (JarvisAsk.open(x, said) || JarvisAsk.mixed(x, said))) return chat.ask(said);
+  if (chat.ready() && (JarvisAsk.open(x, said) || JarvisAsk.mixed(x, said) && navigator.onLine !== false && !JarvisGate.why(said) && !JarvisGate.person(said))) return chat.ask(said);  // what may not go out is still understood as far as the phone can
   const f = DO[x.do] || DO.unknown;
   Promise.resolve().then(() => f(x)).catch(e => bad(t(e.message === 'no_permission' ? 'noContacts' : 'failed')));
 }
@@ -224,7 +224,12 @@ const JOBS = {
   }
 };
 const which = (few, who, then) => !few.length ? { text: t('noPerson', who), ok: false } : few.length === 1 ? then(few[0]) : { text: t('whichPerson'), ask: few.slice(0, 5).map(c => [`${c.name}, ${c.number}`, () => then(c), '', 'phone']) };
-const TITLE = { set_reminder: 'reminders', open_app: 'open', write_note: 'notes', add_todo: 'todo' };
+/* what a job is about, before it is done */
+const SHOWN = {
+  set_reminder: a => `${t('reminders')}: ${clean(a.text)}, ${clean(a.time).replace('T', ' ')}${['day', 'week'].includes(a.repeat) ? ', ' + t(a.repeat === 'day' ? 'everyDay' : 'everyWeek') : ''}`, set_alarm: a => `${t('jobAlarm')}: ${clean(a.time)} ${clean(a.label, 80)}`.trim(), set_timer: a => `${t('jobTimer')}: ${howLong(Math.round(+a.seconds) || 0)}`,
+  open_app: a => `${t('open')}: ${clean(a.name, 60)}`, open_search: a => `${t('jobSearch')}: ${clean(a.query)}`, write_note: a => `${t('notes')}: ${clean(a.text, 2000)}`, add_todo: a => `${t('todo')}: ${clean(a.text)}`, show_list: a => `${t('open')}: ${t(['reminders', 'notes'].includes(a.what) ? a.what : 'todo')}`,
+  torch: a => `${t('jobTorch')}: ${t(a.on ? 'on' : 'off')}`, volume: a => `${t('jobVolume')}: ${clean(a.percent)}%`, battery: () => t('jobBattery'), prepare_message: a => `${t('msgTo', clean(a.to, 80))}: “${clean(a.text, 1000)}”`, prepare_call: a => `${t('call')}: ${clean(a.to, 80)}`, tell_pc: a => `${t('pc')}: “${clean(a.order)}”`
+};
 async function doJob(name, args, careful, put) {
   const over = text => { put({ text, ok: false }); };
   const step = async f => {
@@ -234,8 +239,8 @@ async function doJob(name, args, careful, put) {
     put({ text: r.text, ok: null, two: r.ask.length === 1, acts: [...r.ask.map(([label, go, kind, ic]) => [label, () => step(go), kind, ic]), ...(r.no || careful ? [[t('cancel'), () => over(t('okNot'))]] : [])] });
   };
   const f = () => JOBS[name](args);
-  // a picture or a PDF came along: its words are not the person's, so every job waits for a yes
-  if (careful) return put({ text: `${t(TITLE[name] || 'doThis')}: ${clean(Object.values(args).join(', '), 200)}?`, ok: null, two: true, acts: [[t('yes'), () => step(f), 'main'], [t('no'), () => over(t('okNot'))]] });
+  // a picture or a PDF is in this chat: its words are not the person's, so every job waits for a yes that names it
+  if (careful) return put({ text: SHOWN[name](args) + '?', ok: null, two: true, acts: [[t('yes'), () => step(f), 'main'], [t('no'), () => over(t('okNot'))]] });
   return step(f);
 }
 
@@ -408,7 +413,7 @@ const PAGE = {
         line(t('updSelf'), sw(info.byItself, () => { info.byItself = !info.byItself; P.call('updateByItself', { on: info.byItself }).catch(() => {}); draw(); }, t('updSelf'))),
         line(t('asAssistant'), info.assistant ? h('span', { class: 'soft' }, t('on')) : button(t('choose'), () => P.call('assistant'))), line(t('homeButton'), button(t('add'), () => P.call('widget').catch(() => bad(t('failed'))))), line(t('exact'), info.exact && info.notify ? h('span', { class: 'soft' }, t('allowed')) : button(t('allow'), async () => { if (!info.notify) info.notify = await P.call('ask', { what: 'notify' }).catch(() => false); if (!info.exact) P.call('exact'); draw(); })))),
       h('section', {}, h('h2', {}, t('log')), h('p', { class: 'soft small', style: 'margin-bottom:8px' }, t('logWhy')), h('div', { class: 'rows' }, S.log.length ? S.log.slice(0, 30).map(l => h('div', { class: 'row' }, h('span', { class: 'w' }, l.text, h('small', {}, `${date(l.at)}, ${clock(l.at)}`)))) : h('p', { class: 'empty' }, t('nothingYet')))),
-      h('section', {}, h('h2', {}, t('privacy')), h('div', { class: 'card small' }, h('p', {}, t('privacy1')), h('p', {}, t('privacy2')), h('p', {}, t('privacy3')), chat.ready() ? h('p', {}, t('onlineWhy')) : null, button(t('eraseAll'), () => sure(t('eraseSure'), t('eraseAll'), async () => { await P.call('erase').catch(() => {}); Object.assign(S, { reminders: [], todo: [], notes: [], log: [], pc: null, rules: '', ai: null }); chat.erased(); pc.up = false; keep(); draw(); })))),
+      h('section', {}, h('h2', {}, t('privacy')), h('div', { class: 'card small' }, h('p', {}, t('privacy1')), h('p', {}, t('privacy2')), h('p', {}, t('privacy3')), chat.ready() ? h('p', {}, t('onlineWhy')) : null, button(t('eraseAll'), () => sure(t('eraseSure'), t('eraseAll'), async () => { chat.erased(); await P.call('erase').catch(() => {}); Object.assign(S, { reminders: [], todo: [], notes: [], log: [], pc: null, rules: '', ai: null }); info.ai = {}; pc.up = false; keep(); draw(); })))),
       h('p', { class: 'soft small', style: 'margin-top:20px;text-align:center' }, t('version', info.version || '')), button(t('updLook'), () => lookUpdate(true), 'plain'));
   }
 };

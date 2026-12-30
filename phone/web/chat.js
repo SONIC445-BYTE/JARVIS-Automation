@@ -108,7 +108,7 @@ async function run(chat, how, anew) {
     if (states(rest)) m.check = true;
     if (r.use) count(r.use);
     if (me.cut) m.end = 'cutShort'; else if (fault) m.end = fault; else if (r.end === 'length') m.end = 'tooLong';
-    if (!m.text && me.cut) chat.msgs.splice(chat.msgs.indexOf(m), 1);
+    if (!m.text && me.cut && chat.msgs.includes(m)) chat.msgs.splice(chat.msgs.indexOf(m), 1);
     if (me.dropped) return;
     const calls = me.cut || fault ? [] : r.calls.slice(0, 5);
     if (calls.length) jobs(chat, m, calls);
@@ -144,9 +144,9 @@ P.on('ai', y => { for (const r of runs.values()) if (r.id === y.ask) return r.he
 
 // ------------------------------------------------------------ what the AI wants the phone to do
 /* The model only names a job; app.js does it, or asks first (calls, messages, the PC, and everything when a picture
- * or a PDF came along, because its text is somebody else's). m.did: [{name, text, ok}] stays with the chat. */
+ * or a PDF is in this chat, because its text is somebody else's). m.did: [{name, text, ok}] stays with the chat. */
 function jobs(chat, m, calls) {
-  const strange = (lastAsked(chat.msgs) || {}).pics, careful = !!(strange && strange.length) || !!(lastAsked(chat.msgs) || {}).had;
+  const careful = chat.msgs.some(y => (y.pics || []).length > 0 || !!y.had);  // earlier pictures go along with every later question
   m.did = calls.map(k => ({ name: k.name, text: '', ok: null }));
   calls.forEach((k, n) => {
     const d = m.did[n], put = o => { Object.assign(d, { acts: null }, o); keepChat(chat); if (seen(chat)) redraw(m); };
@@ -191,7 +191,8 @@ function show(m) {
   return out;
 }
 const vote = (m, v) => () => { m.vote = m.vote === v ? 0 : v; keepChat(); redraw(m); if (m.vote === -1) x.write(t('whatBetter'), '', s => { setRules(((S.rules || '').trim() + '\n' + s).trim()); }); };
-const change = m => () => { const k = c.msgs.indexOf(m); draft = m.text; c.msgs = c.msgs.slice(0, k); if (!k) c.title = ''; x.show(); if (field) field.focus(); };
+/* the question is taken back, so its answer ends and does nothing any more */
+const change = m => () => { const k = c.msgs.indexOf(m), r = now(); draft = [m.text, r && r.next && r.next.said].filter(Boolean).join('\n'); if (r) { r.dropped = true; end(r, true); } c.msgs = c.msgs.slice(0, k); if (!k) c.title = ''; x.show(); if (field) field.focus(); };
 function bubble(m) {
   const k = c.msgs.indexOf(m), lastMine = lastAsked(c.msgs) === m, last = k === c.msgs.length - 1, r = now(), live = !!r && r.m === m;
   let e;

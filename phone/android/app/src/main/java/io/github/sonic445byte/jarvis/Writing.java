@@ -35,7 +35,8 @@ public final class Writing extends Service {
 
     @Override public int onStartCommand(Intent i, int flags, int id) {
         Notification n = Reminders.paper(this, "writing", Keep.said(this, "While an answer is written"), NotificationManager.IMPORTANCE_LOW).setContentTitle(Keep.said(this, "JARVIS is writing your answer")).build();
-        if (Build.VERSION.SDK_INT >= 34) startForeground(HOLD, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SHORT_SERVICE); else startForeground(HOLD, n);
+        try { if (Build.VERSION.SDK_INT >= 34) startForeground(HOLD, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SHORT_SERVICE); else startForeground(HOLD, n); }
+        catch (RuntimeException e) { android.util.Log.w("JARVIS", "not kept in the background: " + e.getClass().getSimpleName()); end(); return START_NOT_STICKY; }
         since = System.currentTimeMillis();
         quiet = 0;
         clock.removeCallbacksAndMessages(null);

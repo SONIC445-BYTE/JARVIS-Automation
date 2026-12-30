@@ -182,10 +182,11 @@ if p:  # hold a word, "Select all", "Copy", and put it into the line below: only
     time.sleep(1.5)
     adb("shell", "input", "keyevent", "279")
     time.sleep(1.5)
-x = screen()
-many = lambda w: sum(has(w, [row]) for row in x)
-check("select all takes one answer and nothing else", 1 < many("makes 30") and many("sky blue") <= 2 and many("My day") <= 2, texts())
-adb("shell", "input", "keyevent", "4")  # the keyboard goes
+x = [" ".join(w[0] for w in row) for row in screen()]
+# the line to write in stands beside the "+" and grows upwards: with more in it, its last words would stand there
+check("select all takes one answer and nothing else", any(re.match(r"\+ ?That makes 30\W*$", r) for r in x), " / ".join(x)[:600])
+adb("shell", "input", "keyevent", *["67"] * 24)  # away with it
+adb("shell", "input", "keyevent", "4")  # and with the keyboard
 adb("root")
 time.sleep(4)
 adb("logcat", "-c")
