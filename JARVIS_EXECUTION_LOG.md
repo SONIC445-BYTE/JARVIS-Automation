@@ -30,6 +30,23 @@ An item is only ✅ when confirmed from the **actual source of truth**, not from
 
 ## Closed items — with evidence
 
+### Phone app, version 2, first part: an online AI for open questions *(30 Dec 2026, morning; branch `phone-ask`)*
+The first version was merged as `859a0b9d` (windows-tests 52581428304: 3,639 passed; phone-app 52581428199: 14 of 14 on the emulated phone; review PASS in round 4) and put on the Releases page as test version `phone-0.1-14` after the owner's yes (30 Dec, 08:27). Two sentences of that entry said more than was shown: that a phone's own update of Google's services ends the app as well is probable, not seen; and "no torch" was accepted in either form.
+
+**Decided by the owner** (30 Dec): he goes through every feature himself (page "JARVIS app features", 115 items: 102 now, 7 later, 5 no, 1 open; order in the Sheet's tab "App"). First comes "Ask anything", online on the phone, the PC's own model later; only free services for now.
+
+**Built.** An order JARVIS doesn't know, or an open question that only sounds like one ("what is the time complexity of merge sort"), goes to an online AI: Google Gemini or Groq, with the person's own free key. Words appear as they are written; Stop, try again, change the question, copy, share, read aloud, thumbs (a thumbs down becomes one of the person's rules); many chats with a search through all their words, pin, rename, delete; a private chat that isn't kept; model, how hard it thinks, own rules, what was used today; photos, camera and PDFs (Gemini only; a PDF as pictures of its first 8 pages); lists, tables and code in the answer; light and dark, four text sizes.
+
+**The patient rule on the phone** is the PC's own: `tools/phone_rules.py` writes the words and patterns of `stays_here.py` and `clinical_fact_guard.py` into `phone/web/rules.js` at each build, `phone/web/gate.js` works with them, and `tests/test_phone_rules.py` compares both sides on 463 sentences (no difference). Without that file nothing is sent. As the gate can miss somebody, it isn't alone: the page says who gets the questions and that people there may read them, only what was typed or attached is sent (never notes, lists or reminders), and before each picture the person must say that there is no patient in it. Medical facts (doses, treatments, normal values) are refused before the question goes out, and an answer stops at the first sentence that states one, as on the PC (decision of 22 Dec).
+
+**The key** is locked with the phone's own safe (Android Keystore), goes only to the two makers' addresses, always encrypted, never along with a redirect, and the page can't read it back. The model's answer is put on the page as text, never as HTML, and it can't start anything on the phone.
+
+**Checked.** `ask.test.js` 42, `understand.test.js` 210; the phone's own Java code against a stand-in server (streams, errors, Stop, no redirect). What the emulated phone and Windows say stands with the merge entry, on the next branch.
+
+**Limits.** Nobody has asked a real model through it yet: that needs the owner's key, which he types in himself. Not yet: web search with sources, suggested questions, the model's thinking, pictures and charts in answers. A chat in the background ends when Android ends the app.
+
+---
+
 ### The JARVIS app for the phone, first version (task 83 of the owner's list) *(29 Dec 2026, evening; branch `phone-app`)*
 Task 4 was merged as `bf10c17b` (windows-tests 52513051046: 3,550 passed; second review PASS). For its entry: short waits after a stop can be up to about 4 s, not 1 s.
 

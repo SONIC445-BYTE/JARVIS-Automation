@@ -5,12 +5,16 @@ import android.app.AlarmManager;
 import android.app.NotificationManager;
 import android.appwidget.AppWidgetManager;
 import android.content.ActivityNotFoundException;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.ComponentName;
+import android.content.ContentValues;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.database.Cursor;
+import android.graphics.Bitmap;
 import android.hardware.camera2.CameraAccessException;
 import android.hardware.camera2.CameraCharacteristics;
 import android.hardware.camera2.CameraManager;
@@ -37,6 +41,8 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import org.json.JSONArray;
@@ -60,6 +66,7 @@ final class Phone {
     private TextToSpeech voice;
     private boolean voiceReady;
     private int speaking;
+    private final Map<String, Ask> asking = new ConcurrentHashMap<>();
 
     Phone(MainActivity app) { this.app = app; }
 
@@ -79,7 +86,8 @@ final class Phone {
                 case "contacts": app.allowed(Manifest.permission.READ_CONTACTS, ok -> { if (ok) work.execute(() -> answer(id, a, x -> contacts())); else done(id, false, "no_permission"); }); return;
                 case "ask": if (Build.VERSION.SDK_INT < 33) done(id, true, notices()); else app.allowed(Manifest.permission.POST_NOTIFICATIONS, ok -> done(id, true, ok)); return;
                 case "unlock": app.unlock(ok -> { if (ok == null) done(id, false, "no_lock"); else done(id, true, ok); }); return;
-                case "save": answer(id, a, x -> quick(name, x)); return;  // in order, one after the other
+                case "pick": pick(id, a.optString("what")); return;
+                case "save": case "chatSave": answer(id, a, x -> quick(name, x)); return;  // in order, one after the other
                 default: work.execute(() -> answer(id, a, x -> quick(name, x)));
             }
         } catch (JSONException e) { done(id, false, "bad_order"); }
@@ -137,7 +145,21 @@ final class Phone {
                 if (m == null || !m.isRequestPinAppWidgetSupported()) throw new No("failed");
                 m.requestPinAppWidget(new ComponentName(app, TalkButton.class), null, null); return null;
             }
-            case "erase": PcService.close(); Reminders.forgetAll(app); Keep.page(app).edit().clear().apply(); Keep.known(app, null); app.getSystemService(NotificationManager.class).cancelAll(); return null;
+            case "chatSave": Chats.save(app, a.getString("id"), a.getString("value")); return null;
+            case "chatLoad": return Chats.load(app, a.getString("id"));
+            case "chatDrop": Chats.drop(app, a.getString("id")); return null;
+            case "copy": app.getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("JARVIS", a.getString("text"))); return null;
+            case "share": go(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, a.getString("text")), null)); return null;
+            case "look": app.look(a.getBoolean("light")); return null;
+            case "aiKey": {
+                String key = a.getString("key").trim();
+                Ask.home(a.getString("service"));
+                if (!key.isEmpty() && !key.matches("[\\x21-\\x7e]{10,300}")) throw new No("bad_key");
+                Keys.put(app, a.getString("service"), key); return null;
+            }
+            case "aiModels": case "aiAsk": return ai(a, "aiAsk".equals(name));
+            case "aiStop": { Ask q = asking.get(a.getString("ask")); if (q != null) q.stop(); return null; }
+            case "erase": Keys.forget(app); Chats.forget(app); PcService.close(); Reminders.forgetAll(app); Keep.page(app).edit().clear().apply(); Keep.known(app, null); app.getSystemService(NotificationManager.class).cancelAll(); return null;
             case "pcPair": {
                 PcService.close();
                 PcLink.Known k = PcLink.pair(a.getString("code"), a.optString("address", ""), Build.MODEL);
@@ -152,12 +174,53 @@ final class Phone {
         }
     }
 
+    /** The page reads the lines of the answer itself (ask.js). */
+    private JSONObject ai(JSONObject a, boolean stream) throws Exception {
+        String service = a.getString("service"), home = Ask.home(service), key = Keys.get(app, service);
+        if (key == null) throw new No("no_key");
+        if (!stream) { Ask.Answer m = new Ask().run(home + "/models", key, null, null); return new JSONObject().put("status", m.status).put("text", m.text); }
+        String mine = a.getString("ask");
+        Ask q = new Ask();
+        asking.put(mine, q);
+        try {
+            Ask.Answer r = q.run(home + "/chat/completions", key, a.getString("body"), l -> MainActivity.tell("ai", "{\"ask\":" + JSONObject.quote(mine) + ",\"line\":" + JSONObject.quote(l) + "}"));
+            return new JSONObject().put("status", r.status).put("text", r.text.length() > 4000 ? r.text.substring(0, 4000) : r.text);
+        } finally { asking.remove(mine); }
+    }
+
+    private void pick(int id, String what) {
+        boolean pdf = "pdf".equals(what);
+        Uri place = null;
+        Intent i;
+        if ("camera".equals(what)) {
+            i = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
+            if (Build.VERSION.SDK_INT >= 29) {
+                ContentValues v = new ContentValues();
+                v.put(MediaStore.Images.Media.DISPLAY_NAME, "jarvis.jpg"); v.put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg");
+                place = app.getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v);
+                if (place != null) i.putExtra(MediaStore.EXTRA_OUTPUT, place).addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+            }
+        } else i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(pdf ? "application/pdf" : "image/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE, !pdf);
+        final Uri mine = place;
+        app.open(i, (ok, back) -> work.execute(() -> answer(id, new JSONObject(), x -> {
+            try {
+                JSONArray all = new JSONArray();
+                if (!ok) return all;
+                if (mine != null) return Pictures.of(app, mine);
+                if (back != null && back.getClipData() != null) { for (int k = 0; k < Math.min(4, back.getClipData().getItemCount()); k++) all.put(Pictures.of(app, back.getClipData().getItemAt(k).getUri()).get(0)); return all; }
+                if (back != null && back.getData() != null) return Pictures.of(app, back.getData());
+                if (back != null && back.getExtras() != null && back.getExtras().get("data") instanceof Bitmap) return all.put(Pictures.one((Bitmap) back.getExtras().get("data"), 85, 1, 1));
+                return all;
+            } finally { if (mine != null) app.getContentResolver().delete(mine, null, null); }  // it was only for this question
+        })), () -> { if (mine != null) app.getContentResolver().delete(mine, null, null); done(id, false, "no_app"); });
+    }
+
     private boolean notices() { return app.getSystemService(NotificationManager.class).areNotificationsEnabled(); }
 
     private JSONObject info() throws JSONException, PackageManager.NameNotFoundException {
         String who = Settings.Secure.getString(app.getContentResolver(), "assistant");
         return new JSONObject().put("version", app.getPackageManager().getPackageInfo(app.getPackageName(), 0).versionName).put("sdk", Build.VERSION.SDK_INT).put("demo", false)
-                .put("exact", Reminders.exact(app)).put("notify", notices()).put("assistant", who != null && who.startsWith(app.getPackageName() + "/"));
+                .put("ai", new JSONObject().put("google", Keys.has(app, "google")).put("groq", Keys.has(app, "groq"))).put("exact", Reminders.exact(app)).put("notify", notices()).put("assistant", who != null && who.startsWith(app.getPackageName() + "/"));
     }
 
     private JSONArray apps() throws JSONException {

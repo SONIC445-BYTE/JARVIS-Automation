@@ -2,7 +2,7 @@ name: phone-app
 # Builds the Android app (phone/), runs its tests and tries it on an emulated phone.
 on:
   push:
-    paths: ["phone/**", "AgentCore/phone_link/**", ".github/workflows/phone-app.yml"]
+    paths: ["phone/**", "AgentCore/phone_link/**", "AgentCore/stays_here.py", "AgentCore/clinical_fact_guard.py", "tools/phone_rules.py", ".github/workflows/phone-app.yml"]
   workflow_dispatch:
     inputs:
       release: { description: "Put the app on the Releases page as a test version", type: boolean, default: false }
@@ -21,13 +21,18 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: "8.11.1" }
       - name: Does it understand what people say?
-        run: node phone/test/understand.test.js
+        run: |
+          node phone/test/understand.test.js
+          node phone/test/ask.test.js
+      - name: The PC's rules about patients and medical facts, for the phone
+        run: python3 tools/phone_rules.py
       - name: Build
         working-directory: phone/android
         run: gradle --no-daemon -q lintRelease assembleRelease || { cat app/build/reports/lint-results-release.txt 2>/dev/null; exit 1; }
       - name: What is inside
         run: |
           cp phone/android/app/build/outputs/apk/release/app-release.apk JARVIS-phone.apk
+          unzip -l JARVIS-phone.apk | grep -q assets/rules.js
           ls -l JARVIS-phone.apk; sha256sum JARVIS-phone.apk
           $ANDROID_HOME/build-tools/$(ls $ANDROID_HOME/build-tools | tail -1)/aapt2 dump badging JARVIS-phone.apk | grep -E "^package|uses-permission|sdkVersion|targetSdk"
       # before anything from others runs beside it
@@ -61,7 +66,7 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: "3.12", cache: pip }
       - run: pip install -q -r requirements.txt; pip install -q pytest==9.0.2 pytest-timeout==2.4.0 -c constraints.txt
-      - run: python -m pytest -p no:cacheprovider --timeout=200 -rs -s tests/test_phone_door.py tests/test_phone_link.py
+      - run: python -m pytest -p no:cacheprovider --timeout=200 -rs -s tests/test_phone_door.py tests/test_phone_link.py tests/test_phone_ask.py tests/test_phone_rules.py
 
   # Only when somebody asks for it: a public test version that a phone can install.
   release:

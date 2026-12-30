@@ -123,3 +123,4 @@ phone/android/.gradle/
 phone/android/build/
 phone/android/app/build/
 phone/android/local.properties
+phone/web/rules.js

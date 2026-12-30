@@ -24,13 +24,14 @@ const Native = {
 let kept = {}; try { kept = JSON.parse(localStorage.getItem('jarvis') || '{}'); } catch (e) { /* a private window: nothing is kept */ }
 const APPS = ['WhatsApp', 'YouTube', 'Chrome', 'Camera', 'Maps', 'Gallery', 'Calculator', 'Instagram', 'PhonePe', 'Settings', 'Spotify', 'Telegram'];
 const PEOPLE = [['Rahul Das', '98300 00001'], ['Rahul Sen', '98300 00002'], ['Priya Ghosh', '98300 00003'], ['Maa', '98300 00004'], ['Papa', '98300 00005']];
-let volume = 60, ear = null, pc = null;
+let volume = 60, ear = null, pc = null, off = '';
+const keys = {};
 const later = (ms, f) => setTimeout(f, ms);
 const said = x => Native.event('pc', x);
 const fake = {
   load: a => kept[a.key] === undefined ? null : kept[a.key],
   save: a => { kept[a.key] = a.value; try { localStorage.setItem('jarvis', JSON.stringify(kept)); } catch (e) { /* see above */ } },
-  info: () => ({ version: '0.1', sdk: 0, demo: true, exact: true, notify: true, assistant: false }),
+  info: () => ({ version: '0.2', sdk: 0, demo: true, ai: { ...keys }, exact: true, notify: true, assistant: false }),
   listen: a => { const R = root.SpeechRecognition || root.webkitSpeechRecognition; if (!R) throw new Error('no_ear'); return new Promise((ok, no) => { ear = new R(); ear.lang = a.lang; ear.interimResults = true; let last = ''; ear.onresult = e => { last = Array.from(e.results).map(r => r[0].transcript).join(' '); Native.event('partial', last); }; ear.onerror = e => no(new Error(e.error === 'not-allowed' ? 'no_permission' : e.error === 'no-speech' ? 'nothing' : 'no_ear')); ear.onend = () => last ? ok(last) : no(new Error('nothing')); ear.start(); }); },
   stopListening: () => { if (ear) ear.stop(); },
   speak: a => new Promise(ok => { if (!root.speechSynthesis) return ok(); speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(a.text); u.lang = a.lang; u.onend = u.onerror = () => ok(); speechSynthesis.speak(u); later(12000, ok); }),
@@ -39,6 +40,16 @@ const fake = {
   contacts: () => PEOPLE.map(([name, number]) => ({ name, number })), dial: () => {}, message: () => {},
   alarm: () => {}, timer: () => {}, clock: () => {}, remind: () => {}, forgetReminder: () => {}, torch: () => {}, camera: () => {}, settings: () => {}, ask: () => true,
   volume: a => { if (a.to !== undefined) volume = a.to; if (a.by) volume = Math.max(0, Math.min(100, volume + a.by * 15)); return volume; }, battery: () => ({ percent: 82, charging: false }),
+  chatSave: a => fake.save({ key: 'chat:' + a.id, value: a.value }), chatLoad: a => fake.load({ key: 'chat:' + a.id }), chatDrop: a => { delete kept['chat:' + a.id]; fake.save({ key: 'x', value: '' }); },
+  copy: a => { if (navigator.clipboard) navigator.clipboard.writeText(a.text).catch(() => {}); }, share: () => {}, look: () => {},
+  aiKey: a => { if (a.key && !/^[\x21-\x7e]{10,300}$/.test(a.key.trim())) throw new Error('bad_key'); keys[a.service] = !!a.key; },
+  aiModels: a => ({ status: 200, text: JSON.stringify({ data: (a.service === 'google' ? ['models/gemini-flash-latest', 'models/gemini-3.8-flash', 'models/gemini-3.5-flash-lite'] : ['openai/gpt-oss-120b', 'openai/gpt-oss-20b']).map(id => ({ id })) }) }),
+  aiAsk: a => new Promise(ok => {  // a sample answer; nothing is asked anywhere
+    const words = (root.JarvisSample || 'This is a **sample answer**. In the app an online AI writes here.\n\n- It can use lists\n- and small tables\n\n| Step | What |\n|---|---|\n| 1 | Get a free key |\n| 2 | Paste it under More |').match(/\S+\s*/g); let i = 0;
+    const line = x => Native.event('ai', { ask: a.ask, line: 'data: ' + JSON.stringify(x) });
+    const go = () => { if (off === a.ask) return ok({ status: 0, text: 'stopped' }); if (i < words.length) { line({ choices: [{ delta: { content: words[i++] } }] }); later(45, go); } else { line({ choices: [{ delta: {}, finish_reason: 'stop' }] }); line({ choices: [], usage: { prompt_tokens: 120, completion_tokens: words.length, total_tokens: 120 + words.length } }); ok({ status: 200, text: '' }); } }; later(500, go);
+  }), aiStop: a => { off = a.ask; },
+  pick: a => a.what === 'pdf' ? [1, 2].map(page => ({ data: drawn(''), page, of: 2 })) : [{ data: drawn(''), page: 1, of: 1 }],
   assistant: () => {}, widget: () => {}, exact: () => {}, unlock: () => true, erase: () => { kept = {}; try { localStorage.removeItem('jarvis'); } catch (e) { /* nothing kept */ } },
   pcPair: a => new Promise((ok, no) => later(900, () => /^0+$/.test(a.code) ? no(new Error('wrong')) : (pc = 'WARD-PC', ok({ pc })))),
   pcOpen: () => { pc = 'WARD-PC'; later(300, () => said({ state: { mood: 'sleep', text: '' } })); return { pc }; },

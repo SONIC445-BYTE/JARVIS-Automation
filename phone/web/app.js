@@ -5,7 +5,7 @@
 'use strict';
 const U = JarvisUnderstand, W = JarvisWords, P = JarvisNative, t = W.t;
 const $ = id => document.getElementById(id);
-const S = { lang: 'en', name: '', voice: true, started: false, reminders: [], todo: [], notes: [], log: [], pc: null };
+const S = { lang: 'en', name: '', voice: true, started: false, reminders: [], todo: [], notes: [], log: [], pc: null, rules: '', ai: null, look: 'dark', size: 1 };
 const talk = { you: '', says: '', acts: [], two: false, wait: null, ear: false, aloud: false };
 const pc = { up: false, trying: false, mood: 'sleep', text: '', ask: null, jobs: [], problem: '', code: '', address: '' };
 let tab = 'talk', info = {}, view = null;
@@ -24,6 +24,7 @@ function h(tag, about, ...kids) {
 const ICON = {
   mic: 'M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21', stop: 'M7 7h10v10H7z', send: 'M4 12h15M13 6l6 6-6 6', day: 'M5 5h14v15H5zM5 10h14M9 3v4M15 3v4', pc: 'M3 5h18v11H3zM9 20h6M12 16v4', more: 'M4 7h16M4 12h16M4 17h16',
   call: 'M6 3h3l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v3a3 3 0 0 1-3 3A15 15 0 0 1 3 6a3 3 0 0 1 3-3z', msg: 'M4 5h16v11H9l-5 4z', bin: 'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13', tick: 'M5 12.5l4.5 4.5L19 7.5', sound: 'M4 9.5v5h4l5 4v-13l-5 4zM16.5 9a4 4 0 0 1 0 6', plus: 'M12 5v14M5 12h14',
+  chats: 'M4 5h16v11H9l-5 4zM8 9h8M8 12.5h5', new: 'M11 4.500H4.500v15h15V13M18.700 2.800l2.500 2.500L12.500 14l-3.300.800.800-3.300z', pen: 'M4 20h4L19.5 8.5l-4-4L4 16z', secret: 'M3 11h18M6 11l1.5-6h9L18 11M7 14.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM17 14.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM9.5 17h5', copy: 'M9 9h11v11H9zM15 9V4H4v11h5', share: 'M12 15V3M8 7l4-4 4 4M5 12v8h14v-8', up: 'M7 21V10l4-7c1.7 0 2.5 1 2.2 2.6L12.5 9H19c1 0 1.7 1 1.4 2l-2 8c-.2 1.2-1 2-2.2 2zM3 10h4v11H3z', down: 'M17 3v11l-4 7c-1.7 0-2.5-1-2.2-2.6l.7-3.4H5c-1 0-1.7-1-1.4-2l2-8C5.800 3.800 6.600 3 7.800 3zM21 14h-4V3h4z', again: 'M20 12a8 8 0 1 1-2.500-5.800M20 3v5h-5', pin: 'M9 3h6l-1 6 4 4H6l4-4zM12 13v8', x: 'M6 6l12 12M18 6L6 18', camera: 'M4 8h4l1.500-3h5L16 8h4v11H4zM12 10a3.200 3.200 0 1 0 0 6.400 3.200 3.200 0 0 0 0-6.400z', photo: 'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15.500 9h.5', file: 'M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6',
   clock: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3.5 2', app: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', list: 'M9 6h11M9 12h11M9 18h11M4 6h.5M4 12h.5M4 18h.5', phone: 'M7 2.5h10v19H7zM11 18.5h2', sum: 'M6 3.5h12v17H6zM9 7.5h6M9 12h.5M12 12h.5M15 12h.5M9 16h.5M12 16h.5M15 16h.5', eye: 'M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z' };
 function icon(name) { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('class', 'i'); s.setAttribute('aria-hidden', 'true'); p.setAttribute('d', ICON[name]); s.append(p); return s; }
 const button = (label, on, kind, ic) => h('button', { type: 'button', class: kind || '', onclick: on }, ic ? icon(ic) : null, h('span', {}, label));
@@ -75,7 +76,7 @@ const bad = (text, o) => answer(text, Object.assign({ mood: 'failed' }, o));
 async function listen() {
   if (talk.ear) { P.call('stopListening').catch(() => {}); return; }
   P.call('hush').catch(() => {});
-  turn++; talk.ear = true; talk.aloud = true; talk.you = ''; if (!talk.wait) { talk.says = t('listening'); talk.acts = []; }
+  chat.stop(); turn++; talk.ear = true; talk.aloud = true; talk.you = ''; if (!talk.wait) { talk.says = t('listening'); talk.acts = []; }
   if (tab !== 'talk') tab = 'talk';
   draw(); Robot.mood('listen');
   try { const said = await P.call('listen', { lang: tag() }); talk.ear = false; said && said.trim() ? order(said) : bad(t('notHeard'), { silent: true }); } catch (e) { talk.ear = false; bad(t({ no_permission: 'noMic', no_ear: 'noEar' }[e.message] || 'notHeard'), { silent: true }); }
@@ -85,6 +86,7 @@ function order(said) {
   const x = U.understand(said);
   if (wait && x.do === 'stop') return answer(t('okNot'));
   if (wait && (wait.any || ['unknown', 'nothing', 'answer'].includes(x.do))) return wait.then(said);
+  if (chat.ready() && JarvisAsk.open(x, said)) return chat.ask(said);
   const f = DO[x.do] || DO.unknown;
   Promise.resolve().then(() => f(x)).catch(e => bad(t(e.message === 'no_permission' ? 'noContacts' : 'failed')));
 }
@@ -108,7 +110,7 @@ function message(c, text, by) {
 const site = (where, q) => ({ google: 'https://www.google.com/search?q=', youtube: 'https://www.youtube.com/results?search_query=', maps: 'https://www.google.com/maps/search/?api=1&query=', store: 'https://play.google.com/store/search?q=' }[where] + encodeURIComponent(q));
 
 const DO = {
-  nothing: () => bad(t('notHeard')), unknown: () => bad(t('unknown'), { acts: [[t('canDo'), () => { tab = 'more'; draw(); }]] }), stop: () => { P.call('hush').catch(() => {}); answer(t('stopped'), { silent: true }); },
+  nothing: () => bad(t('notHeard')), unknown: () => chat.ask(talk.you), stop: () => { P.call('hush').catch(() => {}); answer(t('stopped'), { silent: true }); },
   hello: () => answer(t('hello', S.name ? (S.lang === 'en' ? ', ' : ' ') + S.name : '')), who: () => answer(t('who')), night: () => answer(t('night'), { after: 'sleep' }), help: () => answer(t('help')), held: () => answer(t('held'), { mood: 'warn', after: 'warn' }),
   brief: () => answer(brief()),
   remind(x) {
@@ -133,7 +135,7 @@ const DO = {
   async open(x) {
     const apps = await P.call('apps'), fit = apps.map(a => [U.fits(a.label, x.app), a]).filter(y => y[0]), best = Math.max(0, ...fit.map(y => y[0])), few = fit.filter(y => y[0] === best).map(y => y[1]);
     const go = a => { note(t('opening', a.label)); good(t('opening', a.label)); setTimeout(() => P.call('launch', { id: a.id }).catch(() => bad(t('failed'))), S.voice && talk.aloud ? 900 : 250); };
-    if (!few.length) return bad(t('noApp', U.latin(x.app)), { acts: [['Play Store', () => P.call('web', { url: site('store', U.latin(x.app)) })]] });
+    if (!few.length) return bad(t('noApp', U.latin(x.app)), { acts: [['Play Store', () => P.call('web', { url: site('store', U.latin(x.app)) })], chat.ready() ? [t('askAi'), () => chat.ask(talk.you)] : null].filter(Boolean) });
     if (few.length === 1) return go(few[0]);
     answer(t('whichApp'), { mood: 'ask', after: 'ask', acts: few.slice(0, 5).map(a => [a.label, () => go(a), '', 'app']) });
   },
@@ -218,33 +220,40 @@ async function takeControl() {
 function leave(say) { if (!view) return; removeEventListener('resize', view.fit); view = null; $('over').hidden = true; $('over').replaceChildren(); if (say) P.call('pcSend', { control: 'end' }).catch(() => {}); draw(); }
 
 // ------------------------------------------------------------------ the screens
-function sure(text, yes, then) {
-  const close = () => box.remove(), box = h('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'true' }, h('div', {}, h('p', {}, text), h('div', { class: 'acts two', style: 'margin:0' }, button(t('cancel'), close), button(yes, () => { close(); then(); }, 'stop'))));
-  document.body.append(box); box.querySelector('button').focus();
+/* a card over the page; gives back what closes it */
+function sheet(...kids) { const box = h('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'true', onclick: e => { if (e.target === box) box.remove(); } }, h('div', {}, kids)); document.body.append(box); return () => box.remove(); }
+function sure(text, yes, then, kind, no) {
+  const close = sheet(h('p', {}, text), h('div', { class: 'acts two', style: 'margin:0' }, button(t('cancel'), () => { close(); if (no) no(); }), button(yes, () => { close(); then(); }, kind || 'stop')));
 }
+function write(title, had, then) {
+  const f = h('textarea', { rows: '3', 'aria-label': title, maxlength: '500' }), close = sheet(h('p', {}, title), f, h('div', { class: 'acts two', style: 'margin:0' }, button(t('cancel'), () => close()), button(t('save'), () => { const v = f.value.trim(); close(); if (v) then(v); }, 'main')));
+  f.value = had || ''; f.focus();
+}
+const say = text => { const close = sheet(h('p', {}, text), button(t('close'), () => close(), 'main')); };
 function drawTabs() {
   $('tabs').hidden = !S.started;
   $('tabs').replaceChildren(...[['talk', 'mic'], ['day', 'day'], ['pc', 'pc'], ['more', 'more']].map(([k, ic]) => h('button', { type: 'button', 'aria-current': tab === k ? 'page' : null, onclick: () => { tab = k; draw(); if (k === 'pc') connect(); } }, icon(ic), h('span', {}, t(k)), k === 'pc' && pc.ask ? h('i', { role: 'img', 'aria-label': t('pcAsks') }) : null)));
 }
 let parts = {};
 const figure = () => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '-20 -34 440 506'); s.setAttribute('class', 'robot'); s.setAttribute('aria-hidden', 'true'); s.addEventListener('click', () => Robot.move('laugh')); Robot.add(s); return s; };
-const hero = figure(), small = figure(); small.setAttribute('class', '');
+const hero = figure(), small = figure(), mini = figure(); small.setAttribute('class', ''); mini.setAttribute('class', 'mini');
 function drawTalk() {
   if (!parts.says || !parts.says.isConnected) return draw();
   parts.you.textContent = talk.you ? `“${talk.you}”` : ''; parts.says.textContent = talk.says;
   parts.acts.className = 'acts' + (talk.two ? ' two' : ''); parts.acts.replaceChildren(...talk.acts.map(a => button(a[0], a[1], a[2] || '', a[3])));
   parts.mic.classList.toggle('on', talk.ear); parts.mic.setAttribute('aria-label', t(talk.ear ? 'tapToStop' : 'tapToTalk')); parts.mic.replaceChildren(icon(talk.ear ? 'stop' : 'mic'));
   parts.tries.hidden = !!talk.acts.length || talk.ear;
+  if (chat.open()) { const e = parts.says.parentNode; e.hidden = !talk.says && !talk.you; parts.you.hidden = !talk.you; if (!e.hidden) setTimeout(() => e.scrollIntoView({ block: 'end' })); }
 }
 const TRY = [[0, 0], [1, 0], [3, 0], [2, 1], [4, 0], [1, 3]];
 const PAGE = {
   talk() {
-    const field = h('input', { placeholder: t('typeHere'), 'aria-label': t('typeHere'), enterkeyhint: 'send', autocomplete: 'off' }), go = () => { const v = field.value.trim(); field.value = ''; if (v) { field.blur(); typed(v); } };
-    field.onkeydown = e => { if (e.key === 'Enter') go(); };
-    parts = { you: h('p', { class: 'you' }), says: h('p', { class: 'says', 'aria-live': 'polite' }), acts: h('div', {}), tries: h('div', { class: 'tries' }, TRY.map(([i, j]) => W.pick(W.CAN[i][2][j])).map(s => button(s, () => typed(s)))), mic: h('button', { type: 'button', class: 'mic', onclick: listen }) };
-    if (!talk.says) talk.says = t('hello', S.name ? (S.lang === 'en' ? ', ' : ' ') + S.name : '');
+    const mic = h('button', { type: 'button', class: 'mic', onclick: listen }), bar = h('div', { class: 'bar' }, chat.composer(typed), mic);
+    parts = { you: h('p', { class: 'you' }), says: h('p', { class: 'says', 'aria-live': 'polite' }), acts: h('div', {}), tries: h('div', { class: 'tries' }, TRY.map(([i, j]) => W.pick(W.CAN[i][2][j])).map(s => button(s, () => typed(s)))), mic };
     setTimeout(drawTalk);
-    return h('div', { class: 'talk' }, hero, parts.you, parts.says, parts.acts, parts.tries, h('div', { class: 'bar' }, h('div', { class: 'write' }, field, h('button', { type: 'button', 'aria-label': t('send'), onclick: go }, icon('send'))), parts.mic));
+    if (chat.open()) return h('div', { class: 'talk chatting' }, chat.head(), chat.thread(), h('div', { class: 'local' }, parts.you, parts.says, parts.acts), bar);
+    if (!talk.says) talk.says = t('hello', S.name ? (S.lang === 'en' ? ', ' : ' ') + S.name : '');
+    return h('div', { class: 'talk' }, chat.head(), chat.chat().secret ? h('p', { class: 'soft small', style: 'text-align:center' }, t('privateWhy')) : null, hero, parts.you, parts.says, parts.acts, parts.tries, bar);
   },
   day() {
     const bin = (list, x, more) => h('button', { type: 'button', class: 'icon', 'aria-label': `${t('remove')}: ${x.text}`, onclick: () => { S[list] = S[list].filter(y => y.id !== x.id); if (more) more(); keep(); draw(); } }, icon('bin'));
@@ -277,16 +286,27 @@ const PAGE = {
   more() {
     const sw = (on, then, label) => h('button', { type: 'button', class: 'switch', role: 'switch', 'aria-checked': String(!!on), 'aria-label': label, onclick: then });
     const name = h('input', { value: S.name, 'aria-label': t('yourName'), autocomplete: 'off', maxlength: 30 }); name.onchange = () => { S.name = name.value.trim(); talk.says = ''; keep(); };
+    const choice = (label, all, is, then) => h('div', { class: 'set' }, h('span', {}, label), h('div', { class: 'seg' }, all.map(([k, n]) => h('button', { type: 'button', 'aria-pressed': String(is === k), onclick: () => { then(k); keep(); looks(); draw(); } }, n))));
     const line = (label, b) => h('div', { class: 'set line' }, h('span', {}, label), b);
     return h('div', {}, h('h1', {}, t('canDo')), h('div', { class: 'rows', style: 'margin-top:14px' }, W.CAN.map(([ic, title, ex]) => h('div', { class: 'ex' }, h('h3', {}, icon(ic), W.pick(title)), ex.map(e => { const s = W.pick(e); return h('button', { type: 'button', onclick: () => typed(s) }, s); })))),
+      chat.setup(),
       h('section', {}, h('h2', {}, t('soon')), h('ul', { class: 'rows' }, W.SOON.map(([a, b]) => h('li', { class: 'soon' }, W.pick(a), b ? h('small', {}, W.pick(b)) : null)))),
-      h('section', {}, h('h2', {}, t('setup')), h('div', { class: 'rows' }, h('div', { class: 'set' }, h('span', {}, t('language')), languages()), h('label', { class: 'set' }, t('yourName'), name), line(t('speakAnswers'), sw(S.voice, () => { S.voice = !S.voice; keep(); draw(); }, t('speakAnswers'))),
+      h('section', {}, h('h2', {}, t('setup')), h('div', { class: 'rows' }, h('div', { class: 'set' }, h('span', {}, t('language')), languages()), h('label', { class: 'set' }, t('yourName'), name), choice(t('look'), [['dark', t('dark')], ['light', t('light')], ['auto', t('auto')]], S.look, k => { S.look = k; }), choice(t('textSize'), [[.9, 'A−'], [1, 'A'], [1.15, 'A+'], [1.3, 'A++']], S.size, k => { S.size = k; }), line(t('speakAnswers'), sw(S.voice, () => { S.voice = !S.voice; keep(); draw(); }, t('speakAnswers'))),
         line(t('asAssistant'), info.assistant ? h('span', { class: 'soft' }, t('on')) : button(t('choose'), () => P.call('assistant'))), line(t('homeButton'), button(t('add'), () => P.call('widget').catch(() => bad(t('failed'))))), line(t('exact'), info.exact && info.notify ? h('span', { class: 'soft' }, t('allowed')) : button(t('allow'), async () => { if (!info.notify) info.notify = await P.call('ask', { what: 'notify' }).catch(() => false); if (!info.exact) P.call('exact'); draw(); })))),
       h('section', {}, h('h2', {}, t('log')), h('p', { class: 'soft small', style: 'margin-bottom:8px' }, t('logWhy')), h('div', { class: 'rows' }, S.log.length ? S.log.slice(0, 30).map(l => h('div', { class: 'row' }, h('span', { class: 'w' }, l.text, h('small', {}, `${date(l.at)}, ${clock(l.at)}`)))) : h('p', { class: 'empty' }, t('nothingYet')))),
-      h('section', {}, h('h2', {}, t('privacy')), h('div', { class: 'card small' }, h('p', {}, t('privacy1')), h('p', {}, t('privacy2')), h('p', {}, t('privacy3')), button(t('eraseAll'), () => sure(t('eraseSure'), t('eraseAll'), async () => { await P.call('erase').catch(() => {}); Object.assign(S, { reminders: [], todo: [], notes: [], log: [], pc: null }); pc.up = false; keep(); draw(); })))),
+      h('section', {}, h('h2', {}, t('privacy')), h('div', { class: 'card small' }, h('p', {}, t('privacy1')), h('p', {}, t('privacy2')), h('p', {}, t('privacy3')), chat.ready() ? h('p', {}, t('onlineWhy')) : null, button(t('eraseAll'), () => sure(t('eraseSure'), t('eraseAll'), async () => { await P.call('erase').catch(() => {}); Object.assign(S, { reminders: [], todo: [], notes: [], log: [], pc: null, rules: '', ai: null }); chat.erased(); pc.up = false; keep(); draw(); })))),
       h('p', { class: 'soft small', style: 'margin-top:20px;text-align:center' }, t('version', info.version || '')));
   }
 };
+const bright = matchMedia('(prefers-color-scheme: light)');
+function looks() {
+  const light = S.look === 'light' || S.look === 'auto' && bright.matches;
+  document.documentElement.dataset.look = light ? 'light' : 'dark'; $('page').style.zoom = $('tabs').style.zoom = S.size || 1;
+  P.call('look', { light }).catch(() => {});
+}
+bright.addEventListener('change', looks);
+const chat = JarvisChat({ S, talk, h, button, icon, P, W, t, sure, sheet, write, tell: say, mini, keep, note, answer, bad, id, date, clock, day, info: () => info, page: () => $('page'), mood: m => Robot.mood(m), look: async () => { info = await P.call('info'); draw(); },
+  show: () => { if (tab === 'talk' || tab === 'more') draw(); }, go: (k, where) => { tab = k; draw(); const e = where && $(where); if (e) e.scrollIntoView(); } });
 /* the page, and the notifications that Android shows without it */
 const speakAs = k => { W.use(k); document.documentElement.lang = k; P.call('save', { key: 'said', value: JSON.stringify(W.spoken()) }).catch(() => {}); };
 const languages = () => h('div', { class: 'seg' }, W.LANGS.map(([k, n]) => h('button', { type: 'button', 'aria-pressed': String(S.lang === k), lang: k, onclick: () => { S.lang = k; speakAs(k); talk.says = ''; talk.you = ''; talk.acts = []; keep(); draw(); } }, n)));
@@ -303,11 +323,11 @@ function draw() {
 P.on('partial', s => { if (talk.ear && parts.you) parts.you.textContent = `“${s}”`; });
 P.on('talk', () => { if (S.started && !talk.ear) { tab = 'talk'; draw(); listen(); } });
 P.on('look', () => { P.call('info').then(i => { info = i; draw(); }).catch(() => {}); if (tab === 'pc') connect(); });  // back in front
-P.on('back', () => { const s = document.querySelector('.sheet'); if (s) s.remove(); else if (view) leave(true); else if (tab !== 'talk') { tab = 'talk'; draw(); } else P.call('exit').catch(() => {}); });
+P.on('back', () => { const s = [...document.querySelectorAll('.sheet')].pop(); if (s) s.remove(); else if (view) leave(true); else if (tab !== 'talk') { tab = 'talk'; draw(); } else P.call('exit').catch(() => {}); });
 (async () => {
   try { info = await P.call('info'); const had = await P.call('load', { key: 'state' }); if (had) Object.assign(S, JSON.parse(had)); } catch (e) { console.log('nothing kept yet'); }
-  speakAs(S.lang); draw();
+  await chat.begin(); speakAs(S.lang); looks(); draw();
   P.call('ready').catch(() => {});
 })();
-window.JarvisApp = { S, pc, talk, order: typed, go: k => { tab = k; draw(); } };  // for the tests
+window.JarvisApp = { S, pc, talk, chat, order: typed, go: k => { tab = k; draw(); } };  // for the tests
 })();

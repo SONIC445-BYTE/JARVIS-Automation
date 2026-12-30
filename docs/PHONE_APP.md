@@ -12,6 +12,11 @@ Reminders and alarms, timers, opening apps, search, calls and messages (you pres
 
 To make it the phone's assistant: More, then "Make me the assistant". The talk button for the home screen is in the same place.
 
+## Ask anything
+More, then "Online AI": tap "Get a free key", sign in at Google AI Studio (or Groq), make a key, copy it, paste it in the app, Save. After that JARVIS answers open questions too, in chats you can search, pin and delete. With + you attach a photo or a PDF.
+
+With a free key the maker may use what you write to make its AI better, and people there may read it. Never write about a patient; JARVIS holds such sentences back, but it can miss one. It gives no doses, treatments or normal values.
+
 ## With JARVIS on the PC
 1. Both in the same Wi-Fi. At the PC say "Jarvis, pair my phone" and "yes". A code appears on the PC's screen. If Windows asks, allow JARVIS on **private** networks.
 2. In the app: My PC, type the code, Pair.

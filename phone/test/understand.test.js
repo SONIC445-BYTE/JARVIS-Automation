@@ -33,6 +33,7 @@ const T = [
   // notes, lists
   ['note that the library closes at 8', { do: 'note', text: 'the library closes at 8' }], ['take a note buy a stethoscope', { do: 'note', text: 'buy a stethoscope' }], ['kal class nahi hai note karo', { do: 'note', text: 'kal class nahi hai' }], ['কাল ছুটি লিখে রাখো', { do: 'note', text: 'কাল ছুটি' }],
   ['add milk to my to-do list', { do: 'todo', text: 'milk' }], ['add eggs and bread to my list', { do: 'todo', text: 'eggs and bread' }], ['doodh list mein daalo', { do: 'todo', text: 'doodh' }], ['दूध लिस्ट में डालो', { do: 'todo', text: 'दूध' }], ['দুধ লিস্টে যোগ করো', { do: 'todo', text: 'দুধ' }],
+  ['what is a linked list', { do: 'unknown' }], ['what to do in darjeeling', { do: 'unknown' }], ['list the planets', { do: 'unknown' }], ['write a poem about rain', { do: 'unknown' }], ['why is the sky blue', { do: 'unknown' }], ['explain how a fridge works', { do: 'unknown' }],
   ['what are my reminders', { do: 'show', what: 'reminders' }], ['mere reminder dikhao', { do: 'show', what: 'reminders' }], ['read my notes', { do: 'show', what: 'notes' }], ['what is on my list', { do: 'show', what: 'todo' }], ['আমার লিস্ট দেখাও', { do: 'show', what: 'todo' }],
   ['good morning', { do: 'brief' }], ['what is my day', { do: 'brief' }], ['aaj ka din kaisa hai', { do: 'brief' }], ['সুপ্রভাত', { do: 'brief' }],
   // the phone itself

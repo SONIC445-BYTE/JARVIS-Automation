@@ -3,6 +3,7 @@
     <string name="talk_button">Talk to JARVIS</string>
     <string name="talk_short">Talk</string>
     <color name="night">#0D0817</color>
+    <color name="day">#F6F1FF</color>
     <color name="violet">#8B3DFF</color>
     <style name="Jarvis" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/night</item>

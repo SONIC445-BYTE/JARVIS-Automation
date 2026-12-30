@@ -140,7 +140,34 @@ public final class MainActivity extends Activity {
         });
     }
 
+    private final Map<Integer, java.util.function.BiConsumer<Boolean, Intent>> opened = new HashMap<>();
+
+    /** Another app that gives something back: the file chooser, the camera. */
+    @SuppressWarnings("deprecation")
+    void open(Intent i, java.util.function.BiConsumer<Boolean, Intent> then, Runnable none) {
+        runOnUiThread(() -> {
+            opened.put(++number, then);
+            try { startActivityForResult(i, number); } catch (android.content.ActivityNotFoundException e) { opened.remove(number); none.run(); }
+        });
+    }
+
+    /** Dark or light bars above and below the page. */
+    @SuppressWarnings("deprecation")
+    void look(boolean light) {
+        runOnUiThread(() -> {
+            int c = getColor(light ? R.color.day : R.color.night);
+            ((View) web.getParent()).setBackgroundColor(c);
+            web.setBackgroundColor(c);
+            getWindow().setStatusBarColor(c); getWindow().setNavigationBarColor(c);
+            int f = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+            View d = getWindow().getDecorView();
+            d.setSystemUiVisibility(light ? d.getSystemUiVisibility() | f : d.getSystemUiVisibility() & ~f);
+        });
+    }
+
     @Override protected void onActivityResult(int n, int result, Intent data) {
+        java.util.function.BiConsumer<Boolean, Intent> back = opened.remove(n);
+        if (back != null) { back.accept(result == RESULT_OK, data); return; }
         java.util.function.Consumer<Boolean> then = waiting.remove(n);
         if (then != null) then.accept(result == RESULT_OK);
     }
