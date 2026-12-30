@@ -263,10 +263,19 @@ def updates(folder):
         time.sleep(2)
         print("ROW|the job|" + adb("shell", "cmd", "jobscheduler", "run", "-f", APP, "7").strip()[:200], flush=True)
 
+    adb("shell", "input", "keyevent", "3")  # Android still clears away the old window for a while, and can end a new app of the same name with it
+    adb("shell", "am", "force-stop", APP)
+    time.sleep(5)
     adb("uninstall", APP)
+    time.sleep(8)
     adb("install", f"{folder}/1.apk", wait=300)
-    adb("shell", "am", "start", "-W", "-n", f"{APP}/.MainActivity")
-    until("JARVIS.", 60)
+    for _ in range(3):
+        adb("shell", "am", "start", "-W", "-n", f"{APP}/.MainActivity")
+        if until("JARVIS.", 40):
+            break
+        print("ROW|not there yet, once more|" + texts(), flush=True)
+        adb("shell", "am", "force-stop", APP)
+        time.sleep(3)
     for _ in range(6):  # right after the old app went, the first page takes long and a tap can come too early
         tap("Start")
         if until("What can I do for you", 10):

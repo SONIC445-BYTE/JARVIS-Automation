@@ -45,6 +45,8 @@ The mark of the key was merged as `ea1678ce` (windows-tests 52693148308: 3,651 p
 
 **Round 2: FAIL** on `3b1d34d1`: the same fault as (1) for alarms and timers ("to call ramesh and message priya"), and a job that ended after its chat had been deleted or everything erased saved that chat again. Both are fixed; a deleted chat is marked and never kept again. On the emulated phone "select all", "copy" and "paste" brought exactly the one answer; two checks there were wrong themselves.
 
+**Round 3: PASS** on `50180e2d`; Windows: 3,651 passed, 8 skipped. On the emulated phone the second part (the updates) stood still there: the old app was uninstalled while its window still asked for the microphone, and Android ended the new app of the same name together with the old window. The test now waits for that. Deleted chats are now remembered by their number, also when more than twelve others came after them.
+
 **Limits.** No real answer that names a job has been seen yet: the tests use a stand-in, the owner's phone is the first try. The AI can't read websites; that is the next version. An answer that needs more than three minutes after the person left the app is cut.
 
 ---

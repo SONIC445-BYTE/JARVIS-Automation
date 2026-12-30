@@ -106,6 +106,8 @@ function phone(S = {}) {
   // a job that ends after its chat was deleted brings nothing back (review, 30 Dec)
   for (const how of ['drop', 'erased']) { let put = null; p = phone(); p.jobs((n, a, c, f) => { put = f; }); p.chat.ask('open the notepad there'); await later(); await p.call('tell_pc', { order: 'open notepad' }); await p.end(); const i = p.chat.chat().id; if (how === 'drop') { p.chat.fresh(); p.chat.drop(i); } else p.chat.erased(); await later(); p.saved.length = 0; put({ text: 'sent', ok: true }); await later();
     is([p.saved, p.chat.list()], [[], []], 'nothing comes back after ' + how); }
+  { let put = null; p = phone(); p.jobs((n, a, c, f) => { put = f; }); p.chat.ask('open the notepad there'); await later(); await p.call('tell_pc', { order: 'open notepad' }); await p.end(); const i = p.chat.chat().id; p.jobs(null);
+    for (let k = 0; k < 14; k++) { p.chat.fresh(); p.chat.ask('explain rivers'); await later(); await p.hear('Rain. '); await p.end(); } p.chat.drop(i); p.saved.length = 0; put({ text: 'sent', ok: true }); await later(); is([p.saved, p.chat.list().length], [[], 14], 'also not when many chats came after it'); }
   // the pencil while the answer is written: the question is taken back, its answer ends, older ones stay (review, 30 Dec)
   for (const word of ['', 'Half ']) { p = phone(); p.chat.ask('explain rivers'); await later(); await p.hear('First answer. '); await p.end(); p.chat.ask('explain lakes'); await later(); if (word) await p.hear(word); await p.call('write_note', { text: 'x' }); p.all_('.edit').pop().a.onclick(); p.chat.stop(); await later(); await p.hear('late'); await p.end();
     is([p.all(), p.done, p.chat.writing()], [['explain rivers', 'First answer. '], [], 0], 'the pencil: ' + word); }

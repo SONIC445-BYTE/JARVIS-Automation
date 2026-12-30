@@ -22,7 +22,7 @@ const seen = chat => chat === c && x.here();
 const listed = () => P.call('save', { key: 'chats', value: JSON.stringify(list) }).catch(() => {});
 function keepChat(k) {
   k = k || c;
-  if (k.secret || k.gone || !k.msgs.some(m => !m.local)) return;  // gone: deleted, whatever still finishes in it
+  if (k.secret || gone.has(k.id) || !k.msgs.some(m => !m.local)) return;  // gone: deleted, whatever still finishes in it
   k.at = Date.now();
   const e = list.find(y => y.id === k.id), about = { id: k.id, title: k.title, at: k.at };
   if (e) Object.assign(e, about); else list.unshift(about);
@@ -40,8 +40,8 @@ async function openChat(i) {
   pics = []; draft = ''; follow = true; x.clear(); x.show(true); down(true);
 }
 function fresh(secret) { leave(); c = empty(secret); pics = []; draft = ''; follow = true; x.clear(); x.show(true); }
-const away = k => { if (k) k.gone = true; };
-function drop(i) { const r = runs.get(i); away(r && r.chat); away(lately.get(i)); if (c.id === i) away(c); if (r) { r.dropped = true; end(r, true); } list = list.filter(y => y.id !== i); listed(); lately.delete(i); P.call('chatDrop', { id: i }).catch(() => {}); if (c.id === i) c = empty(); }
+const gone = new Set();
+function drop(i) { const r = runs.get(i); gone.add(i); if (r) { r.dropped = true; end(r, true); } list = list.filter(y => y.id !== i); listed(); lately.delete(i); P.call('chatDrop', { id: i }).catch(() => {}); if (c.id === i) c = empty(); }
 
 // ------------------------------------------------------------ asking
 /* ends an answer; `cut`: the person wanted it */
@@ -306,6 +306,6 @@ function setup() {
     has ? [h('div', { class: 'set' }, h('span', {}, t('model')), pickModel, all.length ? null : button(t('modelList'), load)), seg(t('effort'), [['low', t('effortLow')], ['medium', t('effortMid')], ['high', t('effortHigh')]], a.effort, k => { a.effort = k; })] : null,
     h('div', { class: 'set' }, h('span', {}, t('rules')), rules), h('p', { class: 'set soft small' }, t('usedToday', n(u ? u[0] : 0), n(u ? u[1] : 0), n(u ? Math.round(u[1] * .7) : 0)))));
 }
-return { drop, stale() { if (box) box.stale = true; }, ask, again, ready, open, thread, head, composer, setup, fresh, stop, say, scrolled, buttons, hearing, openChat, chat: () => c, list: () => list, busy: () => !!now(), writing: () => runs.size, erased() { for (const r of runs.values()) away(r.chat); for (const k of lately.values()) away(k); away(c); draft = ''; pics = []; for (const r of [...runs.values()]) { r.dropped = true; end(r, true); } list = []; lately.clear(); c = empty(); x.info().ai = {}; }, async begin() { try { const had = await P.call('load', { key: 'chats' }); if (had) list = JSON.parse(had); } catch (e) { list = []; } } };
+return { drop, stale() { if (box) box.stale = true; }, ask, again, ready, open, thread, head, composer, setup, fresh, stop, say, scrolled, buttons, hearing, openChat, chat: () => c, list: () => list, busy: () => !!now(), writing: () => runs.size, erased() { for (const i of [...runs.keys(), ...lately.keys(), ...list.map(e => e.id), c.id]) gone.add(i); draft = ''; pics = []; for (const r of [...runs.values()]) { r.dropped = true; end(r, true); } list = []; lately.clear(); c = empty(); x.info().ai = {}; }, async begin() { try { const had = await P.call('load', { key: 'chats' }); if (had) list = JSON.parse(had); } catch (e) { list = []; } } };
 };
 })(typeof window === 'undefined' ? globalThis : window);
