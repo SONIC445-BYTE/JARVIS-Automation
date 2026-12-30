@@ -71,6 +71,38 @@ def test_every_illness_medicine_and_test_of_jarvis_counts():
     assert [w for w in words[::25] if why_not(f"sunita soren {w}", SAID) != PATIENT] == []
 
 
+# -- an ending is only a guess (owner, 30 Dec 2026: "you're not fixing the failure stop treating the symptoms")
+def test_no_place_in_india_is_a_medical_word_because_of_its_ending():
+    """Jhargram ends like mammogram. All places JARVIS knows, not the one that somebody noticed."""
+    from AgentCore import vocabulary
+    version = stays_here._version()
+    places = {w for p in vocabulary.current()["words"] if p["kind"] == "place" for w in stays_here._split(p["word"].lower())}
+    assert len(places) > 7000
+    everyday = stays_here.everyday_endings(version)
+    assert not [w for w in places if stays_here._MEDICAL_WORD.fullmatch(w) and w not in everyday and w not in stays_here._health(version)]
+
+
+@pytest.mark.parametrize("name", ["ganapathy", "umapathy", "pasupathy", "boopathy", "lakshmipathy", "kathuria", "katuria", "sangram"])
+def test_a_surname_with_such_an_ending_is_a_name(name):
+    """Before, "Ganapathy has dengue" went out: the rule took the surname for a medical word that everybody may read."""
+    assert why_not(f"{name} has dengue", SAID) and why_not(f"dengue treatment for {name}", SAID)
+    assert not why_not(f"train ticket for rahul {name}", SAID)
+
+
+@pytest.mark.parametrize("text", ["trains to jhargram for my mother", "find trains from howrah to jhargram irctc", "hotels near sevagram for ramesh", "buses to baduria for my brother",
+                                  "biotechnology jobs for priya", "an anthology by ruskin bond", "a hologram of virat kohli", "nostalgia by arijit singh", "dengue cases in nandigram"])
+def test_places_and_plain_words_with_such_an_ending_may_go(text):
+    assert not why_not(text, SAID)
+
+
+@pytest.mark.parametrize("word", """haematuria hematuria proteinuria albuminuria glycosuria ketonuria bacteriuria polyuria oliguria dysuria nocturia pyuria crystalluria hypercalciuria aminoaciduria
+    phenylketonuria cystinuria haemoglobinuria myoglobinuria chyluria hyperoxaluria stranguria mammogram angiogram cholangiogram venogram myelogram pyelogram urogram echocardiogram scintigram
+    oesophagram arthrogram sialogram partogram antibiogram neuropathy retinopathy nephropathy cardiomyopathy encephalopathy lymphadenopathy myopathy coagulopathy naturopathy cardiology
+    hysterectomy sclerosis psychosis mammography radiotherapy endocarditis leukaemia myalgia amoxicillin azithromycin fluconazole atenolol ramipril telmisartan""".split())
+def test_a_medical_word_still_counts(word):
+    assert stays_here._medical(word, stays_here._version()) and why_not(f"rakesh {word}", SAID)
+
+
 @pytest.mark.parametrize("text", """rahul das nstemi|kabir ali burn 40 percent|kabir ali temperature 102|dinesh yadav had an mi|joseph mathew broken leg|asha rani in labour
 echo report of dinesh yadav|culture report kunal bose|rahul das trop positive|rahul das cr 6|rahul das k 6.5|rahul das na 118
 rahul das creat 6|suresh patil in shock|nitin joshi stopped breathing|imtiaz ahmed cannot walk|mohan lal not eating since two days

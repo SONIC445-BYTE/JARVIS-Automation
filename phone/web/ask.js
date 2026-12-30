@@ -35,7 +35,7 @@ const WEB = [
 ];
 /* questions before a job: the app shows them as a card, the answers go along with the next question */
 const ASK = job('ask_person', 'Ask the person one to three short questions before you begin. They see them as a card with answers to tap.', { questions: { type: 'array', description: 'One to three questions', items: { type: 'object', properties: { question: text('The question, one short sentence in the person\'s language'), options: { type: 'array', items: { type: 'string' }, description: 'Two to four short answers, the likeliest first' }, several: { type: 'boolean', description: 'true when more than one answer can be right' } }, required: ['question', 'options'] } } });
-const SECRET = /pass ?-?(?:word|code|phrase)|\bpin\b(?! ?code)|\b(?:atm|upi|bank|card|debit|credit)\b.{0,20}\bpin\b|\botp\b|\bcvv\b|card number|account number|aadhaar|पासवर्ड|पिन|ओटीपी|आधार (?:नंबर|कार्ड)|পাসওয়ার্ড|পিন|ওটিপি|আধার (?:নম্বর|কার্ড)/iu;  // nobody is asked for these here
+const SECRET = /pass ?-?(?:word|code|phrase)|\bpin\b(?! ?code)|\b(?:atm|upi|bank|card|debit|credit|phone|sim|app)\b.{0,20}\bpin\b|\bpin ?code\b.{0,30}\b(?:atm|upi|bank|card|debit|credit|phone|sim|app)\b|\botp\b|\bcvv\b|card number|account number|aadhaar|पासवर्ड|पिन|ओटीपी|आधार (?:नंबर|कार्ड)|পাসওয়ার্ড|পিন|ওটিপি|আধার (?:নম্বর|কার্ড)/iu;  // nobody is asked for these here
 const line = (s, most) => (['string', 'number'].includes(typeof s) ? String(s) : '').replace(/[\u0000-\u001f\u007f]+/g, ' ').trim().slice(0, most);
 function questions(args) {
   const l = Array.isArray(args.questions) ? args.questions : args.question ? [args] : [];

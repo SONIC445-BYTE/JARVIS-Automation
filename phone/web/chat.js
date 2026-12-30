@@ -182,8 +182,7 @@ function questions(me, list) {
 const not = s => !s ? '' : G.why(s) ? 'aiHeld' : G.person(s) ? 'aiPerson' : '';
 /* the answers of a card pass the gate alone, all together, and behind the question they belong to: a name in one field and
  * an illness in the next are one message about a patient. '' or the text that says why not. */
-function together(a, before) { const l = a.filter(Boolean), q = lastAsked(before); return [...l, ...[l.join(' '), [q && q.text, ...l].filter(Boolean).join(' ')].map(s => s.replace(PLACE, ' '))].map(not).find(Boolean) || ''; }
-const PLACE = /(?<!\p{L})(?:jhargram|nandigram|gurugram)(?!\p{L})/giu;  // the gate takes them for medical words ("mammogram"); the question itself has passed it with them
+function together(a, before) { const l = a.filter(Boolean), q = lastAsked(before); return [...l, l.join(' '), [q && q.text, ...l].filter(Boolean).join(' ')].map(not).find(Boolean) || ''; }
 function askCard(list, done, before) {
   const picked = list.map(() => []), own = [], err = h('p', { class: 'err', role: 'alert' }); let go = null;
   const all = () => list.map((y, i) => [...picked[i], own[i].value.trim()].filter(Boolean).join(', '));

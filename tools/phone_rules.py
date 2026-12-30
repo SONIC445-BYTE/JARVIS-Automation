@@ -67,7 +67,7 @@ def rules() -> dict:
     return {
         "always": [one(p) for p in gate._ALWAYS], "near": [one(p) for p in gate._NEXT_TO_MEDICINE], "illness": one(gate._ILLNESS),
         "body": to_js(rf"\b(?:{gate._BODY}|{gate._ALSO})\b"), "script": one(gate._HEALTH_SCRIPT), "ofSomebody": one(gate._SAID_OF_SOMEBODY),
-        "medicalWord": one(gate._MEDICAL_WORD), "town": one(gate._THE_TOWN), "everydayEnding": sorted(gate._EVERYDAY_ENDING), "knownScript": sorted(gate._KNOWN_SCRIPT),
+        "medicalWord": one(gate._MEDICAL_WORD), "town": one(gate._THE_TOWN), "everydayEnding": sorted(gate.everyday_endings(gate._version())), "knownScript": sorted(gate._KNOWN_SCRIPT),
         "known": " ".join(sorted(gate._known(v))), "health": "|".join(sorted(gate._health(v))),
         "terms": one(lexicon._CLINICAL_PATTERN), "weights": {t: w for t, w in lexicon.CLINICAL_TERMS.items() if w >= lexicon.MEDIUM and t != "ward"},
         "strong": [one(p) for _, p in facts._STRONG], "specific": one(facts._SPECIFIC), "ambiguous": one(facts._AMBIGUOUS), "suffix": one(facts._DRUG_SUFFIX),

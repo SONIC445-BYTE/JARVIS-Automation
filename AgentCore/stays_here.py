@@ -109,10 +109,6 @@ _SAID_OF_SOMEBODY = re.compile(
     r"pass\w*|sleep\w*|mov\w+|see\w*|hear\w*)|depressed|drinks? too much|drinking too much|delivery date|had twins|gave birth|newborn|baby of|"
     r"refer(?:red|ring)? .+ to|snake ?bite|(?:dog|cat|insect|scorpion) bite|bitten|raped?|molested|assaulted|chakkar|behosh|saans|"
     r"(?:ka|ki|er|ke) operation|operation (?:kab|kobe|kal))\b")
-_EVERYDAY_ENDING = set("instagram telegram program diagram kilogram telegraph photography paragraph graph anagram autograph photograph "
-                       "geography biography calligraphy cinematography choreography bibliography cryptography typography "
-                       "technology astrology ideology ecology geology biology psychology sociology mythology terminology methodology "
-                       "archaeology anthropology zoology meteorology chronology apology trilogy sympathy empathy apathy telepathy".split())
 #: Hindi and Bengali script: words about health, and the small words of a general question.
 _HEALTH_SCRIPT = clinical_fact_guard._script("बुखार|खांसी|खाँसी|दर्द|बीमार|तबीयत|तबियत|इलाज|दवा|खून|शुगर|जांच|जाँच|ऑपरेशन|उल्टी|डेंगू|मलेरिया|टाइफाइड|टीबी|कैंसर|एचआईवी|मधुमेह|गर्भ|रिपोर्ट|"
                             "জ্বর|কাশি|ব্যথা|অসুখ|অসুস্থ|ওষুধ|রক্ত|অপারেশন|বমি|ডেঙ্গু|ম্যালেরিয়া|টাইফয়েড|যক্ষ্মা|টিবি|ক্যান্সার|ডায়াবেটিস|সুগার|গর্ভ|রিপোর্ট|চিকিৎসা|" +
@@ -120,9 +116,17 @@ _HEALTH_SCRIPT = clinical_fact_guard._script("बुखार|खांसी|�
 _KNOWN_SCRIPT = set(clinical_fact_guard.script_text("के का की को में से है हैं क्या कैसे क्यों कब कितना कितनी कितने और या पर लिए लक्षण इलाज दवा दवाई कारण बचाव उपाय होता होती करें रोग बच्चों सामान्य "
                     "রোগের রোগ এর র কি কী কেন কীভাবে কত হয় হলে লক্ষণ চিকিৎসা ওষুধ কারণ প্রতিকার ও এবং জন্য করে করবেন শিশুদের স্বাভাবিক").split())
 _SHORT = {"tb", "bp", "hb", "mri", "ct"}
-#: Endings no name has: "phototherapy", "antihypertensive", "cholecystectomy".
-_MEDICAL_WORD = re.compile(r"\w{3,}(?:therapy|tensives?|scopy|ectomy|otomy|ology|ologists?|graphy|graph|gram|itis|osis|a?emia|pathy|algia|uria|"
-                           r"cillin|mycin|azole|olol|pril|sartan|statin|floxacin|cycline|dipine|tidine|zepam|gliptin|gliflozin)$")
+#: Words that JARVIS has on no list are judged by how they are made: "phototherapy", "antihypertensive", "cholecystectomy".
+#: An ending alone says little. "-gram", "-uria" and "-pathy" are villages and surnames as well (Jhargram, Baduria, Kathuria,
+#: Ganapathy): there a medical part must stand before it. Words on a list are judged by the list (everyday_endings).
+#: Tried on 325,200 words of Indian village names, 8,982 Indian first names and 95,615 medical words (30 Dec 2026).
+_MEDICAL_WORD = re.compile(r"\w{3,}(?:therapy|tensives?|scopy|ectomy|otomy|ology|ologists?|graphy|graph|itis|osis|a?emia|algia|"
+                           r"cillin|mycin|azole|olol|pril|sartan|statin|floxacin|cycline|dipine|tidine|zepam|gliptin|gliflozin)|"
+                           r"\w*(?:[a-np-z]o|scinti|lamina|plani|skia|o?esopha|electrophore|milli|centi|deci|micro)gram|"
+                           r"\w*(?:[a-np-z]o|kinesi|napra|somni|toxi)pathy|"
+                           r"\w*(?:in|os|ha?emat|phosphat|urat|hydrat|citrat|acet|on|acid|chol|oxal|yl|olig|poly|p[iy]|o[cx]t|nyct|calci|natr|kali|"
+                           r"citr|citric|chlor|phyr|xanthi?|bacteri?|cupri|lith|azot|ammoni?|myc|uric|lipi?d?|melit|melan|nitrit|cylindr|cyt|"
+                           r"crystall|indican|strang|galact|f[ae]*cal|dys|sthen|ogen|phenol|pneumat|spermat|erythr|phosph|bacill|candid|pollaki(?:s|))uria")
 
 
 @functools.lru_cache(maxsize=4)
@@ -158,6 +162,18 @@ def _health(version: str) -> frozenset:
     return frozenset(" ".join(_split(w)) for w in words - _EVERYDAY if len(w) > 2 or w in _SHORT) - set("abcdefghijklmnopqrstuvwxyz") - {""}
 
 
+@functools.lru_cache(maxsize=4)
+def everyday_endings(version: str) -> frozenset:
+    """Words that end like a medical one and are none, because JARVIS knows them: plain English ("anthology", "nostalgia") and
+    places anywhere in India. What JARVIS knows beats what it guesses: they count as medical only when a health list has them."""
+    from AgentCore import vocabulary
+    words = set(gzip.decompress((_DATA / "plain_words.txt.gz").read_bytes()).decode().split())
+    for w in vocabulary.current()["words"]:
+        if w["kind"] == "place":
+            words |= set(_split(w["word"].lower()))
+    return frozenset(w for w in words if _MEDICAL_WORD.fullmatch(w)) - _health(version)
+
+
 def _split(text: str) -> list[str]:
     return re.findall(r"(?:[^\W\d_]|[\u0900-\u0DFF])+", re.sub(r"'s\b", "", re.sub(r"\bx[- ]?rays?\b", "scan", text)))
 
@@ -174,8 +190,8 @@ def _medical(text: str, version: str) -> bool:
         return True
     if _SAID_OF_SOMEBODY.search(text):
         return True
-    words, health = _split(text), _health(version)
-    return (any(_MEDICAL_WORD.fullmatch(w) and w not in _EVERYDAY_ENDING for w in words) or
+    words, health, everyday = _split(text), _health(version), everyday_endings(version)
+    return (any(_MEDICAL_WORD.fullmatch(w) and w not in everyday for w in words) or
             any(" ".join(words[i:i + n]) in health for n in range(1, 7) for i in range(len(words) - n + 1)))
 
 

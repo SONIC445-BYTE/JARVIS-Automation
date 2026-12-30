@@ -14,3 +14,13 @@ swine flu|flu|viral|bacterial|sugar level|sugar levels|blood sugar|high sugar|lo
 bukhar|bukhaar|khansi|khaansi|dard|beemar|bimar|bimaar|beemari|bimari|tabiyat|tabiat|tabeeyat|ilaj|ilaaj|dawa|dawai|dawaai|khoon|jaanch|janch|ulti|dast|chot|sujan|soojan|zakhm|ghaav|garbhvati|pet kharab|sar dard|marij|mareez|rogi
 jor hoyeche|jor|byatha|betha|osudh|oshudh|rokto|osukh|asukh|osustho|bomi|kashi hoyeche|chikitsa|chikitsha
 ka report|ki report|er report|death certificate|postmortem|post mortem
+# plain English words with a medical ending that are medical: every other plain word with such an ending is not ("anthology"), see everyday_endings()
+aetiology|etiology|anaesthesiologist|anaesthesiologists|anaesthesiology|anesthesiologist|anesthesiologists|anesthesiology|appendectomy|bacteriologist|bacteriologists|bacteriology|cardiogram|cardiologist
+cardiologists|cardiology|centigram|cytology|dermatologist|dermatologists|dermatology|electrocardiogram|electrocardiograph|electroencephalogram|electroencephalograph|embryologist|embryologists|embryology
+epidemiologist|epidemiologists|epidemiology|gerontologist|gerontologists|gerontology|gynaecologist|gynaecologists|gynaecology|gynecologist|gynecologists|gynecology|haematologist|haematologists
+haematology|hematologist|hematologists|hematology|homeopathy|hydrotherapy|hypnosis|hypnotherapy|hysterectomy|immunology|leucotomy|leukaemia|lobotomy|lumpectomy
+mammogram|mammography|mastectomy|microbiologist|microbiologists|microbiology|milligram|misdiagnosis|mononucleosis|mycology|myxomatosis|narcosis|necrosis|neurologist
+neurologists|neurology|oncologist|oncologists|oncology|ophthalmologist|ophthalmologists|ophthalmology|osteopathy|aromatherapy|pathologist|pathologists|pathology|pharmacologist
+pharmacologists|pharmacology|physiologist|physiologists|physiology|physiotherapy|psychologist|psychologists|psychopathology|psychosis|psychotherapy|radiogram|radiography|radiologist
+radiologists|radiology|radiotherapy|reflexology|sclerosis|septicaemia|septicemia|sexologist|sexologists|sonogram|tonsillectomy|toxaemia|toxemia|toxicologist
+toxicologists|toxicology|tracheotomy|vasectomy|virology
