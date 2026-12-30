@@ -36,6 +36,7 @@ function ask(said) {
   const mine = pics;
   if (!ready()) return x.bad(t('aiNone'), { acts: [[t('setUp'), () => x.go('more', 'ai'), 'main'], [t('canDo'), () => x.go('more')]] });
   if (G.why(said)) return refuse(said, 'aiHeld');
+  if (G.person(said)) return refuse(said, 'aiPerson');
   if (!mine.length) return send(said, []);
   if (!service().pictures) return refuse(said, 'noEyes');
   sure(t('picSure', service().name), t('picSend'), () => { pics = []; send(said, mine.map(p => p.data)); }, 'main', () => { draft = said; x.show(); });
@@ -51,12 +52,12 @@ function send(said, sent) {
 /* the last look at everything that goes along, whoever wrote it and whenever: '' or the text that says why not */
 function held(msgs) {
   if (rulesHeld(S.rules)) return 'rulesHeld';
-  for (const m of msgs) if (m.who === 'me' && !m.local && G.why(m.text)) return 'aiHeld';
+  for (const m of msgs) if (m.who === 'me' && !m.local) { if (G.why(m.text)) return 'aiHeld'; if (G.person(m.text)) return 'aiPerson'; }
   return '';
 }
 /* the last question was about a medical fact: the warning stands there from the first word */
 const asked = msgs => { const q = msgs.filter(m => m.who === 'me' && !m.local).pop(); return !!q && G.fact(q.text); };
-const rulesHeld = r => !!r && (!!G.why(r) || r.split('\n').some(s => !!G.why(s)));
+const rulesHeld = r => !!r && (!!G.why(r) || r.split('\n').some(s => !!G.why(s) || G.person(s)));
 /* the person's own rules go along with every question, so they pass the gate too; false when they don't */
 function setRules(r) { if (rulesHeld(r)) { x.tell(t('rulesHeld')); return false; } S.rules = r; keep(); return true; }
 async function run(plain) {
@@ -82,7 +83,7 @@ async function run(plain) {
     if (me.cut) m.end = 'cutShort'; else if (fault) m.end = fault; else if (r.end === 'length') m.end = 'tooLong';
     if (!m.text && me.cut) chat.msgs.pop();
     if (c === chat) { keepChat(); x.show(); if (near()) down(); }
-    x.mood(fault ? 'warn' : m.end ? 'hello' : 'done'); const aloud = spoken(m.text).slice(0, 1500) + (m.check ? ' ' + t('checkFacts') : '');
+    x.mood(fault ? 'warn' : m.end ? 'hello' : 'done'); const aloud = withNote(m, spoken(m.text).slice(0, 1500));
     if (S.voice && talk.aloud && m.text && !me.cut) P.call('speak', { text: aloud, lang: W.lang()[2] }).then(() => x.mood('hello'), () => {}); else setTimeout(() => { if (!now) x.mood('hello'); }, 1800);
   };
   x.show(); down(true); x.mood('think');
@@ -103,6 +104,7 @@ P.on('ai', y => { if (now && y.ask === now.id) now.hear(y.line); });
 const near = () => { const p = x.page(); return p.scrollHeight - p.scrollTop - p.clientHeight < 140; };
 const down = hard => setTimeout(() => { const p = x.page(); p.scrollTo({ top: p.scrollHeight, behavior: hard ? 'auto' : 'smooth' }); }, 30);
 const ended = s => s.replace(/\S+$/, '');  // without the word that is still being written: "500 m" may become "500 mg"
+const withNote = (m, s) => m.check ? s + '\n\n' + t('checkFacts') : s;  // the warning goes where the answer goes
 function show(m, live) {
   const text = live ? ended(m.text) : m.text, out = rich(text, h, web);
   if (live && !text.trim()) out.push(h('p', { class: 'soft wait' }, t('thinking'), h('i', {}), h('i', {}), h('i', {})));
@@ -116,7 +118,7 @@ function bubble(m, k) {
   if (m.who === 'me') return h('div', { class: 'mine' }, h('div', { class: 'said' }, (m.pics || []).length ? h('div', { class: 'pics' }, m.pics.map(p => h('img', { src: p, alt: '' }))) : m.had ? h('small', {}, t('picGone', String(m.had))) : null, m.text ? h('p', {}, m.text) : null),
     !m.local && !now && k >= c.msgs.length - 2 ? iconButton('pen', t('edit'), () => { draft = m.text; c.msgs = c.msgs.slice(0, k); if (!k) c.title = ''; x.show(); if (field) field.focus(); }, 'small') : null);
   return h('div', { class: 'theirs' }, h('div', live ? { class: 'rich', 'data-now': '', 'aria-live': 'off' } : { class: 'rich' }, show(m, live)),
-    live || m.local ? null : h('div', { class: 'under' }, m.text ? [iconButton('copy', t('copy'), e => { P.call('copy', { text: m.text }).catch(() => {}); const b = e.currentTarget; b.replaceChildren(icon('tick')); setTimeout(() => b.replaceChildren(icon('copy')), 1200); }), iconButton('sound', t('readOut'), () => P.call('speak', { text: spoken(m.text), lang: W.lang()[2] }).catch(() => {})), iconButton('share', t('share'), () => P.call('share', { text: spoken(m.text) + (m.check ? '\n\n' + t('checkFacts') : '') }).catch(() => {})),
+    live || m.local ? null : h('div', { class: 'under' }, m.text ? [iconButton('copy', t('copy'), e => { P.call('copy', { text: withNote(m, m.text) }).catch(() => {}); const b = e.currentTarget; b.replaceChildren(icon('tick')); setTimeout(() => b.replaceChildren(icon('copy')), 1200); }), iconButton('sound', t('readOut'), () => P.call('speak', { text: withNote(m, spoken(m.text)), lang: W.lang()[2] }).catch(() => {})), iconButton('share', t('share'), () => P.call('share', { text: withNote(m, spoken(m.text)) }).catch(() => {})),
       h('button', { type: 'button', class: 'icon', 'aria-label': t('goodAnswer'), 'aria-pressed': String(m.vote === 1), onclick: vote(m, 1) }, icon('up')), h('button', { type: 'button', class: 'icon', 'aria-label': t('badAnswer'), 'aria-pressed': String(m.vote === -1), onclick: vote(m, -1) }, icon('down'))] : null, last ? iconButton('again', t('again'), again) : null));
 }
 function thread() { box = h('div', { class: 'thread' }, c.msgs.map(bubble)); return box; }

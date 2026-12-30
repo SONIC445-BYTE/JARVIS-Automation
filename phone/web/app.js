@@ -232,10 +232,10 @@ function write(title, had, then) {
 const say = text => { const close = sheet(h('p', {}, text), button(t('close'), () => close(), 'main')); };
 // ------------------------------------------------------------ new versions
 const upd = { part: 0, busy: false, wait: false };
-const newer = () => S.upd && S.upd.build > (info.build || 0) ? S.upd : null;
-/* once in six hours while the app is open; twice a day Android itself does it (Update.java) */
+const newer = () => [S.upd, info.found].filter(x => x && x.build > (info.build || 0)).sort((a, b) => b.build - a.build)[0] || null;  // found here, or by Android's job meanwhile
+/* once in six hours when the app is opened, unless the person switched it off; twice a day Android itself does it (Update.java) */
 async function lookUpdate(hard) {
-  if (!hard && Date.now() - (S.updAt || 0) < 216e5) return;
+  if (!hard && (info.byItself === false || Date.now() - (S.updAt || 0) < 216e5)) return;
   try { S.upd = await P.call('updateLook'); S.updAt = Date.now(); keep(); if (hard && !newer()) say(t('updNone')); if (tab === 'more' || tab === 'talk' && !chat.open() && !talk.ear) draw(); } catch (e) { if (hard) say(t('updFail')); }
 }
 async function goUpdate() {

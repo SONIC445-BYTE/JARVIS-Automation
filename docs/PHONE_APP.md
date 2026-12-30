@@ -21,7 +21,13 @@ With a free key the maker may use what you write to make its AI better, and peop
 ## New versions
 From 0.3 on JARVIS brings itself up to date from this repo's Releases page. The first time Android asks whether JARVIS may install apps: that is only for its own new versions. More, "Update by itself, on Wi-Fi" turns it off. Notes and chats stay. Versions 0.1 and 0.2 have to be uninstalled once, because each of them was signed with a throw-away key.
 
-For the owner: the key that signs the app is in the repo's secret `JARVIS_APP_KEY` (Settings, Secrets and variables, Actions). `phone/key/make.js` makes it in the browser. Keep a copy in a safe place and give it to nobody: with it and the right to write to this repo, somebody could put any app on every phone that has JARVIS.
+For the owner, once:
+1. Make the key on the page "JARVIS key" (`phone/key/make.js` in your own browser).
+2. On GitHub: Settings, Environments, New environment, name `release`. Tick "Required reviewers" and add yourself. Under "Deployment branches and tags" choose "Selected branches and tags" and add `main`.
+3. In the same place "Add environment secret": name `JARVIS_APP_KEY`, value: the key.
+4. Keep a copy of the key in a safe place and give it to nobody. Its mark (64 letters and digits, no secret) goes into `phone/android/signer.txt`.
+
+From then on each release waits until you tap "Review deployments", "Approve" on GitHub. With the key and that tap an app reaches every phone that has JARVIS.
 
 ## With JARVIS on the PC
 1. Both in the same Wi-Fi. At the PC say "Jarvis, pair my phone" and "yes". A code appears on the PC's screen. If Windows asks, allow JARVIS on **private** networks.

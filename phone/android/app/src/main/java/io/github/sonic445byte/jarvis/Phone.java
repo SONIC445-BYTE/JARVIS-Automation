@@ -173,10 +173,10 @@ final class Phone {
                 Update.Found x = Update.look(app);
                 return x == null ? null : new JSONObject().put("build", x.build).put("version", x.version);
             }
-            case "updateGo": return Update.go(app);
+            case "updateGo": return Update.go(app, false);
             case "updateAllow": go(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.fromParts("package", app.getPackageName(), null))); return null;
             case "updateByItself": Keep.page(app).edit().putBoolean("byItself", a.getBoolean("on")).apply(); Update.plan(app); return null;
-            case "erase": Keys.forget(app); Chats.forget(app); PcService.close(); Reminders.forgetAll(app); Keep.page(app).edit().clear().apply(); Keep.known(app, null); app.getSystemService(NotificationManager.class).cancelAll(); return null;
+            case "erase": Keys.forget(app); Chats.forget(app); PcService.close(); Reminders.forgetAll(app); boolean self = Update.byItself(app); Keep.page(app).edit().clear().putBoolean("byItself", self).apply(); Keep.known(app, null); app.getSystemService(NotificationManager.class).cancelAll(); return null;
             case "pcPair": {
                 PcService.close();
                 PcLink.Known k = PcLink.pair(a.getString("code"), a.optString("address", ""), Build.MODEL);
@@ -236,7 +236,7 @@ final class Phone {
 
     private JSONObject info() throws JSONException, PackageManager.NameNotFoundException {
         String who = Settings.Secure.getString(app.getContentResolver(), "assistant");
-        return new JSONObject().put("version", app.getPackageManager().getPackageInfo(app.getPackageName(), 0).versionName).put("sdk", Build.VERSION.SDK_INT).put("build", Update.mine(app)).put("mayUpdate", Update.allowed(app)).put("byItself", Update.byItself(app)).put("demo", false)
+        return new JSONObject().put("version", app.getPackageManager().getPackageInfo(app.getPackageName(), 0).versionName).put("sdk", Build.VERSION.SDK_INT).put("build", Update.mine(app)).put("mayUpdate", Update.allowed(app)).put("byItself", Update.byItself(app)).put("found", new org.json.JSONTokener(Keep.page(app).getString("found", "null")).nextValue()).put("demo", false)
                 .put("ai", new JSONObject().put("google", Keys.has(app, "google")).put("groq", Keys.has(app, "groq"))).put("exact", Reminders.exact(app)).put("notify", notices()).put("assistant", who != null && who.startsWith(app.getPackageName() + "/"));
     }
 

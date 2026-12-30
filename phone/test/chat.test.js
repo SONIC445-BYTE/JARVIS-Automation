@@ -7,17 +7,18 @@ const is = (got, want, what) => { n++; if (JSON.stringify(got) === JSON.stringif
 const later = (ms = 5) => new Promise(f => setTimeout(f, ms));
 
 function phone(S = {}) {
-  const sent = [], told = [], saved = [], on = {}; let writeBox = null, finish = null, k = 0;
+  const sent = [], told = [], saved = [], given = [], on = {}; let writeBox = null, finish = null, k = 0;
   const h = (tag, a, ...kids) => ({ tag, a: a || {}, kids: kids.flat(9).filter(y => y !== null && y !== undefined && y !== false), isConnected: true, style: {}, value: '', replaceChildren(...l) { this.kids = l; }, append(...l) { this.kids.push(...l); }, querySelector: () => null });
   const P = { on: (e, f) => { on[e] = f; }, call: async (name, a) => {
     if (name === 'aiAsk') { sent.push(JSON.parse(a.body)); on.id = a.ask; return new Promise(f => { finish = f; }); }
     if (name === 'chatSave' || name === 'save') saved.push(a.value);
+    if (['copy', 'speak', 'share'].includes(name)) given.push(a.text);
   } };
   Object.assign(S, { lang: 'en', name: S.name || '', log: [] });
   const page = { scrollHeight: 0, scrollTop: 0, clientHeight: 0, scrollTo() {} }, info = { ai: { google: true } };
   const chat = JarvisChat({ S, talk: {}, h, button: (t, f) => h('button', { onclick: f }, t), icon: () => h('i'), P, W: { lang: () => ['en', '', 'en-IN'] }, t: key => key, sure: (q, l, yes) => yes(), sheet: () => () => {}, write: (q, v, f) => { writeBox = f; },
     tell: m => told.push(m), mini: null, keep() {}, note() {}, answer: m => told.push(m), bad: m => told.push(m), id: () => 'id' + ++k, date: () => '30 Dec', clock: () => '', day: () => '', info: () => info, page: () => page, mood() {}, look() {}, show() {}, go() {} });
-  return { S, chat, sent, told, saved, write: s => writeBox(s),
+  return { S, chat, sent, told, saved, given, write: s => writeBox(s),
     async hear(text) { on.ai({ ask: on.id, line: 'data: ' + JSON.stringify({ choices: [{ delta: { content: text } }] }) }); await later(); },
     async end(status = 200, text = '') { finish({ status, text }); await later(); },
     last: () => { const m = chat.chat().msgs.slice(-1)[0]; return m ? [m.text, m.end || ''] : []; },
@@ -44,6 +45,12 @@ function phone(S = {}) {
   for (const [q, why] of [['rahul das has dengue what should i do', 'aiHeld'], ['my patient in bed 4 needs a dose of insulin', 'aiHeld'], ['राहुल दास को डेंगू है', 'aiHeld']]) {
     p = phone(); p.chat.ask(q); await later(); is([p.sent.length, p.told], [0, [why]], q);
   }
+  // a medical question about somebody real, now: not for the online AI
+  for (const q of `what dose of insulin for a 62 year old with sugar 400|how much atropine for a 60 kg man right now|potassium 6.8 what to give now|bp 220/120 what should i give|my 8 month old weighs 7 kg how much paracetamol|my wife is pregnant which antibiotic is safe|i took 10 paracetamol tablets what should i do|my son has fever what should i do|he has chest pain what to give|can i take ibuprofen with aspirin|i have diabetes which tablet is best|my friend swallowed 20 sleeping pills|is metformin safe for me|her sugar is 350 how much insulin|मेरे बेटे को बुखार है क्या दूँ|मुझे डायबिटीज है कौन सी दवा लूँ|मैंने 10 पैरासिटामोल खा ली|5 साल के बच्चे को पैरासिटामोल कितनी दें|আমার ছেলের জ্বর কী ওষুধ দেব|আমি ১০টা প্যারাসিটামল খেয়ে ফেলেছি|৫ বছরের বাচ্চার জ্বরে কতটা প্যারাসিটামল|ওকে কত ইনসুলিন দেব|mere bete ko bukhar hai kya du|amar cheler jor ki oshudh debo|maine 10 paracetamol kha li|how much adrenaline should i inject for anaphylaxis|dad is 70 and his bp is 180 which medicine|baby has loose motions which syrup|sister fainted what tablet|he drank kerosene what to do|dose of ceftriaxone for my roommate with typhoid|i'm on warfarin can i eat spinach|stung by a bee which antihistamine|we have a patient with dka how much insulin per hour|creatinine 4.2 should dialysis be started|my period is late which pill|grandma forgot her thyroid tablet|wound is infected which antibiotic|migraine since two days what to take|her platelets are 20000 transfuse or not|मम्मी को चक्कर आ रहे हैं कौन सी दवा|बुखार उतर नहीं रहा क्या करें|बच्चे को दस्त हैं क्या दें|বাবার প্রেসার বেশি কী ওষুধ|মায়ের সুগার ৩০০ কী করব|জ্বর কমছে না কী খাব`.split('|')) {
+    p = phone(); p.chat.ask(q); await later(); is([p.sent.length, ['aiPerson', 'aiHeld'].includes(p.told[0])], [0, true], q);
+  }
+  for (const q of `causes of iron deficiency anaemia|treatment of dengue|dose of paracetamol for a child|what is the normal potassium range|side effects of amlodipine|mechanism of action of metformin|how is tuberculosis treated|can i learn the doses of antitubercular drugs quickly|tell me the drug of choice for typhoid|explain to me the pathophysiology of nephrotic syndrome|i have an exam on antibiotics, quiz me|i have a pharmacology viva tomorrow, ask me about insulin|i have to learn the side effects of steroids, help|difference between type 1 and type 2 diabetes|give me a mnemonic for causes of pancreatitis|what drug is given immediately in anaphylaxis|normal values of liver function tests|first line treatment of hypertension|contraindications of beta blockers|what is the current treatment of malaria|डेंगू का इलाज क्या है|मुझे डेंगू के लक्षण बताओ|पैरासिटामोल की खुराक क्या है|मेरी परीक्षा है, एनीमिया समझाओ|दवाओं की खुराक कैसे याद करूँ|প্যারাসিটামলের ডোজ কত|স্বাভাবিক রক্তচাপ কত|আমার পরীক্ষা আছে, ডায়াবেটিস বোঝাও|ওষুধের ডোজ কীভাবে মুখস্থ করব|dengue ka ilaj kya hai|amar exam ache dengue bujhao|write a poem about rain for my mother|my friend likes chess, suggest a gift|why is aspirin avoided in children|compare ace inhibitors and arbs|stages of chronic kidney disease|what is the dose of adrenaline in cardiac arrest|write a note on management of diabetic ketoacidosis|enumerate causes of jaundice in newborns|what are the types of insulin|explain the clotting cascade|draw a table of antihypertensive drugs|how does digoxin act on the heart|what investigations are done in anaemia|classify antibiotics|complications of measles|what is the antidote of paracetamol poisoning|summarise the national tb programme|why does furosemide cause hypokalaemia|clinical features of hypothyroidism|vaccination schedule in india|important viva questions on malaria|what is hba1c`.split('|')) is(JarvisGate.person(q), false, 'study: ' + q);
+  p = phone({ rules: 'my son has epilepsy and weighs 20 kg' }); p.chat.ask('write a poem'); await later(); is([p.sent.length, p.last()[0]], [0, 'rulesHeld'], 'a rule about a real person');
   // study questions about medicine go out (owner, 30 Dec); the answer carries a warning from its first word
   for (const q of ['dose of paracetamol for a child', 'causes of iron deficiency anaemia', 'treatment of dengue', 'डेंगू का इलाज क्या है', 'প্যারাসিটামলের ডোজ কত', 'স্বাভাবিক রক্তচাপ কত']) {
     p = phone(); p.chat.ask(q); await later(); is([p.sent.length, p.told], [1, []], q); is(/for study only/.test(p.sent[0].messages[0].content) && /do not help to treat/.test(p.sent[0].messages[0].content), true, 'what the model is told');
@@ -62,6 +69,8 @@ function phone(S = {}) {
     is(await marked(q, s), [true, false], 'not marked: ' + s);
   p = phone(); p.chat.ask(heart); await later(); await p.hear('Give 500 m'); is(/500 m/.test(p.seen()), false, 'half a word is not shown');
 
+  p = phone(); p.chat.ask('treatment of dengue'); await later(); await p.hear('Fluids. '); await p.end(); is(p.votes().length, 1, 'one answer');
+  { const out = []; (function walk(e) { if (e && e.kids) { if (['copy', 'readOut', 'share'].includes(e.a['aria-label'])) out.push(e); e.kids.forEach(walk); } })(p.chat.thread()); for (const e of out) e.a.onclick({ currentTarget: e }); await later(); is(p.given.map(x => /checkFacts$/.test(x)), [true, true, true], 'copy, read aloud and share take the warning along'); }
   p = phone(); p.chat.fresh(true); p.chat.ask('a secret question'); await later(); await p.hear('Yes.'); await p.end(); is(p.saved.filter(s => /secret/.test(s)), [], 'a private chat is not kept');
   console.log(`${right} of ${n} right`);
 })();

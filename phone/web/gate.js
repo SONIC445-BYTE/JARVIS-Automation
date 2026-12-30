@@ -6,7 +6,7 @@
 'use strict';
 // without the rules, or with only a part of them, nothing goes out
 const R = root.JarvisRules, NEED = 'always near strong illness body script ofSomebody specific ambiguous suffix cues number units medicalWord town terms known health knownScript everydayEnding weights scriptStrong scriptTerm scriptCues scriptUnits scriptEveryday'.split(' ');
-if (!R || NEED.some(k => !R[k] || !(typeof R[k] === 'object' && !Array.isArray(R[k]) ? Object.keys(R[k]) : R[k]).length)) { root.JarvisGate = { ready: false, why: () => 'patient', fact: () => true, saysFact: () => true, health: () => true, walker: () => () => true }; if (typeof module !== 'undefined') module.exports = root.JarvisGate; return; }
+if (!R || NEED.some(k => !R[k] || !(typeof R[k] === 'object' && !Array.isArray(R[k]) ? Object.keys(R[k]) : R[k]).length)) { root.JarvisGate = { ready: false, why: () => 'patient', person: () => true, fact: () => true, saysFact: () => true, health: () => true, walker: () => () => true }; if (typeof module !== 'undefined') module.exports = root.JarvisGate; return; }
 const re = (s, f) => new RegExp(s, f || 'u'), all = l => l.map(s => re(s));
 const always = all(R.always), near = all(R.near), strong = all(R.strong), [illness, body, script, ofSomebody, specific, ambiguous1, suffix, cues, number, units, scriptStrong, scriptTerm, scriptCues, scriptUnits] = ['illness', 'body', 'script', 'ofSomebody', 'specific', 'ambiguous', 'suffix', 'cues', 'number', 'units', 'scriptStrong', 'scriptTerm', 'scriptCues', 'scriptUnits'].map(k => re(R[k]));
 const medicalWord = re('^(?:' + R.medicalWord + ')$'), town = re(R.town, 'gu'), terms = re(R.terms, 'giu'), ambiguous = re(R.ambiguous, 'gu'), scriptEveryday = re(R.scriptEveryday, 'gu'), strict = t => t.replace(scriptEveryday, ' ');
@@ -33,6 +33,28 @@ function why(text) {
   if (m && unknown(t)) return 'patient';
   return (m || body.test(t)) && near.some(p => p.test(t)) ? 'patient' : '';
 }
+/* A medical question that is about somebody real and now, not about a book: "my son weighs 10 kg how much paracetamol",
+ * "potassium 6.8 what to give now". Those don't go out, whatever the study questions may do (owner, 30 Dec). */
+const LEARNS = /(?<!\p{L})(?:exams?|viva|lectures?|assignments?|presentation|seminar|mcqs?|notes|class|classes|syllabus|textbooks?|mnemonics?)(?!\p{L})|परीक्षा|एग्ज़?ाम|क्लास|नोट|পরীক্ষা|ক্লাস|নোট/u;
+const somebody = [
+  // a relative, a friend, a patient
+  /(?<!\p{L})(?:my|our|his|her|their) (?:\S+ ){0,3}(?:son|daughter|baby|babies|child|children|kids?|boy|girl|mother|mom|mum|father|dad|wife|husband|partner|brother|sister|friend|uncle|aunt|grand\p{L}+|neighbou?r|roommate|classmate|patients?|colleague|cousin|niece|nephew|dog|cat|(?:year|month|week|day)s?[ -]olds?)(?!\p{L})/,
+  /^(?:dad|daddy|papa|mum|mom|mummy|mother|father|sister|brother|grandma|grandpa|baby|son|daughter|wife|husband) /, /(?<!\p{L})(?:he|she|him|hers?|myself)(?!\p{L})/, /(?<!\p{L})(?:we have|we got|there is) (?:a|one|this) (?:\S+ )?(?:patient|case|child|baby|man|woman)(?!\p{L})/, /(?<!\p{L})my (?:\S+ ){1,2}(?:is|are|has|have|hurts?|won't)(?!\p{L})/,
+  // what was found, and then the question: "wound is infected which antibiotic", "creatinine 4.2 should dialysis be started"
+  /\S \S+ (?:.* )?(?:what to (?:do|take|give)|which \p{L}+)$/, /(?:\p{Nd}+[.\/]\p{Nd}+|\p{Nd}{3,}).* (?:should|which|what)(?!\p{L})/,
+  // the person: "i took 10 tablets", "should i take", "safe for me"
+  /(?<!\p{L})i (?:feel|felt|took|take|ate|swallowed|drank|got|had|was|am (?:taking|having|feeling|on|pregnant|allergic|diabetic|\p{Nd}))(?!\p{L})/, /(?<!\p{L})i(?:'m|'ve| have been| have taken) (?:taking|having|feeling|on|pregnant|allergic|diabetic|got|had|taken)(?!\p{L})/, /(?<!\p{L})(?:should|can|could|may|do|shall|must) i (?:give|take|do|use|start|stop|inject|apply|call|go|eat|drink)(?!\p{L})/, /(?<!\p{L})(?:for me|safe to take|help me with)(?!\p{L})/,
+  // age or weight of somebody
+  /\p{Nd}{1,3}[ -]?(?:years?|yrs?|y|months?|weeks?|days?)[ -]?olds?(?!\p{L})/, /\p{Nd}(?:[.]\p{Nd}+)? ?(?:kg|kgs|kilos?) (?:\S+ )?(?:man|woman|child|baby|boy|girl|patient|person|male|female|adult|infant)(?!\p{L})/, /(?<!\p{L})(?:weighs?|weighing) \p{Nd}/,
+  // at this moment
+  /(?<!\p{L})(?:right now|just now|tonight|at the moment|since (?:yesterday|morning|last night)|for the last|this (?:morning|evening))(?!\p{L})/, /(?<!\p{L})(?:give|given|do|done|take|use|start|need|needs|needed|help) (?:\S+ )?now(?!\p{L})/,
+  // Hindi and Bengali, in their own letters and in Latin ones
+  /मुझे (?!.*(?:बताओ|बताइए|बता दो|समझा|पढ़|सिखा|याद|जानना))/, /मैंने|मैने|उसे |उसको|उनको|उन्हें|अभी|तुरंत|(?<!याद )(?:दूँ|दूं|लूँ|लूं|करूँ|करूं)|खाऊँ|खाऊं|खिलाऊँ|खिलाऊं|पिलाऊँ|पिलाऊं/, /\p{Nd} ?(?:साल|वर्ष|महीने|माह|किलो|किग्रा) (?:का|की|के)/,
+  /আমি .*(?:খেয়েছি|খেয়ে|খাচ্ছি|নিয়েছি|খাব)/, /ওকে|ওর |তাকে|এখনই|এখুনি|এখন (?:কী|কি|দেব|খাব|করব)|(?<!মুখস্থ |মনে )(?:দেব|খাব|করব|খাওয়াব|নেব)(?!\p{L}|\p{M})/, /\p{Nd} ?(?:বছর|মাস|দিন|কেজি|কিলো)(?:ের|র)? ?(?:বাচ্চা|শিশু|মেয়ে|ছেলে|মহিলা|রোগী|লোক|মানুষ|বয়স)/,
+  /(?<!\p{L})(?:mujhe|mujhko|maine|usko|abhi|turant|du|doon|dun|lu|loon|lun|karu|karoon|karun|khau|khaun|khilau|amake|ekhoni|debo|dibo|khabo|korbo|nebo|khaowabo|kheyechi|kheye felechi)(?!\p{L})/
+].map(p => re(p.source.normalize('NFC')));
+const mineToo = re(String.raw`(?<!\p{L})i have(?! to)(?!\p{L})|(?<!\p{L})(?:mera|mere|meri|amar)(?!\p{L})|मेरे|मेरी|मेरा|हमारे|हमारी|আমার|আমাদের(?! (?:শরীর|দেশ))`.normalize('NFC'));  // also "I have an exam"
+const person = text => { const t = plain(text); return !!t && (fact(t) || medical(t) || aboutBody.test(t)) && (somebody.some(p => p.test(t)) || mineToo.test(t) && !LEARNS.test(t)); };
 /* a question for a medical fact: a dose, a treatment, a normal value */
 function fact(text) {
   const t = plain(text);
@@ -46,7 +68,7 @@ function fact(text) {
 /* a sentence of an answer that states one */
 const saysFact = s => { const t = plain(s); return !!t && (units.test(t) || scriptUnits.test(t) || (/\p{Nd}/u.test(t) && fact(t))); };
 /* is the talk about the body or medicine? Then a number with "%" or "units" in an answer is a medical one, and in a talk about cricket it isn't */
-const aboutBody = /(?<!\p{L})(?:kidneys?|hearts?|livers?|lungs?|brains?|blood|stomach|bowels?|intestines?|pancreas|spleen|thyroid|muscles?|bones?|nerves?|skin|hormones?|cells?|human body|anatomy|physiology|patients?|doctors?|medicines?|medical|drugs?|tablets?|vitamins?|diet|calories|weight loss|pregnan\p{L}*|bab(?:y|ies)|infants?)(?!\p{L})|किडनी|गुर्द|हृदय|दिल|लिवर|यकृत|फेफड़|दिमाग|मस्तिष्क|रक्त|हड्ड|हार्मोन|शरीर|विटामिन|মস্তিষ্ক|কিডনি|বৃক্ক|হৃৎপিণ্ড|হৃদ|লিভার|যকৃৎ|ফুসফুস|রক্ত|হাড়|হরমোন|শরীর|ভিটামিন/u;
+const aboutBody = /(?<!\p{L})(?:kidneys?|hearts?|livers?|lungs?|brains?|blood|stomach|bowels?|intestines?|pancreas|spleen|thyroid|muscles?|bones?|nerves?|skin|hormones?|cells?|human body|anatomy|physiology|patients?|doctors?|medicines?|medical|drugs?|tablets?|pills?|capsules?|syrup|injections?|poison\p{L}*|overdose\p{L}*|bleeding|unconscious|vomit\p{L}*|fever|pain|kerosene|faint\p{L}*|stung|bitten|swallow\p{L}*|vitamins?|diet|calories|weight loss|pregnan\p{L}*|bab(?:y|ies)|infants?)(?!\p{L})|किडनी|गुर्द|हृदय|दिल|लिवर|यकृत|फेफड़|दिमाग|मस्तिष्क|रक्त|हड्ड|हार्मोन|शरीर|विटामिन|মস্তিষ্ক|কিডনি|বৃক্ক|হৃৎপিণ্ড|হৃদ|লিভার|যকৃৎ|ফুসফুস|রক্ত|হাড়|হরমোন|শরীর|ভিটামিন/u;
 const talkOf = s => { const t = plain(s); return medical(t) || aboutBody.test(t); };
 const HOW_OFTEN = '(?:every|each) (?:[\\p{L}\\p{N}-]+ ){0,2}(?:hours?|hrs?)|(?:once|twice|thrice|times) (?:a|per|each|every) (?:day|week)|(?:once|twice|thrice) daily|\\p{Nd} ?hourly|per day|daily|दिन में \\S+ ?बार|(?:हर|प्रति) (?:\\S+ )?(?:घंटे|घण्टे)|रोज़? \\S+ बार|দিনে \\S+ ?বার|(?:প্রতি|প্রত্যেক) (?:\\S+ )?(?:ঘণ্টা|ঘন্টা)|(?:ঘণ্টা|ঘন্টা) (?:পর|অন্তর)';
 const often = re(HOW_OFTEN.normalize('NFC')), weight = /\p{Nd}\s*(?:mg|mcg|µg|iu)(?!\p{L})/u, orders = /(?:give|take)\P{Nd}*\p{Nd}[\p{Nd}.]*\s*(?:mg|mcg|µg|iu|units?|ml)(?!\p{L})/u;
@@ -63,11 +85,11 @@ function walker(medicalTalk) {
     med = med || talkOf(s);
     if (weight.test(t) && (nowAndThen.test(t) || often.test(t)) || orders.test(t) || scriptUnits.test(t) && often.test(t)) return true;
     if (!med) return false;
-    if (saysFact(s) || inWords.test(t) || often.test(t) && amount.test(t) || under && digit) return true;
+    if (saysFact(s) || fact(t) || inWords.test(t) || often.test(t) && amount.test(t) || under && digit) return true;
     if (aboutDose.test(t) && (row || /[:：]\W*$/.test(t) || /^\s*#/.test(s) || /^\*\*.*\*\*\W*$/.test(t))) under = true; else if (!row && !item) under = false;
     return false;
   };
 }
-root.JarvisGate = { ready: true, why, fact, saysFact, health: talkOf, walker };
+root.JarvisGate = { ready: true, why, person, fact, saysFact, health: talkOf, walker };
 if (typeof module !== 'undefined') module.exports = root.JarvisGate;
 })(typeof window === 'undefined' ? globalThis : window);

@@ -9,7 +9,7 @@ const der = (tag, ...l) => { const b = join(...l), n = b.length, size = n < 128 
 const text = s => new TextEncoder().encode(s), SEQ = 0x30, bytes = (...x) => Uint8Array.of(...x);
 const SHA256_RSA = der(SEQ, der(6, bytes(0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d, 1, 1, 11)), bytes(5, 0));
 const called = s => der(SEQ, der(0x31, der(SEQ, der(6, bytes(0x55, 4, 3)), der(12, text(s)))));
-const day = d => der(0x18, text(d.toISOString().replace(/[-:T]|\.\d+/g, '')));  // 20261230101500Z
+const day = d => { const s = d.toISOString().replace(/[-:T]|\.\d+/g, ''); return d.getUTCFullYear() < 2050 ? der(0x17, text(s.slice(2))) : der(0x18, text(s)); };  // 261230101500Z, from 2050 on 20501230101500Z
 const pem = (name, b) => { let s = ''; for (const x of b) s += String.fromCharCode(x); return `-----BEGIN ${name}-----\n${btoa(s).match(/.{1,64}/g).join('\n')}\n-----END ${name}-----\n`; };
 
 async function make(crypto, now) {

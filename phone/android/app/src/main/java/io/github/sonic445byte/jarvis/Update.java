@@ -162,7 +162,7 @@ final class Update {
     static boolean allowed(Context c) { return c.getPackageManager().canRequestPackageInstalls(); }
 
     /** The whole way for the newest version. True when there was one. */
-    static boolean go(Context c) throws Exception {
+    static boolean go(Context c, boolean quiet) throws Exception {
         if (!busy.compareAndSet(false, true)) return true;
         try {
             Found x = look(c);
@@ -170,6 +170,7 @@ final class Update {
             if (!allowed(c)) throw new Not("updAllow");
             File f = fetch(c, x);
             check(c, f, x);
+            if (quiet && MainActivity.inFront) { f.delete(); note(c, x.version, null); return true; }  // the person came meanwhile
             Keep.page(c).edit().putBoolean("updating", MainActivity.inFront).commit();  // this app ends in the next moment
             install(c, f);
             return true;
@@ -192,8 +193,9 @@ final class Update {
                 try {
                     Found x = byItself(this) ? look(this) : null;
                     if (x != null) {
+                        Keep.page(this).edit().putString("found", new JSONObject().put("build", x.build).put("version", x.version).toString()).commit();  // the page shows it, however long ago it looked itself
                         // not under the person's hands, and before Android 12 it always wants a tap
-                        if (MainActivity.inFront || !allowed(this) || Build.VERSION.SDK_INT < 31) note(this, x.version, null); else go(this);
+                        if (MainActivity.inFront || !allowed(this) || Build.VERSION.SDK_INT < 31) note(this, x.version, null); else go(this, true);
                     }
                 } catch (Not e) { android.util.Log.w("JARVIS", "update: " + e.getMessage()); }
                 catch (Exception e) { android.util.Log.w("JARVIS", "update: " + e.getClass().getSimpleName()); }

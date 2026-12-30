@@ -233,10 +233,14 @@ def updates(folder):
     adb("install", f"{folder}/1.apk", wait=300)
     adb("shell", "am", "start", "-W", "-n", f"{APP}/.MainActivity")
     until("JARVIS.", 60)
-    tap("Start")
-    until("What can I do for you", 30)
+    for _ in range(6):  # right after the old app went, the first page takes long and a tap can come too early
+        tap("Start")
+        if until("What can I do for you", 10):
+            break
     say("note that the library closes at 8")
+    check("update: the first version runs", until("library closes", 10) and version() == 1, texts())
     give(2)
+    time.sleep(3)
     adb("shell", "am", "force-stop", APP)
     adb("shell", "am", "start", "-W", "-n", f"{APP}/.MainActivity")
     check("update: a new version is found", until("JARVIS 0.3 is here", 30), texts())
@@ -268,6 +272,10 @@ def updates(folder):
             time.sleep(2)
             said = adb("logcat", "-d", "-s", "JARVIS")
         check(f"update: not with {'another key' if n == 4 else 'another file' if n == 5 else 'an old file under a new number'}", why in said and version() == 3, f"version {version()} | {said[-160:].strip()}")
+    adb("uninstall", APP)
+    print("ROW|signed with a key like the lasting one|" + adb("install", f"{folder}/4.apk", wait=300).strip()[-60:], flush=True)
+    adb("shell", "am", "start", "-W", "-n", f"{APP}/.MainActivity")
+    check("update: an app signed with a key from phone/key/make.js runs", version() == 4 and until("JARVIS.", 60), f"version {version()}")
     server.shutdown()
 
 
