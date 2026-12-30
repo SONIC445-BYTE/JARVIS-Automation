@@ -51,8 +51,30 @@ function rich(text, h, open) {
   }
   return out;
 }
+/* where the finished part of a growing text ends: behind an empty line that is in no code block and that no
+ * list or table goes on after */
+function settled(s) {
+  let at = 0, fence = false, i = 0;
+  while (i < s.length) {
+    let e = s.indexOf('\n', i); if (e < 0) break;
+    const l = s.slice(i, e);
+    if (/^\s*(?:```|~~~)/.test(l)) fence = !fence;
+    if (!fence && !l.trim() && /^(?:\*\*[^\s*]|(?![-*+•]\s|\d{1,3}[.)]?(?:\s|$)|[-*_]|\||[ \t]|\n)[\s\S])/.test(s.slice(e + 1))) at = e + 1;
+    i = e + 1;
+  }
+  return at;
+}
+/* draws a growing answer into `box`: grow(text) as often as wanted */
+function growing(box, h, open) {
+  let at = 0, kept = 0;
+  return text => {
+    const to = Math.max(at, settled(text)), fresh = to > at ? rich(text.slice(at, to), h, open) : [];
+    while (box.childNodes.length > kept) box.lastChild.remove();
+    box.append(...fresh, ...rich(text.slice(to), h, open)); at = to; kept += fresh.length;
+  };
+}
 /* the same as plain words, for reading aloud and for sharing */
 const spoken = s => String(s).replace(/```[\s\S]*?(```|$)/g, ' ').replace(/^\s*\|?[\s:|-]{5,}$/gm, '').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/https:\/\/\S+/g, ' ').replace(/[*_`#>|]+/g, ' ').replace(/[ \t]+/g, ' ').trim();
-root.JarvisRich = { rich, spoken };
+root.JarvisRich = { rich, spoken, settled, growing };
 if (typeof module !== 'undefined') module.exports = root.JarvisRich;
 })(typeof window === 'undefined' ? globalThis : window);

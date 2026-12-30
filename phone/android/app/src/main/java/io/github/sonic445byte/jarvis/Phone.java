@@ -36,6 +36,7 @@ import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
 import android.telephony.PhoneNumberUtils;
 import android.telephony.TelephonyManager;
+import android.view.HapticFeedbackConstants;
 import android.webkit.JavascriptInterface;
 import java.io.IOException;
 import java.util.ArrayList;
@@ -168,6 +169,8 @@ final class Phone {
                 Keys.put(app, a.getString("service"), key); return null;
             }
             case "aiModels": case "aiAsk": return ai(a, "aiAsk".equals(name));
+            case "buzz": buzz("done".equals(a.optString("kind"))); return null;
+            case "ready4you": if (!MainActivity.inFront) Writing.ready(app, a.optString("title")); return null;
             case "aiStop": { Ask q = asking.get(a.getString("ask")); if (q != null) q.stop(); return null; }
             case "updateLook": {
                 Update.Found x = Update.look(app);
@@ -190,6 +193,14 @@ final class Phone {
             case "pcForget": try { PcService.send("{\"forget\":true}"); } catch (IOException e) { /* it isn't there now; its side can be forgotten at the PC */ } PcService.close(); Keep.known(app, null); return null;
             default: throw new No("no_such_job");
         }
+    }
+
+    /** Is an online answer being written? */
+    boolean writing() { return !asking.isEmpty(); }
+
+    /** A short tick under the finger; the phone's own setting for touch feedback decides whether it comes. */
+    private void buzz(boolean done) {
+        app.runOnUiThread(() -> { if (app.web != null) app.web.performHapticFeedback(done && Build.VERSION.SDK_INT >= 30 ? HapticFeedbackConstants.CONFIRM : HapticFeedbackConstants.VIRTUAL_KEY); });
     }
 
     /** The page reads the lines of the answer itself (ask.js). */

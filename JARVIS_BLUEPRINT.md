@@ -1,6 +1,6 @@
 # JARVIS Blueprint — Canonical Reference
 
-**Version:** 3.56 · **Date:** 2026-12-30
+**Version:** 3.57 · **Date:** 2026-12-30
 
 > ## ⚠ READ FIRST — custody and companion file
 >
@@ -13,6 +13,8 @@
 
 > **Open items noted 22 Dec (Planner rows 26–28):** (1) the Boundary Ledger will be the evidence for widening autonomy, so it should become tamper-evident (hash-chained like the audit trail) — not built; (2) the Ledger's hash key is per PC, so counts from several PCs can't be merged — fine for now; (3) the clinical-fact answer check must be measured on real output of the local model before any claim about it; (4) the FHIR harness has only been tested against OpenMRS demo data in a container — a harness test, not validation against a real hospital; findings on that data (no ICD-10 codes, no discharge disposition) describe the demo data, not hospitals; test against Bahmni's own distribution when possible; any real hospital connection stays BLOCKED pending Ayan, and everything it returns is clinical-class data (local only, never cloud); (5) messages read from WhatsApp/Telegram/Gmail are clinical-class by default (local only, never sent to a cloud model) and reading them always asks.
 
+> **What changed in v3.57.** **The online AI on the phone may name jobs for the phone** (owner, 30 Dec): this ends the rule of v3.55 that an answer never starts anything. Rules for whoever adds a job: the AI only names it, `JOBS` in `phone/web/app.js` checks every detail and does it; what reaches other people, costs money, deletes something or goes to the PC waits for a tap each time; with a picture or a PDF in the question everything waits; the AI gets back only "done" or "not done". Next, in the owner's order: the browser in the app that he can watch and take over, then the PC in the same way.
+>
 > **What changed in v3.56.** **The phone app updates itself** from this repo's Releases page (`Update.java`); each release still needs the owner's yes and is signed with his lasting key (secret `JARVIS_APP_KEY` in the environment `release`, used after his tap on GitHub). **Owner decision, 30 Dec:** the online AI on the phone answers medical study questions, marked "for study only"; the PC still gives no clinical facts, and the patient gate stays as it is.
 >
 > **What changed in v3.55.** **The phone app can ask an online AI** (Google Gemini or Groq, the owner's own free key). This is the first online AI anywhere in JARVIS. Rules for whoever adds to it: every text passes `JarvisGate.why` and `.fact` (the PC's own rules, carried over by `tools/phone_rules.py`), only what the person typed or attached is sent, a picture needs a yes each time, an answer is text and never starts anything. The PC still has no online AI. The owner chose all features of the app himself on 30 Dec (Sheet, tab "App").

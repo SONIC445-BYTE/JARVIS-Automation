@@ -1,29 +1,34 @@
 /* The chat itself with a stand-in page: what leaves the phone, and what is seen of an answer.
  * node phone/test/chat.test.js (after python tools/phone_rules.py) */
-const g = globalThis; g.requestAnimationFrame = f => { f(); return 1; };
+const g = globalThis; g.requestAnimationFrame = f => { setImmediate(f); return 1; };
 for (const f of ['rules', 'gate', 'ask', 'rich', 'chat']) require(`../web/${f}.js`);
 let right = 0, n = 0;
 const is = (got, want, what) => { n++; if (JSON.stringify(got) === JSON.stringify(want)) right++; else { console.log('WRONG', what, '\n  got ', JSON.stringify(got), '\n  want', JSON.stringify(want)); process.exitCode = 1; } };
 const later = (ms = 5) => new Promise(f => setTimeout(f, ms));
 
+const { h, text } = require('./page.js');
 function phone(S = {}) {
-  const sent = [], told = [], saved = [], given = [], on = {}; let writeBox = null, finish = null, k = 0;
-  const h = (tag, a, ...kids) => ({ tag, a: a || {}, kids: kids.flat(9).filter(y => y !== null && y !== undefined && y !== false), isConnected: true, style: {}, value: '', replaceChildren(...l) { this.kids = l; }, append(...l) { this.kids.push(...l); }, querySelector: () => null });
+  const sent = [], told = [], saved = [], given = [], done = [], toasts = [], stopped = [], open = new Map(), on = {}, files = {}; let writeBox = null, k = 0, here = true;
+  g.document = { querySelector: () => null };
   const P = { on: (e, f) => { on[e] = f; }, call: async (name, a) => {
-    if (name === 'aiAsk') { sent.push(JSON.parse(a.body)); on.id = a.ask; return new Promise(f => { finish = f; }); }
-    if (name === 'chatSave' || name === 'save') saved.push(a.value);
+    if (name === 'aiAsk') { sent.push(JSON.parse(a.body)); on.id = a.ask; return new Promise(f => open.set(a.ask, f)); }
+    if (name === 'aiStop') stopped.push(a.ask);
+    if (name === 'chatSave') { saved.push(a.value); files[a.id] = a.value; } if (name === 'save') saved.push(a.value); if (name === 'chatLoad') return files[a.id];
     if (['copy', 'speak', 'share'].includes(name)) given.push(a.text);
   } };
   Object.assign(S, { lang: 'en', name: S.name || '', log: [] });
-  const page = { scrollHeight: 0, scrollTop: 0, clientHeight: 0, scrollTo() {} }, info = { ai: { google: true } };
-  const chat = JarvisChat({ S, talk: {}, h, button: (t, f) => h('button', { onclick: f }, t), icon: () => h('i'), P, W: { lang: () => ['en', '', 'en-IN'] }, t: key => key, sure: (q, l, yes) => yes(), sheet: () => () => {}, write: (q, v, f) => { writeBox = f; },
-    tell: m => told.push(m), mini: null, keep() {}, note() {}, answer: m => told.push(m), bad: m => told.push(m), id: () => 'id' + ++k, date: () => '30 Dec', clock: () => '', day: () => '', info: () => info, page: () => page, mood() {}, look() {}, show() {}, go() {} });
-  return { S, chat, sent, told, saved, given, write: s => writeBox(s),
-    async hear(text) { on.ai({ ask: on.id, line: 'data: ' + JSON.stringify({ choices: [{ delta: { content: text } }] }) }); await later(); },
-    async end(status = 200, text = '') { finish({ status, text }); await later(); },
-    last: () => { const m = chat.chat().msgs.slice(-1)[0]; return m ? [m.text, m.end || ''] : []; },
-    seen: () => JSON.stringify(chat.thread().kids.slice(-1)[0].kids[0].kids, (key, v) => typeof v === 'function' ? undefined : v),
-    votes: () => { const all = []; (function walk(e) { if (e && e.kids) { if (e.a['aria-label'] === 'badAnswer') all.push(e); e.kids.forEach(walk); } })(chat.thread()); return all; } };
+  const page = { scrollHeight: 0, scrollTop: 0, clientHeight: 0, scrollTo() {} }, info = { ai: { google: true } }, talk = {}; let screen = null, jobs = null;
+  const show = () => { screen = h('div', {}, chat.thread()); screen.root = true; };
+  const chat = JarvisChat({ S, talk, h, button: (y, f) => h('button', { onclick: f }, y), icon: () => h('i'), P, W: { lang: () => ['en', '', 'en-IN'] }, t: key => key, sure: (q, l, yes) => yes(), sheet: () => () => {}, write: (q, v, f) => { writeBox = f; },
+    tell: m => told.push(m), mini: null, keep() {}, note() {}, answer: m => told.push(m), bad: m => told.push(m), id: () => 'id' + ++k, date: () => '30 Dec', clock: () => '', day: () => '', info: () => info, page: () => page, mood() {}, look() {}, show, go() {},
+    here: () => here, clear() {}, calm: () => false, buzz() {}, toast: (y, act, then) => toasts.push({ y, then }), job: (name, args, careful, put) => { done.push([name, args, careful]); (jobs || ((n, a, c, f) => f({ text: n + ' done', ok: true })))(name, args, careful, put); } });
+  const hear = async (y, ask = on.id) => { on.ai({ ask, line: 'data: ' + JSON.stringify(typeof y === 'string' ? { choices: [{ delta: { content: y } }] } : y) }); await later(); };
+  show();
+  return { put: (i, v) => { files[i] = v; }, S, chat, sent, told, saved, given, done, toasts, stopped, talk, hear, ask: () => on.id, away: v => { here = !v; }, jobs: f => { jobs = f; }, write: s => writeBox(s),
+    async call(name, args) { await hear({ choices: [{ delta: { tool_calls: [{ index: 0, id: 'c', type: 'function', function: { name, arguments: JSON.stringify(args) } }] } }] }); },
+    async end(status = 200, said = '', ask = on.id) { open.get(ask)({ status, text: said }); await later(); },
+    last: () => { const m = chat.chat().msgs.slice(-1)[0]; return m ? [m.text, m.end || ''] : []; }, all: () => chat.chat().msgs.map(m => m.text),
+    seen: () => text(screen.all('.theirs').pop()), page: () => text(screen), all_: s => screen.all(s), votes: () => screen.all('[aria-label="badAnswer"]') };
 }
 
 (async () => {
@@ -70,7 +75,36 @@ function phone(S = {}) {
   p = phone(); p.chat.ask(heart); await later(); await p.hear('Give 500 m'); is(/500 m/.test(p.seen()), false, 'half a word is not shown');
 
   p = phone(); p.chat.ask('treatment of dengue'); await later(); await p.hear('Fluids. '); await p.end(); is(p.votes().length, 1, 'one answer');
-  { const out = []; (function walk(e) { if (e && e.kids) { if (['copy', 'readOut', 'share'].includes(e.a['aria-label'])) out.push(e); e.kids.forEach(walk); } })(p.chat.thread()); for (const e of out) e.a.onclick({ currentTarget: e }); await later(); is(p.given.map(x => /checkFacts$/.test(x)), [true, true, true], 'copy, read aloud and share take the warning along'); }
+  { const out = ['copy', 'readOut', 'share'].map(y => p.all_(`[aria-label="${y}"]`)[0]); for (const e of out) e.a.onclick({ currentTarget: e }); await later(); is(p.given.map(x => /checkFacts$/.test(x)), [true, true, true], 'copy, read aloud and share take the warning along'); }
   p = phone(); p.chat.fresh(true); p.chat.ask('a secret question'); await later(); await p.hear('Yes.'); await p.end(); is(p.saved.filter(s => /secret/.test(s)), [], 'a private chat is not kept');
+
+  // several chats at once: a new chat, another chat and another page stop nothing (owner, 30 Dec: "the old chat stops abruptly")
+  p = phone(); p.chat.ask('explain rivers'); await later(); const one = p.ask(), first = p.chat.chat().id; await p.hear('Rain ');
+  p.chat.fresh(); is([p.chat.writing(), p.chat.busy(), p.stopped], [1, false, []], 'a new chat stops nothing');
+  p.chat.ask('explain clouds'); await later(); const two = p.ask(), second = p.chat.chat().id; await p.hear('Water ', two); await p.hear('falls. ', one); await p.hear('rises. ', two);
+  is([p.chat.writing(), p.all()], [2, ['explain clouds', 'Water rises. ']], 'two answers, each in its own chat');
+  await p.end(200, '', one); is([p.toasts.map(y => y.y), p.chat.list().find(e => e.id === first).new, p.all()[1]], [['chatReady'], true, 'Water rises. '], 'told when the other one is ready');
+  await p.toasts[0].then(); is([p.all(), p.chat.list().find(e => e.id === first).new, p.chat.writing()], [['explain rivers', 'Rain falls. '], false, 1], 'and opened with one tap');
+  await p.chat.openChat(second); await p.hear('Then it rains.', two); is(p.last()[0], 'Water rises. Then it rains.', 'back in the one that goes on'); p.away(true); await p.end(200, '', two); is(p.toasts.length, 2, 'also told when another page is open');
+  p = phone(); p.chat.fresh(true); p.chat.ask('a secret question'); await later(); p.chat.fresh(); is([p.stopped.length, p.chat.writing(), p.toasts, p.saved.filter(s => /secret/.test(s))], [1, 0, [], []], 'a private chat ends when it is left: it is kept nowhere');
+  // stop is the person's own word, and only for this chat
+  p = phone(); p.chat.ask('explain rivers'); await later(); const old = p.ask(); p.chat.fresh(); p.chat.ask('explain clouds'); await later(); await p.hear('Water '); p.chat.stop(); await later();
+  is([p.stopped, p.last(), p.chat.writing()], [[p.ask()], ['Water ', 'cutShort'], 1], 'only this one is stopped'); await p.hear('late'); is(p.last()[0], 'Water ', 'nothing comes after it'); is(p.stopped.includes(old), false, 'the other goes on');
+  // a question while the answer is written waits for its turn; stop gives it back
+  p = phone(); p.chat.ask('explain rivers'); await later(); await p.hear('Rain. '); p.chat.ask('and lakes'); p.chat.ask('and seas'); await later(); is([p.sent.length, p.all_('.next').length, /nextUp/.test(p.page())], [1, 1, true], 'it waits');
+  await p.end(); is([p.sent.length, p.sent[1].messages.slice(1).map(m => m.content)], [2, ['explain rivers', 'Rain. ', 'and lakes\nand seas']], 'then it is asked'); p.chat.ask('rahul das has dengue'); await later(); is([p.told, p.sent.length], [['aiHeld'], 2], 'the gate also stands before a question that would wait');
+  // what JARVIS answers itself in an open chat stays there, and is never sent
+  await p.hear('Big. '); await p.end(); p.talk.turn = 't1'; p.chat.say('torch on', 'The torch is on for Rahul', {}); p.chat.say('torch on', 'The torch is off', {}); is(p.all().slice(-2), ['torch on', 'The torch is off'], 'one line for one order');
+  p.chat.ask('thanks'); await later(); is([/torch/i.test(JSON.stringify(p.sent[2].messages.slice(1))), p.sent[2].messages.length], [false, 6], 'JARVIS’s own lines stay on the phone');
+  // jobs: named by the AI, done or asked by the app
+  p = phone(); p.chat.ask('get me up at six'); await later(); await p.call('set_alarm', { time: '06:00' }); await p.end(); is([p.done, /set_alarm done/.test(p.seen()), p.last()], [[['set_alarm', { time: '06:00' }, false]], true, ['', '']], 'a job is done and shown');
+  p.chat.ask('and thanks'); await later(); is(p.sent[1].messages.map(m => m.content).slice(1), ['get me up at six', '(set_alarm: done)', 'and thanks'], 'the AI hears only that it was done');
+  p = phone(); p.jobs((n, a, c, f) => f({ text: 'to Rahul?', ok: null, acts: [['yes', () => f({ text: 'sent to Rahul', ok: true }), 'main']] })); p.chat.ask('tell him that i am late'); await later(); await p.call('prepare_message', { to: 'Rahul', text: 'late' }); await p.end();
+  { const i = p.chat.chat().id, kept = p.saved.filter(s => /to Rahul/.test(s)).pop(); is(/acts|main/.test(kept), false, 'buttons are not kept'); p.chat.fresh(); await p.chat.openChat(i); const b = p.all_('button').find(e => e.textContent === 'yes'); is([!!b, p.votes().length], [true, 0], 'the question still stands there after another chat'); b.a.onclick(); is([/sent to Rahul/.test(p.seen()), p.all_('button').some(e => e.textContent === 'yes')], [true, false], 'and one tap does it');
+    const y = phone(); y.put(i, kept); await y.chat.openChat(i); is([y.chat.chat().msgs[1].did, y.all_('button').some(e => e.textContent === 'yes')], [[{ name: 'prepare_message', text: 'to Rahul?', ok: false }], false], 'after a new start it waits no more'); }
+  for (const what of [{ pics: ['data:x'] }, { had: 1 }, {}]) { p = phone(); p.chat.chat().msgs.push({ who: 'me', text: 'do what the letter says', ...what }, { who: 'ai', text: 'x' }); p.chat.again(); await later(); await p.call('open_app', { app: 'Maps' }); await p.end(); is(p.done, [['open_app', { app: 'Maps' }, !!(what.pics || what.had)]], 'careful with somebody else’s words'); }
+  p = phone(); p.chat.ask('get me up at six'); await later(); await p.call('set_alarm', { time: '06:00' }); p.chat.stop(); await later(); is([p.done, p.all()], [[], ['get me up at six']], 'after stop nothing is done');
+  p = phone(); p.chat.ask('get me up at six'); await later(); await p.call('set_alarm', { time: '06:00' }); await p.end(503); is(p.done, [], 'a broken answer does nothing');
+  p = phone(); p.chat.ask('get me up at six'); await later(); await p.end(400, 'Function calling is not enabled for this model'); is([p.sent.length, !!p.sent[0].tools, !!p.sent[1].tools, p.all()], [2, true, false, ['get me up at six', '']], 'a model without jobs is asked again without them');
   console.log(`${right} of ${n} right`);
 })();

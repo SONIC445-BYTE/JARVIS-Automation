@@ -22,7 +22,7 @@ function h(tag, about, ...kids) {
   return e;
 }
 const ICON = {
-  mic: 'M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21', stop: 'M7 7h10v10H7z', send: 'M4 12h15M13 6l6 6-6 6', day: 'M5 5h14v15H5zM5 10h14M9 3v4M15 3v4', pc: 'M3 5h18v11H3zM9 20h6M12 16v4', more: 'M4 7h16M4 12h16M4 17h16',
+  end: 'M12 5v14M6 13l6 6 6-6', undo: 'M4 10h10a5.500 5.500 0 0 1 0 11H9M4 10l4.500-4.500M4 10l4.500 4.500', mic: 'M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21', stop: 'M7 7h10v10H7z', send: 'M4 12h15M13 6l6 6-6 6', day: 'M5 5h14v15H5zM5 10h14M9 3v4M15 3v4', pc: 'M3 5h18v11H3zM9 20h6M12 16v4', more: 'M4 7h16M4 12h16M4 17h16',
   call: 'M6 3h3l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v3a3 3 0 0 1-3 3A15 15 0 0 1 3 6a3 3 0 0 1 3-3z', msg: 'M4 5h16v11H9l-5 4z', bin: 'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13', tick: 'M5 12.5l4.5 4.5L19 7.5', sound: 'M4 9.5v5h4l5 4v-13l-5 4zM16.5 9a4 4 0 0 1 0 6', plus: 'M12 5v14M5 12h14',
   chats: 'M4 5h16v11H9l-5 4zM8 9h8M8 12.5h5', new: 'M11 4.500H4.500v15h15V13M18.700 2.800l2.500 2.500L12.500 14l-3.300.800.800-3.300z', pen: 'M4 20h4L19.5 8.5l-4-4L4 16z', secret: 'M3 11h18M6 11l1.5-6h9L18 11M7 14.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM17 14.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM9.5 17h5', copy: 'M9 9h11v11H9zM15 9V4H4v11h5', share: 'M12 15V3M8 7l4-4 4 4M5 12v8h14v-8', up: 'M7 21V10l4-7c1.7 0 2.5 1 2.2 2.6L12.5 9H19c1 0 1.7 1 1.4 2l-2 8c-.2 1.2-1 2-2.2 2zM3 10h4v11H3z', down: 'M17 3v11l-4 7c-1.7 0-2.5-1-2.2-2.6l.7-3.4H5c-1 0-1.7-1-1.4-2l2-8C5.800 3.800 6.600 3 7.800 3zM21 14h-4V3h4z', again: 'M20 12a8 8 0 1 1-2.500-5.800M20 3v5h-5', pin: 'M9 3h6l-1 6 4 4H6l4-4zM12 13v8', x: 'M6 6l12 12M18 6L6 18', camera: 'M4 8h4l1.500-3h5L16 8h4v11H4zM12 10a3.200 3.200 0 1 0 0 6.400 3.200 3.200 0 0 0 0-6.400z', photo: 'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15.500 9h.5', file: 'M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6',
   clock: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3.5 2', app: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', list: 'M9 6h11M9 12h11M9 18h11M4 6h.5M4 12h.5M4 18h.5', phone: 'M7 2.5h10v19H7zM11 18.5h2', sum: 'M6 3.5h12v17H6zM9 7.5h6M9 12h.5M12 12h.5M15 12h.5M9 16h.5M12 16h.5M15 16h.5', eye: 'M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z' };
@@ -65,7 +65,8 @@ let turn = 0;
 function answer(text, o) {
   o = o || {};
   Object.assign(talk, { says: text, acts: o.acts || [], two: !!o.two, wait: o.wait || null, ear: false });
-  if (tab !== 'talk') { tab = 'talk'; draw(); } else drawTalk();
+  if (tab !== 'talk') { tab = 'talk'; draw(); }
+  if (chat.open()) { chat.say(talk.you, text, o); drawTalk(); } else drawTalk();
   Robot.mood(o.mood || 'speak');
   const mine = ++turn;
   const end = () => { if (mine !== turn || talk.ear) return; if (o.wait && talk.aloud) listen(); else Robot.mood(o.after || (o.wait || talk.acts.length ? 'ask' : 'hello')); };
@@ -75,18 +76,18 @@ const good = (text, o) => answer(text, Object.assign({ mood: 'done' }, o));
 const bad = (text, o) => answer(text, Object.assign({ mood: 'failed' }, o));
 async function listen() {
   if (talk.ear) { P.call('stopListening').catch(() => {}); return; }
-  P.call('hush').catch(() => {});
-  chat.stop(); turn++; talk.ear = true; talk.aloud = true; talk.you = ''; if (!talk.wait) { talk.says = t('listening'); talk.acts = []; }
-  if (tab !== 'talk') tab = 'talk';
-  draw(); Robot.mood('listen');
-  try { const said = await P.call('listen', { lang: tag() }); talk.ear = false; said && said.trim() ? order(said) : bad(t('notHeard'), { silent: true }); } catch (e) { talk.ear = false; bad(t({ no_permission: 'noMic', no_ear: 'noEar' }[e.message] || 'notHeard'), { silent: true }); }
+  P.call('hush').catch(() => {}); buzz();
+  turn++; talk.ear = true; talk.aloud = true; talk.you = ''; if (!talk.wait) { talk.says = t('listening'); talk.acts = []; }
+  if (tab !== 'talk') { tab = 'talk'; draw(); }
+  drawTalk(); chat.hearing(''); Robot.mood('listen');
+  try { const said = await P.call('listen', { lang: tag() }); talk.ear = false; chat.hearing(''); said && said.trim() ? order(said) : bad(t('notHeard'), { silent: true }); } catch (e) { talk.ear = false; chat.hearing(''); bad(t({ no_permission: 'noMic', no_ear: 'noEar' }[e.message] || 'notHeard'), { silent: true }); }
 }
 function order(said) {
-  const wait = talk.wait; talk.wait = null; talk.you = said; talk.acts = [];
+  const wait = talk.wait; talk.wait = null; talk.you = said; talk.acts = []; talk.turn = id();
   const x = U.understand(said);
   if (wait && x.do === 'stop') return answer(t('okNot'));
   if (wait && (wait.any || ['unknown', 'nothing', 'answer'].includes(x.do))) return wait.then(said);
-  if (chat.ready() && JarvisAsk.open(x, said)) return chat.ask(said);
+  if (chat.ready() && (JarvisAsk.open(x, said) || JarvisAsk.mixed(x, said))) return chat.ask(said);
   const f = DO[x.do] || DO.unknown;
   Promise.resolve().then(() => f(x)).catch(e => bad(t(e.message === 'no_permission' ? 'noContacts' : 'failed')));
 }
@@ -94,10 +95,14 @@ const typed = said => { talk.aloud = false; P.call('hush').catch(() => {}); orde
 const time = said => { const x = U.when(said); if (x.at) return x.at; const y = U.when('at ' + said); return y.at; };
 
 /* the person called `who`: a number, or somebody from the contacts */
-async function person(who, then) {
-  if (/^[+\d][\d\s-]{4,}$/.test(who)) return then({ name: who, number: who });
+async function people(who) {
+  if (/^[+\d][\d\s-]{4,}$/.test(who)) return [{ name: who, number: who }];
   const all = await P.call('contacts', { who }), fit = all.map(c => [U.fits(c.name, who), c]).filter(x => x[0]), best = Math.max(0, ...fit.map(x => x[0]));
   const few = []; fit.filter(x => x[0] === best).forEach(([, c]) => { if (!few.some(o => o.number.replace(/\D/g, '').slice(-10) === c.number.replace(/\D/g, '').slice(-10))) few.push(c); });
+  return few;
+}
+async function person(who, then) {
+  const few = await people(who);
   if (!few.length) return bad(t('noPerson', who));
   if (few.length === 1) return then(few[0]);
   answer(t('whichPerson'), { mood: 'ask', after: 'ask', acts: few.slice(0, 5).map(c => [`${c.name}, ${c.number}`, () => then(c), '', 'phone']) });
@@ -107,6 +112,8 @@ function message(c, text, by) {
   const w = [t('byWhatsapp'), go('whatsapp'), by === 'whatsapp' ? 'main' : '', 'msg'], s = [t('bySms'), go('sms'), by === 'sms' ? 'main' : '', 'msg'];
   answer(`${t('msgTo', c.name)}: “${text}”`, { mood: 'ask', after: 'ask', acts: by === 'whatsapp' ? [w, s] : [s, w] });
 }
+async function appsLike(name) { const fit = (await P.call('apps')).map(a => [U.fits(a.label, name), a]).filter(y => y[0]), best = Math.max(0, ...fit.map(y => y[0])); return fit.filter(y => y[0] === best).map(y => y[1]); }
+const listOf = what => what === 'reminders' ? coming().map(r => `${whenIs(due(r))}: ${r.text}`) : what === 'notes' ? S.notes.map(n => n.text) : S.todo.filter(y => !y.done).map(y => y.text);
 const site = (where, q) => ({ google: 'https://www.google.com/search?q=', youtube: 'https://www.youtube.com/results?search_query=', maps: 'https://www.google.com/maps/search/?api=1&query=', store: 'https://play.google.com/store/search?q=' }[where] + encodeURIComponent(q));
 
 const DO = {
@@ -133,7 +140,7 @@ const DO = {
   },
   clock: () => P.call('clock').then(() => answer(t('clockOpen')), () => bad(t('noClock'))),
   async open(x) {
-    const apps = await P.call('apps'), fit = apps.map(a => [U.fits(a.label, x.app), a]).filter(y => y[0]), best = Math.max(0, ...fit.map(y => y[0])), few = fit.filter(y => y[0] === best).map(y => y[1]);
+    const few = await appsLike(x.app);
     const go = a => { note(t('opening', a.label)); good(t('opening', a.label)); setTimeout(() => P.call('launch', { id: a.id }).catch(() => bad(t('failed'))), S.voice && talk.aloud ? 900 : 250); };
     if (!few.length) return bad(t('noApp', U.latin(x.app)), { acts: [['Play Store', () => P.call('web', { url: site('store', U.latin(x.app)) })], chat.ready() ? [t('askAi'), () => chat.ask(talk.you)] : null].filter(Boolean) });
     if (few.length === 1) return go(few[0]);
@@ -153,7 +160,7 @@ const DO = {
   note(x) { S.notes.unshift({ id: id(), text: x.text, at: Date.now() }); keep(); note(`${t('notes')}: ${x.text}`); good(t('noted')); },
   todo(x) { S.todo.push({ id: id(), text: x.text, done: false }); keep(); note(t('listed', x.text)); good(t('listed', x.text)); },
   show(x) {
-    const list = x.what === 'reminders' ? coming().map(r => `${whenIs(due(r))}: ${r.text}`) : x.what === 'notes' ? S.notes.map(n => n.text) : S.todo.filter(y => !y.done).map(y => y.text);
+    const list = listOf(x.what);
     answer(list.length ? `${t(x.what)}: ${list.slice(0, 5).join('; ')}` : t('nothingYet'), { acts: [[t('day'), () => { tab = 'day'; draw(); }]] });
   },
   torch: x => P.call('torch', { on: x.on }).then(() => good(t(x.on ? 'torchOn' : 'torchOff')), () => bad(t('noTorch'))),
@@ -172,6 +179,65 @@ const DO = {
     answer(t('pcSent', x.order), { mood: 'work', acts: [[t('pc'), () => { tab = 'pc'; draw(); }, '', 'pc']] });
   }
 };
+
+// ------------------------------------------------------------ jobs that the AI in a chat names
+/* k is one of ask.js, TOOLS; every detail is checked here, because a model can write anything. put() shows how it
+ * went: {text, ok}, or a question with buttons. Calls, messages and the PC always wait for the person's tap. */
+const clean = (v, most) => (['string', 'number'].includes(typeof v) ? String(v) : '').replace(/[\u0000-\u001f\u007f]+/g, ' ').trim().slice(0, most || 300);
+const wanted = v => { if (!v) throw new Error('failed'); return v; };
+const JOBS = {
+  set_reminder(a) {
+    const m = /^(\d{4})-(\d\d)-(\d\d)[T ](\d\d):(\d\d)/.exec(clean(a.time)), at = m ? new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5]).getTime() : 0, words = wanted(clean(a.text));
+    if (!at || at < Date.now() - 6e4 || at > Date.now() + 4e11) throw new Error('noTime');
+    if (!info.notify) P.call('ask', { what: 'notify' }).then(ok => { info.notify = ok; }).catch(() => {});
+    return t('remindSet', words, remind(Math.max(at, Date.now() + 2000), words, ['day', 'week'].includes(a.repeat) ? a.repeat : ''));
+  },
+  async set_alarm(a) {
+    const m = /^(\d{1,2}):(\d\d)/.exec(clean(a.time)); if (!m || m[1] > 23 || m[2] > 59) throw new Error('noTime');
+    const d = new Date(); d.setHours(+m[1], +m[2], 0, 0); if (d <= Date.now()) d.setDate(d.getDate() + 1);
+    try { await P.call('alarm', { hour: +m[1], minute: +m[2], text: clean(a.label, 80) }); } catch (e) { throw new Error('noClock'); }
+    return t('alarmSet', whenIs(d.getTime()));
+  },
+  async set_timer(a) { const s = Math.round(+a.seconds); if (!(s >= 1 && s <= 86400)) throw new Error('noTime'); try { await P.call('timer', { seconds: s }); } catch (e) { throw new Error('noClock'); } return t('timerSet', howLong(s)); },
+  async open_app(a) {
+    const name = wanted(clean(a.name, 60)), few = await appsLike(name), go = y => { setTimeout(() => P.call('launch', { id: y.id }).catch(() => toast(t('failed'))), 500); return t('opening', y.label); };
+    if (!few.length) return { text: t('noApp', name), ok: false };
+    return few.length === 1 ? go(few[0]) : { text: t('whichApp'), ask: few.slice(0, 5).map(y => [y.label, () => go(y), '', 'app']) };
+  },
+  open_search(a) { const q = wanted(clean(a.query)); setTimeout(() => P.call('web', { url: site(['youtube', 'maps', 'store'].includes(a.where) ? a.where : 'google', q) }).catch(() => toast(t('failed'))), 500); return `${t('searching')} ${q}`; },
+  write_note(a) { S.notes.unshift({ id: id(), text: wanted(clean(a.text, 2000)), at: Date.now() }); return `${t('noted')} ${S.notes[0].text}`; },
+  add_todo(a) { S.todo.push({ id: id(), text: wanted(clean(a.text)), done: false }); return t('listed', S.todo[S.todo.length - 1].text); },
+  show_list(a) { const l = listOf(['reminders', 'notes'].includes(a.what) ? a.what : 'todo'); return l.length ? l.slice(0, 12).join('\n') : t('nothingYet'); },
+  async torch(a) { try { await P.call('torch', { on: !!a.on }); } catch (e) { throw new Error('noTorch'); } return t(a.on ? 'torchOn' : 'torchOff'); },
+  async volume(a) { const n = Math.round(+a.percent); if (!(n >= 0 && n <= 100)) throw new Error('failed'); return t('volumeAt', digits(String(await P.call('volume', { to: n })))); },
+  async battery() { const b = await P.call('battery'); return t('batteryAt', digits(String(b.percent))) + (b.charging ? ' ' + t('charging') : ''); },
+  async prepare_message(a) {
+    const words = wanted(clean(a.text, 1000)), few = await people(wanted(clean(a.to, 80)));
+    const via = c => ({ text: `${t('msgTo', c.name)}: “${words}”`, ask: (a.by === 'whatsapp' ? ['whatsapp', 'sms'] : ['sms', 'whatsapp']).map((k, n) => [t(k === 'sms' ? 'bySms' : 'byWhatsapp'), async () => { await P.call('message', { number: c.number, text: words, via: k }); return t('msgReady', c.name); }, n ? '' : 'main', 'msg']), no: true });
+    return which(few, clean(a.to, 80), via);
+  },
+  async prepare_call(a) { return which(await people(wanted(clean(a.to, 80))), clean(a.to, 80), c => ({ text: `${t('call')}: ${c.name}, ${c.number}`, ask: [[t('call'), async () => { await P.call('dial', { number: c.number }); return t('callReady', c.name); }, 'main', 'call']], no: true })); },
+  async tell_pc(a) {
+    const order = wanted(clean(a.order));
+    if (!S.pc) return { text: t('pcNone'), ok: false };
+    return { text: `${t('pc')}: “${order}”`, ask: [[t('send'), async () => { if (!pc.up) await connect(); if (!pc.up) throw new Error('failed'); await tell(order === 'stop' ? { stop: true } : { order }); return t('pcSent', order); }, 'main', 'pc']], no: true };
+  }
+};
+const which = (few, who, then) => !few.length ? { text: t('noPerson', who), ok: false } : few.length === 1 ? then(few[0]) : { text: t('whichPerson'), ask: few.slice(0, 5).map(c => [`${c.name}, ${c.number}`, () => then(c), '', 'phone']) };
+const TITLE = { set_reminder: 'reminders', open_app: 'open', write_note: 'notes', add_todo: 'todo' };
+async function doJob(name, args, careful, put) {
+  const over = text => { put({ text, ok: false }); };
+  const step = async f => {
+    let r; try { r = await f(); } catch (e) { return over(t(['noTime', 'noClock', 'noTorch'].includes(e.message) ? e.message : e.message === 'no_permission' ? 'noContacts' : 'failed')); }
+    if (typeof r === 'string') { note(r); buzz('done'); return put({ text: r, ok: true }); }
+    if (!r.ask) return put({ text: r.text, ok: r.ok !== false });
+    put({ text: r.text, ok: null, two: r.ask.length === 1, acts: [...r.ask.map(([label, go, kind, ic]) => [label, () => step(go), kind, ic]), ...(r.no || careful ? [[t('cancel'), () => over(t('okNot'))]] : [])] });
+  };
+  const f = () => JOBS[name](args);
+  // a picture or a PDF came along: its words are not the person's, so every job waits for a yes
+  if (careful) return put({ text: `${t(TITLE[name] || 'doThis')}: ${clean(Object.values(args).join(', '), 200)}?`, ok: null, two: true, acts: [[t('yes'), () => step(f), 'main'], [t('no'), () => over(t('okNot'))]] });
+  return step(f);
+}
 
 // ------------------------------------------------------------------ the PC
 const tell = x => { note(x.order ? t('pcSent', x.order) : x.stop ? `${t('pc')}: ${t('pcStop')}` : x.answer ? `${t('pc')}: ${x.answer.yes ? t('yes') : t('no')}` : t('pc')); return P.call('pcSend', x).catch(() => { pc.up = false; draw(); }); };
@@ -221,7 +287,18 @@ function leave(say) { if (!view) return; removeEventListener('resize', view.fit)
 
 // ------------------------------------------------------------------ the screens
 /* a card over the page; gives back what closes it */
-function sheet(...kids) { const box = h('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'true', onclick: e => { if (e.target === box) box.remove(); } }, h('div', {}, kids)); document.body.append(box); return () => box.remove(); }
+function sheet(...kids) { const box = h('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'true', onclick: e => { if (e.target === box) bye(box); } }, h('div', {}, kids)); document.body.append(box); return () => bye(box); }
+/* a card goes the way it came, a little faster */
+function bye(box) { if (box.dataset.out) return; box.dataset.out = '1'; box.inert = true; if (calm()) return box.remove(); box.classList.add('out'); setTimeout(() => box.remove(), 150); }
+/* a short word at the bottom that goes by itself, with one thing to tap */
+let toastEnds = 0;
+function toast(text, act, then) {
+  const old = document.querySelector('.toast'); if (old) old.remove();
+  const e = h('div', { class: 'toast', role: 'status' }, h('span', {}, text), act ? button(act, () => { e.remove(); then(); }, 'plain') : null);
+  document.body.append(e); clearTimeout(toastEnds); toastEnds = setTimeout(() => { e.classList.add('out'); setTimeout(() => e.remove(), 180); }, act ? 5000 : 2600);
+}
+const calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
+const buzz = kind => P.call('buzz', { kind: kind || 'tap' }).catch(() => {});
 function sure(text, yes, then, kind, no) {
   const close = sheet(h('p', {}, text), h('div', { class: 'acts two', style: 'margin:0' }, button(t('cancel'), () => { close(); if (no) no(); }), button(yes, () => { close(); then(); }, kind || 'stop')));
 }
@@ -261,36 +338,43 @@ function news() {
 P.on('update', x => { if (x.failed) return notUpdated(x.failed); upd.part = x.part || 0; const e = document.querySelector('.upd .soft'); if (e) e.textContent = gets(); });
 function drawTabs() {
   $('tabs').hidden = !S.started;
-  $('tabs').replaceChildren(...[['talk', 'mic'], ['day', 'day'], ['pc', 'pc'], ['more', 'more']].map(([k, ic]) => h('button', { type: 'button', 'aria-current': tab === k ? 'page' : null, onclick: () => { tab = k; draw(); if (k === 'pc') connect(); } }, icon(ic), h('span', {}, t(k)), k === 'pc' && pc.ask ? h('i', { role: 'img', 'aria-label': t('pcAsks') }) : null)));
+  const bar = $('tabs');
+  if (!bar.children.length) bar.append(...TABS.map(([k, ic]) => h('button', { type: 'button', 'data-tab': k, onclick: () => { if (tab === k) { $('page').scrollTo({ top: 0, behavior: 'smooth' }); return; } tab = k; draw(); if (k === 'pc') connect(); } }, icon(ic), h('span', {}))));
+  for (const b of bar.children) {
+    const k = b.dataset.tab; b.querySelector('span').textContent = t(k);
+    if (tab === k) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+    const dot = b.querySelector('i'), wants = k === 'pc' && pc.ask; if (wants && !dot) b.append(h('i', { role: 'img', 'aria-label': t('pcAsks') })); else if (!wants && dot) dot.remove();
+  }
 }
+const TABS = [['talk', 'mic'], ['day', 'day'], ['pc', 'pc'], ['more', 'more']];
 let parts = {};
 const figure = () => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '-20 -34 440 506'); s.setAttribute('class', 'robot'); s.setAttribute('aria-hidden', 'true'); s.addEventListener('click', () => Robot.move('laugh')); Robot.add(s); return s; };
 const hero = figure(), small = figure(), mini = figure(); small.setAttribute('class', ''); mini.setAttribute('class', 'mini');
 function drawTalk() {
+  chat.buttons();
+  if (chat.open()) { if (!document.querySelector('.thread')) draw(); return; }
   if (!parts.says || !parts.says.isConnected) return draw();
   parts.you.textContent = talk.you ? `“${talk.you}”` : ''; parts.says.textContent = talk.says;
   parts.acts.className = 'acts' + (talk.two ? ' two' : ''); parts.acts.replaceChildren(...talk.acts.map(a => button(a[0], a[1], a[2] || '', a[3])));
-  parts.mic.classList.toggle('on', talk.ear); parts.mic.setAttribute('aria-label', t(talk.ear ? 'tapToStop' : 'tapToTalk')); parts.mic.replaceChildren(icon(talk.ear ? 'stop' : 'mic'));
   parts.tries.hidden = !!talk.acts.length || talk.ear;
-  if (chat.open()) { const e = parts.says.parentNode; e.hidden = !talk.says && !talk.you; parts.you.hidden = !talk.you; if (!e.hidden) setTimeout(() => e.scrollIntoView({ block: 'end' })); }
 }
 const TRY = [[0, 0], [1, 0], [3, 0], [2, 1], [4, 0], [1, 3]];
 const PAGE = {
   talk() {
-    const mic = h('button', { type: 'button', class: 'mic', onclick: listen }), bar = h('div', { class: 'bar' }, chat.composer(typed), mic);
-    parts = { you: h('p', { class: 'you' }), says: h('p', { class: 'says', 'aria-live': 'polite' }), acts: h('div', {}), tries: h('div', { class: 'tries' }, TRY.map(([i, j]) => W.pick(W.CAN[i][2][j])).map(s => button(s, () => typed(s)))), mic };
+    const bar = h('div', { class: 'bar' }, chat.composer(typed, listen));
+    parts = { you: h('p', { class: 'you' }), says: h('p', { class: 'says', 'aria-live': 'polite' }), acts: h('div', {}), tries: h('div', { class: 'tries' }, TRY.map(([i, j]) => W.pick(W.CAN[i][2][j])).map(s => button(s, () => typed(s)))) };
     setTimeout(drawTalk);
-    if (chat.open()) return h('div', { class: 'talk chatting' }, chat.head(), chat.thread(), h('div', { class: 'local' }, parts.you, parts.says, parts.acts), bar);
+    if (chat.open()) return h('div', { class: 'talk chatting' }, chat.head(), chat.thread($('page').dataset.tab !== 'talk'), bar);
     if (!talk.says) talk.says = t('hello', S.name ? (S.lang === 'en' ? ', ' : ' ') + S.name : '');
     return h('div', { class: 'talk' }, chat.head(), chat.chat().secret ? h('p', { class: 'soft small', style: 'text-align:center' }, t('privateWhy')) : null, updateCard(), hero, parts.you, parts.says, parts.acts, parts.tries, bar);
   },
   day() {
-    const bin = (list, x, more) => h('button', { type: 'button', class: 'icon', 'aria-label': `${t('remove')}: ${x.text}`, onclick: () => { S[list] = S[list].filter(y => y.id !== x.id); if (more) more(); keep(); draw(); } }, icon('bin'));
+    const bin = (list, x, more) => h('button', { type: 'button', class: 'icon', 'aria-label': `${t('remove')}: ${x.text}`, onclick: e => gone(e.currentTarget.closest('.row'), () => { const had = S[list]; S[list] = had.filter(y => y.id !== x.id); if (more) more(); keep(); draw(); toast(t('removed'), t('undo'), () => { S[list] = had; if (list === 'reminders') P.call('remind', x).catch(() => {}); keep(); draw(); }); }) }, icon('bin'));
     const adder = (hint, then) => { const f = h('input', { placeholder: hint, 'aria-label': hint, autocomplete: 'off' }), go = () => { const v = f.value.trim(); if (v && then(v) !== false) { keep(); draw(); } }; f.onkeydown = e => { if (e.key === 'Enter') go(); }; return h('div', { class: 'new' }, f, h('button', { type: 'button', class: 'icon', 'aria-label': t('add'), onclick: go }, icon('plus'))); };
     const part = (title, rows, add) => h('section', {}, h('h2', {}, title), h('div', { class: 'rows' }, rows.length ? rows : h('p', { class: 'empty' }, t('nothingYet')), add));
     return h('div', {}, h('div', { class: 'head' }, h('h1', {}, date(Date.now()))), button(t('readBrief'), () => { talk.aloud = true; talk.you = ''; answer(brief()); }, '', 'sound'),
       part(t('reminders'), coming().map(r => h('div', { class: 'row' }, h('span', { class: 'w' }, r.text, h('small', {}, (r.every ? t(r.every === 'day' ? 'everyDay' : 'everyWeek') + ', ' : '') + whenIs(due(r)))), bin('reminders', r, () => P.call('forgetReminder', { id: r.id }).catch(() => {})))), adder(t('newReminder'), v => { let x = U.understand(v); if (x.do !== 'remind') { const y = U.when(v); x = { do: 'remind', at: y.at, text: y.left }; } if (x.at && x.text) { remind(x.at, x.text, x.every); return true; } tab = 'talk'; draw(); talk.aloud = false; DO.remind(x); return false; })),
-      part(t('todo'), S.todo.map(x => h('div', { class: 'row' + (x.done ? ' done' : '') }, h('button', { type: 'button', class: 'tick', role: 'checkbox', 'aria-checked': String(x.done), 'aria-label': x.text, onclick: () => { x.done = !x.done; keep(); draw(); } }, x.done ? icon('tick') : null), h('span', { class: 'w' }, x.text), bin('todo', x))), adder(t('newTodo'), v => { S.todo.push({ id: id(), text: v, done: false }); })),
+      part(t('todo'), S.todo.map(x => h('div', { class: 'row' + (x.done ? ' done' : '') }, h('button', { type: 'button', class: 'tick', role: 'checkbox', 'aria-checked': String(x.done), 'aria-label': x.text, onclick: () => { x.done = !x.done; keep(); buzz(); draw(); } }, x.done ? icon('tick') : null), h('span', { class: 'w' }, x.text), bin('todo', x))), adder(t('newTodo'), v => { S.todo.push({ id: id(), text: v, done: false }); })),
       part(t('notes'), S.notes.map(x => h('div', { class: 'row' }, h('span', { class: 'w' }, x.text, h('small', {}, `${date(x.at)}, ${clock(x.at)}`)), bin('notes', x))), adder(t('newNote'), v => { S.notes.unshift({ id: id(), text: v, at: Date.now() }); })));
   },
   pc() {
@@ -328,6 +412,12 @@ const PAGE = {
       h('p', { class: 'soft small', style: 'margin-top:20px;text-align:center' }, t('version', info.version || '')), button(t('updLook'), () => lookUpdate(true), 'plain'));
   }
 };
+/* Marking words: only in what can be read as a text, and only in one message at a time, so "Select all" never takes the buttons */
+document.addEventListener('selectstart', e => {
+  const n = e.target.nodeType === 1 ? e.target : e.target.parentElement, mine = n && n.closest('.words'); if (!mine) return;
+  document.querySelectorAll('.words.mark').forEach(x => x.classList.remove('mark')); mine.classList.add('mark'); document.body.classList.add('marking');
+});
+document.addEventListener('selectionchange', () => { if (document.body.classList.contains('marking') && getSelection().isCollapsed) { document.body.classList.remove('marking'); document.querySelectorAll('.words.mark').forEach(x => x.classList.remove('mark')); } });
 const bright = matchMedia('(prefers-color-scheme: light)');
 function looks() {
   const light = S.look === 'light' || S.look === 'auto' && bright.matches;
@@ -336,28 +426,42 @@ function looks() {
 }
 bright.addEventListener('change', looks);
 const chat = JarvisChat({ S, talk, h, button, icon, P, W, t, sure, sheet, write, tell: say, mini, keep, note, answer, bad, id, date, clock, day, info: () => info, page: () => $('page'), mood: m => Robot.mood(m), look: async () => { info = await P.call('info'); draw(); },
+  here: () => tab === 'talk' && !document.hidden, clear: () => { Object.assign(talk, { you: '', says: '', acts: [], wait: null }); }, calm, buzz, toast: (text, act, then, of) => { if (document.hidden) { missed = { text, act, then, of }; P.call('ready4you', { title: of.secret ? '' : of.title }).catch(() => {}); } else toast(text, act, () => { tab = 'talk'; then(); }); }, job: doJob,
   show: () => { if (tab === 'talk' || tab === 'more') draw(); }, go: (k, where) => { tab = k; draw(); const e = where && $(where); if (e) e.scrollIntoView(); } });
+/* a row that goes: out first, then away */
+function gone(row, then) { if (calm() || !row.animate) return then(); row.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateX(40px)' }], { duration: 150, easing: 'ease-in' }).onfinish = then; }
 /* the page, and the notifications that Android shows without it */
 const speakAs = k => { W.use(k); document.documentElement.lang = k; P.call('save', { key: 'said', value: JSON.stringify(W.spoken()) }).catch(() => {}); };
-const languages = () => h('div', { class: 'seg' }, W.LANGS.map(([k, n]) => h('button', { type: 'button', 'aria-pressed': String(S.lang === k), lang: k, onclick: () => { S.lang = k; speakAs(k); talk.says = ''; talk.you = ''; talk.acts = []; keep(); draw(); } }, n)));
+const languages = () => h('div', { class: 'seg' }, W.LANGS.map(([k, n]) => h('button', { type: 'button', 'aria-pressed': String(S.lang === k), lang: k, onclick: () => { S.lang = k; speakAs(k); chat.stale(); talk.says = ''; talk.you = ''; talk.acts = []; keep(); draw(); } }, n)));
 function first() {
   const name = h('input', { value: S.name, 'aria-label': t('yourName'), autocomplete: 'off', maxlength: 30 }); name.oninput = () => { S.name = name.value.trim(); };
   return h('div', { class: 'first' }, hero, h('h1', {}, t('welcome')), languages(), h('label', {}, t('welcomeAsk'), name), h('p', { class: 'soft small' }, t('privacy1') + ' ' + t('privacy2')), button(t('start'), () => { S.started = true; talk.says = ''; keep(); draw(); Robot.move('jump'); }, 'main'));
 }
+/* where the person was reading, by page: coming back from another page leads there again */
+const spots = {};
 function draw() {
   drawTabs();
-  const p = $('page'), top = p.dataset.tab === tab ? p.scrollTop : 0;
-  p.replaceChildren(S.started ? PAGE[tab]() : first()); p.dataset.tab = tab; p.scrollTop = top;
+  const p = $('page'), was = p.dataset.tab, place = tab + (tab === 'talk' && chat.open() ? chat.chat().id : ''), same = p.dataset.place === place, top = same ? p.scrollTop : 0;
+  const e = S.started ? PAGE[tab]() : first(), at = k => TABS.findIndex(x => x[0] === k);
+  if (was && !same) { e.classList.add('enter'); e.style.setProperty('--from', was === tab ? '0px' : at(tab) > at(was) ? '18px' : '-18px'); }
+  if (p.dataset.place) spots[p.dataset.place] = p.scrollHeight - p.scrollTop - p.clientHeight < 90 ? 1e9 : p.scrollTop;
+  p.replaceChildren(e); p.dataset.tab = tab; p.dataset.place = place; p.scrollTop = same ? top : tab === 'talk' && chat.open() ? was !== 'talk' && spots[place] || 1e9 : 0;
   if (S.started && tab === 'pc') Robot.mood(pc.ask ? 'ask' : pc.up ? pc.mood : 'sleep'); else if (Robot.now() === 'sleep' && !talk.ear) Robot.mood('hello');
 }
-P.on('partial', s => { if (talk.ear && parts.you) parts.you.textContent = `“${s}”`; });
+P.on('partial', s => { if (talk.ear) chat.hearing(s); });
+$('page').addEventListener('scroll', () => { if (tab === 'talk' && chat.open()) chat.scrolled(); }, { passive: true });
 P.on('talk', () => { if (S.started && !talk.ear) { tab = 'talk'; draw(); listen(); } });
-P.on('look', () => { P.call('info').then(i => { info = i; draw(); if (upd.wait && info.mayUpdate) goUpdate(); else if (S.started) lookUpdate(); }).catch(() => {}); if (tab === 'pc') connect(); });  // back in front
-P.on('back', () => { const s = [...document.querySelectorAll('.sheet')].pop(); if (s) s.remove(); else if (view) leave(true); else if (tab !== 'talk') { tab = 'talk'; draw(); } else P.call('exit').catch(() => {}); });
+/* an answer that came while another app was in front, in a chat that isn't the open one */
+let missed = null;
+P.on('look', () => { P.call('info').then(i => { info = i; draw(); if (missed) { const y = missed; missed = null; if (chat.chat().id !== y.of.id || tab !== 'talk') toast(y.text, y.act, () => { tab = 'talk'; y.then(); }); } if (upd.wait && info.mayUpdate) goUpdate(); else if (S.started) lookUpdate(); }).catch(() => {}); if (tab === 'pc') connect(); });  // back in front
+P.on('back', () => { const s = [...document.querySelectorAll('.sheet:not(.out)')].pop(); if (s) bye(s); else if (view) leave(true); else if (tab !== 'talk') { tab = 'talk'; draw(); } else P.call('exit').catch(() => {}); });
 (async () => {
   try { info = await P.call('info'); const had = await P.call('load', { key: 'state' }); if (had) Object.assign(S, JSON.parse(had)); } catch (e) { console.log('nothing kept yet'); }
   await chat.begin(); speakAs(S.lang); looks(); draw(); news();
   P.call('ready').catch(() => {}); if (S.started) lookUpdate();
+  /* the big word lists are made ready while nothing happens, not when the first question is sent */
+  const idle = window.requestIdleCallback || (f => setTimeout(f, 60)), s = 'what is a cloud';
+  setTimeout(() => [() => U.understand(s), () => JarvisGate.why(s), () => JarvisGate.person(s), () => JarvisGate.health(s)].reduce((then, f) => then.then(() => new Promise(ok => idle(() => { f(); ok(); }))), Promise.resolve()).catch(() => {}), 900);
 })();
 window.JarvisApp = { S, pc, talk, chat, order: typed, go: k => { tab = k; draw(); } };  // for the tests
 })();

@@ -16,6 +16,10 @@ To make it the phone's assistant: More, then "Make me the assistant". The talk b
 ## Ask anything
 More, then "Online AI": tap "Get a free key", sign in at Google AI Studio (or Groq), make a key, copy it, paste it in the app, Save. After that JARVIS answers open questions too, in chats you can search, pin and delete. With + you attach a photo or a PDF.
 
+Several chats can go on at the same time: a new chat, another page or another app stops no answer. JARVIS tells you when one is ready. What you send while an answer is written is asked next. Only a private chat ends when you leave it, because it is kept nowhere.
+
+Say it in your own words: "I leave at six, get me up an hour before and note that the blue file comes along". The online AI then names the jobs and the phone does them: reminders, alarms, timers, notes, the to-do list, opening apps and searches, torch, volume, battery. Messages, calls and orders to your PC always wait for your tap, and so does everything when a photo or a PDF came along. The AI is told only that a job was done, not what your lists hold. It can't read websites yet.
+
 With a free key the maker may use what you write to make its AI better, and people there may read it. Never write about a patient; JARVIS holds such sentences back, but it can miss one. Medical study questions are answered with a note to check a textbook, because an AI can get doses, treatments and values wrong. It is no help for treating anybody.
 
 ## New versions

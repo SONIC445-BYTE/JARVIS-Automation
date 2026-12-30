@@ -40,6 +40,7 @@
         </activity>
         <service android:name=".Update$Watch" android:exported="false" android:permission="android.permission.BIND_JOB_SERVICE" />
         <receiver android:name=".Update$Told" android:exported="false" />
+        <service android:name=".Writing" android:exported="false" android:foregroundServiceType="shortService" />
         <service android:name=".PcService" android:exported="false" android:foregroundServiceType="connectedDevice" />
         <receiver android:name=".Reminders" android:exported="false">
             <intent-filter><action android:name="android.intent.action.BOOT_COMPLETED" /><action android:name="android.intent.action.MY_PACKAGE_REPLACED" /><action android:name="android.intent.action.TIME_SET" /><action android:name="android.intent.action.TIMEZONE_CHANGED" />

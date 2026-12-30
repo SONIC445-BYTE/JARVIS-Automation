@@ -30,6 +30,21 @@ An item is only ✅ when confirmed from the **actual source of truth**, not from
 
 ## Closed items — with evidence
 
+### Phone app 0.4: smoother, and the online AI can use the phone *(30 Dec 2026, afternoon; branch `phone-0.4`)*
+The mark of the key was merged as `ea1678ce` (windows-tests 52693148308: 3,651 passed, 8 skipped; phone-app 52693148305: 32 of 32 on the emulated phone, 101 passed on Windows; review PASS) and **0.3 was released** by the owner's tap at 13:02 (run 52694680398, release `phone-0.3-30`, signed with his key). The first try had stopped: his rule for `main` in the environment was a tag and not a branch; he changed it.
+
+**First real use** (owner, 15:16, a picture of the app with answers of the real service): "select all" marked the whole screen; a new chat stopped the answer of the old one; the app isn't smooth; it can't use websites, "then what's the use of taking control". His choices at 15:18: websites with search and sources, clicking and filling in, take control; at the PC the same, always visible; the AI may use the phone and asks for the risky things. Order: this version, then the browser in the app, then the PC.
+
+**Chats.** Each chat has its own answer now, and nothing but the person's own "stop" ends one: not a new chat, another page or another app. When an answer is ready somewhere else there is a line at the bottom, a dot on the list and, outside the app, a notice. A small service (`Writing.java`) keeps the line open for at most three minutes after the person left; Android would freeze the app. A message sent meanwhile waits and is asked next. Only a private chat ends when it is left, because it is kept nowhere. What JARVIS answers itself stands in the open chat too, and is never sent to the AI.
+
+**Smooth.** Only the unfinished end of a growing answer is drawn again, words appear at an even pace, pages move in for a fifth of a second, and coming back to a chat leads to the place where one was reading. The big word lists are made ready while nothing happens. Measured in Chromium with a processor six times slower: the stop when the first question was sent went from 467 to 67 ms, the worst frame of a page change from 117 to 100 ms the first time and 50 ms later; otherwise 60 frames a second. A real phone wasn't measured. "Select all" takes one answer. Deleting can be undone. One line to write in, with one round button that is microphone, send or stop. Whoever switched movement off in Android sees none.
+
+**The AI can use the phone.** Until now an answer started nothing. Now the AI may name one of 14 jobs (`TOOLS` in `ask.js`), and `app.js` does it after checking each detail: reminder, alarm, timer, open an app, open a search, note, to-do, show a list, torch, volume, battery. **Messages, calls and orders to the PC always wait for the person's tap**, and with a photo or a PDF in the question everything does, because its words are somebody else's. At most five jobs in one answer; none after "stop" or a broken answer. The AI hears only the name of a job and whether it was done, never what the lists hold. Fixed orders still go without any AI; sentences the fixed orders can't hold ("set an alarm and note that ...", "an hour before six") go to the AI when there is one.
+
+**Limits.** No real answer that names a job has been seen yet: the tests use a stand-in, the owner's phone is the first try. The AI can't read websites; that is the next version. An answer that needs more than three minutes after the person left the app is cut.
+
+---
+
 ### The mark of the owner's key *(30 Dec 2026, branch `phone-signer`)*
 Version 0.3 was merged as `ecea528a` (windows-tests 52689178971: 3,651 passed, 8 skipped; phone-app 52689178975: 32 of 32 on the emulated phone, 101 passed on Windows; review PASS in round 4). On the emulated phone: updated with a tap, the notes still there; when Android wanted to ask, a notice; the next one by itself; another key, another file and an old file under a new number refused; an app signed with a key from `make.js` runs.
 

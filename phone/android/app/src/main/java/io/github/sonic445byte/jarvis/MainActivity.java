@@ -104,9 +104,12 @@ public final class MainActivity extends Activity {
 
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); if (wantsTalk(i)) { if (ready) tell("talk", "null"); else talkAtOnce = true; } }
 
-    @Override protected void onResume() { super.onResume(); inFront = true; PcService.watched(true); if (ready) tell("look", "null"); }
+    @Override protected void onResume() { super.onResume(); inFront = true; PcService.watched(true); Writing.seen(this); if (ready) tell("look", "null"); }
 
-    @Override protected void onPause() { inFront = false; PcService.watched(false); phone.hush(); super.onPause(); }
+    @Override protected void onPause() { inFront = false; PcService.watched(false); phone.hush(); if (phone.writing()) Writing.hold(this); super.onPause(); }
+
+    /** Does an answer still come in? */
+    static boolean writing() { MainActivity a = now.get(); return a != null && a.phone.writing(); }
 
     @Override protected void onDestroy() { phone.close(); if (now.get() == this) now.clear(); WebView w = web; web = null; if (w != null) w.destroy(); super.onDestroy(); }
 

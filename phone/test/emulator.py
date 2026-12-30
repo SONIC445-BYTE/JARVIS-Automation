@@ -168,6 +168,35 @@ say("rahul das has dengue what should i do")
 check("nothing about a patient goes out", until("real patient", 15), texts())
 say("why is the sky blue")
 check("the answer of the real service reaches the chat", until("accepted", 40), texts())
+say("what is 5 times 6")
+check("JARVIS's own answers stay in the open chat", until("That makes 30", 15) and has("sky blue", screen()), texts())
+p = at("makes")
+if p:  # hold a word, "Select all", "Copy", and put it into the line below: only this one answer may be in it
+    adb("shell", "input", "swipe", *map(str, p), *map(str, p), "900")
+    time.sleep(1.5)
+    tap("Select all") or (tap("More options"), tap("Select all"))
+    time.sleep(1)
+    tap("Copy")
+    p = field()
+    adb("shell", "input", "tap", *map(str, p or (300, 1500)))
+    time.sleep(1.5)
+    adb("shell", "input", "keyevent", "279")
+    time.sleep(1.5)
+x = screen()
+many = lambda w: sum(has(w, [row]) for row in x)
+check("select all takes one answer and nothing else", 1 < many("makes 30") and many("sky blue") <= 2 and many("My day") <= 2, texts())
+adb("shell", "input", "keyevent", "4")  # the keyboard goes
+adb("root")
+time.sleep(4)
+adb("logcat", "-c")
+print("ROW|the part that holds an answer in the background|" + adb("shell", "am", "start-foreground-service", "-n", f"{APP}/.Writing").strip()[:200], flush=True)
+time.sleep(1)
+adb("shell", "input", "keyevent", "3")
+time.sleep(6)
+said = adb("shell", "dumpsys", "activity", "services", APP)
+check("it starts, and ends by itself when nothing is written", ".Writing" not in said and not re.search(r"FATAL|ForegroundService.*Exception", adb("logcat", "-d", "-s", "AndroidRuntime", "ActivityManager")), said[:200])
+adb("shell", "am", "start", "-W", "-n", f"{APP}/.MainActivity")
+until("Or type here", 20)
 tap("My PC")
 check("the PC page", until("pair my phone", 15), texts())
 tap("More")
@@ -197,7 +226,7 @@ def updates(folder):
 
         def do_GET(self):
             if self.path == "/releases":
-                body = json.dumps([{"tag_name": f"phone-0.3-{offer['n']}", "draft": False, "assets": [{"name": "JARVIS-phone.apk", "size": len(offer["file"]), "digest": "sha256:" + offer["sha"],
+                body = json.dumps([{"tag_name": f"phone-0.4-{offer['n']}", "draft": False, "assets": [{"name": "JARVIS-phone.apk", "size": len(offer["file"]), "digest": "sha256:" + offer["sha"],
                                                                                                          "browser_download_url": "http://10.0.2.2:8123/moved"}]}] if offer else []).encode()
             elif self.path == "/moved":  # like GitHub, which sends the file from another address
                 self.send_response(302); self.send_header("Location", "/file.apk"); self.send_header("Content-Length", "0"); self.end_headers()
@@ -247,7 +276,7 @@ def updates(folder):
     time.sleep(3)
     adb("shell", "am", "force-stop", APP)
     adb("shell", "am", "start", "-W", "-n", f"{APP}/.MainActivity")
-    check("update: a new version is found", until("JARVIS 0.3 is here", 30), texts())
+    check("update: a new version is found", until("JARVIS 0.4 is here", 30), texts())
     tap("Update")
     check("update: it says that Android asks once", until("come back", 15), texts())
     tap("Allow")
