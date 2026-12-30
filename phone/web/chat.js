@@ -169,7 +169,7 @@ async function read(me, args) {
 function taken(me, step, y, part) {
   const m = me.m, end = (state, said) => { step.state = state; if (!me.over) me.redraw(); return said; };
   if (typeof y === 'string') return end('no', NOT[y]);
-  if (y.mine && G.why(y.title + '\n' + y.text)) return end('no', NOT.patient);  // what stands behind the person's own sign-in can be about a patient
+  if (y.mine && G.why([y.title, y.text, ...(y.links || []).map(l => l.t)].join('\n'))) return end('no', NOT.patient);  // what stands behind the person's own sign-in can be about a patient
   m.from = m.from || []; let n = m.from.findIndex(f => f.u === y.url) + 1; if (!n) { m.from.push({ t: (y.title || B.host(y.url)).slice(0, 120), u: y.url }); n = m.from.length; }
   step.text = (y.title || step.text).slice(0, 120); step.u = y.url; return end('ok', B.page(y, n, part, me.links));
 }
@@ -229,7 +229,7 @@ function tick() {
   if (r.shown < text.length) wake(); else if (box.last === r) settle(r);
 }
 /* the steps of the browser: a line each, with what the person has to do */
-const stepsOf = m => (m.steps || []).map(y => h('div', { class: 'step ' + y.state }, icon({ search: 'search', page: 'page', wait: 'clock' }[y.k] || 'page'), h('div', {}, y.u && y.state === 'ok' ? h('button', { type: 'button', class: 'plain', onclick: () => link(y.u) }, y.text) : h('span', {}, y.text), y.why ? h('p', {}, y.why) : null, y.acts && y.tap ? h('div', { class: 'acts two' }, y.acts.map(([label, what], n) => button(label, () => y.tap && y.tap(what), n ? '' : 'main'))) : null)));
+const stepsOf = m => (m.steps || []).map(y => h('div', { class: 'step ' + y.state }, icon({ search: 'search', page: 'page', wait: 'clock' }[y.k] || 'page'), h('div', {}, y.u && y.state === 'ok' ? h('button', { type: 'button', class: 'plain', onclick: () => link(y.u) }, y.text) : h('span', {}, y.text), y.why ? h('p', {}, y.why) : null)));
 function drawSteps(r) { if (r.pen && r.pen.steps && r.pen.box.isConnected) { r.pen.steps.replaceChildren(...stepsOf(r.m)); if (follow) down(); } else if (box) box.stale = true; }
 /* the finished answer with its buttons, in the place of the growing one */
 function settle(r) { if (box) box.last = null; redraw(r.m); if (follow) down(); }

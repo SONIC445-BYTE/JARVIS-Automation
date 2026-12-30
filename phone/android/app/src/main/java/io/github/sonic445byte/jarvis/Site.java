@@ -12,10 +12,12 @@ import android.webkit.CookieManager;
 import android.webkit.JsPromptResult;
 import android.webkit.JsResult;
 import android.webkit.RenderProcessGoneDetail;
+import android.webkit.ServiceWorkerController;
 import android.webkit.SslErrorHandler;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebStorage;
 import android.webkit.WebView;
@@ -40,7 +42,7 @@ final class Site {
     private final String look;
     private final Handler clock = new Handler(Looper.getMainLooper());
     private WebView view;
-    private boolean hands;
+    private boolean hands, begun;
     private BiConsumer<Boolean, Object> waiting;
     private final Runnable late = () -> tell(true, null);
 
@@ -52,7 +54,7 @@ final class Site {
         if (!"https".equalsIgnoreCase(u.getScheme()) || h == null || u.getUserInfo() != null) return false;
         h = h.toLowerCase(Locale.ROOT);
         if (h.endsWith(".")) h = h.substring(0, h.length() - 1);
-        return h.contains(".") && !h.contains(":") && !h.matches("[0-9a-fx.]*\\.?[0-9]+") && !h.matches(".*\\.(local|localhost|internal|intranet|lan|home|corp|private|arpa|test|onion)");
+        return h.contains(".") && !h.contains(":") && !h.matches("[0-9a-fx.]*\\.?[0-9]+") && !h.matches("(.*\\.)?fritz\\.box") && !h.matches(".*\\.(local|localhost|internal|intranet|lan|home|corp|private|arpa|test|onion)");
     }
 
     private void tell(boolean ok, Object what) {
@@ -105,12 +107,19 @@ final class Site {
                 if ("http".equalsIgnoreCase(u.getScheme())) { u = u.buildUpon().scheme("https").build(); if (may(u)) v.loadUrl(u.toString()); return true; }
                 return !may(u);
             }
-            @Override public void onPageStarted(WebView v, String url, Bitmap i) { clock.removeCallbacks(settled); where(v); }
-            @Override public void onPageFinished(WebView v, String url) { where(v); clock.removeCallbacks(settled); clock.postDelayed(settled, SETTLE); }  // another page may follow at once
+            /** Pictures, frames, scripts and sent forms: not to the person's own network either. */
+            @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
+                String s = String.valueOf(r.getUrl().getScheme()).toLowerCase(Locale.ROOT);
+                return !s.startsWith("http") || may(r.getUrl()) ? null : new WebResourceResponse("text/plain", "utf-8", 403, "Forbidden", java.util.Collections.emptyMap(), new java.io.ByteArrayInputStream(new byte[0]));
+            }
+            @Override public void onPageStarted(WebView v, String url, Bitmap i) { begun = true; clock.removeCallbacks(settled); where(v); }
+            @Override public void onPageFinished(WebView v, String url) { where(v); clock.removeCallbacks(settled); if (begun) clock.postDelayed(settled, SETTLE); }  // not the page before; and another one may follow at once
             @Override public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) { if (r.isForMainFrame()) tell(false, "offline"); }
             @Override public void onReceivedSslError(WebView v, SslErrorHandler h, SslError e) { h.cancel(); }
             @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) { if (v == view) { drop(); tell(false, "gone"); } return true; }
         });
+        ServiceWorkerController.getInstance().getServiceWorkerWebSettings().setBlockNetworkLoads(true);  // nothing of a website goes on working behind its page
+        view.clearCache(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(view, false);
         room.addView(view, new FrameLayout.LayoutParams(1, 1));
         view.setVisibility(View.INVISIBLE);
@@ -119,10 +128,13 @@ final class Site {
     void open(String url, BiConsumer<Boolean, Object> then) {
         tell(false, "another");
         if (!may(Uri.parse(url))) { then.accept(false, "address"); return; }
-        if (view == null) make();
         waiting = then;
+        begun = false;
         clock.postDelayed(late, LONGEST);
-        view.loadUrl(url);
+        if (view != null) { view.loadUrl(url); return; }
+        make();
+        WebView mine = view;
+        clean(() -> { if (view == mine && waiting == then) mine.loadUrl(url); });  // Android may have ended the app with the browser still open
     }
 
     /** What stands there now, as look.js reads it. */
@@ -164,7 +176,11 @@ final class Site {
         tell(false, "closed");
         if (view != null) { view.stopLoading(); view.clearCache(true); view.clearFormData(); }
         drop();
-        CookieManager.getInstance().removeAllCookies(null);
+        clean(null);
+    }
+
+    private static void clean(Runnable then) {
         WebStorage.getInstance().deleteAllData();
+        CookieManager.getInstance().removeAllCookies(gone -> { CookieManager.getInstance().flush(); if (then != null) then.run(); });
     }
 }

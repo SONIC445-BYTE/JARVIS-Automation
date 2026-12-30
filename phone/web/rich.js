@@ -10,7 +10,8 @@ function inline(s, h, open) {
     if (m.index > at) out.push(s.slice(at, m.index));
     at = m.index + m[0].length;
     if (m[2] !== undefined) out.push(h('code', {}, m[2])); else if (m[3] || m[4]) out.push(h('b', {}, inline(m[3] || m[4], h, open))); else if (m[5]) out.push(h('i', {}, m[5]));
-    else out.push(m[7] ? link(m[6], m[7]) : link(m[8].replace(/^https:\/\/(www\.)?/, '').slice(0, 60), m[8]));
+    else if (m[7]) { const at = m[7].replace(/^https:\/\/(www\.)?/, '').split(/[/?#]/)[0]; out.push(link(m[6], m[7])); if (!m[6].toLowerCase().includes(at.toLowerCase())) out.push(` (${at})`); }  // the words can say anything, so the place stands beside them
+    else out.push( link(m[8].replace(/^https:\/\/(www\.)?/, '').slice(0, 60), m[8]));
   }
   if (at < s.length) out.push(s.slice(at));
   return out;
