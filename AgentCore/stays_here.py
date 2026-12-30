@@ -119,15 +119,17 @@ _SHORT = {"tb", "bp", "hb", "mri", "ct"}
 #: Words that JARVIS has on no list are judged by how they are made. Two questions, two answers (review, 30 Dec 2026):
 #: 1. Is it medical? A guess is enough, but "-gram", "-uria" and "-pathy" are villages and surnames as well (Jhargram, Baduria,
 #:    Kathuria, Ganapathy): there a medical part must stand before it, or it is one slip away from a word on a health list.
-#: 2. Can it be somebody's name? Then a guess is not enough: only endings that no name has take a word out (_NO_NAME).
+#: 2. Can it be somebody's name? Then neither a guess nor the health list is enough ("sujan" is a swelling and a first name):
+#:    only endings that no name has take a word out, and the shared ones after a beginning that no name has (_NO_NAME).
 _NO_NAME = re.compile(r"\w{3,}(?:therapy|tensives?|scopy|ectomy|otomy|ology|ologists?|graphy|graph|itis|osis|algia|"
-                      r"cillin|mycin|azole|olol|pril|sartan|statin|floxacin|cycline|dipine|tidine|zepam|gliptin|gliflozin)")
+                      r"cillin|mycin|azole|olol|pril|sartan|statin|floxacin|cycline|dipine|tidine|zepam|gliptin|gliflozin)|"
+                      r"(?:hyper|hypo(?!th)|thrombo|haemo|hemo(?:cyst|glob|sider)|leuko|leuco|lympho|erythro|endotox|euvol|eukal|cholangio|cholecysto|cardio|phono|electro|chromato|encephalo|neuro|axono|myelo|vitreo|retino|chorio|kerato|ophthalmo|nephro|hepato|gastro|entero|broncho|pneumo|angio|arterio|lipoprotein|osteo|spondylo|arthro|dermato|hystero|salpingo|uretero|urethro|cysto|immuno|gluco|glyco|amino|micro|macro|methaemo|methemo|poly(?:cyth|neuro|som))\w*(?:gram|uria|pathy|emia)")
 _SHARED_ENDING = re.compile(r"\w{3,}(?:gram|uria|pathy|emia)")
 _MEDICAL_WORD = re.compile(_NO_NAME.pattern + r"|\w{3,}a?emia|"
                            r"\w*(?:\w[a-np-z]o|scinti|lamina|plani|skia|o?esopha|electrophore|milli|centi|deci|micro)gram|"
                            r"\w*(?:\w[a-np-z]o|kinesi|napra|somni|toxi)pathy|"
                            r"\w*(?:in|os|ha?emat|phosphat|urat|hydrat|citrat|acet|on|acid|chol|oxal|yl|olig|poly|p[iy]|o[cx]t|nyct|calci|natri?|kali|magnes|"
-                           r"citr|citric|chlor|phyr|xanthi?|bacteri?|cupri|lith|azot|ammoni?|myc|uric|lipi?d?|melit|melan|nitrit|cylindr|cyt|fung|vir|sial|"
+                           r"citr|citric|chlorid|chlor|phil|plasm|phyr|xanthi?|bacteri?|cupri|lith|azot|ammoni?|myc|uric|lipi?d?|melit|melan|nitrit|cylindr|cyt|fung|vir|sial|"
                            r"saccharid|crystall|indican|strang|galact|f[ae]*cal|dys|sthen|ogen|phenol|pneumat|spermat|erythr|phosph|bacill|candid|pollaki(?:s|))uria")
 
 
@@ -224,7 +226,7 @@ _THE_TOWN = re.compile(r"\baiims kalyani\b|\bkalyani (?:aiims|university|town|st
 
 def _somebody_unknown(text: str, version: str) -> bool:
     text, known, health = _THE_TOWN.sub(" ", text), _known(version), _health(version)
-    return any(len(w) > 1 and w not in known and w not in _KNOWN_SCRIPT and not _HEALTH_SCRIPT.search(w) and w not in health and not _NO_NAME.fullmatch(w) and not _mistyped(w, version)
+    return any(len(w) > 1 and w not in known and w not in _KNOWN_SCRIPT and not _HEALTH_SCRIPT.search(w) and not (w in health and _SHARED_ENDING.fullmatch(w)) and not _NO_NAME.fullmatch(w) and not _mistyped(w, version)
                for w in _split(text))
 
 

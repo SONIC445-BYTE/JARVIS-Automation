@@ -31,7 +31,7 @@ function medical(t) {
   for (let n = 1; n < 7; n++) for (let i = 0; i + n <= w.length; i++) if (health.has(w.slice(i, i + n).join(' '))) return true;
   return false;
 }
-const unknown = t => split(t.replace(town, ' ')).some(w => [...w].length > 1 && !known.has(w) && !knownScript.has(w) && !script.test(w) && !health.has(w) && !noName.test(w) && !mistyped(w));
+const unknown = t => split(t.replace(town, ' ')).some(w => [...w].length > 1 && !known.has(w) && !knownScript.has(w) && !script.test(w) && !(health.has(w) && shared.test(w)) && !noName.test(w) && !mistyped(w));
 /* 'patient' when these words may not leave the phone, or '' */
 function why(text) {
   const t = plain(text);
