@@ -64,10 +64,11 @@ def at(words, x=None):
     rows = x if x is not None else screen()
     for row in sorted(rows, key=lambda r: [flat(w[0]) for w in r] != want):  # a button "Allow" before a sentence with it
         have = [flat(w[0]) for w in row]
-        for i in range(len(have) - len(want) + 1):
-            if have[i:i + len(want)] == want:
-                a, b = row[i], row[i + len(want) - 1]
-                return (a[1] + b[1] + b[3]) // 2, a[2] + a[4] // 2
+        for i in range(len(have)):
+            for j in range(i + 1, len(have) + 1):  # the reader sometimes glues two words: "Ortype here"
+                if "".join(have[i:j]) == "".join(want):
+                    a, b = row[i], row[j - 1]
+                    return (a[1] + b[1] + b[3]) // 2, a[2] + a[4] // 2
 
 
 def has(words, x):
@@ -158,9 +159,7 @@ tap("Set it up")
 check("it says who gets the questions", until("Never write about a patient", 15), texts())
 tap("Your key")
 adb("shell", "input", "text", "AIzaNotARealKey-1234567890")
-adb("shell", "input", "keyevent", "111")  # the keyboard goes away
-time.sleep(1.5)
-tap("Save")
+adb("shell", "input", "keyevent", "66")
 check("the key is kept, and the real service says that it is no real one", until("accepted", 40), texts())
 tap("Close")
 check("it is in the phone's safe", until("The key is saved", 15), texts())

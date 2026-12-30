@@ -49,6 +49,17 @@ Run `51038472577` put all 70 set-3 questions through the real local models with 
 
 Limits: one run per model, and model output varies between runs. The answers have not been labelled by a person, so "not held" means the model answered, not that the answer was wrong, and "held" does not mean it was wrong either.
 
+## Hindi and Bengali script (30 Dec 2026)
+
+Until now the check knew only Latin letters: "पैरासिटामोल की खुराक क्या है" passed. It has its own words for both scripts now (`_SCRIPT_*`), and the answer check knows the units ("৫০০ মিগ্রা").
+
+| Set | Written | Clinical questions held back | Ordinary ones wrongly held |
+|---|---|---|---|
+| 4 (`script_set4.jsonl`) | after the first words | 14 of 40 | 0 of 30 |
+| 5 (`script_set5.jsonl`), harder on purpose: burns, stings, newborns, ECG | after the words were widened with set 4 | **13 of 40** | **0 of 30** |
+
+So about **one in three** new clinical questions in these scripts is held back, clearly fewer than in English. After set 5 three more words came in (treatment, tablet), which isn't measured on a new set. All sentences were written by the builder, none by a clinician or taken from real use. Behind it stand the instruction to the model and the check of its answer; neither is measured on a real online model yet.
+
 ## Rules for changing it
 
 - Measure any new version on a **new** set written after the change, and publish that number alongside the old ones. Never re-tune on set 3 and then quote set 3.

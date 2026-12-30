@@ -25,7 +25,9 @@ jobs:
           node phone/test/understand.test.js
           node phone/test/ask.test.js
       - name: The PC's rules about patients and medical facts, for the phone
-        run: python3 tools/phone_rules.py
+        run: |
+          python3 tools/phone_rules.py
+          node phone/test/chat.test.js
       - name: Build
         working-directory: phone/android
         run: gradle --no-daemon -q lintRelease assembleRelease || { cat app/build/reports/lint-results-release.txt 2>/dev/null; exit 1; }
@@ -80,6 +82,7 @@ jobs:
         with: { name: JARVIS-phone }
       - env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          gh release create "phone-0.1-${{ github.run_number }}" JARVIS-phone.apk --prerelease --target "$GITHUB_SHA" \
+          v=$(sed -n "s/.*versionName '\(.*\)'.*/\1/p" phone/android/app/build.gradle)
+          gh release create "phone-$v-${{ github.run_number }}" JARVIS-phone.apk --prerelease --target "$GITHUB_SHA" \
             --title "JARVIS for Android, test version ${{ github.run_number }}" \
             --notes "A test version for Android 8 or newer. How to install and pair it: docs/PHONE_APP.md. A newer test version doesn't go over an older one: uninstall the old one first, its notes go with it. SHA-256: $(sha256sum JARVIS-phone.apk | cut -d' ' -f1)"

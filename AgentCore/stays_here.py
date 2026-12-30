@@ -22,6 +22,7 @@ import os
 import re
 from pathlib import Path
 
+from AgentCore import clinical_fact_guard
 from AgentCore.privacy_gateway import lexicon
 
 SAID = "said"
@@ -113,10 +114,11 @@ _EVERYDAY_ENDING = set("instagram telegram program diagram kilogram telegraph ph
                        "technology astrology ideology ecology geology biology psychology sociology mythology terminology methodology "
                        "archaeology anthropology zoology meteorology chronology apology trilogy sympathy empathy apathy telepathy".split())
 #: Hindi and Bengali script: words about health, and the small words of a general question.
-_HEALTH_SCRIPT = re.compile("बुखार|खांसी|खाँसी|दर्द|बीमार|तबीयत|तबियत|इलाज|दवा|खून|शुगर|जांच|जाँच|ऑपरेशन|उल्टी|डेंगू|मलेरिया|टाइफाइड|टीबी|कैंसर|एचआईवी|मधुमेह|गर्भ|रिपोर्ट|"
-                            "জ্বর|কাশি|ব্যথা|অসুখ|অসুস্থ|ওষুধ|রক্ত|অপারেশন|বমি|ডেঙ্গু|ম্যালেরিয়া|টাইফয়েড|যক্ষ্মা|টিবি|ক্যান্সার|ডায়াবেটিস|সুগার|গর্ভ|রিপোর্ট|চিকিৎসা")
-_KNOWN_SCRIPT = set("के का की को में से है हैं क्या कैसे क्यों कब कितना कितनी कितने और या पर लिए लक्षण इलाज दवा दवाई कारण बचाव उपाय होता होती करें रोग बच्चों सामान्य "
-                    "রোগের রোগ এর র কি কী কেন কীভাবে কত হয় হলে লক্ষণ চিকিৎসা ওষুধ কারণ প্রতিকার ও এবং জন্য করে করবেন শিশুদের স্বাভাবিক".split())
+_HEALTH_SCRIPT = clinical_fact_guard._script("बुखार|खांसी|खाँसी|दर्द|बीमार|तबीयत|तबियत|इलाज|दवा|खून|शुगर|जांच|जाँच|ऑपरेशन|उल्टी|डेंगू|मलेरिया|टाइफाइड|टीबी|कैंसर|एचआईवी|मधुमेह|गर्भ|रिपोर्ट|"
+                            "জ্বর|কাশি|ব্যথা|অসুখ|অসুস্থ|ওষুধ|রক্ত|অপারেশন|বমি|ডেঙ্গু|ম্যালেরিয়া|টাইফয়েড|যক্ষ্মা|টিবি|ক্যান্সার|ডায়াবেটিস|সুগার|গর্ভ|রিপোর্ট|চিকিৎসা|" +
+                                            clinical_fact_guard._SCRIPT_STRONG.pattern + "|" + clinical_fact_guard._SCRIPT_TERM.pattern)
+_KNOWN_SCRIPT = set(clinical_fact_guard.script_text("के का की को में से है हैं क्या कैसे क्यों कब कितना कितनी कितने और या पर लिए लक्षण इलाज दवा दवाई कारण बचाव उपाय होता होती करें रोग बच्चों सामान्य "
+                    "রোগের রোগ এর র কি কী কেন কীভাবে কত হয় হলে লক্ষণ চিকিৎসা ওষুধ কারণ প্রতিকার ও এবং জন্য করে করবেন শিশুদের স্বাভাবিক").split())
 _SHORT = {"tb", "bp", "hb", "mri", "ct"}
 #: Endings no name has: "phototherapy", "antihypertensive", "cholecystectomy".
 _MEDICAL_WORD = re.compile(r"\w{3,}(?:therapy|tensives?|scopy|ectomy|otomy|ology|ologists?|graphy|graph|gram|itis|osis|a?emia|pathy|algia|uria|"
@@ -167,7 +169,6 @@ def _version() -> str:
 
 def _medical(text: str, version: str) -> bool:
     """Is it about health? From JARVIS's own lists of illnesses, medicines and tests, and health_words.txt."""
-    from AgentCore import clinical_fact_guard
     if (_ILLNESS.search(text) or _HEALTH_SCRIPT.search(text) or clinical_fact_guard._SPECIFIC.search(text) or
             any(weight >= lexicon.MEDIUM and term != "ward" for term, *_, weight in lexicon.clinical_matches(text))):
         return True
@@ -200,7 +201,7 @@ def why_not(text: str, source: str) -> str:
     """What JARVIS says when these words may not leave this PC, or ""."""
     if source != SAID:
         return FROM_HERE
-    t = " ".join(str(text or "").lower().replace("’", "'").split())
+    t = " ".join(clinical_fact_guard.script_text(str(text or "")).lower().replace("’", "'").split())
     if not t:
         return ""
     if any(p.search(t) for p in _ALWAYS):

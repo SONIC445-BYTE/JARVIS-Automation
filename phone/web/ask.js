@@ -69,18 +69,16 @@ function models(service, text) {
 const title = s => { const t = s.trim().replace(/\s+/g, ' '); return [...t].length > 42 ? [...t].slice(0, 40).join('').replace(/\s\S*$/, '') + '…' : t; };
 /* finished sentences of a growing text: [done, rest] */
 function sentences(s) { const m = s.match(/^[\s\S]*(?:[.!?।](?=\s)|\n)/); return m ? [m[0].split(/(?<=[.!?।])\s+|\n+/).filter(x => x.trim()), s.slice(m[0].length)] : [[], s]; }
-/* Was it an open question that only sounds like an order? "what is the time complexity of merge sort" */
+/* Was it an open question that only sounds like an order? "what is the time complexity of merge sort".
+ * Only with a clear sign: an order that JARVIS half understood stays on the phone, because it can hold a name. */
 function open(x, said) {
-  const s = said.trim().toLowerCase().replace(/[?.!।]+$/, ''), n = s.split(/\s+/).length, about = /\b(?:of|history|meaning|formula|complexity|works?|why|difference|explain|definition)\b/;
+  const s = said.trim().toLowerCase().replace(/[?.!।]+$/, '');
+  if (/\b(?:history|meaning|formula|complexity|difference|explain|definition|define|invented|javascript|python|java|html|css|c\+\+|sql|drain|how (?:do|does|is|are)|why (?:do|does|is|are))\b/.test(s)) return ['time', 'date', 'volume', 'battery', 'timer', 'alarm'].includes(x.do);
   switch (x.do) {
-    case 'time': return n > 7 || about.test(s);
-    case 'date': return !x.at && (n > 7 || about.test(s));
-    case 'volume': return x.to === undefined && !x.by && n > 2;
-    case 'battery': return n > 8 || about.test(s);
-    case 'timer': return !x.seconds && !/^(?:please )?(?:set|start|put|make|ek|a)\b|(?:lagao|laga do|dao|लगाओ|लगा दो|দাও|timer)$/.test(s);
-    case 'alarm': return !x.at && !/^(?:please )?(?:set|start|put|make|wake|ek|an?)\b|(?:lagao|laga do|dao|लगाओ|लगा दो|দাও|alarm)$/.test(s);
-    case 'remind': return !x.at && /^(?:what|why|how|who|when|where|which)\b/.test(x.text || '');
-    case 'call': return (x.who || '').split(/\s+/).length > 4;
+    case 'time': return /\btime (?:does|do|did|is it in|in)\b|\btime of (?!day\b|the day\b)/.test(s);
+    case 'date': return !x.at && /\bdate of\b/.test(s);
+    case 'volume': return x.to === undefined && !x.by && /\bvolume of (?!(?:the |my |this )?(?:phone|music|media|song|ring|alarm|call|speaker|sound))/.test(s);
+    case 'call': return /^call me \S+ .*\b(?:which|what|who)\b/.test(s);
     default: return false;
   }
 }

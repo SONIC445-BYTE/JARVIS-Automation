@@ -49,8 +49,19 @@ function send(said, sent) {
   if (!c.title) c.title = A.title(said || t('photo'));
   run();
 }
+/* the last look at everything that goes along, whoever wrote it and whenever: '' or the text that says why not */
+function held(msgs) {
+  if (rulesHeld(S.rules)) return 'rulesHeld';
+  for (const m of msgs) if (m.who === 'me' && !m.local) { if (G.why(m.text)) return 'aiHeld'; if (G.fact(m.text)) return 'noFacts'; }
+  return '';
+}
+const rulesHeld = r => !!r && (!!G.why(r) || r.split('\n').some(s => !!G.why(s)));
+/* the person's own rules go along with every question, so they pass the gate too; false when they don't */
+function setRules(r) { if (rulesHeld(r)) { x.tell(t('rulesHeld')); return false; } S.rules = r; keep(); return true; }
 async function run(plain) {
-  const m = { who: 'ai', text: '', at: Date.now() }, a = ai(), r = A.reader(), health = c.msgs.some(y => y.who === 'me' && G.health(y.text)), chat = c;
+  const no = held(c.msgs);
+  if (no) { c.msgs.push({ who: 'ai', text: t(no), local: true }); x.show(); down(); x.mood('warn'); return; }
+  const m = { who: 'ai', text: '', at: Date.now() }, a = ai(), r = A.reader(), chat = c; let health = c.msgs.some(y => y.who === 'me' && G.health(y.text));
   c.msgs.push(m); keepChat();
   let rest = '', over = false, drawn = 0, fault = '';
   const me = now = { id: id(), m, cut: false, end() { if (over) return; over = true; if (now === me) now = null; finish(); } };
@@ -60,12 +71,14 @@ async function run(plain) {
     const more = r.feed(line); if (!more) return;
     m.text += more; rest += more;
     const [done, left] = A.sentences(rest); rest = left;
-    if (done.some(s => G.saysFact(s) && (health || G.health(s)))) return held();
+    if (!health && done.length) health = done.some(G.health);
+    if (done.concat(ended(rest)).some(states)) return cut();  // also in a sentence that is still being written
     if (!drawn) drawn = requestAnimationFrame(paint);
   };
-  const held = () => { fault = 'noFacts'; const bad = m.text.search(/\S[^.!?।\n]*[.!?।]?\s*$/); m.text = keepClean(m.text, health, bad); P.call('aiStop', { ask: me.id }).catch(() => {}); me.end(); };
+  const states = s => G.states(s, health);
+  const cut = () => { fault = 'noFacts'; m.text = keepClean(m.text, health); P.call('aiStop', { ask: me.id }).catch(() => {}); me.end(); };
   const finish = () => {
-    if (!fault && G.saysFact(rest) && (health || G.health(rest))) { m.text = keepClean(m.text, health, -1); fault = 'noFacts'; }
+    if (states(rest)) { m.text = keepClean(m.text, health); fault = 'noFacts'; me.cut = false; }
     if (r.use) count(r.use);
     if (me.cut) m.end = 'cutShort'; else if (fault) m.end = fault; else if (r.end === 'length') m.end = 'tooLong';
     if (!m.text && me.cut) chat.msgs.pop();
@@ -75,7 +88,7 @@ async function run(plain) {
   };
   x.show(); down(true); x.mood('think');
   let got;
-  try { got = await P.call('aiAsk', { ask: me.id, service: a.service, body: JSON.stringify(A.body(chat.msgs.slice(0, -1), { service: a.service, model: model(), effort: a.effort, plain, lang: S.lang, name: chat.secret ? '' : S.name, rules: S.rules || '', date: date(Date.now()) + ' ' + new Date().getFullYear() })) }); }
+  try { got = await P.call('aiAsk', { ask: me.id, service: a.service, body: JSON.stringify(A.body(chat.msgs.slice(0, -1), { service: a.service, model: model(), effort: a.effort, plain, lang: S.lang, name: chat.secret || G.why(S.name) ? '' : S.name, rules: S.rules || '', date: date(Date.now()) + ' ' + new Date().getFullYear() })) }); }
   catch (e) { got = { status: e.message === 'no_key' ? 401 : 0, text: '' }; }
   if (over) return;
   const bad = r.bad || (got.status === 200 ? (m.text ? '' : 'failed') : A.problem(got.status, got.text));
@@ -84,7 +97,7 @@ async function run(plain) {
   me.end();
 }
 /* the text up to the first sentence that states a medical fact */
-function keepClean(text, health) { let out = ''; for (const s of text.split(/(?<=[.!?।]\s)|(?<=\n)/)) { if (G.saysFact(s) && (health || G.health(s))) break; out += s; } return out.trim(); }
+function keepClean(text, health) { let out = ''; for (const s of text.split(/(?<=[.!?।]\s)|(?<=\n)/)) { if (G.states(s, health)) break; out += s; } return out.trim(); }
 function count(u) { const d = new Date().toDateString(), k = ai().service, a = ai().use; if (a.day !== d) S.ai.use = { day: d }; const y = S.ai.use[k] = S.ai.use[k] || [0, 0]; y[0]++; y[1] += u.in + u.out; keep(); }
 function again() { const last = c.msgs[c.msgs.length - 1]; if (now || !last) return; if (last.who === 'ai') c.msgs.pop(); if (c.msgs.length) run(); }
 P.on('ai', y => { if (now && y.ask === now.id) now.hear(y.line); });
@@ -92,13 +105,14 @@ P.on('ai', y => { if (now && y.ask === now.id) now.hear(y.line); });
 // ------------------------------------------------------------ the screen
 const near = () => { const p = x.page(); return p.scrollHeight - p.scrollTop - p.clientHeight < 140; };
 const down = hard => setTimeout(() => { const p = x.page(); p.scrollTo({ top: p.scrollHeight, behavior: hard ? 'auto' : 'smooth' }); }, 30);
+const ended = s => s.replace(/\S+$/, '');  // without the word that is still being written: "500 m" may become "500 mg"
 function show(m, live) {
-  const out = rich(m.text, h, web);
-  if (live && !m.text) out.push(h('p', { class: 'soft wait' }, t('thinking'), h('i', {}), h('i', {}), h('i', {})));
+  const text = live ? ended(m.text) : m.text, out = rich(text, h, web);
+  if (live && !text.trim()) out.push(h('p', { class: 'soft wait' }, t('thinking'), h('i', {}), h('i', {}), h('i', {})));
   if (m.end) out.push(h('p', { class: m.end === 'cutShort' || m.end === 'tooLong' ? 'soft small' : 'warnline' }, t(m.end)));
   return out;
 }
-const vote = (m, v) => () => { m.vote = m.vote === v ? 0 : v; keepChat(); x.show(); if (m.vote === -1) x.write(t('whatBetter'), '', s => { S.rules = ((S.rules || '').trim() + '\n' + s).trim(); keep(); x.show(); }); };
+const vote = (m, v) => () => { m.vote = m.vote === v ? 0 : v; keepChat(); x.show(); if (m.vote === -1) x.write(t('whatBetter'), '', s => { setRules(((S.rules || '').trim() + '\n' + s).trim()); x.show(); }); };
 function bubble(m, k) {
   const last = k === c.msgs.length - 1, live = !!now && now.m === m;
   if (m.who === 'me') return h('div', { class: 'mine' }, h('div', { class: 'said' }, (m.pics || []).length ? h('div', { class: 'pics' }, m.pics.map(p => h('img', { src: p, alt: '' }))) : m.had ? h('small', {}, t('picGone', String(m.had))) : null, m.text ? h('p', {}, m.text) : null),
@@ -148,11 +162,12 @@ function chats() {
 /* the part under More */
 function setup() {
   const a = ai(), s = service(), has = ready(), key = h('input', { type: 'password', 'aria-label': t('yourKey'), placeholder: t('yourKey'), autocomplete: 'off', spellcheck: 'false' }), err = h('p', { class: 'err', role: 'alert' });
+  key.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); save(key.value); } };
   const seg = (label, all, is, then) => h('div', { class: 'set' }, h('span', {}, label), h('div', { class: 'seg' }, all.map(([k, n]) => h('button', { type: 'button', 'aria-pressed': String(is === k), onclick: () => { then(k); keep(); x.show(); } }, n))));
   const save = async v => { try { await P.call('aiKey', { service: a.service, key: v }); await x.look(); if (v) { note(`${s.name}: ${t('keyThere')}`); load(); } } catch (e) { err.textContent = t('keyBad'); } };
   const load = async () => { try { const r = await P.call('aiModels', { service: a.service }); if (r.status === 200) { models[a.service] = A.models(a.service, r.text); x.show(); } else { x.show(); x.tell(t({ key: 'aiKey', limit: 'aiLimit', offline: 'aiOffline', place: 'aiPlace', busy: 'aiBusy' }[A.problem(r.status, r.text)] || 'aiFailed')); } } catch (e) { x.tell(t('aiFailed')); } };
   const all = models[a.service] || [], pickModel = h('select', { 'aria-label': t('model'), onchange: e => { a.model[a.service] = e.target.value; keep(); } }, [...new Set([model(), ...all])].map(m => h('option', { value: m, selected: m === model() }, m)));
-  const rules = h('textarea', { rows: '3', 'aria-label': t('rules'), placeholder: t('rulesHint'), maxlength: '1500' }); rules.value = S.rules || ''; rules.onchange = () => { S.rules = rules.value.trim(); keep(); };
+  const rules = h('textarea', { rows: '3', 'aria-label': t('rules'), placeholder: t('rulesHint'), maxlength: '1500' }); rules.value = S.rules || ''; rules.onchange = () => { setRules(rules.value.trim()); };
   const u = a.use.day === new Date().toDateString() && a.use[a.service], n = v => new Intl.NumberFormat(W.lang()[2]).format(v);
   return h('section', { id: 'ai' }, h('h2', {}, t('online')), h('div', { class: 'rows' }, seg(s.name, Object.entries(A.SERVICES).map(([k, y]) => [k, y.name]), a.service, k => { a.service = k; }),
     h('div', { class: 'set' }, h('p', { class: 'soft small' }, t('onlineWhy')), has ? [h('p', {}, t('keyThere')), button(t('keyDrop'), () => sure(t('keyDrop') + '?', t('remove'), () => save('')), 'plain')] : [h('p', { class: 'small' }, t('keyStep')), button(t('getKey'), () => web(s.key)), key, err, button(t('save'), () => save(key.value), 'main')]),
@@ -161,4 +176,4 @@ function setup() {
 }
 return { ask, ready, open, thread, head, composer, setup, fresh, stop, chat: () => c, busy: () => !!now, erased() { list = []; c = empty(); x.info().ai = {}; }, async begin() { try { const had = await P.call('load', { key: 'chats' }); if (had) list = JSON.parse(had); } catch (e) { list = []; } } };
 };
-})(window);
+})(typeof window === 'undefined' ? globalThis : window);

@@ -68,7 +68,16 @@ final class Phone {
     private int speaking;
     private final Map<String, Ask> asking = new ConcurrentHashMap<>();
 
-    Phone(MainActivity app) { this.app = app; }
+    /** The camera puts its photo here for a moment; one that was left behind (Android ended the app meanwhile) goes at the next start. */
+    private static final String PHOTO = "jarvis-question.jpg";
+
+    Phone(MainActivity app) {
+        this.app = app;
+        if (Build.VERSION.SDK_INT >= 29) work.execute(() -> {
+            try { app.getContentResolver().delete(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, MediaStore.Images.Media.DISPLAY_NAME + " LIKE ? AND " + MediaStore.Images.Media.OWNER_PACKAGE_NAME + " = ?", new String[] {"jarvis-question%", app.getPackageName()}); }
+            catch (RuntimeException e) { /* then it stays until the next start */ }
+        });
+    }
 
     void close() { if (ear != null) ear.destroy(); if (voice != null) voice.shutdown(); work.shutdown(); }
 
@@ -196,7 +205,7 @@ final class Phone {
             i = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
             if (Build.VERSION.SDK_INT >= 29) {
                 ContentValues v = new ContentValues();
-                v.put(MediaStore.Images.Media.DISPLAY_NAME, "jarvis.jpg"); v.put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg");
+                v.put(MediaStore.Images.Media.DISPLAY_NAME, PHOTO); v.put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg");
                 place = app.getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v);
                 if (place != null) i.putExtra(MediaStore.EXTRA_OUTPUT, place).addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
             }
