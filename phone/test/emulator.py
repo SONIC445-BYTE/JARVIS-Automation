@@ -223,6 +223,10 @@ def updates(folder):
             time.sleep(2)
         return version() == n
 
+    def about():
+        for x in [x for x in adb("logcat", "-d").splitlines() if re.search(r"JARVIS|sonic445byte|SilentUpdate|PackageInstaller", x)][-25:]:
+            print("ROW|    " + x[:240], flush=True)
+
     def by_itself():
         adb("logcat", "-c")
         adb("shell", "input", "keyevent", "3")
@@ -260,8 +264,11 @@ def updates(folder):
     tap("My day")
     check("update: the notes are still there", until("library closes", 15), texts())
     give(3)
+    time.sleep(40)  # Android lets an app do this without a question only once in 30 seconds
     by_itself()
-    check("update: the next one comes by itself, without a tap", becomes(3), f"version {version()}")
+    if not becomes(3):
+        about()
+    check("update: the next one comes by itself, without a tap", becomes(3, 1), f"version {version()}")
     adb("shell", "am", "start", "-W", "-n", f"{APP}/.MainActivity")  # Android plans the job again when the app starts
     until("What can I do for you", 60)
     for n, file, sha, why in ((4, 4, None, "updOtherKey"), (5, 3, "0" * 64, "updStrange"), (6, 3, None, "updStrange")):
@@ -271,6 +278,8 @@ def updates(folder):
         while why not in said and time.time() < end:
             time.sleep(2)
             said = adb("logcat", "-d", "-s", "JARVIS")
+        if why not in said:
+            about()
         check(f"update: not with {'another key' if n == 4 else 'another file' if n == 5 else 'an old file under a new number'}", why in said and version() == 3, f"version {version()} | {said[-160:].strip()}")
     adb("uninstall", APP)
     print("ROW|signed with a key like the lasting one|" + adb("install", f"{folder}/4.apk", wait=300).strip()[-60:], flush=True)

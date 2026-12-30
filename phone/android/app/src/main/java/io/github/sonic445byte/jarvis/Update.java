@@ -192,10 +192,12 @@ final class Update {
             new Thread(() -> {
                 try {
                     Found x = byItself(this) ? look(this) : null;
-                    if (x != null) {
+                    if (x == null) Keep.page(this).edit().remove("found").commit(); else {
                         Keep.page(this).edit().putString("found", new JSONObject().put("build", x.build).put("version", x.version).toString()).commit();  // the page shows it, however long ago it looked itself
                         // not under the person's hands, and before Android 12 it always wants a tap
-                        if (MainActivity.inFront || !allowed(this) || Build.VERSION.SDK_INT < 31) note(this, x.version, null); else go(this, true);
+                        boolean ask = MainActivity.inFront || !allowed(this) || Build.VERSION.SDK_INT < 31;
+                        android.util.Log.i("JARVIS", "update: number " + x.build + (ask ? ", asks first" : ", by itself"));
+                        if (ask) note(this, x.version, null); else go(this, true);
                     }
                 } catch (Not e) { android.util.Log.w("JARVIS", "update: " + e.getMessage()); }
                 catch (Exception e) { android.util.Log.w("JARVIS", "update: " + e.getClass().getSimpleName()); }
@@ -226,6 +228,7 @@ final class Update {
         @SuppressWarnings("deprecation")
         @Override public void onReceive(Context c, Intent i) {
             int s = i.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE);
+            android.util.Log.i("JARVIS", "update: Android says " + s);
             if (s == PackageInstaller.STATUS_PENDING_USER_ACTION) {
                 Intent ask = i.getParcelableExtra(Intent.EXTRA_INTENT);
                 if (ask == null) return;

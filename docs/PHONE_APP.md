@@ -23,7 +23,7 @@ From 0.3 on JARVIS brings itself up to date from this repo's Releases page. The 
 
 For the owner, once:
 1. Make the key on the page "JARVIS key" (`phone/key/make.js` in your own browser).
-2. On GitHub: Settings, Environments, New environment, name `release`. Tick "Required reviewers" and add yourself. Under "Deployment branches and tags" choose "Selected branches and tags" and add `main`.
+2. On GitHub: Settings, Environments, New environment, name `release`. Tick "Required reviewers" and add yourself. Under "Deployment branches and tags" choose "Selected branches and tags" and add `main`. Switch off "Allow administrators to bypass configured protection rules". (If `release` is in the list already, open it instead of making a new one.)
 3. In the same place "Add environment secret": name `JARVIS_APP_KEY`, value: the key.
 4. Keep a copy of the key in a safe place and give it to nobody. Its mark (64 letters and digits, no secret) goes into `phone/android/signer.txt`.
 

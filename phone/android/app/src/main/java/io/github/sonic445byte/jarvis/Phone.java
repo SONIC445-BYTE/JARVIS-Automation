@@ -171,9 +171,10 @@ final class Phone {
             case "aiStop": { Ask q = asking.get(a.getString("ask")); if (q != null) q.stop(); return null; }
             case "updateLook": {
                 Update.Found x = Update.look(app);
+                if (x == null) Keep.page(app).edit().remove("found").apply();
                 return x == null ? null : new JSONObject().put("build", x.build).put("version", x.version);
             }
-            case "updateGo": return Update.go(app, false);
+            case "updateGo": { boolean there = Update.go(app, false); if (!there) Keep.page(app).edit().remove("found").apply(); return there; }
             case "updateAllow": go(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.fromParts("package", app.getPackageName(), null))); return null;
             case "updateByItself": Keep.page(app).edit().putBoolean("byItself", a.getBoolean("on")).apply(); Update.plan(app); return null;
             case "erase": Keys.forget(app); Chats.forget(app); PcService.close(); Reminders.forgetAll(app); boolean self = Update.byItself(app); Keep.page(app).edit().clear().putBoolean("byItself", self).apply(); Keep.known(app, null); app.getSystemService(NotificationManager.class).cancelAll(); return null;
