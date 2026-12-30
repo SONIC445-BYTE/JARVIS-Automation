@@ -24,3 +24,24 @@ neurologists|neurology|oncologist|oncologists|oncology|ophthalmologist|ophthalmo
 pharmacologists|pharmacology|physiologist|physiologists|physiology|physiotherapy|psychologist|psychologists|psychopathology|psychosis|psychotherapy|radiogram|radiography|radiologist
 radiologists|radiology|radiotherapy|reflexology|sclerosis|septicaemia|septicemia|sexologist|sexologists|sonogram|tonsillectomy|toxaemia|toxemia|toxicologist
 toxicologists|toxicology|tracheotomy|vasectomy|virology
+# microscopy, sexology and what they are about
+microscopy|sexology|semen|semen analysis|cornea|corneal
+# common medical words whose ending is shared with names and villages (-emia, -uria, -gram, -pathy): on a list, so nobody has to guess
+hyperaemia|hyperemia|ischaemia|uraemia|bacteraemia|bacteremia|viraemia|viremia|fungaemia|fungemia
+normoglycaemia|hypoxaemia|hypoxemia|hypovolaemia|hypervolaemia|hypernatraemia|hypocalcemia|hypercalcaemia|hypomagnesaemia|hypophosphataemia
+hyperphosphatemia|hyperuricaemia|hyperlipidaemia|dyslipidaemia|dyslipidemia|hypercholesterolaemia|hypoalbuminaemia|hyperbilirubinaemia|hyperbilirubinemia|hyperammonaemia
+thalassaemia|polycythaemia|methaemoglobinaemia|hypogammaglobulinemia|macroglobulinemia|galactosaemia|acidaemia|acidemia|alkalemia|parasitemia
+parasitaemia|pyaemia|azotaemia|erythraemia|ketonemia|hyperprolactinaemia|chylomicronemia|haematuria|albuminuria|microalbuminuria
+macroalbuminuria|glycosuria|glucosuria|crystalluria|aminoaciduria|aciduria|haemoglobinuria|stranguria|natriuria|funguria
+candiduria|isosthenuria|hyposthenuria|pneumaturia|fecaluria|uricosuria|galactosuria|fructosuria|pentosuria|lipiduria
+porphyrinuria|hyperuricosuria|angiogram|arteriogram|aortogram|venogram|phlebogram|myelogram|pyelogram|urogram
+cystogram|urethrogram|cystourethrogram|echocardiogram|encephalogram|electromyogram|ultrasonogram|roentgenogram|scintigram|arthrogram
+bronchogram|cholangiogram|cholecystogram|hysterosalpingogram|lymphangiogram|sialogram|dacryocystogram|fistulogram|sinogram|discogram
+tomogram|audiogram|tympanogram|spirogram|partogram|cephalogram|electroretinogram|electrooculogram|antibiogram|haemogram
+hemogram|leukogram|karyogram|ventriculogram|oesophagram|esophagram|thermogram|plethysmogram|polysomnogram|cardiotocogram
+enterogram|colonogram|nephrogram|orthopantomogram|microgram|neuropathy|mononeuropathy|retinopathy|nephropathy|myopathy
+coagulopathy|enteropathy|gastropathy|hepatopathy|vasculopathy|angiopathy|microangiopathy|macroangiopathy|dermopathy|ophthalmopathy
+orbitopathy|uropathy|myelopathy|plexopathy|haemoglobinopathy|thrombocytopathy|endocrinopathy|immunopathy|gammopathy|naturopathy
+homoeopathy|allopathy|maculopathy|keratopathy|chorioretinopathy|psychopathy|podocytopathy|adenopathy|embryopathy|fetopathy
+cerebropathy|leukoencephalopathy|dendropathy|synucleinopathy|tauopathy|laminopathy|channelopathy|mitochondriopathy|valvulopathy|arteriopathy
+viruria|sialuria|mucopolysacchariduria|oligosacchariduria|magnesuria|hypermagnesuria|pyemia|pyaemia|anuria

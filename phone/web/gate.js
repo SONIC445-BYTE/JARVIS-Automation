@@ -5,25 +5,33 @@
 (function (root) {
 'use strict';
 // without the rules, or with only a part of them, nothing goes out
-const R = root.JarvisRules, NEED = 'always near strong illness body script ofSomebody specific ambiguous suffix cues number units medicalWord town terms known health knownScript everydayEnding weights scriptStrong scriptTerm scriptCues scriptUnits scriptEveryday'.split(' ');
+const R = root.JarvisRules, NEED = 'always near strong illness body script ofSomebody specific ambiguous suffix cues number units medicalWord noName sharedEnding town terms known health knownScript everydayEnding weights scriptStrong scriptTerm scriptCues scriptUnits scriptEveryday'.split(' ');
 if (!R || NEED.some(k => !R[k] || !(typeof R[k] === 'object' && !Array.isArray(R[k]) ? Object.keys(R[k]) : R[k]).length)) { root.JarvisGate = { ready: false, why: () => 'patient', person: () => true, fact: () => true, saysFact: () => true, health: () => true, walker: () => () => true }; if (typeof module !== 'undefined') module.exports = root.JarvisGate; return; }
 const re = (s, f) => new RegExp(s, f || 'u'), all = l => l.map(s => re(s));
 const always = all(R.always), near = all(R.near), strong = all(R.strong), [illness, body, script, ofSomebody, specific, ambiguous1, suffix, cues, number, units, scriptStrong, scriptTerm, scriptCues, scriptUnits] = ['illness', 'body', 'script', 'ofSomebody', 'specific', 'ambiguous', 'suffix', 'cues', 'number', 'units', 'scriptStrong', 'scriptTerm', 'scriptCues', 'scriptUnits'].map(k => re(R[k]));
-const medicalWord = re('^(?:' + R.medicalWord + ')$'), town = re(R.town, 'gu'), terms = re(R.terms, 'giu'), ambiguous = re(R.ambiguous, 'gu'), scriptEveryday = re(R.scriptEveryday, 'gu'), strict = t => t.replace(scriptEveryday, ' ');
+const whole = s => re('^(?:' + s + ')$'), medicalWord = whole(R.medicalWord), noName = whole(R.noName), shared = whole(R.sharedEnding), town = re(R.town, 'gu'), terms = re(R.terms, 'giu'), ambiguous = re(R.ambiguous, 'gu'), scriptEveryday = re(R.scriptEveryday, 'gu'), strict = t => t.replace(scriptEveryday, ' ');
 const known = new Set(R.known.split(' ')), health = new Set(R.health.split('|')), knownScript = new Set(R.knownScript), ending = new Set(R.everydayEnding);
 const W = '[\\p{L}\\p{N}_]', EDGE = `(?:(?<=${W})(?!${W})|(?<!${W})(?=${W}))`, xray = re(`${EDGE}x[- ]?rays?${EDGE}`, 'gu'), own = re(`'s${EDGE}`, 'gu'), word = /(?:\p{L}|[\u0900-\u0DFF])+/gu;
 const plain = t => String(t || '').normalize('NFC').replace(/[\u200c\u200d]/g, '').toLowerCase().replace(/’/g, "'").split(/\s+/).filter(Boolean).join(' ');
 const split = t => t.replace(xray, 'scan').replace(own, '').match(word) || [];
+/* one letter wrong, missing, too many, or two changed places: "protienuria" */
+function oneSlip(a, b) {
+  if (a === b || Math.abs(a.length - b.length) > 1) return a === b;
+  let i = 0; while (i < a.length && i < b.length && a[i] === b[i]) i++;
+  if (a.length === b.length) return a.slice(i + 1) === b.slice(i + 1) || a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2);
+  return a.length > b.length ? a.slice(i + 1) === b.slice(i) : a.slice(i) === b.slice(i + 1);
+}
+const sharedHealth = [...health].filter(w => shared.test(w)), mistyped = x => shared.test(x) && !known.has(x) && sharedHealth.some(y => oneSlip(x, y));
 function medical(t) {
   if (illness.test(t) || script.test(strict(t)) || specific.test(t)) return true;
   for (const m of t.matchAll(terms)) if (R.weights[m[1].toLowerCase()]) return true;
   if (ofSomebody.test(t)) return true;
   const w = split(t);
-  if (w.some(x => medicalWord.test(x) && !ending.has(x))) return true;
+  if (w.some(x => !ending.has(x) && (medicalWord.test(x) || mistyped(x)))) return true;
   for (let n = 1; n < 7; n++) for (let i = 0; i + n <= w.length; i++) if (health.has(w.slice(i, i + n).join(' '))) return true;
   return false;
 }
-const unknown = t => split(t.replace(town, ' ')).some(w => [...w].length > 1 && !known.has(w) && !knownScript.has(w) && !script.test(w) && !medicalWord.test(w));
+const unknown = t => split(t.replace(town, ' ')).some(w => [...w].length > 1 && !known.has(w) && !knownScript.has(w) && !script.test(w) && !health.has(w) && !noName.test(w) && !mistyped(w));
 /* 'patient' when these words may not leave the phone, or '' */
 function why(text) {
   const t = plain(text);

@@ -82,15 +82,20 @@ def test_no_place_in_india_is_a_medical_word_because_of_its_ending():
     assert not [w for w in places if stays_here._MEDICAL_WORD.fullmatch(w) and w not in everyday and w not in stays_here._health(version)]
 
 
-@pytest.mark.parametrize("name", ["ganapathy", "umapathy", "pasupathy", "boopathy", "lakshmipathy", "kathuria", "katuria", "sangram"])
+@pytest.mark.parametrize("name", ["ganapathy", "umapathy", "pasupathy", "boopathy", "lakshmipathy", "gopathy", "kathuria", "katuria", "khajuria", "sangram", "jogram", "euphemia", "nehemia", "kogram"])
 def test_a_surname_with_such_an_ending_is_a_name(name):
     """Before, "Ganapathy has dengue" went out: the rule took the surname for a medical word that everybody may read."""
-    assert why_not(f"{name} has dengue", SAID) and why_not(f"dengue treatment for {name}", SAID)
+    assert why_not(f"{name} has dengue", SAID) and why_not(f"dengue treatment for {name}", SAID) and why_not(f"{name} needs insulin", SAID)
+
+
+@pytest.mark.parametrize("name", ["ganapathy", "gopathy", "kathuria", "sangram", "jogram"])
+def test_and_without_health_it_may_go(name):
     assert not why_not(f"train ticket for rahul {name}", SAID)
 
 
 @pytest.mark.parametrize("text", ["trains to jhargram for my mother", "find trains from howrah to jhargram irctc", "hotels near sevagram for ramesh", "buses to baduria for my brother",
-                                  "biotechnology jobs for priya", "an anthology by ruskin bond", "a hologram of virat kohli", "nostalgia by arijit singh", "dengue cases in nandigram"])
+                                  "biotechnology jobs for priya", "an anthology by ruskin bond", "a hologram of virat kohli", "nostalgia by arijit singh", "dengue cases in nandigram", "instagram reels about diabetes",
+                                  "causes of protienuria", "homepathy for beginners", "treatment of hypokalemia in adults"])
 def test_places_and_plain_words_with_such_an_ending_may_go(text):
     assert not why_not(text, SAID)
 
@@ -98,7 +103,8 @@ def test_places_and_plain_words_with_such_an_ending_may_go(text):
 @pytest.mark.parametrize("word", """haematuria hematuria proteinuria albuminuria glycosuria ketonuria bacteriuria polyuria oliguria dysuria nocturia pyuria crystalluria hypercalciuria aminoaciduria
     phenylketonuria cystinuria haemoglobinuria myoglobinuria chyluria hyperoxaluria stranguria mammogram angiogram cholangiogram venogram myelogram pyelogram urogram echocardiogram scintigram
     oesophagram arthrogram sialogram partogram antibiogram neuropathy retinopathy nephropathy cardiomyopathy encephalopathy lymphadenopathy myopathy coagulopathy naturopathy cardiology
-    hysterectomy sclerosis psychosis mammography radiotherapy endocarditis leukaemia myalgia amoxicillin azithromycin fluconazole atenolol ramipril telmisartan""".split())
+    hysterectomy sclerosis psychosis mammography radiotherapy endocarditis leukaemia myalgia amoxicillin azithromycin fluconazole atenolol ramipril telmisartan microscopy sexology viruria anuria
+    protienuria heamaturia oligouria disuria homepathy cardiagram retinapathy""".split())
 def test_a_medical_word_still_counts(word):
     assert stays_here._medical(word, stays_here._version()) and why_not(f"rakesh {word}", SAID)
 

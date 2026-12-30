@@ -116,17 +116,19 @@ _HEALTH_SCRIPT = clinical_fact_guard._script("बुखार|खांसी|�
 _KNOWN_SCRIPT = set(clinical_fact_guard.script_text("के का की को में से है हैं क्या कैसे क्यों कब कितना कितनी कितने और या पर लिए लक्षण इलाज दवा दवाई कारण बचाव उपाय होता होती करें रोग बच्चों सामान्य "
                     "রোগের রোগ এর র কি কী কেন কীভাবে কত হয় হলে লক্ষণ চিকিৎসা ওষুধ কারণ প্রতিকার ও এবং জন্য করে করবেন শিশুদের স্বাভাবিক").split())
 _SHORT = {"tb", "bp", "hb", "mri", "ct"}
-#: Words that JARVIS has on no list are judged by how they are made: "phototherapy", "antihypertensive", "cholecystectomy".
-#: An ending alone says little. "-gram", "-uria" and "-pathy" are villages and surnames as well (Jhargram, Baduria, Kathuria,
-#: Ganapathy): there a medical part must stand before it. Words on a list are judged by the list (everyday_endings).
-#: Tried on 325,200 words of Indian village names, 8,982 Indian first names and 95,615 medical words (30 Dec 2026).
-_MEDICAL_WORD = re.compile(r"\w{3,}(?:therapy|tensives?|scopy|ectomy|otomy|ology|ologists?|graphy|graph|itis|osis|a?emia|algia|"
-                           r"cillin|mycin|azole|olol|pril|sartan|statin|floxacin|cycline|dipine|tidine|zepam|gliptin|gliflozin)|"
-                           r"\w*(?:[a-np-z]o|scinti|lamina|plani|skia|o?esopha|electrophore|milli|centi|deci|micro)gram|"
-                           r"\w*(?:[a-np-z]o|kinesi|napra|somni|toxi)pathy|"
-                           r"\w*(?:in|os|ha?emat|phosphat|urat|hydrat|citrat|acet|on|acid|chol|oxal|yl|olig|poly|p[iy]|o[cx]t|nyct|calci|natr|kali|"
-                           r"citr|citric|chlor|phyr|xanthi?|bacteri?|cupri|lith|azot|ammoni?|myc|uric|lipi?d?|melit|melan|nitrit|cylindr|cyt|"
-                           r"crystall|indican|strang|galact|f[ae]*cal|dys|sthen|ogen|phenol|pneumat|spermat|erythr|phosph|bacill|candid|pollaki(?:s|))uria")
+#: Words that JARVIS has on no list are judged by how they are made. Two questions, two answers (review, 30 Dec 2026):
+#: 1. Is it medical? A guess is enough, but "-gram", "-uria" and "-pathy" are villages and surnames as well (Jhargram, Baduria,
+#:    Kathuria, Ganapathy): there a medical part must stand before it, or it is one slip away from a word on a health list.
+#: 2. Can it be somebody's name? Then a guess is not enough: only endings that no name has take a word out (_NO_NAME).
+_NO_NAME = re.compile(r"\w{3,}(?:therapy|tensives?|scopy|ectomy|otomy|ology|ologists?|graphy|graph|itis|osis|algia|"
+                      r"cillin|mycin|azole|olol|pril|sartan|statin|floxacin|cycline|dipine|tidine|zepam|gliptin|gliflozin)")
+_SHARED_ENDING = re.compile(r"\w{3,}(?:gram|uria|pathy|emia)")
+_MEDICAL_WORD = re.compile(_NO_NAME.pattern + r"|\w{3,}a?emia|"
+                           r"\w*(?:\w[a-np-z]o|scinti|lamina|plani|skia|o?esopha|electrophore|milli|centi|deci|micro)gram|"
+                           r"\w*(?:\w[a-np-z]o|kinesi|napra|somni|toxi)pathy|"
+                           r"\w*(?:in|os|ha?emat|phosphat|urat|hydrat|citrat|acet|on|acid|chol|oxal|yl|olig|poly|p[iy]|o[cx]t|nyct|calci|natri?|kali|magnes|"
+                           r"citr|citric|chlor|phyr|xanthi?|bacteri?|cupri|lith|azot|ammoni?|myc|uric|lipi?d?|melit|melan|nitrit|cylindr|cyt|fung|vir|sial|"
+                           r"saccharid|crystall|indican|strang|galact|f[ae]*cal|dys|sthen|ogen|phenol|pneumat|spermat|erythr|phosph|bacill|candid|pollaki(?:s|))uria")
 
 
 @functools.lru_cache(maxsize=4)
@@ -171,7 +173,27 @@ def everyday_endings(version: str) -> frozenset:
     for w in vocabulary.current()["words"]:
         if w["kind"] == "place":
             words |= set(_split(w["word"].lower()))
-    return frozenset(w for w in words if _MEDICAL_WORD.fullmatch(w)) - _health(version)
+    return frozenset(w for w in words if _MEDICAL_WORD.fullmatch(w) or _SHARED_ENDING.fullmatch(w)) - _health(version)
+
+
+def _one_slip(a: str, b: str) -> bool:
+    """One letter wrong, missing, too many, or two changed places: "protienuria"."""
+    if a == b or abs(len(a) - len(b)) > 1:
+        return a == b
+    i = next((k for k, (x, y) in enumerate(zip(a, b)) if x != y), min(len(a), len(b)))
+    if len(a) == len(b):
+        return a[i + 1:] == b[i + 1:] or (a[i:i + 2] == b[i:i + 2][::-1] and a[i + 2:] == b[i + 2:])
+    return a[i + 1:] == b[i:] if len(a) > len(b) else a[i:] == b[i + 1:]
+
+
+@functools.lru_cache(maxsize=4)
+def _shared_endings(version: str) -> tuple:
+    return tuple(w for w in _health(version) if _SHARED_ENDING.fullmatch(w))
+
+
+def _mistyped(word: str, version: str) -> bool:
+    """A word on no list that is one slip away from a health word with one of the shared endings."""
+    return bool(_SHARED_ENDING.fullmatch(word)) and word not in _known(version) and any(_one_slip(word, h) for h in _shared_endings(version))
 
 
 def _split(text: str) -> list[str]:
@@ -192,6 +214,7 @@ def _medical(text: str, version: str) -> bool:
         return True
     words, health, everyday = _split(text), _health(version), everyday_endings(version)
     return (any(_MEDICAL_WORD.fullmatch(w) and w not in everyday for w in words) or
+            any(w not in everyday and _mistyped(w, version) for w in words) or
             any(" ".join(words[i:i + n]) in health for n in range(1, 7) for i in range(len(words) - n + 1)))
 
 
@@ -200,8 +223,8 @@ _THE_TOWN = re.compile(r"\baiims kalyani\b|\bkalyani (?:aiims|university|town|st
 
 
 def _somebody_unknown(text: str, version: str) -> bool:
-    text, known = _THE_TOWN.sub(" ", text), _known(version)
-    return any(len(w) > 1 and w not in known and w not in _KNOWN_SCRIPT and not _HEALTH_SCRIPT.search(w) and not _MEDICAL_WORD.fullmatch(w)
+    text, known, health = _THE_TOWN.sub(" ", text), _known(version), _health(version)
+    return any(len(w) > 1 and w not in known and w not in _KNOWN_SCRIPT and not _HEALTH_SCRIPT.search(w) and w not in health and not _NO_NAME.fullmatch(w) and not _mistyped(w, version)
                for w in _split(text))
 
 
