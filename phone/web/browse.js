@@ -6,6 +6,7 @@
 'use strict';
 const PART = 6000, HITS = 8;
 const host = u => { try { return new URL(u).host.replace(/^www\./, ''); } catch (e) { return ''; } };
+const spot = u => { try { const y = new URL(u); return y.host + y.pathname; } catch (e) { return ''; } };
 const plain = u => { try { const y = new URL(u); return y.host.replace(/^www\./, '') + y.pathname.replace(/\/$/, '') + y.search; } catch (e) { return ''; } };
 const flat = (s, most) => String(s || '').replace(/[\u0000-\u0009\u000b-\u001f\u007f]+/g, ' ').slice(0, most);
 const searchPage = q => 'https://html.duckduckgo.com/html/?q=' + encodeURIComponent(q);
@@ -78,9 +79,10 @@ function browser(x) {
   function take() { if (!now || now.hands) return; x.buzz(); now.hands = true; now.free = new Promise(f => { now.give = f; }); site('hands', { on: true }).catch(() => {}); if (now.step && now.step.state === 'you') now.step.state = 'now'; draw(); now.redraw(); }
   /* after more than a check for humans every further page here can be the person's own: who knows where they signed in */
   function give(read) { if (!now || !now.hands) return; x.buzz(); now.hands = false; now.back = read; if (now.url) own.add(host(now.url));
-    if (!now.check || host(now.url) !== now.check) now.had = true; now.check = '';
-    site('hands', { on: false }).catch(() => {}); const f = now.give; now.free = null; draw(); f(read); }
-  P.on('site', y => { if (!now) return; if (y.url) now.url = y.url; if (y.title !== undefined) now.title = y.title; if (y.touch && !now.hands) { const b = dock.querySelector('.take'); if (b && b.animate) b.animate([{ transform: 'none' }, { transform: 'scale(1.08)' }, { transform: 'none' }], 260); return; } const b = dock.querySelector('.dockhead b'), s = dock.querySelector('.dockhead small'); if (b) { b.textContent = now.title || t('browser'); s.textContent = now.url ? host(now.url) : ''; } });
+    if (!now.check || spot(now.url) !== now.check) now.had = true; now.check = '';
+    site('hands', { on: false }).catch(() => {}); const f = now.give, q = now.step; now.free = null; if (q && q.tap) q.tap(read); draw(); f(read); }
+  P.on('site', y => { if (!now) return; if (y.url) { now.url = y.url; if (now.hands && now.check && spot(y.url) !== now.check) now.check = ''; }  // they went on from there, perhaps through a sign-in
+    if (y.title !== undefined) now.title = y.title; if (y.touch && !now.hands) { const b = dock.querySelector('.take'); if (b && b.animate) b.animate([{ transform: 'none' }, { transform: 'scale(1.08)' }, { transform: 'none' }], 260); return; } const b = dock.querySelector('.dockhead b'), s = dock.querySelector('.dockhead small'); if (b) { b.textContent = now.title || t('browser'); s.textContent = now.url ? host(now.url) : ''; } });
 
   /* one after the other: there is one browser for all chats */
   async function begin(run) {
@@ -94,10 +96,10 @@ function browser(x) {
   async function person(step, why, run) {
     step.state = 'you'; step.why = t(why); step.acts = why === 'askRead' ? [[t('yes'), true], [t('no'), false]] : [[t('pcControl'), 'take'], [t('skipPage'), false]];
     if (document.hidden) P.call('ready4you', { title: t(why), asks: true }).catch(() => {});
-    x.buzz();
+    x.buzz(); if (dock.hidden && !document.hidden) x.call(why, run.chat);
     const said = await new Promise(f => { step.tap = f; now.redraw(); draw(); });
     step.acts = null; step.why = ''; step.tap = null;
-    if (said === 'take') { now.check = why === 'askHuman' ? host(now.url) : ''; take(); step.state = 'now'; now.redraw(); return now.free; }
+    if (said === 'take') { now.check = why === 'askHuman' ? spot(now.url) : ''; take(); step.state = 'now'; now.redraw(); return now.free; }
     step.state = 'now'; draw(); if (!run.over) run.redraw(); return said;
   }
   async function look() { const y = await soon(site('look'), 12000); y.text = String(y.text || ''); return y; }

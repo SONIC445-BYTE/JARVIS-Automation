@@ -431,7 +431,7 @@ function looks() {
   P.call('look', { light }).catch(() => {});
 }
 bright.addEventListener('change', looks);
-const web = JarvisBrowse.browser({ h, icon, button, P, t, buzz, demo: () => info.demo, here: k => S.started && tab === 'talk' && chat.chat() === k });
+const web = JarvisBrowse.browser({ h, icon, button, P, t, buzz, demo: () => info.demo, call: (why, k) => toast(t(why), t('open'), () => { tab = 'talk'; chat.openChat(k.id); }), here: k => S.started && tab === 'talk' && chat.chat() === k });
 const chat = JarvisChat({ S, talk, h, button, icon, P, W, t, sure, sheet, write, tell: say, mini, keep, note, answer, bad, id, date, clock, day, info: () => info, page: () => $('page'), mood: m => Robot.mood(m), look: async () => { info = await P.call('info'); draw(); },
   here: () => tab === 'talk' && !document.hidden, clear: () => { Object.assign(talk, { you: '', says: '', acts: [], wait: null }); }, calm, buzz, toast: (text, act, then, of) => { if (document.hidden) { missed = { text, act, then, of }; P.call('ready4you', { title: of.secret ? '' : of.title }).catch(() => {}); } else toast(text, act, () => { tab = 'talk'; then(); }); }, job: doJob, web,
   show: () => { if (tab === 'talk' || tab === 'more') draw(); }, go: (k, where) => { tab = k; draw(); const e = where && $(where); if (e) e.scrollIntoView(); } });

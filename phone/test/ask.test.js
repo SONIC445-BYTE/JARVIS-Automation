@@ -26,7 +26,7 @@ is(rich('# Head\nOne **two** `x<y` *three*\nfour'), '<h3>Head</h3><p>One <b>two<
 is(rich('- a\n- b\n  - c\n- d\n\n1. x\n2. y'), '<ul><li>a</li><li>b<ul><li>c</li></ul></li><li>d</li></ul><ol><li>x</li><li>y</li></ol>');
 is(rich('| A | B |\n|---|:--:|\n| 1 | **2** |\n| 3 |\nafter'), '<div><table><thead><tr><th>A</th><th>B</th></tr></thead><tbody><tr><td>1</td><td><b>2</b></td></tr><tr><td>3</td><td></td></tr></tbody></table></div><p>after</p>');
 is(rich('```js\nif (a < b) *x*\n```\n> said\n---\nend'), '<pre><code>if (a < b) *x*</code></pre><blockquote><p>said</p></blockquote><hr></hr><p>end</p>');
-is(rich('see [this](https://a.in/b) or [bad](javascript:alert(1)) https://www.b.org/c.'), '<p>see <button>this</button> (a.in) or [bad](javascript:alert(1)) <button>b.org/c</button>.</p>');
+is(rich('[bank](https://bank.example@evil.example/login)'), '<p><button>bank</button> (evil.example)</p>'); is(rich('see [this](https://a.in/b) or [bad](javascript:alert(1)) https://www.b.org/c.'), '<p>see <button>this</button> (a.in) or [bad](javascript:alert(1)) <button>b.org/c</button>.</p>');
 is(rich('```\nnot closed'), '<pre><code>not closed</code></pre>'); is(rich('<img src=x onerror=alert(1)>'), '<p><img src=x onerror=alert(1)></p>');
 is(R.spoken('**Hi** [x](https://a.b)\n```\ncode\n```\n- one'), 'Hi x\n \n- one');
 const U = require('../web/understand.js');
