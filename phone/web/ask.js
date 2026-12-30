@@ -114,10 +114,18 @@ const TOPIC = /\b(?:history|meaning|formula|complexity|difference|explain|defini
 /* more than the fixed orders can hold: "wake me an hour before six", "set an alarm and note that ..." */
 const RELATIVE = /(?:hours?|hrs?|minutes?|mins?|days?|ghanta|ghante|minute|ghonta) (?:before|earlier|ahead|prior|pehle|pahle|age)\b|(?:घंटा|घंटे|मिनट|दिन) पहले|(?:ঘণ্টা|ঘন্টা|মিনিট|দিন) আগে/i,
   DOES = '(?:remind|wake|set|alarm|note|write|open|call|message|text|add|start|search|play|turn|switch)', TWICE = new RegExp(`\\b${DOES}\\b.*\\b(?:and|then|also)(?: then| also)? (?:please )?${DOES}\\b`, 'i');
-/* a reminder, a note and a to-do hold the person's own words, so an "and call the lab" in them is no second order;
- * only a time counted from another one ("an hour before six") is more than the fixed orders know */
+/* What a reminder, an alarm or a timer is for is the person's own text: "at 5 to call rahul and message priya" holds no
+ * second order, and nothing of it goes out. Notes and to-dos keep every word. Only a time that is counted from another one
+ * ("an hour before six") and a second order outside that text are more than the fixed orders know. */
 const COUNTED = /(?:hours?|hrs?|minutes?|mins?|ghanta|ghante|minute|ghonta) (?:before|earlier|ahead|prior|pehle|pahle|age)(?:\s*[.!?]?$| (?:that|then|\d|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|noon|midnight)(?!\p{L}))|(?:बजे|টায়|টার|টা)\s*(?:से|থেকে)?\s*(?:\S+\s+){0,2}(?:(?:घंटा|घंटे|मिनट) पहले|(?:ঘণ্টা|ঘন্টা|মিনিট) আগে)/iu, NEXT = /\b(?:and|then) (?:also )?(?:set (?:an?|the) (?:alarm|timer|reminder)|remind me|wake me)\b/i;
-const mixed = (x, said) => x.do === 'remind' ? COUNTED.test(said) || NEXT.test(said) : ['alarm', 'timer', 'open', 'search', 'torch', 'volume'].includes(x.do) && (['alarm', 'timer'].includes(x.do) && RELATIVE.test(said) || TWICE.test(said));
+const WHAT_FOR = /\b(remind me|wake me(?: up)?|get me up|alarms?|timers?|reminders?)\b((?: \S+)+?) (?:to|for|that|because) (?!\d|an? |one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|half|noon|today|tomorrow|tonight|midnight).*$/i,
+  WAKES = /(?:before|earlier|pehle|pahle|age),? (?:and|then|aur|ar)\b|(?:पहले|আগে)\s*(?:मुझे |আমাকে )?(?:जगा|उठा|अलार्म|जागा|জাগি|তুলে|উঠি|ডেকে|অ্যালার্ম)/iu;
+function mixed(x, said) {
+  if (['open', 'search', 'torch', 'volume'].includes(x.do)) return TWICE.test(said);
+  if (!['remind', 'alarm', 'timer'].includes(x.do)) return false;
+  const s = said.replace(WHAT_FOR, '$1$2');
+  return COUNTED.test(s) || NEXT.test(said) || x.do !== 'remind' && (WAKES.test(s) || TWICE.test(s) || !x.at && !x.seconds && RELATIVE.test(s));
+}
 function open(x, said) {
   const s = said.trim().toLowerCase().replace(/[?.!।]+$/, '');
   if (x.at || x.seconds || x.to !== undefined || x.by) return false;  // understood: "set an alarm at 5 pm to call ramesh about the history exam"

@@ -30,7 +30,8 @@ function icon(name) { const s = document.createElementNS('http://www.w3.org/2000
 const button = (label, on, kind, ic) => h('button', { type: 'button', class: kind || '', onclick: on }, ic ? icon(ic) : null, h('span', {}, label));
 const id = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const keep = () => P.call('save', { key: 'state', value: JSON.stringify(S) }).catch(() => {});
-function note(text) { if (chat.chat().secret) return; S.log.unshift({ at: Date.now(), text }); S.log.length = Math.min(S.log.length, 200); keep(); }
+/* what is done in a private chat isn't written down */
+function note(text, secret = tab === 'talk' && chat.chat().secret) { if (secret) return; S.log.unshift({ at: Date.now(), text }); S.log.length = Math.min(S.log.length, 200); keep(); }
 const tag = () => W.lang()[2];
 const day = ms => new Date(ms).setHours(0, 0, 0, 0);
 const digits = s => S.lang === 'bn' ? s.replace(/\d/g, d => String.fromCharCode(0x9E6 + +d)) : s;
@@ -48,11 +49,11 @@ const howLong = s => digits([[Math.floor(s / 3600), 'hour'], [Math.floor(s % 360
 const PERIOD = { day: 1, week: 7 };
 function due(r) { if (!r.every || r.at > Date.now()) return r.at; const d = new Date(r.at); while (d.getTime() <= Date.now()) d.setDate(d.getDate() + PERIOD[r.every]); return d.getTime(); }
 const coming = () => S.reminders.filter(r => r.every || r.at > Date.now()).sort((a, b) => due(a) - due(b));
-function remind(at, text, every) {
+function remind(at, text, every, secret) {
   const r = { id: id(), at, text, every: every || '' };
   S.reminders = coming(); S.reminders.push(r); keep();
   P.call('remind', r).catch(() => {});
-  note(`${t('reminders')}: ${text}, ${whenIs(at)}`);
+  note(`${t('reminders')}: ${text}, ${whenIs(at)}`, secret);
   return (every ? t(every === 'day' ? 'everyDay' : 'everyWeek') + ', ' : '') + whenIs(at);
 }
 function brief() {
@@ -186,11 +187,11 @@ const DO = {
 const clean = (v, most) => (['string', 'number'].includes(typeof v) ? String(v) : '').replace(/[\u0000-\u001f\u007f]+/g, ' ').trim().slice(0, most || 300);
 const wanted = v => { if (!v) throw new Error('failed'); return v; };
 const JOBS = {
-  set_reminder(a) {
+  set_reminder(a, secret) {
     const m = /^(\d{4})-(\d\d)-(\d\d)[T ](\d\d):(\d\d)/.exec(clean(a.time)), at = m ? new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5]).getTime() : 0, words = wanted(clean(a.text));
     if (!at || at < Date.now() - 6e4 || at > Date.now() + 4e11) throw new Error('noTime');
     if (!info.notify) P.call('ask', { what: 'notify' }).then(ok => { info.notify = ok; }).catch(() => {});
-    return t('remindSet', words, remind(Math.max(at, Date.now() + 2000), words, ['day', 'week'].includes(a.repeat) ? a.repeat : ''));
+    return t('remindSet', words, remind(Math.max(at, Date.now() + 2000), words, ['day', 'week'].includes(a.repeat) ? a.repeat : '', secret));
   },
   async set_alarm(a) {
     const m = /^(\d{1,2}):(\d\d)/.exec(clean(a.time)); if (!m || m[1] > 23 || m[2] > 59) throw new Error('noTime');
@@ -230,15 +231,15 @@ const SHOWN = {
   open_app: a => `${t('open')}: ${clean(a.name, 60)}`, open_search: a => `${t('jobSearch')}: ${clean(a.query)}`, write_note: a => `${t('notes')}: ${clean(a.text, 2000)}`, add_todo: a => `${t('todo')}: ${clean(a.text)}`, show_list: a => `${t('open')}: ${t(['reminders', 'notes'].includes(a.what) ? a.what : 'todo')}`,
   torch: a => `${t('jobTorch')}: ${t(a.on ? 'on' : 'off')}`, volume: a => `${t('jobVolume')}: ${clean(a.percent)}%`, battery: () => t('jobBattery'), prepare_message: a => `${t('msgTo', clean(a.to, 80))}: “${clean(a.text, 1000)}”`, prepare_call: a => `${t('call')}: ${clean(a.to, 80)}`, tell_pc: a => `${t('pc')}: “${clean(a.order)}”`
 };
-async function doJob(name, args, careful, put) {
+async function doJob(name, args, careful, put, secret) {
   const over = text => { put({ text, ok: false }); };
   const step = async f => {
     let r; try { r = await f(); } catch (e) { return over(t(['noTime', 'noClock', 'noTorch'].includes(e.message) ? e.message : e.message === 'no_permission' ? 'noContacts' : 'failed')); }
-    if (typeof r === 'string') { note(r); buzz('done'); return put({ text: r, ok: true }); }
+    if (typeof r === 'string') { note(r, secret); buzz('done'); return put({ text: r, ok: true }); }
     if (!r.ask) return put({ text: r.text, ok: r.ok !== false });
     put({ text: r.text, ok: null, two: r.ask.length === 1, acts: [...r.ask.map(([label, go, kind, ic]) => [label, () => step(go), kind, ic]), ...(r.no || careful ? [[t('cancel'), () => over(t('okNot'))]] : [])] });
   };
-  const f = () => JOBS[name](args);
+  const f = () => JOBS[name](args, secret);
   // a picture or a PDF is in this chat: its words are not the person's, so every job waits for a yes that names it
   if (careful) return put({ text: SHOWN[name](args) + '?', ok: null, two: true, acts: [[t('yes'), () => step(f), 'main'], [t('no'), () => over(t('okNot'))]] });
   return step(f);

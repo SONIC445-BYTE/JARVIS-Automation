@@ -7,6 +7,7 @@ const is = (got, want, what) => { n++; if (JSON.stringify(got) === JSON.stringif
 const later = (ms = 5) => new Promise(f => setTimeout(f, ms));
 
 const { h, text } = require('./page.js');
+let p_secret = null;
 function phone(S = {}) {
   const sent = [], told = [], saved = [], given = [], done = [], toasts = [], stopped = [], open = new Map(), on = {}, files = {}; let writeBox = null, k = 0, here = true;
   g.document = { querySelector: () => null };
@@ -21,7 +22,7 @@ function phone(S = {}) {
   const show = () => { screen = h('div', {}, chat.thread()); screen.root = true; };
   const chat = JarvisChat({ S, talk, h, button: (y, f) => h('button', { onclick: f }, y), icon: () => h('i'), P, W: { lang: () => ['en', '', 'en-IN'] }, t: key => key, sure: (q, l, yes) => yes(), sheet: () => () => {}, write: (q, v, f) => { writeBox = f; },
     tell: m => told.push(m), mini: null, keep() {}, note() {}, answer: m => told.push(m), bad: m => told.push(m), id: () => 'id' + ++k, date: () => '30 Dec', clock: () => '', day: () => '', info: () => info, page: () => page, mood() {}, look() {}, show, go() {},
-    here: () => here, clear() {}, calm: () => false, buzz() {}, toast: (y, act, then) => toasts.push({ y, then }), job: (name, args, careful, put) => { done.push([name, args, careful]); (jobs || ((n, a, c, f) => f({ text: n + ' done', ok: true })))(name, args, careful, put); } });
+    here: () => here, clear() {}, calm: () => false, buzz() {}, toast: (y, act, then) => toasts.push({ y, then }), job: (name, args, careful, put, secret) => { p_secret = secret; done.push([name, args, careful]); (jobs || ((n, a, c, f) => f({ text: n + ' done', ok: true })))(name, args, careful, put); } });
   const hear = async (y, ask = on.id) => { on.ai({ ask, line: 'data: ' + JSON.stringify(typeof y === 'string' ? { choices: [{ delta: { content: y } }] } : y) }); await later(); };
   show();
   return { put: (i, v) => { files[i] = v; }, S, chat, sent, told, saved, given, done, toasts, stopped, talk, hear, ask: () => on.id, away: v => { here = !v; }, jobs: f => { jobs = f; }, write: s => writeBox(s),
@@ -76,7 +77,7 @@ function phone(S = {}) {
 
   p = phone(); p.chat.ask('treatment of dengue'); await later(); await p.hear('Fluids. '); await p.end(); is(p.votes().length, 1, 'one answer');
   { const out = ['copy', 'readOut', 'share'].map(y => p.all_(`[aria-label="${y}"]`)[0]); for (const e of out) e.a.onclick({ currentTarget: e }); await later(); is(p.given.map(x => /checkFacts$/.test(x)), [true, true, true], 'copy, read aloud and share take the warning along'); }
-  p = phone(); p.chat.fresh(true); p.chat.ask('a secret question'); await later(); await p.hear('Yes.'); await p.end(); is(p.saved.filter(s => /secret/.test(s)), [], 'a private chat is not kept');
+  p = phone(); p.chat.fresh(true); p.chat.ask('a secret question'); await later(); await p.hear('Yes.'); await p.call('battery', {}); await p.end(); is(p_secret, true, 'a job of a private chat is not written down'); is(p.saved.filter(s => /secret/.test(s)), [], 'a private chat is not kept');
 
   // several chats at once: a new chat, another chat and another page stop nothing (owner, 30 Dec: "the old chat stops abruptly")
   p = phone(); p.chat.ask('explain rivers'); await later(); const one = p.ask(), first = p.chat.chat().id; await p.hear('Rain ');
@@ -102,6 +103,9 @@ function phone(S = {}) {
   p = phone(); p.jobs((n, a, c, f) => f({ text: 'to Rahul?', ok: null, acts: [['yes', () => f({ text: 'sent to Rahul', ok: true }), 'main']] })); p.chat.ask('tell him that i am late'); await later(); await p.call('prepare_message', { to: 'Rahul', text: 'late' }); await p.end();
   { const i = p.chat.chat().id, kept = p.saved.filter(s => /to Rahul/.test(s)).pop(); is(/acts|main/.test(kept), false, 'buttons are not kept'); p.chat.fresh(); await p.chat.openChat(i); const b = p.all_('button').find(e => e.textContent === 'yes'); is([!!b, p.votes().length], [true, 0], 'the question still stands there after another chat'); b.a.onclick(); is([/sent to Rahul/.test(p.seen()), p.all_('button').some(e => e.textContent === 'yes')], [true, false], 'and one tap does it');
     const y = phone(); y.put(i, kept); await y.chat.openChat(i); is([y.chat.chat().msgs[1].did, y.all_('button').some(e => e.textContent === 'yes')], [[{ name: 'prepare_message', text: 'to Rahul?', ok: false }], false], 'after a new start it waits no more'); }
+  // a job that ends after its chat was deleted brings nothing back (review, 30 Dec)
+  for (const how of ['drop', 'erased']) { let put = null; p = phone(); p.jobs((n, a, c, f) => { put = f; }); p.chat.ask('open the notepad there'); await later(); await p.call('tell_pc', { order: 'open notepad' }); await p.end(); const i = p.chat.chat().id; if (how === 'drop') { p.chat.fresh(); p.chat.drop(i); } else p.chat.erased(); await later(); p.saved.length = 0; put({ text: 'sent', ok: true }); await later();
+    is([p.saved, p.chat.list()], [[], []], 'nothing comes back after ' + how); }
   // the pencil while the answer is written: the question is taken back, its answer ends, older ones stay (review, 30 Dec)
   for (const word of ['', 'Half ']) { p = phone(); p.chat.ask('explain rivers'); await later(); await p.hear('First answer. '); await p.end(); p.chat.ask('explain lakes'); await later(); if (word) await p.hear(word); await p.call('write_note', { text: 'x' }); p.all_('.edit').pop().a.onclick(); p.chat.stop(); await later(); await p.hear('late'); await p.end();
     is([p.all(), p.done, p.chat.writing()], [['explain rivers', 'First answer. '], [], 0], 'the pencil: ' + word); }
