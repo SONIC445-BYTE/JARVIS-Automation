@@ -264,8 +264,13 @@ def updates(folder):
     tap("My day")
     check("update: the notes are still there", until("library closes", 15), texts())
     give(3)
-    time.sleep(40)  # Android lets an app do this without a question only once in 30 seconds
-    by_itself()
+    by_itself()  # Android lets an app do this without a question only once in 30 seconds: now it wants to ask, and there is a notice
+    time.sleep(12)
+    if version() != 3:
+        check("update: when Android wants to ask, there is a notice", "Tap to install it" in adb("shell", "dumpsys", "notification", "--noredact"))
+        about()
+        time.sleep(30)
+        by_itself()  # and that is not the end of it
     if not becomes(3):
         about()
     check("update: the next one comes by itself, without a tap", becomes(3, 1), f"version {version()}")

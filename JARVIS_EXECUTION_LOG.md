@@ -45,7 +45,7 @@ Version 0.2 was merged as `624dab0a` (windows-tests 52677823325: 3,650 passed, 8
 
 The emulated phone showed that the update test tapped too early, and that `apksigner` names the signer in another way than the release job expected: it would have stopped with the right key.
 
-**Round 2: PASS** on `80c5d6c9`, but the emulated phone showed 27 of 31 there: the update by itself didn't come.
+**Round 2: PASS** on `80c5d6c9`, but the emulated phone showed 27 of 31 there: the update by itself didn't come. Android lets an app update itself without a question only once in 30 seconds, and the test was faster; the test now also looks at what happens then.
 
 **How well `G.person` works:** of 20 new sentences about real people it and the old gate held 11, of 20 new study questions none was held. After that it was widened with the 9 misses; that isn't measured on a new set. The reviewer's own: 29 of 38 real ones held, 22 of 34 study questions let through (9 of the other 12 are held by the patient gate).
 
