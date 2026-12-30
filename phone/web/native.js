@@ -24,6 +24,9 @@ const Native = {
 let kept = {}; try { kept = JSON.parse(localStorage.getItem('jarvis') || '{}'); } catch (e) { /* a private window: nothing is kept */ }
 const APPS = ['WhatsApp', 'YouTube', 'Chrome', 'Camera', 'Maps', 'Gallery', 'Calculator', 'Instagram', 'PhonePe', 'Settings', 'Spotify', 'Telegram'];
 const PEOPLE = [['Rahul Das', '98300 00001'], ['Rahul Sen', '98300 00002'], ['Priya Ghosh', '98300 00003'], ['Maa', '98300 00004'], ['Papa', '98300 00005']];
+let web = '', free = false;
+const SITES = [['duckduckgo', 'Search', 'Results', [{ t: 'How clouds are made', u: 'https://duckduckgo.com/l/?uddg=https%3A%2F%2Fweather.example%2Fclouds&rut=1' }, { t: 'Warm air rises, cools down and its water turns into small drops.', u: 'https://duckduckgo.com/l/?uddg=https%3A%2F%2Fweather.example%2Fclouds&rut=2' }, { t: 'Kinds of clouds', u: 'https://duckduckgo.com/l/?uddg=https%3A%2F%2Fsky.example%2Fkinds&rut=1' }]],
+  ['weather.example', 'How clouds are made', 'Warm air rises. High up it is cold, so the water in the air turns into small drops: a cloud. '.repeat(20), [{ t: 'Rain', u: 'https://weather.example/rain' }]], ['sky.example', 'Kinds of clouds', 'Cumulus, stratus and cirrus. '.repeat(30), [], true]];
 let volume = 60, ear = null, pc = null, off = new Set();
 const keys = {};
 const later = (ms, f) => setTimeout(f, ms);
@@ -31,7 +34,7 @@ const said = x => Native.event('pc', x);
 const fake = {
   load: a => kept[a.key] === undefined ? null : kept[a.key],
   save: a => { kept[a.key] = a.value; try { localStorage.setItem('jarvis', JSON.stringify(kept)); } catch (e) { /* see above */ } },
-  info: () => ({ version: '0.4', build: 1, mayUpdate: true, byItself: true, sdk: 0, demo: true, ai: { ...keys }, exact: true, notify: true, assistant: false }),
+  info: () => ({ version: '0.5', build: 1, mayUpdate: true, byItself: true, sdk: 0, demo: true, ai: { ...keys }, exact: true, notify: true, assistant: false }),
   listen: a => { const R = root.SpeechRecognition || root.webkitSpeechRecognition; if (!R) throw new Error('no_ear'); return new Promise((ok, no) => { ear = new R(); ear.lang = a.lang; ear.interimResults = true; let last = ''; ear.onresult = e => { last = Array.from(e.results).map(r => r[0].transcript).join(' '); Native.event('partial', last); }; ear.onerror = e => no(new Error(e.error === 'not-allowed' ? 'no_permission' : e.error === 'no-speech' ? 'nothing' : 'no_ear')); ear.onend = () => last ? ok(last) : no(new Error('nothing')); ear.start(); }); },
   stopListening: () => { if (ear) ear.stop(); },
   speak: a => new Promise(ok => { if (!root.speechSynthesis) return ok(); speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(a.text); u.lang = a.lang; u.onend = u.onerror = () => ok(); speechSynthesis.speak(u); later(12000, ok); }),
@@ -44,12 +47,21 @@ const fake = {
   copy: a => { if (navigator.clipboard) navigator.clipboard.writeText(a.text).catch(() => {}); }, share: () => {}, look: () => {},
   updateLook: () => root.JarvisUpdate || null, updateGo: async () => { if (root.JarvisUpdateFails) throw new Error(root.JarvisUpdateFails); for (let p = 0; p <= 100; p += 20) { Native.event('update', { part: p }); await new Promise(f => setTimeout(f, 120)); } return true; }, updateAllow: () => {}, updateByItself: () => {},
   buzz: () => {}, ready4you: () => {},
+  working: () => {},
+  /* a sample web: a page with results, two pages, one that asks whether you are human */
+  site: a => {
+    if (a.do === 'open') return new Promise(ok => later(900, () => { web = a.url; Native.event('site', { url: web, title: (SITES.find(y => web.includes(y[0])) || SITES[0])[1] }); ok({}); }));
+    if (a.do === 'hands' && !a.on) free = true;
+    if (a.do === 'close') { web = ''; free = false; }
+    if (a.do === 'look') { const y = SITES.find(z => web.includes(z[0])) || SITES[0]; return { url: web, title: y[1], text: y[2], links: y[3] || [], human: !!y[4] && !free, login: false }; }
+  },
   aiKey: a => { if (a.key && !/^[\x21-\x7e]{10,300}$/.test(a.key.trim())) throw new Error('bad_key'); keys[a.service] = !!a.key; },
   aiModels: a => ({ status: 200, text: JSON.stringify({ data: (a.service === 'google' ? ['models/gemini-flash-latest', 'models/gemini-3.8-flash', 'models/gemini-3.5-flash-lite'] : ['openai/gpt-oss-120b', 'openai/gpt-oss-20b']).map(id => ({ id })) }) }),
   aiAsk: a => new Promise(ok => {  // a sample answer; nothing is asked anywhere
-    const words = (root.JarvisSample || 'This is a **sample answer**. In the app an online AI writes here.\n\n- It can use lists\n- and small tables\n\n| Step | What |\n|---|---|\n| 1 | Get a free key |\n| 2 | Paste it under More |').match(/\S+\s*/g); let i = 0;
+    const last = String((JSON.parse(a.body).messages.slice(-1)[0] || {}).content), shown = !root.JarvisSample && !root.JarvisCalls && (/^RESULTS/.test(last) ? [{ name: 'open_page', args: { link: '1' } }] : /^PAGE, source \[1\]/.test(last) ? [{ name: 'open_page', args: { link: '2' } }] : /\b(search|look up|find out|news|latest)\b/i.test(last) && !/^(PAGE|NOT)/.test(last) ? [{ name: 'search_web', args: { query: last.replace(/^.*?(search (the web )?for|look up|find out) /i, '').slice(0, 60) } }] : null);
+    const words = (root.JarvisSample || /^(PAGE|NOT)/.test(last) && 'Warm air rises and cools down; its water turns into small drops, and that is a **cloud** [1]. There are three main kinds: cumulus, stratus and cirrus [2].\n\n*(A sample. In the app this is a real answer from real pages.)*' || 'This is a **sample answer**. In the app an online AI writes here.\n\n- It can use lists\n- and small tables\n\n| Step | What |\n|---|---|\n| 1 | Get a free key |\n| 2 | Paste it under More |').match(/\S+\s*/g); let i = 0;
     const line = x => Native.event('ai', { ask: a.ask, line: 'data: ' + JSON.stringify(x) });
-    const calls = root.JarvisCalls; root.JarvisCalls = null; let first = true;
+    const calls = shown || root.JarvisCalls; root.JarvisCalls = null; let first = true;
     const go = () => {
       if (off.has(a.ask)) return ok({ status: 0, text: 'stopped' });
       if (calls && first) { first = false; line({ choices: [{ delta: { tool_calls: calls.map((k, index) => ({ index, id: 'c' + index, type: 'function', function: { name: k.name, arguments: JSON.stringify(k.args) } })) } }] }); }

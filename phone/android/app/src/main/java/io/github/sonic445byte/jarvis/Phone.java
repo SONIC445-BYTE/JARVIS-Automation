@@ -96,6 +96,7 @@ final class Phone {
                 case "speak": main.post(() -> speak(id, a.optString("text"), a.optString("lang", "en-IN"))); return;
                 case "contacts": app.allowed(Manifest.permission.READ_CONTACTS, ok -> { if (ok) work.execute(() -> answer(id, a, x -> contacts())); else done(id, false, "no_permission"); }); return;
                 case "ask": if (Build.VERSION.SDK_INT < 33) done(id, true, notices()); else app.allowed(Manifest.permission.POST_NOTIFICATIONS, ok -> done(id, true, ok)); return;
+                case "site": app.runOnUiThread(() -> site(id, a)); return;
                 case "unlock": app.unlock(ok -> { if (ok == null) done(id, false, "no_lock"); else done(id, true, ok); }); return;
                 case "pick": pick(id, a.optString("what")); return;
                 case "save": case "chatSave": answer(id, a, x -> quick(name, x)); return;  // in order, one after the other
@@ -170,7 +171,8 @@ final class Phone {
             }
             case "aiModels": case "aiAsk": return ai(a, "aiAsk".equals(name));
             case "buzz": buzz("done".equals(a.optString("kind"))); return null;
-            case "ready4you": if (!MainActivity.inFront) Writing.ready(app, a.optString("title")); return null;
+            case "ready4you": if (!MainActivity.inFront) Writing.ready(app, a.optString("title"), a.optBoolean("asks")); return null;
+            case "working": working = a.getBoolean("on"); return null;
             case "aiStop": { Ask q = asking.get(a.getString("ask")); if (q != null) q.stop(); return null; }
             case "updateLook": {
                 Update.Found x = Update.look(app);
@@ -180,7 +182,7 @@ final class Phone {
             case "updateGo": { boolean there = Update.go(app, false); if (!there) Keep.page(app).edit().remove("found").apply(); return there; }
             case "updateAllow": go(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.fromParts("package", app.getPackageName(), null))); return null;
             case "updateByItself": Keep.page(app).edit().putBoolean("byItself", a.getBoolean("on")).apply(); Update.plan(app); return null;
-            case "erase": Keys.forget(app); Chats.forget(app); PcService.close(); Reminders.forgetAll(app); boolean self = Update.byItself(app); Keep.page(app).edit().clear().putBoolean("byItself", self).apply(); Keep.known(app, null); app.getSystemService(NotificationManager.class).cancelAll(); return null;
+            case "erase": app.runOnUiThread(() -> app.site.close()); Keys.forget(app); Chats.forget(app); PcService.close(); Reminders.forgetAll(app); boolean self = Update.byItself(app); Keep.page(app).edit().clear().putBoolean("byItself", self).apply(); Keep.known(app, null); app.getSystemService(NotificationManager.class).cancelAll(); return null;
             case "pcPair": {
                 PcService.close();
                 PcLink.Known k = PcLink.pair(a.getString("code"), a.optString("address", ""), Build.MODEL);
@@ -195,8 +197,24 @@ final class Phone {
         }
     }
 
-    /** Is an online answer being written? */
-    boolean writing() { return !asking.isEmpty(); }
+    /** Is an online answer being written, or a website read for one? */
+    boolean writing() { return working || !asking.isEmpty(); }
+    private volatile boolean working;
+
+    private void site(int id, JSONObject a) {
+        Site s = app.site;
+        try {
+            switch (a.getString("do")) {
+                case "open": s.open(a.getString("url"), (ok, what) -> done(id, ok, what)); return;
+                case "look": s.look((ok, what) -> done(id, ok, what)); return;
+                case "hands": s.hands(a.getBoolean("on")); break;
+                case "place": s.place(a); break;
+                case "close": s.close(); break;
+                default: throw new JSONException("no such step");
+            }
+            done(id, true, null);
+        } catch (JSONException | RuntimeException e) { done(id, false, "failed"); }
+    }
 
     /** A short tick under the finger; the phone's own setting for touch feedback decides whether it comes. */
     private void buzz(boolean done) {

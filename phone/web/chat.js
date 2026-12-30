@@ -7,12 +7,14 @@ root.JarvisChat = function (x) {
 const { S, talk, h, button, icon, P, W, t, sure, keep, note, answer, id, date, clock, day } = x;
 let c = empty(), list = [], pics = [], models = {}, field = null, box = null, draft = '', follow = true;
 /* the answers that are being written, by chat: starting or opening another chat stops none of them */
+const web = x.web;  // JARVIS's own browser (browse.js)
+const working = () => P.call('working', { on: runs.size > 0 }).catch(() => {});
 const runs = new Map(), nodes = new WeakMap(), lately = new Map();  // lately: the chats of today as they are, with pictures and open questions
 function empty(secret) { return { id: id(), title: '', at: Date.now(), msgs: [], secret: !!secret }; }
 const ai = () => (S.ai = Object.assign({ service: 'google', model: {}, effort: 'low', use: {} }, S.ai));
 const ready = () => !!(G.ready && (x.info().ai || {})[ai().service]);
 const service = () => A.SERVICES[ai().service], model = () => ai().model[ai().service] || service().model;
-const web = url => P.call('web', { url }).catch(() => {});
+const link = url => P.call('web', { url }).catch(() => {});
 const iconButton = (ic, label, on, kind) => h('button', { type: 'button', class: 'icon' + (kind ? ' ' + kind : ''), 'aria-label': label, title: label, onclick: on }, icon(ic));
 const now = () => runs.get(c.id) || null;
 const open = () => c.msgs.length > 0;
@@ -27,7 +29,7 @@ function keepChat(k) {
   const e = list.find(y => y.id === k.id), about = { id: k.id, title: k.title, at: k.at };
   if (e) Object.assign(e, about); else list.unshift(about);
   listed();
-  P.call('chatSave', { id: k.id, value: JSON.stringify({ ...k, msgs: k.msgs.map(({ pics: p, acts, turn, ...m }) => ({ ...m, ...(m.did && { did: m.did.map(({ name, text, ok }) => ({ name, text, ok })) }), ...(p && p.length && { had: p.length }) })) }) }).catch(() => {});
+  P.call('chatSave', { id: k.id, value: JSON.stringify({ ...k, msgs: k.msgs.map(({ pics: p, acts, turn, ...m }) => ({ ...m, ...(m.did && { did: m.did.map(({ name, text, ok }) => ({ name, text, ok })) }), ...(p && p.length && { had: p.length }), ...(m.steps && { steps: m.steps.map(({ k, text, state, u }) => ({ k, text, u, state: ['now', 'you'].includes(state) ? 'no' : state })) }) })) }) }).catch(() => {});
   lately.delete(k.id); lately.set(k.id, k); if (lately.size > 12) lately.delete(lately.keys().next().value);
 }
 /* a private chat is kept nowhere, so its answer ends when the person leaves it */
@@ -92,10 +94,10 @@ function setRules(r) { if (rulesHeld(r)) { x.tell(t('rulesHeld')); return false;
 async function run(chat, how, anew) {
   const no = held(chat.msgs);
   if (no) { const m = { who: 'ai', text: t(no), local: true }; if (chat === c && !anew) add(m); else { chat.msgs.push(m); if (seen(chat)) x.show(true); } x.mood('warn'); return; }
-  const m = { who: 'ai', text: '', at: Date.now(), check: asked(chat.msgs) }, a = ai(), r = A.reader(), states = G.walker(chat.msgs.some(y => y.who === 'me' && G.health(y.text)));
-  let rest = '', fault = '';
-  const me = { id: id(), chat, m, shown: 0, next: null, over: false, cut: false };
-  runs.set(chat.id, me); keepChat(chat);
+  const m = { who: 'ai', text: '', at: Date.now(), check: asked(chat.msgs) }, a = ai(), states = G.walker(chat.msgs.some(y => y.who === 'me' && G.health(y.text)));
+  let rest = '', fault = '', r = A.reader(), calls = [], waits = 0;
+  const me = { id: id(), chat, m, shown: 0, next: null, over: false, cut: false, links: [], more: [], redraw: () => drawSteps(me) };
+  runs.set(chat.id, me); keepChat(chat); working();
   me.hear = line => {
     if (me.over) return;
     const more = r.feed(line); if (!more) return;
@@ -105,26 +107,71 @@ async function run(chat, how, anew) {
     wake();
   };
   me.end = () => {
-    if (me.over) return; me.over = true; runs.delete(chat.id);
+    if (me.over) return; me.over = true; runs.delete(chat.id); working(); web.end(me);
     if (states(rest)) m.check = true;
     if (r.use) count(r.use);
     if (me.cut) m.end = 'cutShort'; else if (fault) m.end = fault; else if (r.end === 'length') m.end = 'tooLong';
-    if (!m.text && me.cut && chat.msgs.includes(m)) chat.msgs.splice(chat.msgs.indexOf(m), 1);
+    for (const y of m.steps || []) if (['now', 'you'].includes(y.state)) y.state = 'no';
+    if (!m.text && me.cut && !m.steps && chat.msgs.includes(m)) chat.msgs.splice(chat.msgs.indexOf(m), 1);
     if (me.dropped) return;
-    const calls = me.cut || fault ? [] : r.calls.slice(0, 5);
-    if (calls.length) jobs(chat, m, calls);
+    if (!me.cut && !fault && calls.length) jobs(chat, m, calls.slice(0, 5));
     keepChat(chat); finish(me, fault);
   };
   if (seen(chat) && !anew) add(m); else { chat.msgs.push(m); if (seen(chat)) x.show(anew); }
   buttons(); x.mood('think');
-  let got;
-  try { got = await P.call('aiAsk', { ask: me.id, service: a.service, body: JSON.stringify(A.body(chat.msgs.slice(0, chat.msgs.indexOf(m)), { service: a.service, model: model(), effort: a.effort, ...how, lang: S.lang, name: chat.secret || G.why(S.name) ? '' : S.name, rules: S.rules || '', now: Date.now() })) }); }
-  catch (e) { got = { status: e.message === 'no_key' ? 401 : 0, text: '' }; }
-  if (me.over) return;
-  const bad = r.bad || (got.status === 200 ? (m.text || r.calls.length ? '' : 'failed') : A.problem(got.status, got.text)), again = bad === 'effort' && !how.plain ? { plain: true } : bad === 'tools' && !how.bare ? { bare: true } : null;
-  if (again) { me.over = true; runs.delete(chat.id); chat.msgs.splice(chat.msgs.indexOf(m), 1); const e = nodes.get(m); if (e) e.remove(); return run(chat, { ...how, ...again }); }
-  if (bad && !(bad === 'offline' && m.text)) { fault = { key: 'aiKey', limit: 'aiLimit', model: 'aiModel', big: 'aiBig', offline: 'aiOffline', busy: 'aiBusy', place: 'aiPlace' }[bad] || 'aiFailed'; m.bad = true; } else if (bad) me.cut = true;
+  /* each round is one question to the service; what the browser found goes along with the next one */
+  for (let round = 0; ; round++) {
+    let got; r = A.reader(); me.id = id();
+    try { got = await P.call('aiAsk', { ask: me.id, service: a.service, body: JSON.stringify(A.body(chat.msgs.slice(0, chat.msgs.indexOf(m)), { service: a.service, model: model(), effort: a.effort, ...how, more: me.more, last: round >= ROUNDS, lang: S.lang, name: chat.secret || G.why(S.name) ? '' : S.name, rules: S.rules || '', now: Date.now() })) }); }
+    catch (e) { got = { status: e.message === 'no_key' ? 401 : 0, text: '' }; }
+    if (me.over) return;
+    const bad = r.bad || (got.status === 200 ? (m.text || r.calls.length ? '' : 'failed') : A.problem(got.status, got.text)), again = bad === 'effort' && !how.plain ? { plain: true } : bad === 'tools' && !how.bare ? { bare: true } : null;
+    if (again) { const why = held(chat.msgs); if (why) { fault = why; m.bad = true; break; } how = { ...how, ...again }; round--; continue; }
+    if (['limit', 'busy'].includes(bad) && round && waits < 2) {  // the free service allows few questions a minute: not the end of a job that has begun
+      waits++; const step = put(me, { k: 'wait', text: t('webSlow'), state: 'now' }); await new Promise(f => setTimeout(f, x.pause || 20000)); if (me.over) return; m.steps.splice(m.steps.indexOf(step), 1); me.redraw(); round--; continue;
+    }
+    if (bad && !(bad === 'offline' && m.text)) { fault = { key: 'aiKey', limit: 'aiLimit', model: 'aiModel', big: 'aiBig', offline: 'aiOffline', busy: 'aiBusy', place: 'aiPlace' }[bad] || 'aiFailed'; m.bad = true; break; }
+    if (bad) { me.cut = true; break; }
+    calls.push(...r.calls.filter(k => !A.WEB.has(k.name)));
+    const steps = r.calls.filter(k => A.WEB.has(k.name)).slice(0, 3);
+    if (!steps.length || round >= ROUNDS) {
+      const got = round < ROUNDS ? await web.handed(me, step => put(me, step)) : null; if (me.over) return; if (!got) break;
+      if (r.use) count(r.use); me.more.push({ role: 'assistant', content: m.text.slice(-2000) || '(waiting)' }, { role: 'user', content: 'The person took the browser over and gives you this page:\n' + taken(me, got.step, got.y) }); if (m.text) { m.text += '\n\n'; rest += '\n\n'; } continue;
+    }
+    if (r.use) count(r.use);
+    if (m.text) { m.text += '\n\n'; rest += '\n\n'; }
+    me.more.push({ role: 'assistant', content: steps.map(k => `(${k.name}: ${String(k.args.query || k.args.link || '').slice(0, 200)})`).join('\n') });
+    const texts = []; for (const k of steps) { texts.push(await (k.name === 'search_web' ? search : read)(me, k.args)); if (me.over) return; }
+    me.more.push({ role: 'user', content: texts.join('\n\n') });
+  }
+  if (!m.text && !calls.length && !fault && !me.cut) { fault = 'aiFailed'; m.bad = true; }
   me.end();
+}
+const ROUNDS = 8, B = root.JarvisBrowse;
+/* a step of the browser, as a line in the answer */
+function put(me, step) { (me.m.steps = me.m.steps || []).push(step); me.redraw(); return step; }
+const NOT = { over: '', notRead: 'NOT READ: the person did not want this page to be read. Go on without it.', failed: 'NOT DONE: the page did not open. Try another one.', patient: 'NOT READ: the app held this page back. Go on without it.' };
+async function search(me, args) {
+  const q = String(args.query || '').replace(/\s+/g, ' ').trim().slice(0, 200), step = put(me, { k: 'search', text: q, state: 'now' }), end = (state, said) => { step.state = state; if (!me.over) me.redraw(); return said; };
+  if (!q || G.why(q) || G.person(q)) return end('no', 'NOT DONE: the app does not search for that.');
+  const y = await web.go(me, step, B.searchPage(q)); if (typeof y === 'string') return end('no', NOT[y]);
+  const list = B.hits(y); step.n = list.length; return end(list.length ? 'ok' : 'no', B.found(q, list, me.links));
+}
+async function read(me, args) {
+  const m = me.m, chat = me.chat, url = B.mayOpen(args.link, me.links, chat.msgs.filter(y => y.who === 'me' && !y.local).map(y => y.text).concat(chat.msgs.flatMap(y => (y.from || []).map(f => f.u))));
+  const step = put(me, { k: 'page', text: url ? (me.links.find(y => y.u === url) || { t: B.host(url) }).t : String(args.link).slice(0, 80), u: url, state: 'now' }), end = (state, said) => { step.state = state; if (!me.over) me.redraw(); return said; };
+  if (!url) return end('no', 'NOT DONE: you may open links by their number, addresses the person wrote, and front pages.');
+  me.pages = me.pages || new Map();
+  let y = me.pages.get(url); if (!y) { y = await web.go(me, step, url); if (typeof y !== 'string') me.pages.set(url, y); }
+  return taken(me, step, y, args.part);
+}
+/* a page that was read: a source, a finished step and the text for the AI */
+function taken(me, step, y, part) {
+  const m = me.m, end = (state, said) => { step.state = state; if (!me.over) me.redraw(); return said; };
+  if (typeof y === 'string') return end('no', NOT[y]);
+  if (y.mine && G.why(y.title + '\n' + y.text)) return end('no', NOT.patient);  // what stands behind the person's own sign-in can be about a patient
+  m.from = m.from || []; let n = m.from.findIndex(f => f.u === y.url) + 1; if (!n) { m.from.push({ t: (y.title || B.host(y.url)).slice(0, 120), u: y.url }); n = m.from.length; }
+  step.text = (y.title || step.text).slice(0, 120); step.u = y.url; return end('ok', B.page(y, n, part, me.links));
 }
 /* after an answer: the rest of it on the page, the next question of this chat, or a word when the person is somewhere else */
 function finish(r, fault) {
@@ -147,7 +194,7 @@ P.on('ai', y => { for (const r of runs.values()) if (r.id === y.ask) return r.he
 /* The model only names a job; app.js does it, or asks first (calls, messages, the PC, and everything when a picture
  * or a PDF is in this chat, because its text is somebody else's). m.did: [{name, text, ok}] stays with the chat. */
 function jobs(chat, m, calls) {
-  const careful = chat.msgs.some(y => (y.pics || []).length > 0 || !!y.had);  // earlier pictures go along with every later question
+  const careful = chat.msgs.some(y => (y.pics || []).length > 0 || !!y.had || !!y.steps);  // earlier pictures and answers from websites go along with every later question
   m.did = calls.map(k => ({ name: k.name, text: '', ok: null }));
   calls.forEach((k, n) => {
     const d = m.did[n], put = o => { Object.assign(d, { acts: null }, o); keepChat(chat); if (seen(chat)) redraw(m); };
@@ -159,6 +206,7 @@ function jobs(chat, m, calls) {
 const near = () => { const p = x.page(); return p.scrollHeight - p.scrollTop - p.clientHeight < 90; };
 const down = hard => requestAnimationFrame(() => { const p = x.page(); p.scrollTo({ top: p.scrollHeight, behavior: hard || runs.size ? 'auto' : 'smooth' }); });
 const ended = s => s.replace(/\S+$/, '');  // without the word that is still being written
+const withFrom = (m, s) => m.from && m.from.length ? s + '\n\n' + t('sources') + '\n' + m.from.map((f, n) => `[${n + 1}] ${f.t}\n${f.u}`).join('\n') : s;
 const withNote = (m, s) => m.check ? s + '\n\n' + t('checkFacts') : s;  // the warning goes where the answer goes
 const still = r => { const p = r.pen; return p && p.box.isConnected && !x.calm() && r.shown < r.m.text.length; };
 
@@ -180,11 +228,16 @@ function tick() {
   if (r.m.check && r.shown && !r.pen.note) { r.pen.note = h('p', { class: 'warnline' }, t('checkFacts')); r.pen.box.after(r.pen.note); }
   if (r.shown < text.length) wake(); else if (box.last === r) settle(r);
 }
+/* the steps of the browser: a line each, with what the person has to do */
+const stepsOf = m => (m.steps || []).map(y => h('div', { class: 'step ' + y.state }, icon({ search: 'search', page: 'page', wait: 'clock' }[y.k] || 'page'), h('div', {}, y.u && y.state === 'ok' ? h('button', { type: 'button', class: 'plain', onclick: () => link(y.u) }, y.text) : h('span', {}, y.text), y.why ? h('p', {}, y.why) : null, y.acts && y.tap ? h('div', { class: 'acts two' }, y.acts.map(([label, what], n) => button(label, () => y.tap && y.tap(what), n ? '' : 'main'))) : null)));
+function drawSteps(r) { if (r.pen && r.pen.steps && r.pen.box.isConnected) { r.pen.steps.replaceChildren(...stepsOf(r.m)); if (follow) down(); } else if (box) box.stale = true; }
 /* the finished answer with its buttons, in the place of the growing one */
 function settle(r) { if (box) box.last = null; redraw(r.m); if (follow) down(); }
 
 function show(m) {
-  const out = rich(m.text, h, web);
+  const out = m.steps && m.steps.length ? [h('details', { class: 'steps' }, h('summary', {}, t(m.from && m.from.length === 1 ? 'webDone1' : 'webDone', String((m.from || []).length))), stepsOf(m))] : [];
+  out.push(...rich(m.text, h, link));
+  if (m.from && m.from.length) out.push(h('div', { class: 'from' }, h('small', { class: 'soft' }, t('sources')), m.from.map((f, n) => h('button', { type: 'button', onclick: () => link(f.u) }, h('b', {}, String(n + 1)), h('span', {}, f.t, h('small', {}, B.host(f.u)))))));
   if (m.check && m.text.trim()) out.push(h('p', { class: 'warnline' }, t('checkFacts')));
   if (m.end) out.push(h('p', { class: m.end === 'cutShort' || m.end === 'tooLong' ? 'soft small' : 'warnline' }, t(m.end)));
   for (const d of m.did || []) out.push(h('div', { class: 'did' + (d.ok === false ? ' not' : '') }, icon(d.ok === null ? 'clock' : d.ok ? 'tick' : 'x'), h('div', {}, h('p', {}, d.text || t('failed')), d.acts && d.acts.length ? h('div', { class: 'acts' + (d.two ? ' two' : '') }, d.acts.map(a => button(a[0], a[1], a[2] || '', a[3]))) : null)));
@@ -201,12 +254,12 @@ function bubble(m) {
     lastMine && k >= c.msgs.length - 2 ? iconButton('pen', t('edit'), change(m), 'small edit') : null);
   else if (live) {
     const b = h('div', { class: 'rich words' }), wait = h('p', { class: 'soft wait' }, t('thinking'), h('i', {}), h('i', {}), h('i', {}));
-    r.pen = { box: b, wait: r.shown ? null : wait, write: growing(b, h, web), note: null };
+    r.pen = { box: b, wait: r.shown ? null : wait, write: growing(b, h, link), note: null, steps: h('div', { class: 'live' }, stepsOf(m)) };
     if (r.shown) r.pen.write(r.m.text.slice(0, r.shown));
-    e = h('div', { class: 'theirs', 'aria-busy': 'true' }, b, r.pen.wait);
+    e = h('div', { class: 'theirs', 'aria-busy': 'true' }, r.pen.steps, b, r.pen.wait);
     wake();
   } else e = h('div', { class: 'theirs' + (m.local ? ' own' : '') }, h('div', { class: 'rich words' }, show(m)),
-    m.local ? null : h('div', { class: 'under' }, m.text ? [iconButton('copy', t('copy'), y => { P.call('copy', { text: withNote(m, m.text) }).catch(() => {}); x.buzz(); const b = y.currentTarget; b.replaceChildren(icon('tick')); setTimeout(() => b.replaceChildren(icon('copy')), 1200); }), iconButton('sound', t('readOut'), () => P.call('speak', { text: withNote(m, spoken(m.text)), lang: W.lang()[2] }).catch(() => {})), iconButton('share', t('share'), () => P.call('share', { text: withNote(m, spoken(m.text)) }).catch(() => {})),
+    m.local ? null : h('div', { class: 'under' }, m.text ? [iconButton('copy', t('copy'), y => { P.call('copy', { text: withNote(m, withFrom(m, m.text)) }).catch(() => {}); x.buzz(); const b = y.currentTarget; b.replaceChildren(icon('tick')); setTimeout(() => b.replaceChildren(icon('copy')), 1200); }), iconButton('sound', t('readOut'), () => P.call('speak', { text: withNote(m, spoken(m.text)), lang: W.lang()[2] }).catch(() => {})), iconButton('share', t('share'), () => P.call('share', { text: withNote(m, spoken(m.text)) }).catch(() => {})),
       h('button', { type: 'button', class: 'icon', 'aria-label': t('goodAnswer'), 'aria-pressed': String(m.vote === 1), onclick: vote(m, 1) }, icon('up')), h('button', { type: 'button', class: 'icon', 'aria-label': t('badAnswer'), 'aria-pressed': String(m.vote === -1), onclick: vote(m, -1) }, icon('down'))] : null, last ? iconButton('again', t('again'), again) : null));
   nodes.set(m, e);
   return e;
@@ -302,7 +355,7 @@ function setup() {
   const rules = h('textarea', { rows: '3', 'aria-label': t('rules'), placeholder: t('rulesHint'), maxlength: '1500' }); rules.value = S.rules || ''; rules.onchange = () => { setRules(rules.value.trim()); };
   const u = a.use.day === new Date().toDateString() && a.use[a.service], n = v => new Intl.NumberFormat(W.lang()[2]).format(v);
   return h('section', { id: 'ai' }, h('h2', {}, t('online')), h('div', { class: 'rows' }, seg(s.name, Object.entries(A.SERVICES).map(([k, y]) => [k, y.name]), a.service, k => { a.service = k; }),
-    h('div', { class: 'set' }, h('p', { class: 'soft small' }, t('onlineWhy')), has ? [h('p', {}, t('keyThere')), button(t('keyDrop'), () => sure(t('keyDrop') + '?', t('remove'), () => save('')), 'plain')] : [h('p', { class: 'small' }, t('keyStep')), button(t('getKey'), () => web(s.key)), key, err, button(t('save'), () => save(key.value), 'main')]),
+    h('div', { class: 'set' }, h('p', { class: 'soft small' }, t('onlineWhy')), has ? [h('p', {}, t('keyThere')), button(t('keyDrop'), () => sure(t('keyDrop') + '?', t('remove'), () => save('')), 'plain')] : [h('p', { class: 'small' }, t('keyStep')), button(t('getKey'), () => link(s.key)), key, err, button(t('save'), () => save(key.value), 'main')]),
     has ? [h('div', { class: 'set' }, h('span', {}, t('model')), pickModel, all.length ? null : button(t('modelList'), load)), seg(t('effort'), [['low', t('effortLow')], ['medium', t('effortMid')], ['high', t('effortHigh')]], a.effort, k => { a.effort = k; })] : null,
     h('div', { class: 'set' }, h('span', {}, t('rules')), rules), h('p', { class: 'set soft small' }, t('usedToday', n(u ? u[0] : 0), n(u ? u[1] : 0), n(u ? Math.round(u[1] * .7) : 0)))));
 }

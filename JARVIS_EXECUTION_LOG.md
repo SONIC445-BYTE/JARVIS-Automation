@@ -30,6 +30,19 @@ An item is only ✅ when confirmed from the **actual source of truth**, not from
 
 ## Closed items — with evidence
 
+### Phone app 0.5, first part: its own browser, searching and reading with sources *(30 Dec 2026, evening; branch `phone-0.5`)*
+0.4 was merged as `ab57115e` (windows-tests 52733616805: 3,651 passed, 8 skipped; phone-app 52733616764: 35 of 35 on the emulated phone, 101 passed on Windows; review PASS in round 4). It isn't released. Correction to its entry: the update part of the emulated phone stood still in run 52729471909, that is on `3b1d34d1`.
+
+**What the owner asked for** (30 Dec, 15:16 and 15:18): search and read with sources, click and fill in, see everything, take control at any step. This part is searching, reading, watching and taking control. Clicking and filling in come next; the AI can't do them yet.
+
+**How it works.** The AI names a step, `search_web` or `open_page`; the app does it in a second web view (`Site.java`) that lies over an empty frame above the tabs, reads the text and the links (`look.js`) and asks the AI again, at most eight rounds. Each step is a line in the answer, the pages that were read stand under it as sources. The search is DuckDuckGo's plain page, opened like any other. "Take control" gives the person the page at any moment; "Go on, read it" or "don't read it" gives it back. A check whether one is human, or a sign-in, stops JARVIS and calls the person; JARVIS never fills those in.
+
+**What keeps it safe.** The website has no way to JARVIS: no bridge, no files, no pop-ups, no other apps, https only, nothing in the person's own network by name or number. The AI may open links it was shown, addresses the person wrote, and front pages; any other address could carry the talk out. What is searched passes the patient gate and the gate for real people. A page the person had in their hands is sent only after their tap, and not when the patient gate finds something in it; the same website asks again later. Text from websites is marked as such for the AI, and from the first page on every job for the phone in that chat waits for a tap. Cookies and everything else websites kept are deleted when the browser closes.
+
+**Limits.** No real AI has used it yet. A website can lie to the AI: the sources are there to check. A name in the public network that points into the person's own network isn't noticed. Two chats share the one browser, one after the other. Signing in lasts only until the answer is there.
+
+---
+
 ### Phone app 0.4: smoother, and the online AI can use the phone *(30 Dec 2026, afternoon; branch `phone-0.4`)*
 The mark of the key was merged as `ea1678ce` (windows-tests 52693148308: 3,651 passed, 8 skipped; phone-app 52693148305: 32 of 32 on the emulated phone, 101 passed on Windows; review PASS) and **0.3 was released** by the owner's tap at 13:02 (run 52694680398, release `phone-0.3-30`, signed with his key). The first try had stopped: his rule for `main` in the environment was a tag and not a branch; he changed it.
 

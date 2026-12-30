@@ -35,6 +35,7 @@ public final class MainActivity extends Activity {
     WebView web;
     private Phone phone;
     private boolean ready, talkAtOnce;
+    Site site;
 
     /** An event for the page, from any thread. `json` is written by this app or checked to be JSON. */
     static void tell(String name, String json) {
@@ -81,9 +82,18 @@ public final class MainActivity extends Activity {
             v.setPadding(i.getSystemWindowInsetLeft(), i.getSystemWindowInsetTop(), i.getSystemWindowInsetRight(), i.getSystemWindowInsetBottom());
             return i.consumeSystemWindowInsets();
         });
+        site = new Site(this, room, text("look.js"));
         setContentView(room);
         talkAtOnce = b == null && wantsTalk(getIntent());
         web.loadUrl(HOME + "index.html");
+    }
+
+    private String text(String name) {
+        try (java.io.InputStream in = getAssets().open(name); java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream()) {
+            byte[] b = new byte[8192];
+            for (int n; (n = in.read(b)) > 0; ) out.write(b, 0, n);
+            return out.toString("UTF-8");
+        } catch (IOException e) { return "null"; }
     }
 
     private WebResourceResponse serve(String url) {
@@ -111,7 +121,7 @@ public final class MainActivity extends Activity {
     /** Does an answer still come in? */
     static boolean writing() { MainActivity a = now.get(); return a != null && a.phone.writing(); }
 
-    @Override protected void onDestroy() { phone.close(); if (now.get() == this) now.clear(); WebView w = web; web = null; if (w != null) w.destroy(); super.onDestroy(); }
+    @Override protected void onDestroy() { site.close(); phone.close(); if (now.get() == this) now.clear(); WebView w = web; web = null; if (w != null) w.destroy(); super.onDestroy(); }
 
     @SuppressWarnings("deprecation")
     @Override public void onBackPressed() { if (ready) tell("back", "null"); else super.onBackPressed(); }

@@ -24,9 +24,9 @@ public final class Writing extends Service {
     }
 
     /** The answer is there and nobody is looking. The title is the person's own question; a locked screen doesn't show it. */
-    static void ready(Context c, String title) {
+    static void ready(Context c, String title, boolean asks) {
         c.getSystemService(NotificationManager.class).notify(READY, Reminders.paper(c, "answers", Keep.said(c, "Answers"), NotificationManager.IMPORTANCE_DEFAULT)
-                .setContentTitle(Keep.said(c, "JARVIS has answered")).setContentText(title).setAutoCancel(true).build());
+                .setContentTitle(Keep.said(c, asks ? "JARVIS needs you" : "JARVIS has answered")).setContentText(title).setAutoCancel(true).build());
     }
 
     static void seen(Context c) { c.getSystemService(NotificationManager.class).cancel(READY); }

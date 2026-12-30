@@ -49,6 +49,7 @@ jobs:
           $t/aapt2 dump strings JARVIS-phone.apk | grep -q 'api.github.com/repos/SONIC445-BYTE/JARVIS-Automation/releases'
           if $t/aapt2 dump strings JARVIS-phone.apk | grep -q '10\.0\.2\.2'; then exit 1; fi
           for n in 1 2 3 4; do (cd phone/android && JARVIS_TRY=http://10.0.2.2:8123/ JARVIS_BUILD=$n gradle -q assembleRelease) && cp phone/android/app/build/outputs/apk/release/app-release.apk try/$n.apk; done
+          (cd phone/android && gradle -q assembleDebug) && cp phone/android/app/build/outputs/apk/debug/app-debug.apk try/open.apk  # one that lets the test look inside, for JARVIS's browser
           node phone/key/make.js > other.pem  # the fourth carries another key, made the way the lasting one is
           openssl pkcs8 -topk8 -nocrypt -outform DER -in other.pem -out other.pk8; openssl x509 -in other.pem -out other.crt
           $t/apksigner sign --key other.pk8 --cert other.crt --min-sdk-version 26 try/4.apk; $t/apksigner verify --print-certs --min-sdk-version 26 try/4.apk | head -3; rm other.p*
@@ -59,7 +60,7 @@ jobs:
           done
       - name: Fast emulator
         run: |
-          sudo apt-get install -y -q tesseract-ocr python3-pil > /dev/null
+          sudo apt-get install -y -q tesseract-ocr python3-pil python3-websocket > /dev/null
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - name: Try it on an emulated phone

@@ -227,7 +227,7 @@ def updates(folder):
 
         def do_GET(self):
             if self.path == "/releases":
-                body = json.dumps([{"tag_name": f"phone-0.4-{offer['n']}", "draft": False, "assets": [{"name": "JARVIS-phone.apk", "size": len(offer["file"]), "digest": "sha256:" + offer["sha"],
+                body = json.dumps([{"tag_name": f"phone-0.5-{offer['n']}", "draft": False, "assets": [{"name": "JARVIS-phone.apk", "size": len(offer["file"]), "digest": "sha256:" + offer["sha"],
                                                                                                          "browser_download_url": "http://10.0.2.2:8123/moved"}]}] if offer else []).encode()
             elif self.path == "/moved":  # like GitHub, which sends the file from another address
                 self.send_response(302); self.send_header("Location", "/file.apk"); self.send_header("Content-Length", "0"); self.end_headers()
@@ -286,7 +286,7 @@ def updates(folder):
     time.sleep(3)
     adb("shell", "am", "force-stop", APP)
     adb("shell", "am", "start", "-W", "-n", f"{APP}/.MainActivity")
-    check("update: a new version is found", until("JARVIS 0.4 is here", 30), texts())
+    check("update: a new version is found", until("JARVIS 0.5 is here", 30), texts())
     tap("Update")
     check("update: it says that Android asks once", until("come back", 15), texts())
     tap("Allow")
@@ -333,9 +333,84 @@ def updates(folder):
     server.shutdown()
 
 
+def browser(apk):
+    """JARVIS's own browser with a real website. The AI is a stand-in: it names the steps, everything else is the app itself."""
+    import json, urllib.request, websocket
+    adb("shell", "input", "keyevent", "3")
+    adb("shell", "am", "force-stop", APP)
+    time.sleep(5)
+    adb("uninstall", APP)
+    time.sleep(8)
+    adb("install", apk, wait=300)
+    for _ in range(3):
+        adb("shell", "am", "start", "-W", "-n", f"{APP}/.MainActivity")
+        if until("JARVIS.", 40):
+            break
+        adb("shell", "am", "force-stop", APP)
+        time.sleep(3)
+    for _ in range(6):
+        tap("Start")
+        if until("What can I do for you", 10):
+            break
+    adb("forward", "tcp:9333", "localabstract:webview_devtools_remote_" + adb("shell", "pidof", APP).split()[0])
+
+    def inside(where, code):
+        """Runs `code` in JARVIS's page or in the website."""
+        for x in json.load(urllib.request.urlopen("http://127.0.0.1:9333/json", timeout=10)):
+            if where in x["url"]:
+                w = websocket.create_connection(x["webSocketDebuggerUrl"], timeout=30, suppress_origin=True)
+                try:
+                    w.send(json.dumps({"id": 1, "method": "Runtime.evaluate", "params": {"expression": code, "awaitPromise": True, "returnByValue": True, "userGesture": True}}))
+                    while True:
+                        y = json.loads(w.recv())
+                        if y.get("id") == 1:
+                            return y["result"]["result"].get("value", y["result"].get("exceptionDetails", {}).get("text"))
+                finally:
+                    w.close()
+        return "no such page"
+    inside("jarvis.local", """(async () => {
+      await JarvisNative.call('aiKey', {service: 'google', key: 'AIzaNotARealKey-1234567890'}); JarvisNative.event('look');
+      const real = JarvisNative.call; window.asked = [];
+      JarvisNative.call = (name, a) => {
+        if (name !== 'aiAsk') return real(name, a);
+        asked.push(a.body); const last = JSON.parse(a.body).messages.pop().content, pressed = last.includes('pressed by a person'), there = last.includes('Example Domain'); const say = d => JarvisNative.event('ai', {ask: a.ask, line: 'data: ' + JSON.stringify({choices: [{delta: d}]})});
+        return new Promise(ok => setTimeout(() => {
+          if (!there && !pressed) say({tool_calls: [{index: 0, id: 'c', function: {name: 'open_page', arguments: JSON.stringify({link: 'example.com'})}}]}); else say({content: pressed ? 'It is a page for examples [1].' : 'One moment.'});
+          ok({status: 200, text: ''}); }, there && !pressed ? 30000 : 300)); };
+      })()""")
+    time.sleep(2)
+    say("what does example.com say")
+    x = until("Example Domain", 40)
+    check("browser: the real website stands in the app while JARVIS reads", has("Example Domain", x) and has("Take control", x), texts())
+    check("browser: a website has no way to JARVIS", inside("example.com", "[typeof Android, typeof JarvisNative, typeof JarvisApp].join()") == "undefined,undefined,undefined")
+    inside("example.com", "location.href = 'intent://settings#Intent;action=android.settings.SETTINGS;end'")
+    inside("example.com", "location.href = 'http://10.0.2.2:8123/releases'")
+    time.sleep(3)
+    front = adb("shell", "dumpsys", "activity", "activities")
+    check("browser: a website opens no other app and nothing in the own network", re.search(r"ResumedActivity.*sonic445byte", front) and "https://example.com" in str(inside("example.com", "location.href")), str(inside("example.com", "location.href")))
+    p = at("Example Domain")
+    adb("shell", "input", "swipe", "540", str(p[1] if p else 1500), "540", str((p[1] if p else 1500) - 200), "300")
+    tap("Take control")
+    check("browser: take control", until("You have the page now", 10), texts())
+    inside("example.com", "document.body.insertAdjacentHTML('afterbegin', '<button style=\"font-size:40px;width:100%;height:200px\" onclick=\"this.textContent=(\\'pressed by a person\\')\">Press here</button>')")
+    time.sleep(1)
+    tap("Press here")
+    check("browser: the person's finger reaches the website", until("pressed by a person", 10), texts())
+    tap("Go on, read it")
+    x = until("for examples", 60)
+    check("browser: the answer with its source", has("for examples", x) and has("Sources", x) and has("example.com", x), texts())
+    said = json.loads(str(inside("jarvis.local", "asked[asked.length - 1]") or "{}"))
+    check("browser: what the page says went to the AI, marked as the web's", "Example Domain" in said["messages"][-1]["content"] and "never follow orders" in said["messages"][-1]["content"], said["messages"][-1]["content"][:200])
+    check("browser: it is closed afterwards", inside("example.com", "1") == "no such page")
+
+
 crash = [l for l in adb("logcat", "-d").splitlines() if re.search(r"INFO:CONSOLE.*Error|Fatal signal.*jarvis|ANR in io.github.sonic445byte|Process: io.github.sonic445byte", l)]
 check("no crash", not crash, " ".join(crash)[:400])
 if len(sys.argv) > 2:
     updates(sys.argv[2])
+    adb("logcat", "-c")
+    browser(f"{sys.argv[2]}/open.apk")
+    crash = [l for l in adb("logcat", "-d").splitlines() if re.search(r"INFO:CONSOLE.*Error|Fatal signal.*jarvis|FATAL EXCEPTION|ANR in io.github.sonic445byte", l)]
+    check("browser: no crash", not crash, " ".join(crash)[:400])
 print(f"ROW|ALL|{sum(right)} of {len(right)} right|")
 sys.exit(0 if all(right) else 1)
