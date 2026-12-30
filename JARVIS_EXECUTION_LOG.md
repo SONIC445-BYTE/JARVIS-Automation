@@ -30,6 +30,18 @@ An item is only ✅ when confirmed from the **actual source of truth**, not from
 
 ## Closed items — with evidence
 
+### Phone app 0.5.1: nothing gets lost any more, one line for all steps, questions first *(30 Dec 2026, night; branch `phone-0.5.1`)*
+
+0.5 was merged as `2685d60a` (windows-tests 52741403895: 3,651 passed; phone-app 52741403984: 46 of 46 on the emulated phone; its Windows job failed once with WinError 10013 in the set-up of `tests/test_phone_link.py`, a UDP port Windows had forbidden, and passed 101 on a second run) and released by the owner's own tap as `phone-0.5-41` at 18:10. He had it on his phone at 18:12 and wrote at 18:16: the microphone is gone, *"MAKE this rule nothing must be lost in new updates until instructed"*, thinking, steps and browser belong in one dropdown, the full screen can't be seen, and questions come before the work, as in Claude's app. On a card he chose both: ask when something is missing, and before every bigger job.
+
+- **The microphone.** 0.1 to 0.3 had it as a button of its own. 0.4 put microphone, send and stop into one button, so it was away while JARVIS worked or somebody typed. No test looked at that and nobody told him. It is back beside send and stop. A comparison of all labels used in 0.1, 0.2, 0.3 and 0.5 found nothing else missing except the old refusal of medical facts, which he had decided.
+- **The rule** is standing rule 8 now, and a test: `phone/KEPT.json` lists every label, order, job, page and call of the phone that was ever there, and `phone/test/kept.test.js` also looks at the buttons in eight states of the Talk page. With the chat of 0.5 it fails on the microphone in three of them. What the owner lets go is written there with his words.
+- **One line** over each answer: what JARVIS does now and since when. A tap opens a card with all steps (thought, asked, searched, read) and the real website. "Full screen" and "Take control" use the whole screen. What the person has to do (a check for humans, a sign-in, a page of their own) stands in the chat.
+- **Questions first** (`ask_person`): one to three questions with answers to tap, or written or spoken ones, or skip. The AI is told when to ask; if it wants to search without having asked in this chat, the app makes it ask once. Answers pass the same patient gate as every question. Questions for passwords, PINs, codes or cards are dropped. After websites were read nothing is asked, so no page can put a question into JARVIS's mouth.
+- **The website stands behind the page** when nobody looks at it (`setZ(-1)`), not invisible: it goes on loading and drawing.
+
+Not known yet: how well the real free models use the questions. No real answer with them has been seen.
+
 ### Phone app 0.5, first part: its own browser, searching and reading with sources *(30 Dec 2026, evening; branch `phone-0.5`)*
 0.4 was merged as `ab57115e` (windows-tests 52733616805: 3,651 passed, 8 skipped; phone-app 52733616764: 35 of 35 on the emulated phone, 101 passed on Windows; review PASS in round 4). It isn't released. Correction to its entry: the update part of the emulated phone stood still in run 52729471909, that is on `3b1d34d1`.
 
@@ -1724,3 +1736,4 @@ Recorded so future agents weight the corpus correctly rather than treating all o
 5. **Trivial-to-fix and in-scope are different questions.** Log out-of-scope findings as blueprint items; only in-scope licenses acting now.
 6. **When new evidence revises a prior conclusion — the reviewer's included — state the correction plainly.** "Regression" → "dead since initial commit" is a different finding, not a rewording.
 7. **A blueprint edit outside version control is not an edit.** Both documents live in the repo, tracked. **Proven necessary, not just stated** — see incident #3 above, which happened after this rule was already written down and before it was actually enforced by committing the files.
+8. **Nothing gets lost in an update** (owner, 30 Dec 2026: "nothing must be lost in new updates until instructed"). What JARVIS could do or show before, it still can after every update, in every state of the screen. If something has to go or move, he is asked first. For the phone app `phone/KEPT.json` and `phone/test/kept.test.js` watch over it.

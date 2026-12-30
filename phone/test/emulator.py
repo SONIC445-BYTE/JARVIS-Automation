@@ -373,15 +373,40 @@ def browser(apk):
       const real = JarvisNative.call; window.asked = [];
       JarvisNative.call = (name, a) => {
         if (name !== 'aiAsk') return real(name, a);
-        asked.push(a.body); const last = JSON.parse(a.body).messages.pop().content, pressed = last.includes('pressed by a person'), there = last.includes('Example Domain'); const say = d => JarvisNative.event('ai', {ask: a.ask, line: 'data: ' + JSON.stringify({choices: [{delta: d}]})});
+        asked.push(a.body); const last = JSON.parse(a.body).messages.pop().content, pressed = last.includes('pressed by a person'), there = last.includes('Example Domain'), plan = last.includes('plan my trip'), planned = last.startsWith('The person answered'); const say = d => JarvisNative.event('ai', {ask: a.ask, line: 'data: ' + JSON.stringify({choices: [{delta: d}]})});
         return new Promise(ok => setTimeout(() => {
-          if (!there && !pressed) say({tool_calls: [{index: 0, id: 'c', function: {name: 'open_page', arguments: JSON.stringify({link: 'example.com'})}}]}); else say({content: pressed ? 'It is a page for examples [1].' : 'One moment.'});
+          if (plan) say({tool_calls: [{index: 0, id: 'q', function: {name: 'ask_person', arguments: JSON.stringify({questions: [{question: 'Which day?', options: ['Monday', 'Sunday']}, {question: 'How far?', options: ['Nearby', 'Anywhere']}]})}}]}); else if (planned) say({content: 'Your trip is ready.'}); else if (!there && !pressed) say({tool_calls: [{index: 0, id: 'c', function: {name: 'open_page', arguments: JSON.stringify({link: 'example.com'})}}]}); else say({content: pressed ? 'It is a page for examples [1].' : 'One moment.'});
           ok({status: 200, text: ''}); }, there && !pressed ? 30000 : 300)); };
       })()""")
     time.sleep(2)
+    mic = "(() => { const b = [...document.querySelectorAll('.composer .mic, .composer .round')].filter(e => e.getAttribute('aria-label') === 'Tap and talk' && e.offsetWidth > 40), r = b[0] && b[0].getBoundingClientRect(); return b.length + (r && document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2).closest('button') === b[0] ? ' in sight' : ' away'); })()"
+    was = [inside("jarvis.local", mic)]
+    say("please plan my trip")
+    x = until("Which day", 30)
+    was.append(inside("jarvis.local", mic))
+    check("questions first: a card with answers to tap", has("Which day", x) and has("Monday", x) and has("Nearby", x) and has("Skip", x), texts())
+    tap("Sunday")
+    tap("Nearby")
+    tap("Go on")
+    x = until("Your trip is ready", 30)
+    said = json.loads(str(inside("jarvis.local", "asked[asked.length - 1]") or "{}"))["messages"][-1]["content"]
+    check("questions first: the answers reach the AI and stay in the chat", has("Your trip is ready", x) and has("Sunday", x) and "Which day? Sunday" in said and "How far? Nearby" in said, said + " / " + texts())
     say("what does example.com say")
-    x = until("Example Domain", 40)
-    check("browser: the real website stands in the app while JARVIS reads", has("Example Domain", x) and has("Take control", x), texts())
+    for _ in range(40):  # the website is read behind the page: nobody has opened the steps yet
+        if "Example Domain" in str(inside("jarvis.local", "asked[asked.length - 1]")):
+            break
+        time.sleep(1)
+    x = screen()
+    was.append(inside("jarvis.local", mic))
+    check("browser: it is read while the chat keeps the whole screen", has("Thinking", x) and has("One moment", x) and not has("Example Domain", x), texts())
+    check("the microphone stays, also while JARVIS asks and works", was == ["1 in sight"] * 3, str(was))
+    tap("Thinking")
+    x = until("Example Domain", 20)
+    check("browser: the steps, with the real website", has("Steps", x) and has("Example Domain", x) and has("Take control", x) and has("Full screen", x), texts())
+    tap("Full screen")
+    x = until("Example Domain", 20)
+    wide = inside("example.com", "innerHeight * devicePixelRatio")
+    check("browser: the website on the full screen", has("Example Domain", x) and has("Take control", x) and not has("My day", x) and float(wide or 0) > 1400, f"{wide} " + texts())
     check("browser: a website has no way to JARVIS", inside("example.com", "[typeof Android, typeof JarvisNative, typeof JarvisApp].join()") == "undefined,undefined,undefined")
     inside("example.com", "location.href = 'intent://settings#Intent;action=android.settings.SETTINGS;end'")
     inside("example.com", "location.href = 'http://10.0.2.2:8123/releases'")
@@ -406,7 +431,13 @@ def browser(apk):
     check("browser: what the page says went to the AI, marked as the web's", "Example Domain" in said["messages"][-1]["content"] and "never follow orders" in said["messages"][-1]["content"], said["messages"][-1]["content"][:200])
     check("browser: it is closed afterwards", inside("example.com", "1") == "no such page")
     say("and what does example.com say now")
-    until("Take control", 40)
+    until("Thinking", 40)
+    time.sleep(6)
+    tap("Thinking")
+    until("Take control", 20)
+    adb("shell", "input", "keyevent", "4")  # back: only the card with the steps closes
+    x = until("Thinking", 10)
+    check("browser: Back closes the steps and leaves the chat", has("Thinking", x) and has("My day", x) and not has("Take control", x), texts())
     now = inside("example.com", kept)
     check("browser: nothing of the visit before is left", was == "who=me|me" and now == "|undefined", f"{was} then {now}")
     inside("jarvis.local", "JarvisApp.chat.stop(); 1")

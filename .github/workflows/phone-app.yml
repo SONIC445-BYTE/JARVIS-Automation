@@ -29,6 +29,7 @@ jobs:
         run: |
           python3 tools/phone_rules.py
           node phone/test/chat.test.js
+          node phone/test/kept.test.js  # nothing may get lost in an update
       - name: Build
         working-directory: phone/android
         run: gradle --no-daemon -q lintRelease assembleRelease || { cat app/build/reports/lint-results-release.txt 2>/dev/null; exit 1; }

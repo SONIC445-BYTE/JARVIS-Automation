@@ -1,6 +1,6 @@
 # JARVIS Blueprint — Canonical Reference
 
-**Version:** 3.58 · **Date:** 2026-12-30
+**Version:** 3.59 · **Date:** 2026-12-30
 
 > ## ⚠ READ FIRST — custody and companion file
 >
@@ -13,6 +13,8 @@
 
 > **Open items noted 22 Dec (Planner rows 26–28):** (1) the Boundary Ledger will be the evidence for widening autonomy, so it should become tamper-evident (hash-chained like the audit trail) — not built; (2) the Ledger's hash key is per PC, so counts from several PCs can't be merged — fine for now; (3) the clinical-fact answer check must be measured on real output of the local model before any claim about it; (4) the FHIR harness has only been tested against OpenMRS demo data in a container — a harness test, not validation against a real hospital; findings on that data (no ICD-10 codes, no discharge disposition) describe the demo data, not hospitals; test against Bahmni's own distribution when possible; any real hospital connection stays BLOCKED pending Ayan, and everything it returns is clinical-class data (local only, never cloud); (5) messages read from WhatsApp/Telegram/Gmail are clinical-class by default (local only, never sent to a cloud model) and reading them always asks.
 
+> **What changed in v3.59.** **Nothing gets lost in an update** unless the owner says so (standing rule 8 in the execution log; `phone/KEPT.json` with its test for the phone app). **Questions first:** JARVIS asks one to three short questions when something is missing and before every bigger job, never for secrets and never after it has read a website. **One line shows what it does**; all steps and the website stand behind it. The same three hold for the PC when its turn comes. Build order 0.6 to 1.5 approved by the owner on 30 Dec 18:02 (sheet, tab "Build order").
+>
 > **What changed in v3.58.** **The phone app has its own browser** (`Site.java`, `browse.js`, `look.js`), the first part of "does whole jobs, and you watch" in the owner's order. Rules for whoever goes on with it: the website never gets a bridge to JARVIS; the AI only names steps and only goes where it was shown a link, where the person pointed, or to a front page; a check for humans, a sign-in, a password, a code and a card belong to the person; what the person had in their hands is read only after their tap; text from a website is never an order. Next: clicking and filling in, with a tap before anything is sent, bought, booked, posted or deleted; then the PC in the same way.
 >
 > **What changed in v3.57.** **The online AI on the phone may name jobs for the phone** (owner, 30 Dec): this ends the rule of v3.55 that an answer never starts anything. Rules for whoever adds a job: the AI only names it, `JOBS` in `phone/web/app.js` checks every detail and does it; what reaches other people, costs money, deletes something or goes to the PC waits for a tap each time; with a picture or a PDF anywhere in the chat everything waits; the AI gets back only "done" or "not done". Next, in the owner's order: the browser in the app that he can watch and take over, then the PC in the same way.

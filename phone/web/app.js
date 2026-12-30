@@ -22,7 +22,8 @@ function h(tag, about, ...kids) {
   return e;
 }
 const ICON = {
-  end: 'M12 5v14M6 13l6 6 6-6', larger: 'M6 14l6-6 6 6', less: 'M6 10l6 6 6-6', search: 'M10.500 4a6.500 6.500 0 1 0 0 13 6.500 6.500 0 0 0 0-13zM15.500 15.500L20.500 20.500', page: 'M4 4.500h16v15H4zM4 9h16M7 6.800h.5M10 6.800h.5', hand: 'M8 12V6a1.500 1.500 0 0 1 3 0v5M11 10.500V4.500a1.500 1.500 0 0 1 3 0v6M14 11V6.500a1.500 1.500 0 0 1 3 0V14a6.500 6.500 0 0 1-12 3.500L3.500 14a1.500 1.500 0 0 1 2.500-1.500L8 15', undo: 'M4 10h10a5.500 5.500 0 0 1 0 11H9M4 10l4.500-4.500M4 10l4.500 4.500', mic: 'M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21', stop: 'M7 7h10v10H7z', send: 'M4 12h15M13 6l6 6-6 6', day: 'M5 5h14v15H5zM5 10h14M9 3v4M15 3v4', pc: 'M3 5h18v11H3zM9 20h6M12 16v4', more: 'M4 7h16M4 12h16M4 17h16',
+  next: 'M9 6l6 6-6 6', back: 'M15 6l-6 6 6 6', full: 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5', think: 'M9 17.500h6M10 20.500h4M12 3a6 6 0 0 0-3.500 10.900c.4.3.5.7.5 1.100h6c0-.4.1-.8.5-1.100A6 6 0 0 0 12 3z',
+  end: 'M12 5v14M6 13l6 6 6-6', search: 'M10.500 4a6.500 6.500 0 1 0 0 13 6.500 6.500 0 0 0 0-13zM15.500 15.500L20.500 20.500', page: 'M4 4.500h16v15H4zM4 9h16M7 6.800h.5M10 6.800h.5', hand: 'M8 12V6a1.500 1.500 0 0 1 3 0v5M11 10.500V4.500a1.500 1.500 0 0 1 3 0v6M14 11V6.500a1.500 1.500 0 0 1 3 0V14a6.500 6.500 0 0 1-12 3.500L3.500 14a1.500 1.500 0 0 1 2.500-1.500L8 15', undo: 'M4 10h10a5.500 5.500 0 0 1 0 11H9M4 10l4.500-4.500M4 10l4.500 4.500', mic: 'M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21', stop: 'M7 7h10v10H7z', send: 'M4 12h15M13 6l6 6-6 6', day: 'M5 5h14v15H5zM5 10h14M9 3v4M15 3v4', pc: 'M3 5h18v11H3zM9 20h6M12 16v4', more: 'M4 7h16M4 12h16M4 17h16',
   call: 'M6 3h3l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v3a3 3 0 0 1-3 3A15 15 0 0 1 3 6a3 3 0 0 1 3-3z', msg: 'M4 5h16v11H9l-5 4z', bin: 'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13', tick: 'M5 12.5l4.5 4.5L19 7.5', sound: 'M4 9.5v5h4l5 4v-13l-5 4zM16.5 9a4 4 0 0 1 0 6', plus: 'M12 5v14M5 12h14',
   chats: 'M4 5h16v11H9l-5 4zM8 9h8M8 12.5h5', new: 'M11 4.500H4.500v15h15V13M18.700 2.800l2.500 2.500L12.500 14l-3.300.800.800-3.300z', pen: 'M4 20h4L19.5 8.5l-4-4L4 16z', secret: 'M3 11h18M6 11l1.5-6h9L18 11M7 14.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM17 14.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM9.5 17h5', copy: 'M9 9h11v11H9zM15 9V4H4v11h5', share: 'M12 15V3M8 7l4-4 4 4M5 12v8h14v-8', up: 'M7 21V10l4-7c1.7 0 2.5 1 2.2 2.6L12.5 9H19c1 0 1.7 1 1.4 2l-2 8c-.2 1.2-1 2-2.2 2zM3 10h4v11H3z', down: 'M17 3v11l-4 7c-1.7 0-2.5-1-2.2-2.6l.7-3.4H5c-1 0-1.7-1-1.4-2l2-8C5.800 3.800 6.600 3 7.800 3zM21 14h-4V3h4z', again: 'M20 12a8 8 0 1 1-2.500-5.800M20 3v5h-5', pin: 'M9 3h6l-1 6 4 4H6l4-4zM12 13v8', x: 'M6 6l12 12M18 6L6 18', camera: 'M4 8h4l1.500-3h5L16 8h4v11H4zM12 10a3.200 3.200 0 1 0 0 6.400 3.200 3.200 0 0 0 0-6.400z', photo: 'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15.500 9h.5', file: 'M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6',
   clock: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3.5 2', app: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', list: 'M9 6h11M9 12h11M9 18h11M4 6h.5M4 12h.5M4 18h.5', phone: 'M7 2.5h10v19H7zM11 18.5h2', sum: 'M6 3.5h12v17H6zM9 7.5h6M9 12h.5M12 12h.5M15 12h.5M9 16h.5M12 16h.5M15 16h.5', eye: 'M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z' };
@@ -84,6 +85,7 @@ async function listen() {
   try { const said = await P.call('listen', { lang: tag() }); talk.ear = false; chat.hearing(''); said && said.trim() ? order(said) : bad(t('notHeard'), { silent: true }); } catch (e) { talk.ear = false; chat.hearing(''); bad(t({ no_permission: 'noMic', no_ear: 'noEar' }[e.message] || 'notHeard'), { silent: true }); }
 }
 function order(said) {
+  if (chat.asks()) return U.understand(said).do === 'stop' ? chat.stop() : void chat.reply(said);  // JARVIS had asked something first: this is the answer
   const wait = talk.wait; talk.wait = null; talk.you = said; talk.acts = []; talk.turn = id();
   const x = U.understand(said);
   if (wait && x.do === 'stop') return answer(t('okNot'));
@@ -293,9 +295,9 @@ function leave(say) { if (!view) return; removeEventListener('resize', view.fit)
 
 // ------------------------------------------------------------------ the screens
 /* a card over the page; gives back what closes it */
-function sheet(...kids) { const box = h('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'true', onclick: e => { if (e.target === box) bye(box); } }, h('div', {}, kids)); document.body.append(box); return () => bye(box); }
+function sheet(...kids) { const box = h('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'true', onclick: e => { if (e.target === box) bye(box); } }, h('div', {}, kids)); document.body.append(box); dispatchEvent(new Event('sheet')); return () => bye(box); }
 /* a card goes the way it came, a little faster */
-function bye(box) { if (box.dataset.out) return; box.dataset.out = '1'; box.inert = true; if (calm()) return box.remove(); box.classList.add('out'); setTimeout(() => box.remove(), 150); }
+function bye(box) { if (box.dataset.out) return; box.dataset.out = '1'; box.inert = true; box.classList.add('out'); dispatchEvent(new Event('sheet')); if (calm()) return box.remove(); setTimeout(() => box.remove(), 150); }
 /* a short word at the bottom that goes by itself, with one thing to tap */
 let toastEnds = 0;
 function toast(text, act, then) {
@@ -431,7 +433,7 @@ function looks() {
   P.call('look', { light }).catch(() => {});
 }
 bright.addEventListener('change', looks);
-const web = JarvisBrowse.browser({ h, icon, button, P, t, buzz, demo: () => info.demo, call: (why, k) => toast(t(why), t('open'), () => { tab = 'talk'; chat.openChat(k.id); }), here: k => S.started && tab === 'talk' && chat.chat() === k });
+const web = JarvisBrowse.browser({ h, icon, button, P, t, buzz, demo: () => info.demo, call: (why, k) => toast(t(why), t('open'), () => { tab = 'talk'; chat.openChat(k.id); }), here: k => S.started && tab === 'talk' && chat.chat() === k, line: k => chat.line(k), stop: () => { buzz(); chat.stop(); } });
 const chat = JarvisChat({ S, talk, h, button, icon, P, W, t, sure, sheet, write, tell: say, mini, keep, note, answer, bad, id, date, clock, day, info: () => info, page: () => $('page'), mood: m => Robot.mood(m), look: async () => { info = await P.call('info'); draw(); },
   here: () => tab === 'talk' && !document.hidden, clear: () => { Object.assign(talk, { you: '', says: '', acts: [], wait: null }); }, calm, buzz, toast: (text, act, then, of) => { if (document.hidden) { missed = { text, act, then, of }; P.call('ready4you', { title: of.secret ? '' : of.title }).catch(() => {}); } else toast(text, act, () => { tab = 'talk'; then(); }); }, job: doJob, web,
   show: () => { if (tab === 'talk' || tab === 'more') draw(); }, go: (k, where) => { tab = k; draw(); const e = where && $(where); if (e) e.scrollIntoView(); } });
@@ -462,7 +464,7 @@ P.on('talk', () => { if (S.started && !talk.ear) { tab = 'talk'; draw(); listen(
 /* an answer that came while another app was in front, in a chat that isn't the open one */
 let missed = null;
 P.on('look', () => { P.call('info').then(i => { info = i; draw(); if (missed) { const y = missed; missed = null; if (chat.chat().id !== y.of.id || tab !== 'talk') toast(y.text, y.act, () => { tab = 'talk'; y.then(); }); } if (upd.wait && info.mayUpdate) goUpdate(); else if (S.started) lookUpdate(); }).catch(() => {}); if (tab === 'pc') connect(); });  // back in front
-P.on('back', () => { const s = [...document.querySelectorAll('.sheet:not(.out)')].pop(); if (s) bye(s); else if (view) leave(true); else if (tab !== 'talk') { tab = 'talk'; draw(); } else P.call('exit').catch(() => {}); });
+P.on('back', () => { const s = [...document.querySelectorAll('.sheet:not(.out)')].pop(); if (s) bye(s); else if (view) leave(true); else if (web.back()) return; else if (tab !== 'talk') { tab = 'talk'; draw(); } else P.call('exit').catch(() => {}); });
 (async () => {
   try { info = await P.call('info'); const had = await P.call('load', { key: 'state' }); if (had) Object.assign(S, JSON.parse(had)); } catch (e) { console.log('nothing kept yet'); }
   await chat.begin(); speakAs(S.lang); looks(); draw(); news();

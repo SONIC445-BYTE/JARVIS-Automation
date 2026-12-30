@@ -121,8 +121,14 @@ final class Site {
         ServiceWorkerController.getInstance().getServiceWorkerWebSettings().setBlockNetworkLoads(true);  // nothing of a website goes on working behind its page
         view.clearCache(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(view, false);
-        room.addView(view, new FrameLayout.LayoutParams(1, 1));
-        view.setVisibility(View.INVISIBLE);
+        room.addView(view, new FrameLayout.LayoutParams(-1, Math.max(800, room.getHeight() * 6 / 10)));
+        away();
+    }
+
+    /** Behind the page: nobody sees or touches it there, but it goes on loading and drawing as any open page does. */
+    private void away() {
+        view.setZ(-1);
+        view.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
     }
 
     void open(String url, BiConsumer<Boolean, Object> then) {
@@ -160,13 +166,14 @@ final class Site {
     void place(JSONObject a) {
         if (view == null) return;
         double of = a.optDouble("of", 0);
-        if (!(of > 0) || !a.has("w")) { view.setVisibility(View.INVISIBLE); return; }
+        if (!(of > 0) || !a.has("w")) { away(); return; }
         double f = app.web.getWidth() / of;
         FrameLayout.LayoutParams p = new FrameLayout.LayoutParams((int) Math.round(a.optDouble("w") * f), (int) Math.round(a.optDouble("h") * f));
         p.leftMargin = (int) Math.round(a.optDouble("x") * f);
         p.topMargin = (int) Math.round(a.optDouble("y") * f);
         view.setLayoutParams(p);
-        view.setVisibility(View.VISIBLE);
+        view.setZ(0);
+        view.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
     }
 
     private void drop() { WebView v = view; view = null; hands = false; if (v != null) { room.removeView(v); v.destroy(); } }
