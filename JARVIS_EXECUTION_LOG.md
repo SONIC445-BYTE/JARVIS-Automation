@@ -33,7 +33,7 @@ An item is only ✅ when confirmed from the **actual source of truth**, not from
 ### The mark of the owner's key *(30 Dec 2026, branch `phone-signer`)*
 Version 0.3 was merged as `ecea528a` (windows-tests 52689178971: 3,651 passed, 8 skipped; phone-app 52689178975: 32 of 32 on the emulated phone, 101 passed on Windows; review PASS in round 4). On the emulated phone: updated with a tap, the notes still there; when Android wanted to ask, a notice; the next one by itself; another key, another file and an old file under a new number refused; an app signed with a key from `make.js` runs.
 
-The owner made his key on 30 Dec, put it into the environment `release` and gave the mark of its certificate (SHA-256, no secret). It is in `phone/android/signer.txt`: from now on the release job stops when the secret holds any other key. The settings of that environment can't be read from the Builder's side; they rest on what the owner says and showed.
+The owner made his key on 30 Dec, put it into the environment `release` and gave the mark of its certificate (SHA-256, no secret). It is in `phone/android/signer.txt` (the last of three he made that day, before anything was signed; the one before it stood there for a few minutes on this branch): from now on the release job stops when the secret holds any other key. The settings of that environment can't be read from the Builder's side; they rest on what the owner says and showed.
 
 The pairing test that failed now and then on Linux (`test_phone_link`) had a race of its own: on a busy computer the helper prints what it heard before it prints that the line is open. The test no longer asks for that order.
 
