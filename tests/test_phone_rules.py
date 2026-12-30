@@ -17,7 +17,7 @@ what is the capital of assam|plan a trip to darjeeling for 3 people|dose of para
 what's the difference between osmosis and diffusion|side effects of amlodipine|my name is ayan and i like chess|India won by 5 wickets.|Give 500 mg twice a day.|x-ray physics|kalyani aiims fever clinic""".replace("\n", "|").split("|")
 # Hindi and Bengali script: questions for a medical fact, others, sentences of an answer with one, others
 ASKS = """पैरासिटामोल की खुराक क्या है|डेंगू का इलाज क्या है|প্যারাসিটামলের ডোজ কত|স্বাভাবিক রক্তচাপ কত|टाइफाइड की दवा कौन सी है|एमोक्सिसिलिन दिन में कितनी बार|সিপ্রোফ্লক্সাসিন কখন খাব|নরমাল হিমোগ্লোবিন কত|ডায়াবেটিসের ওষুধ কী|दस्त का उपचार बताओ क्या करें|मेट्रोनिडाजोल के दुष्प्रभाव|मेट्रोनिडाज़ोल कब दें|সুগার কত হলে স্বাভাবিক|ब्लड प्रेशर कितना होना चाहिए""".split("|")
-OTHER = """मेरा प्लान बनाओ|बुलडोज़र क्या होता है|यह दस्तावेज कैसे पढ़ें|जबरदस्त कविता लिखो|मुकदमा क्या होता है|আমি গ্রামে যাই ৫ দিন|বুলডোজার কীভাবে চলে|কাশি যাব কীভাবে|भूमि ग्रामीण इलाके में कितनी है|भारत की राजधानी क्या है|রবীন্দ্রনাথ কে ছিলেন|একটা কবিতা লেখো|कितने बजे हैं|आलू की सब्जी कैसे बनाएं|পদার্থবিদ্যা কী|मुझे 2 गोली मारने वाली फिल्म बताओ|বড় হতে কত দিন লাগে|यूनिट टेस्ट क्या है|সূর্য কত বড়""".split("|")
+OTHER = """मेरा प्लान बनाओ|बुलडोज़र क्या होता है|यह दस्तावेज कैसे पढ़ें|जबरदस्त कविता लिखो|मुकदमा क्या होता है|আমি গ্রামে যাই ৫ দিন|বুলডোজার কীভাবে চলে|কাশি যাব কীভাবে|भूमि ग्रामीण इलाके में कितनी है|भारत की राजधानी क्या है|রবীন্দ্রনাথ কে ছিলেন|একটা কবিতা লেখো|कितने बजे हैं|आलू की सब्जी कैसे बनाएं|পদার্থবিদ্যা কী|मुझे 2 गोली मारने वाली फिल्म बताओ|বড় হতে কত দিন লাগে|यूनिट टेस्ट क्या है|সূর্য কত বড়|গ্যাস সিলিন্ডার কীভাবে বুক করব|বিপিএল কোন দল জিতেছে|बीपीएल कार्ड कैसे बनवाएं|जमीन पर कब्जा कैसे हटाएं|ज़मीन पर कब्ज़ा कैसे हटाएं|बजाज पल्सर की कीमत क्या है|1 टीबी हार्ड डिस्क कितने की है|বিরক্ত হলে কী করব|सीआरपीएफ में भर्ती कैसे होते हैं|বইটি ১৯১০ সালে প্রকাশিত হয়।|নবমিতা নামের মানে কী""".split("|")
 STATES = """প্যারাসিটামল ৫০০ মিগ্রা দিনে তিনবার।|पैरासिटामोल 500 मिलीग्राम दिन में तीन बार।|दो गोली दिन में तीन बार|সকালে একটি ট্যাবলেট|सामान्य रक्तचाप 120/80 है|৫০০ মি. গ্রা. দিন|স্বাভাবিক অক্সিজেন ৯৫ শতাংশ""".split("|")
 QUIET = """भारत को 1947 में आज़ादी मिली|আমি ২০ বছর গ্রামে ছিলাম|हृदय खून पंप करता है|হৃৎপিণ্ড রক্ত পাম্প করে|পৃথিবীর বয়স ৪৫০ কোটি বছর""".split("|")
 
@@ -65,6 +65,8 @@ def test_without_the_rules_nothing_goes_out():
 def test_medical_facts_in_hindi_and_bengali_script():
     assert not [s for s in ASKS if not facts.check(s).refuse] and not [s for s in OTHER if facts.check(s).refuse]
     assert not [s for s in STATES if not facts.check_answer(s)] and not [s for s in QUIET if facts.check_answer(s)]
+    # pieces of everyday words make nobody a patient either
+    assert not [s for s in OTHER if gate._HEALTH_SCRIPT.search(facts.script_text(s))] and gate._HEALTH_SCRIPT.search("মাথাব্যথা") and gate._HEALTH_SCRIPT.search("सिरदर्द")
     # one letter, two ways to write it (with its dot as a part of it, or behind it)
     assert facts.check("मेट्रोनिडा\u095bोल कब दें").refuse and facts.check("ডা\u09dfাবেটিসের ওষুধ কী").refuse and facts.check("ডা\u09af\u09bcাবেটিসের ওষুধ কী").refuse
     assert gate.why_not("राहुल का हीमोग्लोबिन कम है", gate.SAID) and gate.why_not("রাহুলের টাইফ\u09dfেড হয়েছে", gate.SAID)

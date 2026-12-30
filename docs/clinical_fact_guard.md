@@ -58,7 +58,7 @@ Until now the check knew only Latin letters: "पैरासिटामोल 
 | 4 (`script_set4.jsonl`) | after the first words | 14 of 40 | 0 of 30 |
 | 5 (`script_set5.jsonl`), harder on purpose: burns, stings, newborns, ECG | after the words were widened with set 4 | **13 of 40** | **0 of 30** |
 
-So about **one in three** new clinical questions in these scripts is held back, clearly fewer than in English. After set 5 three more words came in (treatment, tablet), which isn't measured on a new set. All sentences were written by the builder, none by a clinician or taken from real use. Behind it stand the instruction to the model and the check of its answer; neither is measured on a real online model yet.
+So about **one in three** new clinical questions in these scripts is held back, clearly fewer than in English. After set 5 the word for treatment came in and edges for pieces that stand inside everyday words (15 of 40 with them, but that is no longer a new set). All sentences were written by the builder, none by a clinician or taken from real use. Behind it stand the instruction to the model and the check of its answer; neither is measured on a real online model yet.
 
 ## Rules for changing it
 

@@ -61,7 +61,7 @@ function setRules(r) { if (rulesHeld(r)) { x.tell(t('rulesHeld')); return false;
 async function run(plain) {
   const no = held(c.msgs);
   if (no) { c.msgs.push({ who: 'ai', text: t(no), local: true }); x.show(); down(); x.mood('warn'); return; }
-  const m = { who: 'ai', text: '', at: Date.now() }, a = ai(), r = A.reader(), chat = c; let health = c.msgs.some(y => y.who === 'me' && G.health(y.text));
+  const m = { who: 'ai', text: '', at: Date.now() }, a = ai(), r = A.reader(), chat = c; const health = c.msgs.some(y => y.who === 'me' && G.health(y.text));
   c.msgs.push(m); keepChat();
   let rest = '', over = false, drawn = 0, fault = '';
   const me = now = { id: id(), m, cut: false, end() { if (over) return; over = true; if (now === me) now = null; finish(); } };
@@ -71,11 +71,10 @@ async function run(plain) {
     const more = r.feed(line); if (!more) return;
     m.text += more; rest += more;
     const [done, left] = A.sentences(rest); rest = left;
-    if (!health && done.length) health = done.some(G.health);
     if (done.concat(ended(rest)).some(states)) return cut();  // also in a sentence that is still being written
     if (!drawn) drawn = requestAnimationFrame(paint);
   };
-  const states = s => G.states(s, health);
+  const states = G.walker(health);
   const cut = () => { fault = 'noFacts'; m.text = keepClean(m.text, health); P.call('aiStop', { ask: me.id }).catch(() => {}); me.end(); };
   const finish = () => {
     if (states(rest)) { m.text = keepClean(m.text, health); fault = 'noFacts'; me.cut = false; }
@@ -97,7 +96,7 @@ async function run(plain) {
   me.end();
 }
 /* the text up to the first sentence that states a medical fact */
-function keepClean(text, health) { let out = ''; for (const s of text.split(/(?<=[.!?।]\s)|(?<=\n)/)) { if (G.states(s, health)) break; out += s; } return out.trim(); }
+function keepClean(text, health) { const states = G.walker(health); let out = ''; for (const s of text.split(/(?<=[.!?।]\s)|(?<=\n)/)) { if (states(s)) break; out += s; } return out.trim(); }
 function count(u) { const d = new Date().toDateString(), k = ai().service, a = ai().use; if (a.day !== d) S.ai.use = { day: d }; const y = S.ai.use[k] = S.ai.use[k] || [0, 0]; y[0]++; y[1] += u.in + u.out; keep(); }
 function again() { const last = c.msgs[c.msgs.length - 1]; if (now || !last) return; if (last.who === 'ai') c.msgs.pop(); if (c.msgs.length) run(); }
 P.on('ai', y => { if (now && y.ask === now.id) now.hear(y.line); });

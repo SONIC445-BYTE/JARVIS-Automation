@@ -53,7 +53,7 @@ function reader() {
 function problem(status, text) {
   const t = String(text || '').toLowerCase();
   if (/location is not supported|unsupported_country|country.{0,30}not supported/.test(t)) return 'place';
-  if (status === 401 || status === 403 || /api key not valid|api_key_invalid|invalid api key/.test(t)) return 'key';
+  if (status === 401 || status === 403 || /(?:valid|missing|incorrect|wrong).{0,25}(?:api[ _-]?key|authorization|credential)|api[ _-]?key.{0,40}(?:invalid|expired|not valid|not found|missing|disabled|leaked)|unauthenticated/.test(t)) return 'key';
   if (status === 429) return 'limit';
   if (status === 404 || /model.{0,40}(not found|not exist|decommission|no longer)/.test(t)) return 'model';
   if (status === 413 || /too large|context.{0,12}length|token limit|maximum context/.test(t)) return 'big';
@@ -71,14 +71,18 @@ const title = s => { const t = s.trim().replace(/\s+/g, ' '); return [...t].leng
 function sentences(s) { const m = s.match(/^[\s\S]*(?:[.!?।](?=\s)|\n)/); return m ? [m[0].split(/(?<=[.!?।])\s+|\n+/).filter(x => x.trim()), s.slice(m[0].length)] : [[], s]; }
 /* Was it an open question that only sounds like an order? "what is the time complexity of merge sort".
  * Only with a clear sign: an order that JARVIS half understood stays on the phone, because it can hold a name. */
+const TOPIC = /\b(?:history|meaning|formula|complexity|difference|explain|definition|define|invented|javascript|python|java|html|css|c\+\+|sql|drain|works?)\b/,
+  ASKED = /^(?:(?:please|can you|could you) )*(?:what|why|how|explain|define|which|who|tell me (?:about|what|why|how))\b/, NAMED = /^(?:the )?(?:time|date|volume|battery|timer|alarm)s?(?: clock)? (?:of|how|why|in (?:javascript|python|java|html|css|c\+\+|sql)|history|meaning|formula|complexity|definition)\b/;
 function open(x, said) {
   const s = said.trim().toLowerCase().replace(/[?.!।]+$/, '');
-  if (/\b(?:history|meaning|formula|complexity|difference|explain|definition|define|invented|javascript|python|java|html|css|c\+\+|sql|drain|how (?:do|does|is|are)|why (?:do|does|is|are))\b/.test(s)) return ['time', 'date', 'volume', 'battery', 'timer', 'alarm'].includes(x.do);
+  if (x.at || x.seconds || x.to !== undefined || x.by) return false;  // understood: "set an alarm at 5 pm to call ramesh about the history exam"
+  if (x.do === 'call') return /^call me \S+ .*\b(?:which|what|who)\b/.test(s);
+  if (!['time', 'date', 'volume', 'battery', 'timer', 'alarm'].includes(x.do) || !ASKED.test(s) && !NAMED.test(s)) return false;
+  if (TOPIC.test(s)) return true;
   switch (x.do) {
     case 'time': return /\btime (?:does|do|did|is it in|in)\b|\btime of (?!day\b|the day\b)/.test(s);
-    case 'date': return !x.at && /\bdate of\b/.test(s);
-    case 'volume': return x.to === undefined && !x.by && /\bvolume of (?!(?:the |my |this )?(?:phone|music|media|song|ring|alarm|call|speaker|sound))/.test(s);
-    case 'call': return /^call me \S+ .*\b(?:which|what|who)\b/.test(s);
+    case 'date': return /\bdate of\b/.test(s);
+    case 'volume': return /\bvolume of (?!(?:the |my |this )?(?:phone|music|media|song|ring|alarm|call|speaker|sound))/.test(s);
     default: return false;
   }
 }

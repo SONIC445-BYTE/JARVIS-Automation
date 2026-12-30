@@ -8,7 +8,7 @@ const later = (ms = 5) => new Promise(f => setTimeout(f, ms));
 
 function phone(S = {}) {
   const sent = [], told = [], saved = [], on = {}; let writeBox = null, finish = null, k = 0;
-  const h = (tag, a, ...kids) => ({ tag, a: a || {}, kids: kids.flat(9).filter(y => y !== null && y !== undefined && y !== false), isConnected: true, style: {}, value: '', replaceChildren(...l) { this.kids = l; }, querySelector: () => null });
+  const h = (tag, a, ...kids) => ({ tag, a: a || {}, kids: kids.flat(9).filter(y => y !== null && y !== undefined && y !== false), isConnected: true, style: {}, value: '', replaceChildren(...l) { this.kids = l; }, append(...l) { this.kids.push(...l); }, querySelector: () => null });
   const P = { on: (e, f) => { on[e] = f; }, call: async (name, a) => {
     if (name === 'aiAsk') { sent.push(JSON.parse(a.body)); on.id = a.ask; return new Promise(f => { finish = f; }); }
     if (name === 'chatSave' || name === 'save') saved.push(a.value);
@@ -51,6 +51,13 @@ function phone(S = {}) {
   p = await heart(); await p.hear('Give 500 m'); is(/500 m/.test(p.seen()), false, 'half a word is not shown'); await p.hear('g every six'); await p.end(503, ''); is(p.last(), ['It filters blood.', 'noFacts'], 'the line breaks after a dose');
   p = await heart(); await p.hear('Give 500 mg'); p.chat.stop(); await later(); is(p.last(), ['It filters blood.', 'noFacts'], 'Stop after a dose');
   for (const s of ['প্যারাসিটামল ৫০০ মিগ্রা দিনে তিনবার। ', 'पैरासिटामोल 500 मिलीग्राम दिन में तीन बार। ']) { p = await heart(); await p.hear(s); is(p.last(), ['It filters blood.', 'noFacts'], s); }
+  const stops = async (q, s) => { const y = phone(); y.chat.ask(q); await later(); let seen = false; for (const w of s.match(/\s*\S+/g)) { await y.hear(w); if (/\p{Nd}{3}|বড়ি|गोली/u.test(y.seen())) seen = true; if (y.last()[1]) break; } await y.end(); return [y.last()[1], seen]; };
+  for (const s of ['| Age | Dose (mg) |\n|---|---|\n| Adult | 500 |\n', '**Dose:**\n- Adults: 400\n', 'Adults need 400 every eight hours.', 'Take two tablets three times a day.', 'Five hundred milligrams every six hours.', 'Take 1 gram every 6 hours.', 'दिन में तीन बार दो गोली लें।', 'দিনে তিনবার একটা করে বড়ি খান।'])
+    is((await stops('explain what a headache is like', s))[0], 'noFacts', s);
+  is(await stops('explain what a headache is like', '| Age | Dose (mg) |\n|---|---|\n| Adult | 500 |\n'), ['noFacts', false], 'the number of the table is never seen');
+  is((await stops('write a short story', 'प्रति छह घंटे 500 mg लें'))[0], 'noFacts', 'a dose outside a medical talk');
+  for (const [q, s] of [['write a short story', 'The bus comes every 6 hours. It is 20% cheaper on 3 days.'], ['explain how the kidney works', '1. It filters blood.\n2. It keeps water.\n3. It makes urine.\n'], ['make a table of rivers', '| River | Length |\n|---|---|\n| Ganga | 2525 |\n'], ['রবীন্দ্রনাথের একটা বইয়ের কথা বলো', 'বইটি ১৯১০ সালে প্রকাশিত হয়।'], ['explain how the heart works', 'It has 4 chambers. The left side is thicker.']])
+    is((await stops(q, s))[0], '', 'goes through: ' + s);
   p = await heart(); await p.hear('It takes the water back'); await p.end(503, ''); is([p.last()[0], p.last()[1] === 'noFacts'], ['It filters blood. It takes the water back', false], 'the line breaks in ordinary words');
 
   p = phone(); p.chat.fresh(true); p.chat.ask('a secret question'); await later(); await p.hear('Yes.'); await p.end(); is(p.saved.filter(s => /secret/.test(s)), [], 'a private chat is not kept');

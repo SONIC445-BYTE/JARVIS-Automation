@@ -40,6 +40,11 @@ jobs:
       # before anything from others runs beside it
       - uses: actions/upload-artifact@v4
         with: { name: JARVIS-phone, path: JARVIS-phone.apk }
+      - name: What the real services say to a wrong key
+        run: |
+          for u in https://generativelanguage.googleapis.com/v1beta/openai https://api.groq.com/openai/v1; do
+            curl -s -m 20 -w '\nHTTP %{http_code}\n' -H 'Authorization: Bearer AIzaNotARealKey-1234567890' $u/models | cut -c1-600 || true
+          done
       - name: Fast emulator
         run: |
           sudo apt-get install -y -q tesseract-ocr python3-pil > /dev/null
