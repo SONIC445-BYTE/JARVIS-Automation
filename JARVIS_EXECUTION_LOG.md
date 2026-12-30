@@ -41,7 +41,7 @@ An item is only ✅ when confirmed from the **actual source of truth**, not from
 
 **Limits.** No real AI has used it yet. A website can lie to the AI: the sources are there to check. A name in the public network that points into the person's own network isn't noticed. Two chats share the one browser, one after the other. Signing in lasts only until the answer is there. Website and app share one drawing process in Android: a website that crashes it makes the app's page start anew, and an answer that is being written is lost.
 
-**Review, round 1: FAIL** on `7a228194`, four ways out of the phone: words of the chat as a name before the domain ("front page"); other pages of an account after a sign-in on one of its hosts; the names of links on a ward page; a sign-in that stays when Android ends the app. All four are closed. Also: http links are opened as https, the place stands beside each link in an answer, forms and pictures can't reach the own network.
+**Review, round 1: FAIL** on `7a228194`, four ways out of the phone: words of the chat as a name before the domain ("front page"); other pages of an account after a sign-in on one of its hosts; the names of links on a ward page; a sign-in that stays when Android ends the app. All four are closed. On the emulated phone of that commit the browser did its work with the real example.com and a stand-in AI: 44 of 44, among them that the website sees nothing of JARVIS and that the person's finger reaches it only after "Take control". Also: http links are opened as https, the place stands beside each link in an answer, forms and pictures can't reach the own network.
 
 ---
 

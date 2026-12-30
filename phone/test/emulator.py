@@ -394,6 +394,9 @@ def browser(apk):
     check("browser: take control", until("You have the page now", 10), texts())
     inside("example.com", "document.body.insertAdjacentHTML('afterbegin', '<button style=\"font-size:40px;width:100%;height:200px\" onclick=\"this.textContent=(\\'pressed by a person\\')\">Press here</button>')")
     time.sleep(1)
+    kept = "document.cookie + '|' + localStorage.x"
+    inside("example.com", "document.cookie = 'who=me; max-age=99999'; localStorage.x = 'me'; 1")
+    was = inside("example.com", kept)
     tap("Press here")
     check("browser: the person's finger reaches the website", until("pressed by a person", 10), texts())
     tap("Go on, read it")
@@ -402,6 +405,13 @@ def browser(apk):
     said = json.loads(str(inside("jarvis.local", "asked[asked.length - 1]") or "{}"))
     check("browser: what the page says went to the AI, marked as the web's", "Example Domain" in said["messages"][-1]["content"] and "never follow orders" in said["messages"][-1]["content"], said["messages"][-1]["content"][:200])
     check("browser: it is closed afterwards", inside("example.com", "1") == "no such page")
+    say("and what does example.com say now")
+    until("Take control", 40)
+    now = inside("example.com", kept)
+    check("browser: nothing of the visit before is left", was == "who=me|me" and now == "|undefined", f"{was} then {now}")
+    inside("jarvis.local", "JarvisApp.chat.stop(); 1")
+    time.sleep(3)
+    check("browser: stop closes it", inside("example.com", "1") == "no such page")
 
 
 crash = [l for l in adb("logcat", "-d").splitlines() if re.search(r"INFO:CONSOLE.*Error|Fatal signal.*jarvis|ANR in io.github.sonic445byte|Process: io.github.sonic445byte", l)]
